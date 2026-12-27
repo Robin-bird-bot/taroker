@@ -1,10 +1,13 @@
 import type { PlayingCard } from '../../../engine/cards'
-import { addMana, NO_MANA, spend, type Cost } from '../../../games/warot/mana'
-import type { Color, Mana, TarotId } from '../../../games/warot/state'
+import type { LogEntry, Shown } from '../../../games/warot/log'
+import { addMana, canPay, NO_MANA, spend, type Cost } from '../../../games/warot/mana'
+import type { Numbers } from '../../../games/warot/numbers'
+import { costOf } from '../../../games/warot/tasks'
+import type { Color, Mana, PerkId, TarotId } from '../../../games/warot/state'
 import type { SeenCard, SeenPlayer } from '../../../games/warot/view'
-import { TAROTS } from '../../../data'
-import { kick, poseOf, type Pose } from '../../feel/moves'
-import { burst, ring, shot } from '../../feel/particles'
+import { PERKS, TAROTS } from '../../../data'
+import { float, kick, poseOf, type Pose } from '../../feel/moves'
+import { burst, ring, shot, SUIT_COLORS } from '../../feel/particles'
 import { later, level, move, soft } from '../../feel/run'
 import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
@@ -34,9 +37,29 @@ export function tableMiddle(): Spot {
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]
 }
 
+/** The other player only learns that a perk was used. The mana that is gone says what it cost. */
+const SECRET_COSTS: Cost[] = (['lamb', 'organize', 'commander', 'devouring'] as const).map(costOf)
+/** Everything someone earned, in the order it happened. */
+const earned = (news: LogEntry[], seat: number): Color[] =>
+  news.flatMap((entry): Color[] => {
+    if (entry.type === 'mana') return entry.seat === seat ? entry.colors : []
+    if (entry.type === 'sacrifice') return entry.seat === seat ? entry.mana : []
+    return entry.type === 'fight' || entry.type === 'reaped' || entry.type === 'blast' ? entry.mana.filter((gained) => gained.seat === seat).map(({ color }) => color) : []
+  })
+
+export const FACE_DOWN: SeenCard = {
+  card: null, numbers: null, perks: [], open: false, glowing: false, taunting: false, bomb: false, hidden: false, armed: false, lamb: false, was: null, shield: 0, shieldFrom: null,
+}
+/** Whatever kills cards. */
+type Blow = Extract<LogEntry, { type: 'fight' | 'reaped' | 'bomb' | 'blast' }>
+const isBlow = (entry: LogEntry): entry is Blow => ['fight', 'reaped', 'bomb', 'blast'].includes(entry.type)
+export const isEnded = ({ phase }: WarotScene) => phase === 'roundEnd' || phase === 'gameOver'
+const keyOf = (seat: number, lane: Lane) => `${seat}-${lane}`
+
 /** One show in progress. The table is put together step by step from the view before a move and the one after it. */
 export type Telling = ReturnType<typeof tell>
 export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) => void) {
+  const news = to.log.slice(from.log.length)
   let scene: WarotScene = from
   let isOver = false
   /** Everyone's mana, up to what has been shown. */
@@ -48,29 +71,107 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     scene = next
     set(next)
   }
-  const withPlayer = (seat: number, change: (player: SeenPlayer) => Partial<SeenPlayer>): WarotScene => ({
-    ...scene,
-    players: scene.players.map((player, i) => (i === seat ? { ...player, ...change(player) } : player)),
+  const withPlayer = (view: WarotScene, seat: number, change: (player: SeenPlayer) => Partial<SeenPlayer>): WarotScene => ({
+    ...view,
+    players: view.players.map((player, i) => (i === seat ? { ...player, ...change(player) } : player)),
   })
+  const withLane = (view: WarotScene, seat: number, lane: Lane, held: SeenCard | null) =>
+    withPlayer(view, seat, ({ lanes }) => ({ lanes: lanes.map((old, i) => (i === lane ? held : old)) }))
   const withPurses = (view: WarotScene): WarotScene => ({ ...view, players: view.players.map((player, seat) => ({ ...player, mana: purses[seat] })) })
+
+  /** A card that was in a lane at some moment between the two views, as it could be seen there. */
+  const inBetween = (seat: number, lane: Lane, card: PlayingCard | null, numbers: Numbers | null = null): SeenCard => {
+    const old = from.players[seat].lanes[lane] ?? (seat === to.you ? from.hand.find((held) => JSON.stringify(held.card) === JSON.stringify(card)) : null) ?? FACE_DOWN
+    return seat === to.you || old.card ? { ...old, card, numbers: numbers ?? old.numbers } : old
+  }
+  /** Once a round is over the lanes are empty. Until that is shown, they are as they were. */
+  const last = !isEnded(to)
+    ? to
+    : news.reduce(
+        (view, entry) => {
+          if (entry.type === 'play') return withLane({ ...view, hand: view.hand.filter(({ key }) => to.hand.some((held) => held.key === key) || entry.seat !== to.you) }, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.card))
+          if (entry.type === 'perk' && entry.perk?.id === 'backup' && entry.lane !== null) return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.cards[0].card))
+          if (entry.type === 'ability' && entry.ability === 'two') return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.became ?? null))
+          return view
+        },
+        { ...to, hand: from.hand, players: from.players },
+      )
+  /** Fights and blasts that still have to be shown. The cards they take stay where they are until then. */
+  const waiting = new Set(news.filter(isBlow))
+  const beforeBlows = (view: WarotScene): WarotScene => {
+    let next = view
+    for (const blow of [...waiting].reverse()) {
+      const gone: Shown[] = blow.type === 'bomb' ? [{ seat: blow.seat, lane: blow.lane, card: blow.card.card, lost: true }] : blow.lost
+      for (const { seat, lane, card, numbers, back } of gone) {
+        if (typeof lane !== 'number') continue
+        next = withLane(next, seat, lane, inBetween(seat, lane, card, numbers))
+        if (isEnded(to)) continue
+        if (!back) next = withPlayer(next, seat, ({ lost }) => ({ lost: lost.slice(0, -1) }))
+        else {
+          next = withPlayer(next, seat, ({ cardsInHand }) => ({ cardsInHand: cardsInHand - 1 }))
+          if (seat === to.you) next = { ...next, hand: next.hand.slice(0, -1) }
+        }
+      }
+    }
+    return next
+  }
+  /** Shields that are new, or that something hits: they change when that is shown. Not those of cards that changed places. */
+  let shields: Record<string, number> = {}
+  last.players.forEach(({ lanes }, seat) => {
+    if (news.some((entry) => entry.type === 'shuffled' && entry.seat === seat)) return
+    lanes.forEach((held, lane) => {
+      const before = from.players[seat].lanes[lane]
+      if (held && before && held.shield > before.shield) shields[keyOf(seat, lane)] = before.shield
+    })
+  })
+  for (const entry of news) {
+    if (entry.type === 'bomb') for (const { lane, value } of entry.shields) shields[keyOf(1 - entry.seat, lane)] = value
+    if (entry.type === 'fight' && entry.shield) shields[keyOf(entry.sides[1].seat, entry.sides[1].lane as Lane)] = entry.shield.value
+  }
+
+  /** How things now stand, apart from what is still to come. */
+  const outcome = (more: Partial<WarotScene> = {}): WarotScene => ({ ...beforeBlows(withPurses(last)), shields, say: '', actions: [], pending: null, ...more })
+  const change = (more: Partial<WarotScene>) => show({ ...scene, ...more })
   return {
     from,
     to,
+    news,
     sideOf,
     scene: () => scene,
     end: () => void (isOver = true),
     /** Puts something else on the table. */
     show,
-    change: (change: Partial<WarotScene>) => show({ ...scene, ...change }),
-    player: (seat: number, change: (player: SeenPlayer) => Partial<SeenPlayer>) => show(withPlayer(seat, change)),
-    lane: (seat: number, lane: Lane, held: SeenCard | null) => show(withPlayer(seat, ({ lanes }) => ({ lanes: lanes.map((old, i) => (i === lane ? held : old)) }))),
+    change,
+    /** Turns cards up for both to see. */
+    look: (cards: Shown[], more: Partial<WarotScene> = {}) => change({ pending: { type: 'look', seats: [], why: 'fight', shown: cards }, ...more }),
+    player: (seat: number, make: (player: SeenPlayer) => Partial<SeenPlayer>) => show(withPlayer(scene, seat, make)),
+    lane: (seat: number, lane: Lane, held: SeenCard | null) => show(withLane(scene, seat, lane, held)),
     /** A card reaches the discard pile. */
-    bury: (seat: number, card: PlayingCard | null) => show(withPlayer(seat, ({ lost }) => ({ lost: [...lost, card] }))),
-    shield: (seat: number, lane: Lane, value: number) => show({ ...scene, shields: { ...scene.shields, [`${seat}-${lane}`]: value } }),
-    /** How things now stand, apart from mana that is still to come. */
-    outcome: (more: Partial<WarotScene> = {}): WarotScene => ({ ...withPurses(to), say: '', actions: [], pending: null, ...more }),
+    bury: (seat: number, card: PlayingCard | null) => show(withPlayer(scene, seat, ({ lost }) => ({ lost: [...lost, card] }))),
+    /** A shield changes. Without a value it is as strong as it now is. */
+    shield(seat: number, lane: Lane, value?: number) {
+      const { [keyOf(seat, lane)]: _, ...others } = shields
+      shields = value === undefined ? others : { ...others, [keyOf(seat, lane)]: value }
+      change({ shields })
+    },
+    /** Lanes whose shield has gone up without that having been shown. */
+    risen: () => Object.keys(shields).flatMap((key) => {
+      const [seat, lane] = key.split('-').map(Number)
+      return (last.players[seat].lanes[lane]?.shield ?? 0) > shields[key] ? [{ seat, lane }] : []
+    }),
+    outcome,
+    /** This fight or blast has been shown. */
+    done: (blow: Blow) => void waiting.delete(blow),
     pay: (seat: number, cost: Cost = {}) => {
       purses = purses.map((mana, i) => (i === seat ? spend(mana, cost) : mana))
+      show(withPurses(scene))
+    },
+    /** Pays for something without knowing what it was: whatever makes the mana come out right. */
+    paySecret(seat: number, after: LogEntry) {
+      const later = earned(news.slice(news.indexOf(after)), seat)
+      const fits = (cost: Cost) => JSON.stringify(later.reduce(addMana, spend(purses[seat], cost))) === JSON.stringify(to.players[seat].mana)
+      const cost = SECRET_COSTS.find((each) => canPay(purses[seat], each) && fits(each))
+      purses = purses.map((mana, i) => (i === seat && cost ? spend(mana, cost) : mana))
       show(withPurses(scene))
     },
     /** Nobody has any mana as a round begins. */
@@ -80,7 +181,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
       const mana = addMana(purses[seat], color)
       purses = purses.map((held, i) => (i === seat ? mana : held))
       const land = () => {
-        show(withPlayer(seat, () => ({ mana })))
+        show(withPlayer(scene, seat, () => ({ mana })))
         const held = mana.red + mana.blue + mana.white
         const orb = find(`[data-mana="${sideOf(seat)}"]`)?.querySelectorAll('img')[held - 1]
         kick(orb ?? null, 1.5, 260)
@@ -88,11 +189,11 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
       }
       const bar = find(`[data-mana="${sideOf(seat)}"]`)
       if (!at || !bar || !level()) return void land()
-      const to = middle(bar)
-      for (let i = 0; i < 5; i++) later(i * 34, () => spark(at, to, MANA_COLORS[color][i % 2]))
+      const goal = middle(bar)
+      for (let i = 0; i < 5; i++) later(i * 34, () => spark(at, goal, MANA_COLORS[color][i % 2]))
       later(430, () => {
         sound.mana(color, land())
-        burst(to, { n: 8, colors: MANA_COLORS[color], speed: 1.3, up: 0.4, life: 18 })
+        burst(goal, { n: 8, colors: MANA_COLORS[color], speed: 1.3, up: 0.4, life: 18 })
       })
     },
   }
@@ -130,4 +231,26 @@ export function light(side: Side, id: TarotId): Spot | null {
     sound.glow()
   }
   return at
+}
+
+/** Where a card was in the fan, before it left. */
+export function handPose({ from, to }: Telling): Pose | null {
+  const now = new Set(to.hand.map(({ key }) => key))
+  const gone = from.hand.find(({ key }) => !now.has(key))
+  const element = gone && find(`[data-card="${CSS.escape(gone.key)}"]`)
+  return element ? poseOf(element) : null
+}
+
+const PERK_WORDS = new Map(PERKS.map((perk) => [perk.id, perk]))
+/** A perk does something to a card: a ring and sparks in the colour of its suit, a flash, and its name. */
+export function flare(element: HTMLElement, id: PerkId, text?: string) {
+  const { suit, name } = PERK_WORDS.get(id)!
+  const color = SUIT_COLORS[suit]
+  const at = middle(element)
+  const { top, height } = element.getBoundingClientRect()
+  sound.magic()
+  ring(at, color, 42, 3)
+  burst(at, { n: 18, colors: [color, '#fff'], speed: 2.2, up: 0.8, life: 26, spread: element.offsetWidth * 0.6 })
+  if (level()) move(cardIn(element), [{ filter: 'brightness(1.9)' }, { filter: 'none' }], 300, { easing: 'steps(6)' })
+  float([at[0], top + height * 0.3], text ?? name, 'fx', 0.95)
 }

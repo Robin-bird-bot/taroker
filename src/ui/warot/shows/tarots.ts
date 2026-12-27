@@ -6,13 +6,14 @@ import { backOfCard, faceOfCard, go, takeOut, type Loose } from '../../feel/card
 import { float, popTop, poseOf, putDown, shake, topOf, type Pose } from '../../feel/moves'
 import { onCards, playNotes } from '../../feel/onCards'
 import { burst, ring, WHITE } from '../../feel/particles'
-import { begin, dress, drop, frames, later, level, move, nap, prop, soft, speed } from '../../feel/run'
+import { begin, dress, drop, frames, later, level, mix, move, nap, prop, settle, soft, speed } from '../../feel/run'
 import { behind, bolt, flame, pictureSize, pictureSource } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { Lane, Side } from '../tableData'
+import { flip, unflip } from './clash'
 import { drawCrescent, drawMoon, drawScales, drawSun, drawWhirlpool, drawWreath, hellfire } from './drawing'
-import { inFan, laneOf, light, lineOf, LINES, ownedTarot, pileOf, sparks, theirHand, type Telling } from './telling'
+import { FACE_DOWN, inFan, laneOf, light, lineOf, LINES, ownedTarot, pileOf, sparks, theirHand, type Telling } from './telling'
 
 /* What each Tarot looks like as it does something. For the other player only the Tarot lights up, unless everyone may see it. */
 
@@ -235,36 +236,65 @@ export function star(side: Side) {
 
 // ---------- Cards that change places or leave ----------
 
-/** The Chariot rolls along the row, and the cards change places again and again. */
+/** How often the cards change places for show. */
+const SHUFFLES = 5
+/** The Chariot rolls along the row. The cards turn face down and change places again and again, so that nobody can follow them. */
 export async function chariot(t: Telling, seat: number) {
   const side = t.sideOf(seat)
-  const { from, to } = t
   light(side, 'chariot')
   t.change({ say: '', pending: null, actions: [] })
-  const places = from.players[seat].lanes.flatMap((held, lane) => (held ? [lane] : []))
+  const places = t.from.players[seat].lanes.flatMap((held, lane) => (held ? [lane] : []))
   const elements = places.map((lane) => laneOf(side, lane))
-  if (level()) await onCards.chariot({ cards: elements, changes: elements.map(() => 0), others: [] })
-  for (let round = 0; round < 3; round++) {
-    const now = places.map((lane) => t.scene().players[seat].lanes[lane])
-    const order = places.map((_, i) => (i + 1 + (round % 2)) % places.length)
-    const isLast = round === 2
-    t.player(seat, ({ lanes }) => ({ lanes: isLast ? to.players[seat].lanes : lanes.map((held, lane) => (places.includes(lane) ? now[order[places.indexOf(lane)]] : held)) }))
-    if (!level()) continue
-    sound.whoosh()
-    elements.forEach((element, i) => {
-      const dx = middle(elements[order[i]])[0] - middle(element)[0]
-      if (!dx) return
-      move(
-        element,
-        frames((k) => ({ transform: `translate(${dx * (1 - soft(k))}px,${-Math.sin(Math.PI * k) * (i % 2 ? 3 : -2) * stage.u}px) rotate(${Math.sin(Math.PI * k) * (dx > 0 ? -6 : 6)}deg)` })),
-        190,
-      )
-    })
-    await nap(200)
+  const faceUp = () => places.flatMap((lane, i) => (t.scene().players[seat].lanes[lane]?.card ? [elements[i]] : []))
+  if (level()) {
+    await onCards.chariot({ cards: elements, changes: elements.map(() => 0), others: [] })
+    const open = faceUp()
+    for (const element of open) flip(element, false)
+    if (open.length > 0) {
+      sound.flick()
+      await nap(115)
+    }
+    t.player(seat, ({ lanes }) => ({ lanes: lanes.map((held) => held && FACE_DOWN) }))
+    for (const element of open) {
+      unflip(element)
+      flip(element, true)
+    }
+    if (open.length > 0) await nap(120)
+
+    // What really happened is in the outcome. These moves are only for show, and say nothing about it.
+    const xs = elements.map((element) => middle(element)[0])
+    let at = places.map((_, i) => i)
+    for (let round = 0; round < SHUFFLES; round++) {
+      let to = shuffled(places.length)
+      if (to.every((place, i) => place === at[i])) to = at.map((place) => (place + 1) % places.length)
+      const ms = 190 - round * 16
+      sound.whoosh()
+      elements.forEach((element, i) => {
+        const [a, b] = [xs[at[i]] - xs[i], xs[to[i]] - xs[i]]
+        dress(element, { 'z-index': b > a ? '8' : '7' })
+        move(
+          element,
+          frames((k) => {
+            const high = Math.sin(Math.PI * k)
+            return { transform: `translate(${mix(a, b, soft(k))}px,${b === a ? 0 : high * (b > a ? -3 : 3) * stage.u}px) rotate(${high * Math.sign(b - a) * 6}deg)` }
+          }),
+          ms,
+          { fill: 'forwards' },
+        )
+      })
+      at = to
+      await nap(ms + 8)
+    }
   }
+  t.show(t.outcome())
+  for (const element of elements) settle(element)
   sound.land(0.7)
-  await nap(80)
+  const open = faceUp()
+  if (level()) for (const element of open) flip(element, true)
+  await nap(open.length > 0 ? 150 : 80)
 }
+/** The numbers up to `count`, in any order. */
+const shuffled = (count: number) => Array.from({ length: count }, (_, i) => ({ i, by: Math.random() })).sort((a, b) => a.by - b.by).map(({ i }) => i)
 
 /** The Necromancer: a card in play and the top of its discard pile change places. */
 export async function raise(t: Telling, { seat, lane, out }: Extract<LogEntry, { type: 'swap' }>) {
@@ -299,8 +329,8 @@ export async function arm(lane: LaneNumber) {
   await nap(200)
 }
 
-/** The Devil takes a card out of a hand and burns it in green fire, for two red mana. */
-export async function sacrifice(t: Telling, { seat, card }: Extract<LogEntry, { type: 'sacrifice' }>) {
+/** The Devil takes a card out of a hand and burns it in green fire, for red mana. */
+export async function sacrifice(t: Telling, { seat, card, mana }: Extract<LogEntry, { type: 'sacrifice' }>) {
   const side = t.sideOf(seat)
   light(side, 'devil')
   const now = new Set(t.to.hand.map(({ key }) => key))
@@ -329,9 +359,10 @@ export async function sacrifice(t: Telling, { seat, card }: Extract<LogEntry, { 
   t.player(seat, () => ({ cardsInHand: t.to.players[seat].cardsInHand }))
   t.bury(seat, card.card)
   popTop(pileOf(side, 'lost'))
-  t.gain(seat, 'red', from)
-  await nap(160)
-  t.gain(seat, 'red', from)
+  for (const [i, color] of mana.entries()) {
+    if (i > 0) await nap(120)
+    t.gain(seat, color, from)
+  }
   await nap(level() ? 480 : 0)
 }
 

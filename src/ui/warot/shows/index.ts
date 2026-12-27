@@ -1,31 +1,28 @@
 import type { PlayingCard } from '../../../engine/cards'
 import { ABILITIES } from '../../../games/warot/abilities'
-import { AFTER_TWO } from '../../../games/warot/cards'
 import type { LogEntry } from '../../../games/warot/log'
+import type { From, PerkId } from '../../../games/warot/state'
+import { costOf } from '../../../games/warot/tasks'
 import { USES } from '../../../games/warot/uses'
 import type { HeldCard, SeenCard } from '../../../games/warot/view'
 import { inkOf, piecesOf, poof } from '../../feel/blasts'
-import { burnHand, drawIn, float, kick, mend, popTop, poseOf, putDown, ripple, shake, type Pose } from '../../feel/moves'
-import { burst, ring, WHITE } from '../../feel/particles'
+import { burnHand, drawIn, float, kick, mend, popTop, putDown, shake } from '../../feel/moves'
+import { ring } from '../../feel/particles'
 import { begin, dress, frames, level, move, nap, settle, soft } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
 import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
-import { flip, fly, toBase } from './clash'
-import { clash, fight, lashOut, newShields, reap, sendJustice } from './fights'
+import { flip, fly } from './clash'
+import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
+import { perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
-import { cardIn, inFan, laneOf, light, LINES, ownedTarot, pileOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
+import { cardIn, handPose, inFan, isEnded, laneOf, light, LINES, ownedTarot, pileOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
 
 /*
  * What happened in Warot, played out on the table. Each show gets the view from before a move and the one after it,
  * so it never knows more than the player does. The rules have already finished: nothing here decides anything.
  */
-
-const SHOWN_COLORS = ['#b98aff', WHITE, '#f2b632']
-const isEnded = ({ phase }: WarotScene) => phase === 'roundEnd' || phase === 'gameOver'
-/** Cards that are locked together after a tie stay that way until someone has chosen. */
-const isLocked = ({ pending }: WarotScene) => pending?.type === 'tie'
 
 export const playWarot: Play<WarotScene> = async (from, to, set) => {
   const t = tell(from, to, set)
@@ -46,33 +43,61 @@ async function play(t: Telling): Promise<WarotScene | void> {
   if (from.phase === 'placing') return placeOpening(t, news)
 
   const { pending } = to
-  if (isLocked(to) && !isLocked(from) && pending?.type === 'tie') {
-    if (from.pending?.type === 'aim') t.pay(pending.seat, USES.justice!.cost)
-    await clash(t, pending.fight, pending.shown)
-    return
-  }
+  // Locked together already, and there is one more thing to ask.
+  if (isLocked(from) && isLocked(to)) return { ...to, handSpot: from.handSpot }
   if (pending?.type === 'aim' && from.pending?.type !== 'aim') {
     if (pending.tarot === 'justice') return sendJustice(t, pending.seat)
     light(sideOf(pending.seat), pending.tarot)
     return
   }
-  if (from.pending?.type === 'look' && from.pending.joker) await turnDown(from)
+  if (from.pending?.type === 'look' && from.pending.why !== 'fight') await turnDown(from)
 
+  const turn = news.findIndex(({ type }) => type === 'turn' || type === 'roundEnd')
+  const [now, next] = turn < 0 ? [news, []] : [news.slice(0, turn), news.slice(turn)]
+  /** Two cards are up because of a fight. Once it is over they are not shown again. */
+  const isFight = pending?.type === 'look' && pending.why === 'fight'
+  const isWaiting = isFight || isLocked(to)
   let rest: WarotScene | void = undefined
-  for (const entry of news) {
-    if (entry.type === 'turn' || entry.type === 'roundEnd') break
-    if (await perform(t, entry)) rest = pending?.type === 'look' && !pending.joker ? t.outcome() : undefined
-  }
+  for (const entry of now) if ((await perform(t, entry)) && isFight) rest = t.outcome()
   if (rest) t.show(rest)
-  else if (news.length > 0) t.show(t.outcome({ pending }))
+  else if (news.length > 0) t.show(t.outcome({ pending: isWaiting ? null : pending }))
   if (news.length > 0) {
-    newShields(t)
+    for (const { seat, lane } of t.risen()) shieldUp(t, seat, lane)
     newCurses(t)
     await lantern(t)
   }
-  await startOfTurn(t, news)
+  if (await startOfTurn(t, next)) rest = t.outcome()
+  if (isLocked(to)) return lockUp(t)
   if (isEnded(to) && !isEnded(from)) return endRound(t)
   return rest
+}
+
+/** Something is about to kill a card, but someone has to choose first: about a tie, or whether a Lamb dies instead. */
+async function lockUp(t: Telling): Promise<WarotScene | void> {
+  const { pending } = t.to
+  if (pending?.type === 'tie') {
+    payFor(t, pending.fight.seat, pending.fight.lane)
+    await meet(t, pending.fight, pending.shown)
+  } else if (pending?.type === 'choice' && pending.during) {
+    const { by, from } = pending.during
+    if (by === 'fight' && from) {
+      payFor(t, from.seat, from.lane)
+      await meet(t, from, pending.shown)
+    } else if (by === 'lash-out' && from) {
+      t.pay(from.seat, ABILITIES['lash-out'].cost)
+      await throwBolt(t, from, pending.shown)
+    } else if (by === 'death') {
+      t.pay(t.to.turn, USES.death!.cost)
+      await cutDown(t, t.to.turn, pending.shown)
+    }
+  }
+  const { handSpot } = t.scene()
+  return handSpot && { ...t.to, handSpot }
+}
+/** Attacks that cost mana: from the discard pile with Justice, and from the hand with Ranged. */
+function payFor(t: Telling, seat: number, lane: From) {
+  if (lane === 'lost') t.pay(seat, USES.justice!.cost)
+  if (lane === 'hand') t.pay(seat, costOf('ranged'))
 }
 
 /** Plays out one thing that happened. True if there was something to see. */
@@ -80,23 +105,38 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
   const { sideOf, to } = t
   switch (entry.type) {
     case 'fight': {
-      const [{ seat }] = entry.sides
+      const [{ seat, lane }] = entry.sides
       if (entry.how === 'lash-out') {
-        t.pay(seat, ABILITIES['lash-out'].cost)
+        if (!isLocked(t.from)) t.pay(seat, ABILITIES['lash-out'].cost)
         await lashOut(t, entry)
       } else {
-        if (entry.how === 'justice' && t.from.pending?.type !== 'tie') t.pay(seat, USES.justice!.cost)
+        if (!isLocked(t.from)) payFor(t, seat, lane)
         await fight(t, entry)
       }
+      t.done(entry)
       return true
     }
     case 'reaped':
-      t.pay(entry.seat, USES.death!.cost)
+      if (!isLocked(t.from)) t.pay(entry.seat, USES.death!.cost)
       await reap(t, entry)
+      t.done(entry)
+      return true
+    case 'blast':
+      await blast(t, entry)
+      t.done(entry)
+      return true
+    case 'bomb':
+      await goOff(t, entry)
+      return true
+    case 'perk':
+      await perk(t, entry)
+      return true
+    case 'turnedBack':
+      await turnReal(t, entry)
       return true
     case 'ability':
       if (entry.ability === 'joker') await useJoker(t, entry.seat, entry.lane, entry.card)
-      else await useTwo(t, entry.seat, entry.lane)
+      else await spin(t, entry.seat, entry.lane)
       return true
     case 'armed':
       t.show({ ...to, say: '' })
@@ -128,15 +168,21 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
   }
 }
 
-/** What happens as someone's turn begins. */
-async function startOfTurn(t: Telling, news: LogEntry[]) {
-  const turn = news.findIndex(({ type }) => type === 'turn')
-  if (turn < 0) return
-  for (const entry of news.slice(turn)) {
-    if (entry.type !== 'mana') continue
-    t.show(t.outcome())
-    await priestess(t, entry.seat, entry.colors[0])
+/** What happens as someone's turn begins: mana, and then their Time Bombs. True if one of those killed something. */
+async function startOfTurn(t: Telling, news: LogEntry[]): Promise<boolean> {
+  let hasKilled = false
+  for (const entry of news) {
+    if (entry.type === 'mana') {
+      t.show(t.outcome())
+      await priestess(t, entry.seat, entry.colors[0])
+    } else if (entry.type === 'bomb' || entry.type === 'blast') {
+      t.show(t.outcome())
+      await perform(t, entry)
+      hasKilled ||= entry.type === 'blast'
+    }
   }
+  if (hasKilled) t.show(t.outcome())
+  return hasKilled
 }
 
 // ---------- Between rounds ----------
@@ -261,15 +307,9 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
   ring(tableMiddle(), LINES.you, 90, 2)
   await nap(200)
   await entrance(t, lanes)
-  await startOfTurn(t, news)
-}
-
-/** Where a card was in the fan, before it left. */
-function handPose({ from, to }: Telling): Pose | null {
-  const now = new Set(to.hand.map(({ key }) => key))
-  const gone = from.hand.find(({ key }) => !now.has(key))
-  const element = gone && find(`[data-card="${CSS.escape(gone.key)}"]`)
-  return element ? poseOf(element) : null
+  const turn = news.findIndex(({ type }) => type === 'turn')
+  for (const entry of turn < 0 ? news : news.slice(0, turn)) if (entry.type === 'perk') await perform(t, entry)
+  if (turn >= 0) await startOfTurn(t, news.slice(turn))
 }
 
 // ---------- Cards that are used ----------
@@ -331,58 +371,18 @@ async function turnDown({ pending, players, you }: WarotScene) {
   await nap(130)
 }
 
-/** A 2 turns over and over, a different card each time, slower and slower. Theirs only ever shows its back. */
-async function useTwo(t: Telling, seat: number, lane: Lane) {
-  const { from, to } = t
-  const isYou = seat === to.you
-  const element = laneOf(isYou ? 'you' : 'them', lane)
-  const card = to.players[seat].lanes[lane]?.card ?? null
-  t.change({ say: '', actions: [] })
-  if (!level()) {
-    sound.magic()
-    return nap(isYou ? 0 : 300)
-  }
-  const wide = element.offsetWidth
-  dress(element, { 'z-index': '30' })
-  sound.swing(0.25)
-  fly(element, (k) => ({ y: (isYou ? -3.4 : 3.4) * stage.u * soft(k), grow: 1 + 0.3 * soft(k), tip: 12 * Math.sin(Math.PI * k) }), 230)
-  await nap(230)
-  const at = middle(element)
-  const TURNS = 7
-  /** On the way it is only a card, without films or numbers. */
-  const plain = (face: PlayingCard): SeenCard => ({ ...from.players[seat].lanes[lane]!, card: face, numbers: null, perk: null })
-  for (let i = 0; i < TURNS; i++) {
-    const ms = 34 + i * i * 2.5
-    sound.turn(i)
-    move(cardIn(element), [{ scale: '1 1' }, { scale: '0 1' }], ms, { fill: 'forwards', easing: 'ease-in' })
-    await nap(ms)
-    if (isYou) t.lane(seat, lane, i < TURNS - 1 ? plain(AFTER_TWO[Math.floor(Math.random() * AFTER_TWO.length)]) : to.players[seat].lanes[lane])
-    move(cardIn(element), [{ scale: '0 1' }, { scale: '1 1' }], ms, { fill: 'forwards', easing: 'ease-out' })
-    burst(at, { n: 5, colors: SHOWN_COLORS, speed: 1.6 + i * 0.2, up: 0.7, life: 22, spread: wide })
-    await nap(ms)
-  }
-  sound.magic()
-  ring(at, LINES.you, 44, 2)
-  ring(at, WHITE, 28)
-  burst(at, { n: 34, colors: SHOWN_COLORS, speed: 3, up: 1.2, mark: isYou && card && 'suit' in card ? card.suit : null, life: 38, spread: wide * 0.6 })
-  move(cardIn(element), [{ filter: 'brightness(2.2)' }, { filter: 'none' }], 300)
-  await nap(isYou ? 460 : 200)
-  toBase(element)
-  await nap(225)
-  sound.land(0.8)
-  ripple(element, LINES.you, 0.6)
-}
-
-/** A card that killed one with a Curse is weaker from now on. */
+/** Perks that make whoever killed the card weaker from now on. */
+const CURSES: Partial<Record<PerkId, string>> = { curse: 'Cursed', poisoner: 'Poisoned' }
 function newCurses({ from, to, sideOf }: Telling) {
-  const isCursed = (held: SeenCard | null) => held?.numbers?.changes.some((change) => change.from.by === 'perk' && change.from.perk.id === 'curse') ?? false
+  const curseOn = (held: SeenCard | null) => held?.numbers?.changes.flatMap((change) => (change.from.by === 'perk' ? (CURSES[change.from.perk.id] ?? []) : []))[0]
   to.players.forEach(({ lanes }, seat) =>
     lanes.forEach((held, lane) => {
-      if (!isCursed(held) || isCursed(from.players[seat].lanes[lane])) return
+      const curse = curseOn(held)
+      if (!curse || curseOn(from.players[seat].lanes[lane])) return
       const element = laneOf(sideOf(seat), lane)
       sound.sag()
       ring(middle(element), '#e8422c', 34, 2)
-      float(middle(element), 'Cursed', 'bad')
+      float(middle(element), curse, 'bad')
     }),
   )
 }

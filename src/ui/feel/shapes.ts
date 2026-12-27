@@ -184,8 +184,11 @@ export function bolt(to: Spot) {
       }
     }
   })
+  zap()
+}
+/** The whole screen lights up: one soft fade, never a blink. */
+export function zap() {
   if (level() < 2) return
-  // One soft fade, never a blink.
   const light = prop('zap')
   move(light, [{ opacity: 0.4 }, { opacity: 0 }], 300, { easing: 'steps(4)', fill: 'forwards' }).onfinish = () => drop(light)
 }
