@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Table sketches</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Alagard;src:url(../public/fonts/Alagard.ttf)}@font-face{font-family:EditUndo;src:url(../public/fonts/EditUndo.ttf)}@font-face{font-family:DotGothic;src:url(../public/fonts/DotGothic16.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+/* 1rem = a 39th of the height or an 84th of the width, whichever is smaller. Everything is sized in rem */
+html{font-size:min(calc(100vh/39),calc(100vw/84.4))}
+body{--ink:#fbf1de;--red:#c51108;--dim:#9a94a8;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;font:1.5rem/1.2 DotGothic,monospace}
+body.taroker{--bg:#0f1426;--panel:#1a2342;--line:#35477f;--hot:#f2b632}body.warot{--bg:#1b1a1d;--panel:#2a282d;--line:#4c4852;--hot:#b06cff}
+.t{display:grid;height:100vh;grid-template-columns:16.5rem 1fr 14.5rem;gap:1rem;padding:1rem max(4.7rem,env(safe-area-inset-right)) 2.1rem max(4.7rem,env(safe-area-inset-left))}
+.e{font-family:EditUndo;text-transform:uppercase}.a{font-family:Alagard}
+/* pixel frame with notched corners */
+.box{background:var(--panel);--l:var(--line);--b:.25rem;margin:var(--b);box-shadow:0 calc(-1*var(--b)) var(--l),0 var(--b) var(--l),calc(-1*var(--b)) 0 var(--l),var(--b) 0 var(--l)}.box.now{--l:var(--hot);--b:.4rem}
+.left,.right{display:flex;flex-direction:column;gap:.7rem;min-height:0}
+img{display:block}.c{width:var(--w);aspect-ratio:5/7;flex:none}
+.mid{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center}
+.btn{font-family:EditUndo;text-transform:uppercase;border:0;color:var(--ink);background:var(--line);height:5.7rem;font-size:1.7rem;display:flex;align-items:center;justify-content:center;width:100%}
+.btn.go{background:var(--red)}.btn.off{opacity:.4}
+/* Taroker */
+.pl{flex:1;padding:.5rem .8rem;display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:.35rem;align-items:center}
+.pl .n{font:1.9rem/1 Alagard}.pl .s{font:2.5rem/1 EditUndo;text-align:right}
+.wins,.left2{display:flex;gap:.35rem;align-items:center}.wins i{width:1.1rem;height:1.1rem;transform:rotate(45deg) scale(.75);border:.2rem solid var(--hot)}.wins i.on{background:var(--hot)}
+.left2{grid-column:1/3;gap:1.2rem;font:1.3rem/1 EditUndo;color:var(--dim)}.left2 b{color:var(--ink);font-weight:400}
+.last{display:flex;gap:.5rem;--w:6.6rem;margin-top:.6rem}
+.hand{position:absolute;bottom:0;display:flex;justify-content:center;left:0;right:0}
+.hand .c+.c{margin-left:var(--lap)}.hand .up{transform:translateY(-1.7rem)}
+.score{padding:.8rem 1rem;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;gap:.5rem}
+/* Warot */
+.lanes{display:grid;grid-template-columns:repeat(3,7rem);gap:.7rem 2.2rem;--w:7rem}
+.slot{position:relative}.slot b{position:absolute;left:50%;transform:translateX(-50%);bottom:.5rem;background:var(--bg);font:1.25rem/1 EditUndo;padding:.35rem .5rem;white-space:nowrap}
+.pick{outline:.3rem solid var(--hot);outline-offset:.05rem}.side{flex:1;padding:.7rem .8rem;display:flex;flex-direction:column;justify-content:center;gap:.6rem}
+.pile{display:flex;align-items:center;gap:.8rem;--w:3.5rem}.pile span{font:1.35rem/1.25 EditUndo}.pile big{font-size:2.3rem;line-height:1;display:block}
+</style></head><body><script>
+const P='../public/art/playing/pixel/',game=(location.hash||'#taroker').slice(1);document.body.className=game;
+const c=(n,k='')=>`<img class="c ${k}" src="${P+game}/${n}.png" alt="${n}">`;
+const pl=(n,s,w,h,d,now)=>`<div class="box pl ${now?'now':''}"><span class="n">${n}</span><span class="s">${s}</span><span class="wins">${[0,1,2].map(i=>`<i class="${i<w?'on':''}"></i>`).join('')}</span><span class="left2"><span>HANDS <b>${h}</b></span><span>DISCARDS <b>${d}</b></span></span></div>`;
+document.body.innerHTML=game==='taroker'?`<div class="t">
+ <div class="left">${pl('Ash',26,0,2,2)}${pl('Vesper',40,2,2,1)}${pl('Rook',44,1,2,2)}${pl('You',35,1,2,1,1)}</div>
+ <div class="mid"><div style="font:1.7rem/1 Alagard">Rook played a Flush: 39 + 5 = <span style="color:var(--hot)">44</span></div><div class="last">${['cups-K','cups-J','cups-8','cups-5','cups-2'].map(x=>c(x)).join('')}</div>
+  <div class="hand" style="--w:10.6rem;--lap:-5.5rem">${[['pentagrams-A'],['swords-Q',1],['cups-Q',1],['joker-1',1],['cups-9',1],['wands-9',1],['pentagrams-5']].map(([x,u])=>c(x,u?'up':'')).join('')}</div></div>
+ <div class="right"><div class="box score"><span style="font:2.1rem/1 Alagard">Full House</span><span style="color:var(--dim)">54 + 8</span><span class="e" style="font-size:4.4rem;line-height:1;color:var(--hot)">62</span></div><div class="btn go">Play</div><div class="btn">Discard</div><div style="display:flex;gap:.7rem"><div class="btn" style="font-size:1.4rem">Sort</div><div class="btn" style="font-size:1.4rem">Menu</div></div></div></div>`
+:`<div class="t"><div class="left">
+ <div class="box side"><span style="font:1.9rem/1 Alagard">Ash</span><div class="pile">${c('back')}<span><big>17</big>deck</span></div><div style="display:flex;gap:1.4rem;color:var(--dim);font:1.35rem/1 EditUndo"><span>HAND 4</span><span>LOST 6</span></div></div>
+ <div class="box side now"><span style="font:1.9rem/1 Alagard">You</span><div class="pile">${c('back')}<span><big>16</big>deck</span></div><div style="display:flex;gap:1.4rem;color:var(--dim);font:1.35rem/1 EditUndo"><span>HAND 4</span><span>LOST 7</span></div></div></div>
+ <div class="mid"><div class="lanes">${['','',''].map((x,i)=>`<div class="slot">${c('back')}${i===1?'<b>SEEN</b>':''}</div>`).join('')}${[['swords-10',1],['cups-A'],['pentagrams-K',0,1]].map(([x,u,k])=>`<div class="slot">${c(x,u?'pick':'')}${k?'<b>SEEN</b>':''}</div>`).join('')}</div>
+  <div class="hand" style="--w:10.2rem;--lap:-1rem">${['pentagrams-7','wands-3','cups-J','joker-2'].map(x=>c(x)).join('')}</div></div>
+ <div class="right"><div class="box score"><span style="font:2.1rem/1.05 Alagard">Your turn</span><span style="font-size:1.4rem">Pick a card to attack with your&nbsp;10</span></div><div class="btn go">Attack</div><div class="btn off">Play card</div><div class="btn">Draw</div><div class="btn" style="height:4rem;font-size:1.4rem">Menu</div></div></div>`;
+</script></body></html>

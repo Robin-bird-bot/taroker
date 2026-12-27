@@ -28,6 +28,25 @@
 | 2026-12-26 | Each game has its own playing card back, a pixel pattern and border with an empty middle |
 | 2026-12-26 | Tarots have their own backs with the word Tarot on them |
 | 2026-12-26 | The GitHub repo stays public |
+| 2026-12-26 | Taroker's Jack, Queen and King have a bar with 11, 12 or 13 across the middle, and that many marks around it |
+| 2026-12-26 | The menu names are Taroker and Warot, with the smaller subtitles Tarot Poker and Tarot War |
+| 2026-12-26 | Card text stays in text files that the game draws, so wording can change without new art. Small slips in it may be fixed as long as no card does anything different |
+| 2026-12-26 | Alagard's capital T stays as it is, even though it looks like a C |
+| 2026-12-26 | Taroker: each player's deck is 52 cards plus 2 Jokers |
+| 2026-12-26 | Taroker: 2 to 4 players, with bots filling seats |
+| 2026-12-26 | Taroker: every tied player wins the round. If that puts more than one on 3 wins, each plays one more hand to decide the game |
+| 2026-12-26 | Taroker: the order for effects is still right. Add to cards, multiply cards, add up the hand, multiply the hand, then add the bonus |
+| 2026-12-26 | Taroker: only the ten listed hands exist, each with exactly its number of cards. No spare cards, no five of a kind, and straights do not wrap around |
+| 2026-12-26 | Taroker: a pair of Jokers scores 10 each everywhere, also inside a full house. Three Queens and two Jokers score 36 + 20 + 8 = 64 |
+| 2026-12-26 | Taroker: discards are face down. Other players see only how many cards were discarded |
+| 2026-12-26 | Warot: each player draws 30 random cards from their own 52 plus Jokers, and that is their deck for the game |
+| 2026-12-26 | Warot: after placing 3 cards a player keeps the other 4 and does not draw back up. There is no hand limit |
+| 2026-12-26 | Warot: a coin flip decides who starts the first round. After that the loser of the round picks who goes first |
+| 2026-12-26 | Warot: a card that survives a fight turns face down again. Players may always look at their own face-down cards |
+| 2026-12-26 | Warot: any lane can attack any lane |
+| 2026-12-26 | Warot: discarded cards are gone for good unless an ability brings them back |
+| 2026-12-26 | Warot: a player whose deck runs out mid-round finishes the round, and starts a round short if they have fewer than 7 cards. Losing a round with no cards left in the deck loses the game |
+| 2026-12-26 | Warot: a Joker can reveal all of the opponent's current cards, then it is discarded. Details are still open |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -39,8 +58,6 @@
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open
-- Needed before phase 1: Taroker questions 1, 3, 8 and 9 in `rules/TAROKER.md`
-- Needed before phase 2: the open questions in `rules/WAROT.md`
+- Needed before phase 2: Warot questions 1 and 2 in `rules/WAROT.md`: exactly how Jokers work, and whether a revealed card gets a "Seen" label
 - Needed before phase 4: Taroker questions 4 to 7
 - Needed before phase 5: some Warot perks still name old suits. The King of Swords and King of Cups perks split Hearts and Diamonds from Spades and Clubs. Follow the new red and black groups, or the suit conversion?
-- Final names on the menu: Taroker and Warot, or the long names?

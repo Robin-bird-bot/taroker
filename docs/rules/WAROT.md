@@ -6,14 +6,16 @@ From Wyatt, 26 December 2026. Numbers in **[?n]** point to an open question at t
 Take rounds until the other player has no cards left in their deck. Two players.
 
 ## Setup
-Each player starts with a deck of about 30 cards. **[?1]**
+Each player has their own 52-card deck plus Jokers, and draws 30 random cards from it to be their deck for the game.
 
 ## A round
 1. Each player draws a hand of 7.
-2. Each player puts 3 cards face down on the battlefield: one in the left lane, one in the middle, one in the right. **[?2]**
+2. Each player puts 3 cards face down on the battlefield: one in the left lane, one in the middle, one in the right. They keep the other 4 and do not draw back up. There is no hand limit.
 3. Players take turns until one has no cards left in play. That player loses the round.
 4. The loser discards the cards left in their hand. The winner puts their cards from play and from hand on the bottom of their deck.
-5. Start the next round.
+5. If the loser has no cards left in their deck, they lose the game. Otherwise start the next round. The loser picks who goes first.
+
+The first round's first turn is a coin flip. A player whose deck runs out in the middle of a round keeps playing until the round ends. A player who starts a round with fewer than 7 cards plays with what they have.
 
 There are also far-left and far-right lanes. They are used only when a special card allows more than 3 cards in play.
 
@@ -21,10 +23,14 @@ There are also far-left and far-right lanes. They are used only when a special c
 Do exactly one of these, which ends your turn:
 - **Draw** a card from your draw pile into your hand
 - **Play** a card from your hand into an empty lane, if you have fewer than 3 cards in play
-- **Attack** one of the opponent's cards in play with one of yours
+- **Attack** one of the opponent's cards in play with one of yours. Any lane can attack any lane
+
+Players may always look at their own face-down cards.
 
 ## Attacking
-Both players reveal their card. The higher rank wins and the loser is discarded.
+Both players reveal their card. The higher rank wins and the loser is discarded. A card that survives turns face down again.
+
+Discarded cards are gone for good unless an ability brings them back.
 
 - 2 is lowest, King is highest
 - **Ace:** loses to every number card, beats every face card
@@ -32,6 +38,9 @@ Both players reveal their card. The higher rank wins and the loser is discarded.
 **Same rank:**
 - One red, one black: red wins
 - Same colour: the attacker chooses whether both cards stay or both die
+
+## Jokers
+A Joker can be used to reveal all of the opponent's current cards. Then the Joker is discarded. **[?1]**
 
 ## Suits
 Swords and Pentagrams are red. Cups and Wands are black. Colour matters because red wins ties.
@@ -42,16 +51,11 @@ Swords and Pentagrams are red. Cups and Wands are black. Colour matters because 
 - **Tarot text and slots:** `source/warot-tarot-cards.md`, read from Wyatt's finished cards. Each slot takes one suit of perk. **[?10]**
 - **Perk text:** `source/warot-planning-2025.md`. Ignore the Tarot list in that file, which is older.
 
-## Open questions, to settle before phase 2
-1. Where do the 30 cards come from: a random part of each player's own 52, one 52-card deck plus extras split in two, or a deck the player builds? Are there Jokers in the basic game?
-2. After placing 3 cards, does a player hold the other 4, or draw back to 7? Is there a hand limit?
-3. Settled: see Suits above.
-4. After a fight, does the surviving card stay face up or turn face down again?
-5. Do discarded cards stay out of the game for good unless an ability brings them back?
-6. If a deck runs out in the middle of a round, does that player lose at once or finish the round? What if they start a round with fewer than 7 cards?
-7. Who takes the first turn, and does it change each round?
-8. Can a card attack any lane, or only the one opposite?
-9. May players look at their own face-down cards?
+## Open questions
+Before phase 2:
+
+1. Jokers: does using one take your whole turn? Is it used from your hand? Does it reveal only the cards in play, or the opponent's hand too? Can it be placed in a lane, and if so what happens when it is attacked?
+2. Should a face-down card that has already been revealed carry a small "Seen" label? The label would not say what the card is.
 
 Before phase 5:
 

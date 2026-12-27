@@ -3,10 +3,12 @@
 Compiled from the April 2026 rule cards, which are the newest full rules found. Numbers in **[?n]** point to an open question at the bottom.
 
 ## Goal
-Be the first player to win 3 rounds. The highest score wins the round, and the winner keeps that round's Constellation as a marker.
+Be the first player to win 3 rounds. The highest score wins the round, and the winner keeps that round's Constellation as a marker. 2 to 4 players.
+
+**Ties:** every tied player wins the round. If that puts more than one player on 3 wins, each of them plays one more hand to decide the game.
 
 ## Decks
-- Each player: their own standard 52-card deck plus Jokers. **[?1]**
+- Each player: their own standard 52-card deck plus 2 Jokers.
 - Tarot and Ritual decks: either **communal** (one shared deck, for beginners) or **individual** (one per player).
 - One Constellation deck.
 
@@ -25,7 +27,7 @@ Deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are d
 ## On your turn
 Do one of these:
 - **Play a hand:** one poker hand, face up. 3 per round.
-- **Discard:** any number of cards. 2 per round.
+- **Discard:** any number of cards, face down. Others see only how many. 2 per round.
 
 You may also play any number of Tarots during your turn. Then redraw to 7.
 
@@ -40,7 +42,7 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 | 2 to 10 | face value |
 | Jack, Queen, King | 11, 12, 13 |
 | Ace | 11, whether used high or low in a straight |
-| Joker | the card it stands for; 10 if no rank is implied, as in a flush |
+| Joker | the card it stands for; 10 if no rank is implied: in a flush, as a high card, or as a pair of Jokers, also inside a full house |
 
 ## Hands
 | Hand | Cards | Bonus |
@@ -56,9 +58,12 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 | Pair | 2 | none |
 | High card | 1 | none |
 
+- **Only these hands exist**, and each uses exactly the number of cards shown. No spare cards, and no five of a kind.
+- **Straights do not wrap around.** An Ace goes before a 2 or after a King, never in the middle. An older special card allowed wrapping; it has been removed.
+
 A hand scores the points of its cards plus its bonus. Example: a royal flush is 11 + 13 + 12 + 11 + 10 + 25 = 82.
 
-Order for effects (from the 2024 rulebook): add to single cards, multiply single cards, add up the hand, multiply the hand, then add the hand bonus. **[?3]**
+Order for effects (from the 2024 rulebook): add to single cards, multiply single cards, add up the hand, multiply the hand, then add the hand bonus.
 
 Cards left in your hand score nothing.
 
@@ -83,12 +88,12 @@ Write a test for each of these.
 - Relic of Foresight did not offer the free redraw of the starting 7 cards
 
 ## Open questions
-1. How many Jokers per deck: 1 or 2?
+1. Settled: 2 Jokers per deck.
 2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
-3. Is this order still right, now that most cards add points and few multiply?
+3. Settled: the order for effects is still right.
 4. How many Tarots are in a player's deck, and how many 2-star and 3-star ones may it hold?
 5. Full lists of the current Constellations, Rituals and Burdens are not in the documents. They should be in the old build.
 6. In the star version, High Priestess I and II say "cards of your *hand*". Should that be your *draw pile*, as in High Priestess III?
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
-8. What happens on a tied round?
-9. How many players: 2 to 4? More?
+8. Settled: see Ties above.
+9. Settled: 2 to 4 players, with bots filling seats.

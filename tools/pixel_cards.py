@@ -308,12 +308,10 @@ def small(text,gap=1):
 def put(a,m,cx,cy,col): blit(a,m,int(round(cx-m.shape[1]/2)),int(round(cy-m.shape[0]/2)),col)
 def pips(n):
     L,R=(41,59) if n==10 else (39,61); row=lambda *y:[(x,v) for v in y for x in(L,R)]
-    three=lambda side,mid:[(x,y) for y in side for x in(36,64)]+[(50,y) for y in mid]
     return {2:[(50,46),(50,94)],3:[(50,42),(50,70),(50,98)],4:row(46,94),5:row(46,94)+[(50,70)],6:row(42,70,98),7:row(42,70,98)+[(50,56)],8:row(42,70,98)+[(50,56),(50,84)],
-            9:row(34,58,82,106)+[(50,70)],10:row(34,58,82,106)+[(50,46),(50,94)],
-            11:three((34,58,82,106),(46,70,94)),12:three((30,50,70,90,110),(50,90)),13:three((30,50,70,90,110),(40,70,100))}[n]
+            9:row(34,58,82,106)+[(50,70)],10:row(34,58,82,106)+[(50,46),(50,94)]}[n]
 def lay(a,suit,n,col):
-    for x,y in pips(n): m=shape(suit,11); blit(a,m[::-1,::-1] if y>70 else m,x-5,y-5,col)
+    for x,y in (pips(n) if type(n) is int else n): m=shape(suit,11); blit(a,m[::-1,::-1] if y>70 else m,x-5,y-5,col)
 class Fig:
     """half of a Warot face card in ink and paper only, 44 wide and 113 tall"""
     def __init__(s): s.v=np.zeros((113,44),np.int8)
@@ -421,6 +419,12 @@ def court(a,r,suit,col):
     out=np.where(d<0,v,v[::-1,::-1]); out[abs(d)<9.4]=1; out[abs(d)<8]=2; part=a[14:127,28:72]; part[:]=PAPER; part[out==1]=col
     put(a,shape(suit,9),50,70.5,col)
     for k in(-1,1): put(a,shape(suit,7),50+k*15,70.5-k*9.3,col)
+def value(a,r,suit,col):
+    """Taroker J, Q, K: a bar with the value, and that many marks around it. As on a 7, an odd one goes on top"""
+    a[62:78,27:73]=col; put(a,small({'J':'11','Q':'12','K':'13'}[r]),50,70,PAPER)
+    rows=lambda ys,mid=():[(x,y) for y in ys for x in(36,64)]+[(50,y) for y in mid]
+    top,low=(24,38,52),(88,102,116)
+    lay(a,suit,{'J':rows(top)+rows((88,116),(102,)),'Q':rows(top)+rows(low),'K':rows(top,(38,))+rows(low)}[r],col)
 def ace(a,suit,col,game):
     if game=='warot':                   # the crown breaker
         put(a,broken_crown(),50,70,col); return
@@ -435,7 +439,7 @@ def card(r,suit,col,game):
     elif r in 'JQK':
         frame(a,col)
         if game=='warot': court(a,r,suit,col)
-        else: lay(a,suit,{'J':11,'Q':12,'K':13}[r],col)
+        else: value(a,r,suit,col)
     else: lay(a,suit,int(r),col)
     return a
 def joker(col,k=3):

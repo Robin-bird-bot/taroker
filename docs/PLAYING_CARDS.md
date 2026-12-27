@@ -8,7 +8,7 @@ Pixel art on a 100 x 140 grid, shape 5 : 7. **One flat colour per card**, no sha
 **Under the number** in each corner is the suit's own symbol: a sword, cup, wand or pentagram. **The middle** uses plain marks that are easier to count: Swords are diamonds, Cups are circles, Pentagrams are stars, Wands are crosses.
 
 - **2 to 10:** as many marks as the rank
-- **Taroker Jack, Queen, King:** 11, 12 or 13 marks inside a thin frame. No figures
+- **Taroker Jack, Queen, King:** a bar across the middle with the card's value, 11, 12 or 13, and that many marks split above and below it. No figures
 - **Warot Jack, Queen, King:** two figures turned to the side, split by a slanted sash with the suit's marks on it
 - **Taroker Ace:** the big suit symbol inside a ring of 11 marks, because it is worth 11
 - **Warot Ace:** a broken crown, because it beats every face card
