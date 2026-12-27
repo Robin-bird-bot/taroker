@@ -22,11 +22,21 @@ export const LONE_JOKER = 10
 export const rankPoints = (rank: Rank): number =>
   rank === 'A' ? 11 : rank === 'J' ? 11 : rank === 'Q' ? 12 : rank === 'K' ? 13 : Number(rank)
 
+/** Something that changed a score, such as "The Star" adding 3. Nothing does yet: Tarots come in phase 4. */
+export interface ScoreChange {
+  by: string
+  add?: number
+  times?: number
+}
+
 export interface ScoredCard {
   card: PlayingCard
+  /** What it counts for, after any changes. */
   points: number
   /** Jokers only: what the hand made of it. No rank means it scores as a plain 10. */
   as?: { rank?: Rank; suit?: Suit }
+  /** What it was worth on its own, and what changed that, in order. */
+  changed?: { from: number; changes: ScoreChange[] }
 }
 
 /** A legal hand with everything needed to explain its score. */
@@ -36,6 +46,8 @@ export interface HandScore {
   /** In reading order: matching cards together, straights and flushes from high to low. */
   cards: ScoredCard[]
   cardTotal: number
+  /** What changed the whole hand, after the cards are added up and before the bonus. */
+  changes?: ScoreChange[]
   bonus: number
   total: number
 }
@@ -58,19 +70,26 @@ function build(id: HandId, cards: ScoredCard[]): HandScore {
 }
 
 /**
- * Names and scores a set of cards, or gives null when it is not a legal hand.
- * Jokers become whatever scores most. If two hands score the same, the one higher in `HANDS` is used.
+ * Every hand a set of cards can make, best score first. Without a Joker there is never more than one.
+ * Each kind of hand is listed once, with its Jokers as whatever scores most.
+ * If two hands score the same, the one higher in `HANDS` comes first.
  */
-export function scoreHand(cards: readonly PlayingCard[]): HandScore | null {
-  if (cards.length < 1 || cards.length > 5) return null
+export function handsFrom(cards: readonly PlayingCard[]): HandScore[] {
+  if (cards.length < 1 || cards.length > 5) return []
   const jokers = cards.filter(isJoker)
   const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
 
-  const found: HandScore[] = cards.length === 5 ? fiveCardHands(suited, jokers) : matchingHands(suited, jokers)
-  let best: HandScore | null = null
-  for (const hand of found) if (!best || hand.total > best.total) best = hand
-  return best
+  const best = new Map<HandId, HandScore>()
+  for (const hand of cards.length === 5 ? fiveCardHands(suited, jokers) : matchingHands(suited, jokers)) {
+    const other = best.get(hand.hand)
+    if (!other || hand.total > other.total) best.set(hand.hand, hand)
+  }
+  const strength = (hand: HandScore) => HANDS.findIndex(({ id }) => id === hand.hand)
+  return [...best.values()].sort((a, b) => b.total - a.total || strength(a) - strength(b))
 }
+
+/** The best hand a set of cards can make, or null when it is not a legal hand. */
+export const scoreHand = (cards: readonly PlayingCard[]): HandScore | null => handsFrom(cards)[0] ?? null
 
 /** Groups cards by rank. Highest-scoring rank first. */
 function byRank(cards: SuitedCard[]): { rank: Rank; cards: SuitedCard[] }[] {
@@ -126,11 +145,14 @@ function fiveCardHands(suited: SuitedCard[], jokers: PlayingCard[]): HandScore[]
     found.push(...runs.map(({ start, cards }) => build(start === royal ? 'royal-flush' : 'straight-flush', cards)))
   }
   found.push(...twoGroups('full-house', [3, 2], suited, jokers))
-  if (oneSuit) {
+  // Real cards that make a straight flush are only that. A Joker can stand for a card outside the run instead.
+  if (oneSuit && (runs.length === 0 || jokers.length > 0)) {
     const high = byRank(suited).flatMap((group) => group.cards)
     found.push(build('flush', [...sortHigh(high).map(natural), ...jokers.map((card) => joker(card, { suit }))]))
   }
+  // With one suit, a Joker can still break the flush by standing for another suit.
   if (!oneSuit) found.push(...runs.map(({ cards }) => build('straight', cards)))
+  else if (jokers.length > 0) found.push(...straights(suited, jokers).map(({ cards }) => build('straight', cards)))
   return found
 }
 

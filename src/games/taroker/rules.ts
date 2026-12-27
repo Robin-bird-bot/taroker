@@ -3,7 +3,7 @@ import { allowed, refused, type GameRules, type Outcome } from '../../engine/gam
 import { drawTo, takeCards } from '../../engine/piles'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import { firstAble, leftOf, type Seat } from '../../engine/turns'
-import { scoreHand, type HandScore } from './hands'
+import { handsFrom, type HandId, type HandScore } from './hands'
 
 export const HAND_SIZE = 7
 export const HANDS_PER_ROUND = 3
@@ -49,7 +49,8 @@ export interface TarokerState {
 }
 
 export type TarokerAction =
-  | { type: 'play'; seat: Seat; cards: string[] }
+  /** `as` is the hand to make of them, when Jokers allow more than one. Left out, it is the best. */
+  | { type: 'play'; seat: Seat; cards: string[]; as?: HandId }
   | { type: 'discard'; seat: Seat; cards: string[] }
   | { type: 'nextRound' }
 
@@ -121,8 +122,10 @@ function takeTurn(state: TarokerState, action: Extract<TarokerAction, { seat: Se
   let after: Player
   let entry: LogEntry
   if (action.type === 'play') {
-    const hand = scoreHand(cards.taken)
-    if (!hand) return refused('That is not a hand.')
+    const possible = handsFrom(cards.taken)
+    if (possible.length === 0) return refused('That is not a hand.')
+    const hand = action.as === undefined ? possible[0] : possible.find(({ hand }) => hand === action.as)
+    if (!hand) return refused('Those cards cannot make that hand.')
     after = { ...player, handsLeft: player.handsLeft - 1, played: [...player.played, hand] }
     entry = { type: 'play', round: state.round, seat: action.seat, hand }
   } else {
@@ -239,7 +242,12 @@ export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> = {
   toAct: (state) => (state.phase === 'playing' ? state.turn : null),
 }
 
-export const playAction = (seat: Seat, cards: PlayingCard[]): TarokerAction => ({ type: 'play', seat, cards: cards.map(cardId) })
+export const playAction = (seat: Seat, cards: PlayingCard[], as?: HandId): TarokerAction => ({
+  type: 'play',
+  seat,
+  cards: cards.map(cardId),
+  ...(as && { as }),
+})
 export const discardAction = (seat: Seat, cards: PlayingCard[]): TarokerAction => ({
   type: 'discard',
   seat,

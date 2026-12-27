@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { everyPlayingCard, isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
 import { randomBelow, shuffle } from '../../engine/random'
-import { HANDS, legalHands, rankPoints, scoreHand, sortCards } from './hands'
+import { handsFrom, HANDS, legalHands, rankPoints, scoreHand, sortCards } from './hands'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
 /** "Qs 9c *" is the Queen of Swords, the 9 of Cups and a Joker. */
@@ -104,13 +104,37 @@ describe('Jokers', () => {
   })
 })
 
+describe('every hand the same cards can make', () => {
+  const choices = (text: string) => handsFrom(cards(text)).map((hand) => [hand.name, hand.total])
+
+  it('is listed best first', () => {
+    expect(choices('2p 2c * *')).toEqual([['Two Pair', 24], ['Four of a Kind', 18]])
+    expect(choices('7p 7c * *')).toEqual([['Four of a Kind', 38], ['Two Pair', 34]])
+    expect(choices('10p Jp Qp Kp *')).toEqual([['Royal Flush', 82], ['Straight Flush', 70], ['Flush', 61], ['Straight', 57]])
+    expect(choices('5c 6c 7c 9c *')).toEqual([['Straight Flush', 50], ['Flush', 42], ['Straight', 35]])
+  })
+  it('has each kind of hand once, with the Joker at its best', () => {
+    expect(choices('2p 3c 4s 5w *')).toEqual([['Straight', 25]]) // an Ace, not a 6
+  })
+  it('comes with its own breakdown', () => {
+    const [pairs, four] = handsFrom(cards('2p 2c * *'))
+    expect(pairs.cards.map((card) => card.points)).toEqual([2, 2, 10, 10])
+    expect(four.cards.map((card) => card.points)).toEqual([2, 2, 2, 2])
+    expect(four.bonus).toBe(10)
+  })
+  it('is only one without a Joker', () => {
+    for (const text of ['Kp Kc 3s 3w', '5c 6c 7c 8c 9c', 'Ap Ac As 5p 5c', '9p 9c 9s 9w']) expect(choices(text)).toHaveLength(1)
+    expect(choices('Qp 4c')).toEqual([])
+  })
+})
+
 /** A slow second opinion: tries all 52 cards for every Joker and applies the rules in the plainest way possible. */
-function bruteForce(hand: PlayingCard[]): number | null {
+function bruteForce(hand: PlayingCard[]): Record<string, number> {
   const all = everyPlayingCard().filter((card) => !isJoker(card)) as { suit: Suit; rank: Rank }[]
   const real = hand.filter((card) => !isJoker(card)) as { suit: Suit; rank: Rank }[]
   const jokers = hand.length - real.length
   const choices = jokers === 0 ? [[]] : jokers === 1 ? all.map((a) => [a]) : all.flatMap((a) => all.map((b) => [a, b]))
-  let best: number | null = null
+  const best: Record<string, number> = {}
   for (const stand of choices) {
     const full = [...real, ...stand]
     const counts = RANKS.map((rank) => full.filter((card) => card.rank === rank).length).filter(Boolean).sort().reverse().join('')
@@ -123,14 +147,18 @@ function bruteForce(hand: PlayingCard[]): number | null {
     // Two Jokers that pair up on a rank no real card has are "a pair of Jokers".
     const jokerPair = jokers === 2 && stand[0].rank === stand[1].rank && !real.some((card) => card.rank === stand[0].rank)
     const matched = jokerPair || full.length === 1 ? loose : ranked
-    const totals: number[] = []
-    if (flush && run) totals.push(ranked + (places === '0,9,10,11,12' ? 25 : 15))
-    if (flush) totals.push(loose + 5)
-    if (run && !flush) totals.push(ranked)
-    if (counts === '4') totals.push(ranked + 10)
-    if (counts === '32') totals.push(matched + 8)
-    if (['3', '22', '2', '1'].includes(counts)) totals.push(matched)
-    for (const total of totals) if (best === null || total > best) best = total
+    const royal = places === '0,9,10,11,12'
+    const make = (name: string, total: number) => void (best[name] = Math.max(best[name] ?? 0, total))
+    if (flush && run) make(royal ? 'royal-flush' : 'straight-flush', ranked + (royal ? 25 : 15))
+    // Real cards that already make a straight flush are not offered as a plain flush.
+    if (flush && !(run && jokers === 0)) make('flush', loose + 5)
+    if (run && !flush) make('straight', ranked)
+    if (counts === '4') make('four-of-a-kind', ranked + 10)
+    if (counts === '32') make('full-house', matched + 8)
+    if (counts === '3') make('three-of-a-kind', matched)
+    if (counts === '22') make('two-pair', matched)
+    if (counts === '2') make('pair', matched)
+    if (counts === '1') make('high-card', matched)
   }
   return best
 }
@@ -150,9 +178,9 @@ describe('checked against trying every card for every Joker', () => {
       ;[pool, seed] = shuffle(near, seed)
       const hand = [...pool.slice(0, size), ...wild]
       if (hand.length === 0) continue
-      const total = scoreHand(hand)?.total ?? null
-      expect(total, JSON.stringify(hand)).toBe(bruteForce(hand))
-      if (total !== null) legal++
+      const found = handsFrom(hand)
+      expect(Object.fromEntries(found.map(({ hand, total }) => [hand, total])), JSON.stringify(hand)).toEqual(bruteForce(hand))
+      if (found.length > 0) legal++
     }
     expect(legal).toBeGreaterThan(picks / 20)
   })

@@ -9,6 +9,7 @@ import {
   type TarokerAction,
   type TarokerState,
 } from './rules'
+import type { HandId } from './hands'
 
 const start = (seats = 3, seed = 5) => createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed)
 const act = (state: TarokerState, action: TarokerAction) => {
@@ -100,6 +101,31 @@ describe('a turn', () => {
     expect(refusal(state, playAction(turn, hand))).toMatch(/not a hand/)
     expect(refusal(state, { type: 'nextRound' })).toMatch(/not finished/)
     expect(JSON.stringify(state)).toBe(before)
+  })
+})
+
+describe('choosing between hands', () => {
+  const twos: PlayingCard[] = [{ suit: 'cups', rank: '2' }, { suit: 'swords', rank: '2' }, { joker: 1 }, { joker: 2 }]
+  const holding = (cards: PlayingCard[]) => {
+    const state = start()
+    const players = state.players.map((player, seat) => (seat === state.turn ? { ...player, hand: cards } : player))
+    return { ...state, players }
+  }
+  const played = (as?: HandId) => {
+    const state = holding(twos)
+    return act(state, playAction(state.turn, twos, as)).players[state.turn].played[0]
+  }
+  it('plays the best one unless told otherwise', () => {
+    expect(played()).toMatchObject({ hand: 'two-pair', total: 24 })
+    expect(played('two-pair')).toMatchObject({ hand: 'two-pair', total: 24 })
+  })
+  it('plays the one the player chose', () => {
+    expect(played('four-of-a-kind')).toMatchObject({ hand: 'four-of-a-kind', total: 18, bonus: 10 })
+  })
+  it('refuses a hand the cards cannot make', () => {
+    const state = holding(twos)
+    expect(refusal(state, playAction(state.turn, twos, 'flush'))).toMatch(/cannot make that hand/)
+    expect(refusal(state, playAction(state.turn, twos, 'nonsense' as HandId))).toMatch(/cannot make that hand/)
   })
 })
 
