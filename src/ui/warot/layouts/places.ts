@@ -65,6 +65,8 @@ export interface Places extends Sizes {
   struck: (side: Side, lane: number) => Box
   /** Where the card goes that Justice sends: beside its player's lanes, or in front of them where there is no room. */
   extra: (side: Side) => Box
+  /** A card in play with its middle here. */
+  around: (middle: { x: number; y: number }) => Box
   /** One of the shaded columns. */
   column: (lane: number) => Box
   /** How far down the middle between the two rows is. */
@@ -106,6 +108,7 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3): 
     lane: (side, lane) => ({ left: center(lane) - width / 2, top: rows[side], width, height: width * 1.4 }),
     struck: (side, lane) => ({ left: center(lane) - width / 2 - edge, top: rows[side] - edge, width: width + 2 * edge, height: width * 1.4 + 2 * edge }),
     extra: (side) => (beside ? { left: center(lanes) - width / 2, top: rows[side], width, height: width * 1.4 } : { left: middleX - width / 2, top: middle - width * 0.7, width, height: width * 1.4 }),
+    around: ({ x, y }) => ({ left: x - width / 2, top: y - width * 0.7, width, height: width * 1.4 }),
     tarots: (side) => at(from[side].tarots, size.tarot[side][1] * 2 + size.tarot[side][0]),
     mana: (side) => at(from[side].mana, size.orb[side] * 4 + 1.05),
     column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),

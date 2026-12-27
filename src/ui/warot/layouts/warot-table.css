@@ -134,6 +134,10 @@
   justify-content: center;
 }
 .use .use-cost .orb { width: calc(1.5 * var(--f)); }
+.use-cost small {
+  margin-left: calc(0.4 * var(--f));
+  font: calc(1.2 * var(--f)) / 1.25 EditUndo, DotGothic, monospace;
+}
 
 /* ---------- The lane the Tower struck ---------- */
 .struck {
@@ -365,17 +369,23 @@
 }
 
 /* ---------- Buttons and piles around the table ---------- */
-.wt :is(.log-button, .menu-button) {
+.wt :is(.log-button, .menu-button, .draw-button) {
   position: absolute;
   padding: 0;
   font-size: calc(1.5 * var(--f));
 }
 .wt.computer .log-button { left: calc(2.6 * var(--u)); top: calc(14.6 * var(--u)); width: calc(7 * var(--u)); height: calc(5 * var(--u)); }
 .wt.computer .menu-button { left: calc(10.8 * var(--u)); top: calc(14.6 * var(--u)); width: calc(8.4 * var(--u)); height: calc(5 * var(--u)); }
+.wt.computer .draw-button { left: calc(2.6 * var(--u)); top: calc(21 * var(--u)); width: calc(16.6 * var(--u)); height: calc(5 * var(--u)); }
 .wt.sideways .log-button { left: calc(1.8 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
 .wt.sideways .menu-button { left: calc(1.8 * var(--u)); top: calc(50% + 0.4 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
+.wt.sideways .draw-button { left: calc(1.8 * var(--u)); top: calc(50% + 7.8 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
 .wt.upright .log-button { left: calc(1.4 * var(--u)); top: calc(10 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
 .wt.upright .menu-button { left: calc(1.4 * var(--u)); bottom: calc(21.8 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
+.wt.upright .draw-button { left: calc(1.4 * var(--u)); bottom: calc(16.2 * var(--u)); width: calc(15 * var(--u)); height: calc(4.8 * var(--u)); }
+/* You have asked for a draw, or the other player has */
+.wt .draw-button[aria-pressed='true'] { color: var(--hot); }
+.wt .draw-button.asked { color: #f2b632; }
 
 .wpile {
   position: absolute;

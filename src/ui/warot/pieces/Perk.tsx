@@ -67,11 +67,11 @@ interface SlotsProps {
   onSlot?: (slot: number) => void
 }
 /** The slots along the bottom edge of a Tarot. */
-export function TarotSlots({ tarot: { slots, name }, trying, freeOnly = false, onSlot }: SlotsProps) {
+export function TarotSlots({ tarot: { id, slots, name }, trying, freeOnly = false, onSlot }: SlotsProps) {
   return (
     <div className={`tarot-slots of-${slots.length}`}>
       {slots.map((slot, i) => {
-        const isLit = !!trying && fitsIn(trying, slot.takes) && !(freeOnly && slot.perk)
+        const isLit = !!trying && fitsIn(trying, id, i) && !(freeOnly && slot.perk)
         const look = `tarot-slot ${isLit ? 'fits' : ''}`
         return onSlot ? (
           <button key={i} className={look} data-slot={i} aria-label={`${name}, slot ${i + 1}: ${slot.perk ? perkTitle(slot.perk) : 'empty'}`} onClick={() => onSlot(i)}>

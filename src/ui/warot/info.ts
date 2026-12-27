@@ -1,14 +1,15 @@
 import { PERKS, TAROTS, type Slot, type Tarot } from '../../data'
 import type { Rank, Suit } from '../../engine/cards'
 import type { Change } from '../../games/warot/numbers'
-import type { Offer, OwnedTarot, Perk, TarotId } from '../../games/warot/state'
+import { fits } from '../../games/warot/picks'
+import type { Offer, OwnedTarot, Perk, PerkId, TarotId } from '../../games/warot/state'
 import { rankName } from '../cards/catalogue'
 
 /* Tarots and perks as the screen needs them: with their names, words and pictures. */
 
 export interface PerkInfo {
   key: string
-  id: string
+  id: PerkId
   name: string
   suit: Suit
   ranks: Rank[]
@@ -35,6 +36,7 @@ export function perkInfo({ key, id, ranks }: Perk): PerkInfo {
   const { name, suit, short, full } = words.get(id)!
   return { key, id, name, suit, ranks, short, full }
 }
+export const perkName = (id: PerkId) => words.get(id)!.name
 export function tarotInfo({ id, perks }: OwnedTarot): TarotInfo {
   const tarot = cards.get(id)!
   return { id, name: tarot.name, tarot, slots: tarot.perkSlots.map((takes, i) => ({ takes, perk: perks[i] ? perkInfo(perks[i]) : null })) }
@@ -49,7 +51,8 @@ export const rankList = (ranks: Rank[]) => listed(ranks.map(rankName))
 export const allOf = (ranks: Rank[]) => listed(ranks.map((rank) => `${rankName(rank)}s`))
 /** "Strong 8 and 10". */
 export const perkTitle = (perk: PerkInfo) => `${perk.name} ${rankList(perk.ranks)}`
-export const fitsIn = (perk: PerkInfo, takes: Slot) => takes === 'any' || takes === perk.suit
+/** Whether a perk may go in this slot of a Tarot. */
+export const fitsIn = (perk: PerkInfo, tarot: TarotId, slot: number) => fits(perk.id, tarot, slot)
 
 /** The name of a card on offer, and what it does. */
 export const offerTitle = ({ perk, tarot }: OfferInfo) => (perk ? perkTitle(perk) : tarot.name)
@@ -64,7 +67,8 @@ export interface ChangeInfo {
   attack: number
   defense: number
 }
-export function changeInfo({ from, attack, defense, nextTo }: Change): ChangeInfo {
+const WHERE = { next: 'beside it', play: 'in play', hand: 'in the hand' }
+export function changeInfo({ from, attack, defense, where }: Change): ChangeInfo {
   const size = { attack, defense }
   if (from.by === 'tarot') {
     const tarot = tarotInfo({ id: from.id, perks: [] })
@@ -72,7 +76,7 @@ export function changeInfo({ from, attack, defense, nextTo }: Change): ChangeInf
   }
   if (from.by === 'perk') {
     const perk = perkInfo(from.perk)
-    return { perk, name: nextTo ? `${perk.name} beside it` : perk.name, ...size }
+    return { perk, name: where ? `${perk.name} ${WHERE[where]}` : perk.name, ...size }
   }
   return { name: from.by === 'floor' ? 'Never below 0' : 'Something you cannot see', ...size }
 }

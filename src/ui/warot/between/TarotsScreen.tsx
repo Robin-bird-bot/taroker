@@ -53,8 +53,7 @@ export function TarotsScreen({ title, player, screen, arranging, onArrange, uses
   const choose = (next: Chosen) => {
     if (attaching || isDeleting) return
     if (loose && arranging && 'slot' in next) {
-      const slot = tarots.find(({ id }) => id === next.tarot)!.slots[next.slot]
-      if (!fitsIn(loose, slot.takes)) return sound.drop()
+      if (!fitsIn(loose, next.tarot as TarotId, next.slot)) return sound.drop()
       sound.pick(4)
       setChosen(null)
       return onArrange?.({ type: 'attach', perk: loose.key, tarot: next.tarot as TarotId, slot: next.slot })

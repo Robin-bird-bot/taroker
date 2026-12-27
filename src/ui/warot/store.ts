@@ -16,7 +16,7 @@ interface Saved {
   /** How you keep your hand, as card keys. Only how it is shown. */
   order: string[]
 }
-const SAVE_VERSION = 2
+const SAVE_VERSION = 3
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -46,14 +46,19 @@ export function arrangeHand(order: string[]) {
   if (table) set({ ...table, order })
 }
 
-/** The bot takes in the new state. Cards shown to both players need no thinking about: it has seen them at once. */
+/**
+ * The bot takes in the new state. Cards shown to both players need no thinking about: it has seen them at once.
+ * What a perk asks it is answered at once as well. If it took time, you would know that it could have used one.
+ */
 function settle(state: WarotState, memory: Memory): { state: WarotState; memory: Memory } {
-  const next = watch(memory, warot.viewFor(state, RIVAL))
-  if (state.pending?.type === 'look' && state.pending.seats.length > 1) {
-    const seen = warot.applyAction(state, { type: 'seen', seat: RIVAL })
-    if (seen.ok) return { state: seen.state, memory: next }
-  }
-  return { state, memory: next }
+  const { pending } = state
+  const view = warot.viewFor(state, RIVAL)
+  const known = watch(memory, view)
+  const isAsked = pending?.type === 'choice' && pending.seat === RIVAL
+  if (!isAsked && !(pending?.type === 'look' && pending.seats.length > 1 && pending.seats.includes(RIVAL))) return { state, memory: known }
+  const answer = isAsked ? chooseMove(view, known) : { action: { type: 'seen', seat: RIVAL } as const, memory: known }
+  const next = warot.applyAction(state, answer.action)
+  return next.ok ? settle(next.state, answer.memory) : { state, memory: answer.memory }
 }
 
 /** Every move goes through the rules, whoever makes it. A refused move changes nothing. */

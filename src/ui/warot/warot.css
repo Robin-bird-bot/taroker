@@ -10,3 +10,16 @@
 }
 /* The menu can be opened over a screen between rounds */
 .warot-table > .veil { z-index: 64; }
+
+/* ---------- Perks ---------- */
+/* What is left of a card with a Counter */
+.fly.ghost {
+  z-index: 66;
+  filter: grayscale(1) brightness(1.3) sepia(1) hue-rotate(215deg) saturate(4);
+}
+/* A Lamb on its way to the card it saves */
+.fly-lamb {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+}

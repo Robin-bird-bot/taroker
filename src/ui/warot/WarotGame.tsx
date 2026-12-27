@@ -92,7 +92,7 @@ function Playing({ state, order }: { state: WarotState; order: string[] }) {
   }, [state, latest, open, busy])
 
   // The show already gave time to read both cards. If it was cut short they stay up for a moment.
-  const isReading = latest.pending?.type === 'look' && !latest.pending.joker && latest.pending.seats.includes(YOU)
+  const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(YOU)
   const wasShown = view.pending === null
   useEffect(() => {
     if (open || busy || !isReading) return

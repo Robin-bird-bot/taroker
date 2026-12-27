@@ -1,10 +1,10 @@
 import { isJoker, type PlayingCard } from '../../engine/cards'
 import { LASH_OUT } from '../../games/warot/fights'
 import type { FightEntry, LogEntry, ManaGain, Side as Fighter } from '../../games/warot/log'
-import type { Color } from '../../games/warot/state'
+import type { Color, PerkId } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
 import { changeInfo, offerInfo, offerTitle, perkInfo, perkTitle, tarotInfo, tarotName, type ChangeInfo, type PerkInfo, type TarotInfo } from './info'
-import { capital, theCard } from './words'
+import { capital, DRAWS, theCard } from './words'
 
 /*
  * The log, ready to draw: what happened before the game, at the start and the end of each round, and in every turn.
@@ -27,6 +27,8 @@ export interface LogSide {
   whose: Whose
   name: string
   card: PlayingCard | null
+  /** It lived and turned back over, so nobody remembers what it was. */
+  isDownAgain: boolean
   isGlowing: boolean
   attack: number | null
   defense: number | null
@@ -39,7 +41,7 @@ export interface LogSide {
 }
 export interface LogFight {
   kind: 'fight'
-  /** Justice or Lash Out. Null for a normal attack. */
+  /** Justice, or the perk that attacked. Null for a normal attack. */
   title: string | null
   sides: [attacker: LogSide, defender: LogSide]
   result: string
@@ -59,6 +61,10 @@ export interface LogGroup {
   items: (LogLine | LogFight)[]
 }
 
+/** "3 of Cups", without "the" or "a". */
+const bare = (card: PlayingCard | null) => theCard(card).replace(/^(the|a) /, '')
+const listed = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0])
+
 type Told = Exclude<LogEntry, { type: 'turn' | 'round' }>
 const lost = (entry: FightEntry, side: Fighter) => entry.lost.some(({ seat, lane }) => seat === side.seat && lane === side.lane)
 
@@ -76,6 +82,10 @@ function whyOf({ why, how, sides, winner, shield }: FightEntry): string {
       return jokers === 2 ? 'Two Jokers, and red beats black' : `Both ${a}, and red beats black`
     case 'tie':
       return jokers === 2 ? 'Two Jokers of the same color' : `Both ${a}, and the same color`
+    case 'missed':
+      return 'Attacks on a Slippery 3 miss half the time'
+    case 'cautious':
+      return 'An 8, 9 or 10 cannot kill a Cautious Ace'
     case 'numbers':
       return winner === 'attacker' ? `${a} attack beats ${d} defense` : `${d} defense stops ${a} attack`
     default:
@@ -85,15 +95,16 @@ function whyOf({ why, how, sides, winner, shield }: FightEntry): string {
 
 function sideInfo(view: WarotView, entry: FightEntry, i: 0 | 1): LogSide {
   const side = entry.sides[i]
-  const { seat, card, numbers, perk } = side
+  const { seat, card, numbers, perks } = side
   const changes = (numbers?.changes ?? []).map(changeInfo)
   // A perk that did not change the numbers still says why something else happened.
-  if (perk && !changes.some((change) => change.perk?.id === perk.id)) changes.push({ perk: perkInfo(perk), name: perkInfo(perk).name, attack: 0, defense: 0 })
+  for (const perk of perks) if (!changes.some((change) => change.perk?.id === perk.id)) changes.push({ perk: perkInfo(perk), name: perkInfo(perk).name, attack: 0, defense: 0 })
   const isBroken = entry.shield?.broke === true
   return {
     whose: seat === view.you ? 'you' : 'them',
     name: view.players[seat].name,
     card,
+    isDownAgain: side.again === true,
     isGlowing: !!numbers?.changes.some(({ from }) => from.by === 'tarot' && from.id === 'sun'),
     attack: entry.how === 'lash-out' && i === 0 ? LASH_OUT : (numbers?.attack ?? null),
     defense: entry.how === 'lash-out' && i === 0 ? null : (numbers?.defense ?? null),
@@ -105,39 +116,83 @@ function sideInfo(view: WarotView, entry: FightEntry, i: 0 | 1): LogSide {
     lost: lost(entry, side),
   }
 }
-const TITLES = { attack: null, justice: 'Justice', 'lash-out': 'Lash Out' }
+const TITLES = { attack: null, justice: 'Justice', ranged: 'Ranged', 'lash-out': 'Lash Out', counter: 'Counter' }
 
 function fightInfo(view: WarotView, entry: FightEntry): LogFight {
-  const { how, winner, tie, shield, mine, scout } = entry
+  const { how, why, winner, tie, shield, mine, kamikaze, scout } = entry
   const sides: LogFight['sides'] = [sideInfo(view, entry, 0), sideInfo(view, entry, 1)]
   const [a, d] = sides
   const title = TITLES[how]
   const won = winner === 'attacker' ? a : winner === 'defender' ? d : null
   const result = shield
     ? shield.broke ? 'The shield broke' : 'The shield held'
-    : tie ? `A tie, both ${tie === 'stay' ? 'stayed' : 'died'}` : `${won?.name ?? 'Nobody'} won`
+    : why === 'missed' ? 'The attack missed'
+    : tie ? `A tie, both ${tie === 'stay' ? 'stayed' : 'died'}`
+    : won ? `${won.name} won` : 'Both stayed'
+  /** What became of a card, apart from the one it was about. */
+  const fate = ({ seat, card, instead }: FightEntry['lost'][number]) =>
+    instead === undefined ? `${view.players[seat].name} lost ${theCard(card)}` : `${capital(theCard(card))} was a lamb and died instead`
 
   const back = entry.lost.filter((shown) => shown.back)
   const notes = [
     whyOf(entry),
-    ...(tie === 'die' ? [] : entry.lost.filter((shown) => !shown.back).map(({ seat, card }) => `${view.players[seat].name} lost ${theCard(card)}`)),
+    ...(tie === 'die' ? [] : entry.lost.filter((shown) => !shown.back).map(fate)),
     ...back.map(({ seat, card }) => `${capital(theCard(card))} went back to ${seat === view.you ? 'your' : `${view.players[seat].name}’s`} hand`),
     scout ? `${a.card ? capital(theCard(a.card)) : 'The attacker'} got away` : '',
+    how === 'ranged' && winner !== 'attacker' && !shield && why !== 'missed' ? 'It attacked from the hand, so it is safe' : '',
     mine ? 'Its Mine killed the attacker too' : '',
+    kamikaze ? 'The Ace took the other card with it' : '',
   ].filter(Boolean)
 
-  const owned = ({ whose, name, card }: LogSide) =>
-    card ? `${whose === 'you' ? 'your' : `${name}’s`} ${theCard(card).replace(/^(the|a) /, '')}` : 'a card you could not see'
+  const owned = ({ whose, name, card, isDownAgain }: LogSide) => {
+    const its = whose === 'you' ? 'your' : `${name}’s`
+    if (isDownAgain) return `${its} face-down card`
+    return card ? `${its} ${bare(card)}` : 'a card you could not see'
+  }
   const points = (value: number | null) => (value === null ? '' : ` (${value})`)
-  const [first, second] = [`${title ?? capital(owned(a))}${points(a.attack)}`, `${owned(d)}${points(d.defense)}`]
+  const [first, second] = [`${how === 'justice' || how === 'lash-out' ? title : capital(owned(a))}${points(a.attack)}`, `${owned(d)}${points(d.defense)}`]
   const text = shield
     ? `${first} ${shield.broke ? 'broke' : 'did not break'} a shield of ${shield.value}`
+    : why === 'missed' ? `${first} missed ${second}`
+    : !won && !tie ? `${first} and ${second} both stayed`
     : tie
       ? `${first} tied with ${second}. ${tie === 'stay' ? 'Both stayed' : 'Both died'}`
       : winner === 'attacker'
-        ? `${first} beat ${second}${mine ? ', but its Mine killed it too' : ''}`
-        : `${first} ${how === 'lash-out' ? 'did not beat' : 'lost to'} ${second}${scout ? ' and got away' : ''}`
+        ? `${first} beat ${second}${mine && entry.lost.some(({ seat }) => seat === entry.sides[0].seat) ? ', but its Mine killed it too' : ''}`
+        : `${first} ${how === 'lash-out' ? 'did not beat' : 'lost to'} ${second}${scout ? ' and got away' : kamikaze ? ' and took it along' : ''}`
   return { kind: 'fight', title, sides, result, winner: won?.whose ?? null, notes, text }
+}
+
+type PerkUsed = Extract<LogEntry, { type: 'perk' }>
+/** What a used perk did. The other player often only learns which one it was, and sometimes not even that. */
+function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: PerkUsed): LogLine {
+  const isYou = seat === view.you
+  const who = view.players[seat].name
+  const your = isYou ? 'your' : `${who}’s`
+  if (!perk) return { kind: 'line', text: `${who} used a perk in secret` }
+  const info = perkInfo(perk)
+  const [first, second] = cards.map(({ card }) => card)
+  const seen = cards.flatMap(({ card }) => card ?? [])
+  const the = (card: PlayingCard | null | undefined) => (card ? bare(card) : 'card')
+  const place = lane === null ? '' : ` in lane ${lane + 1}`
+  const texts: Partial<Record<PerkId, string>> = {
+    backup: first ? `${capital(theCard(first))} took its place${place}` : `A card from ${your} hand took its place${place}`,
+    knight: first && second ? `${capital(your)} ${bare(first)} became ${theCard(second)} for the round` : `A card in ${your} hand became a Queen for the round`,
+    bodyguard: `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
+    demoralizing: `${isYou ? `${view.players[1 - seat].name}’s` : 'Your'} cards lose ${Math.abs(amount)} attack for 2 turns`,
+    shapeshifter: first && second ? `${capital(your)} ${bare(first)} became a copy of ${theCard(second)} for 2 turns` : `${capital(your)} card${place} became a copy of another`,
+    devouring: `${capital(your)} Jack devoured ${theCard(first ?? null)} and got +${amount} attack and defense`,
+    lamb: `${capital(your)} ${the(first)} is a lamb`,
+    mighty: `${capital(your)} ${the(first)} has +${amount} attack this turn`,
+    taunt: `${capital(your)} ${the(first)} is taunting. Attacks can only go for it`,
+    'time-bomb': `${capital(your)} ${the(first)} is a Time Bomb`,
+    subterfuge: first && second ? `${capital(theCard(first))} came in${place} and ${theCard(second)} went to ${your} hand` : `${who} swapped the card${place} for an Ace`,
+    'shield-pack': `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
+    commander: first ? `${capital(your)} ${bare(first)} attacks as well` : `${who} sent another card to attack`,
+    organize: `All of ${your} cards attack`,
+    intel: isYou ? `${who} looked at one of ${view.players[1 - seat].name}’s cards` : `${who} looked at one of your cards`,
+  }
+  return { kind: 'line', text: texts[perk.id] ?? `${who} used ${info.name}`, perk: info, ...(seen.length > 0 && { cards: seen }) }
 }
 
 const colorsOf = (mana: ManaGain[]) => mana.map(({ color }) => color)
@@ -181,13 +236,27 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
     case 'reaped':
       return line(`Death took ${entry.lost.map(({ card }) => theCard(card)).join(' and ')}`, { tarot: tarot('death'), cards: entry.lost.map(({ card }) => card), mana: colorsOf(entry.mana) })
     case 'sacrifice':
-      return line(`${who} gave ${theCard(entry.card.card)} to The Devil`, { tarot: tarot('devil'), cards: [entry.card.card], mana: ['red', 'red'] })
+      return line(`${who} gave ${theCard(entry.card.card)} to The Devil`, { tarot: tarot('devil'), cards: [entry.card.card], mana: entry.mana })
     case 'shuffled':
       return line(`${who} shuffled ${isYou ? 'your' : 'the'} cards in play`, { tarot: tarot('chariot') })
+    case 'perk':
+      return perkLine(view, entry)
+    case 'turnedBack':
+      return line(entry.from ? `${capital(yours)} ${bare(entry.from)} turned back into ${theCard(entry.into)}` : `One of ${yours} cards turned back`, entry.from ? { cards: [entry.from, entry.into] } : {})
+    case 'bomb': {
+      const broken = entry.shields.map(({ lane, value, broke }) => `. The shield of ${value} in lane ${lane + 1} ${broke ? 'broke' : 'held'}`)
+      return line(`${capital(yours)} Time Bomb went off${broken.join('')}`, { perk: perkInfo(entry.perk), cards: [entry.card.card] })
+    }
+    case 'blast':
+      return line(entry.lost.length > 0 ? `The blast hit ${listed(entry.lost.map(({ card, instead }) => `${theCard(card)}${instead === undefined ? '' : ', a lamb that died instead'}`))}` : 'The blast hit nothing', {
+        perk: perkInfo(entry.perk), cards: entry.lost.map(({ card }) => card), mana: colorsOf(entry.mana),
+      })
+    case 'askedDraw':
+      return line(entry.on ? `${who} asked for a draw` : `${who} no longer ${isYou ? 'ask' : 'asks'} for a draw`)
     case 'tookBack':
       return line(`${who} put ${theCard(entry.card.card)} back under ${isYou ? 'your' : 'the'} deck`, { tarot: tarot('temperance'), cards: [entry.card.card] })
     case 'judged':
-      return line(entry.card ? `${who} discarded ${isYou ? `${rival}’s` : 'your'} ${theCard(entry.card).replace(/^(the|a) /, '')}` : `${who} discarded nothing`, {
+      return line(entry.card ? `${who} discarded ${isYou ? `${rival}’s` : 'your'} ${bare(entry.card)}` : `${who} discarded nothing`, {
         tarot: tarot('judgement'),
         ...(entry.card && { cards: [entry.card] }),
       })
@@ -198,7 +267,7 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
         ? line(`${who} deleted ${perkTitle(perkInfo(entry.perk))}`, { perk: perkInfo(entry.perk) })
         : line(`${who} deleted ${tarotName(entry.tarot!)}`, { tarot: tarot(entry.tarot!) })
     case 'roundEnd':
-      return line(entry.winner === null ? 'Nobody won the round' : `${view.players[entry.winner].name} won the round`, { isBig: true })
+      return line(entry.winner === null ? `Nobody won the round${entry.draw ? `. ${DRAWS[entry.draw]}` : ''}` : `${view.players[entry.winner].name} won the round`, { isBig: true })
   }
 }
 

@@ -7,8 +7,8 @@ import './pieces.css'
 const change = (now: number, start: number) => (now > start ? 'more' : now < start ? 'less' : '')
 export const Icon = ({ name }: { name: string }) => <i className="shape" style={{ '--m': maskOf(name) } as CSSProperties} />
 
-/** What lies over a card, in the lanes and in the hand: a perk's film, fire, its numbers, a shield and small marks. */
-export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed } }: { look: CardLook }) {
+/** What lies over a card, in the lanes and in the hand: a perk's film, fire, its numbers, a shield, small marks, and a lamb or a bomb. */
+export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb } }: { look: CardLook }) {
   return (
     <>
       {isGlowing && <LivePicture kind="sun" className="corona" />}
@@ -36,8 +36,11 @@ export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed
           <b>{shield}</b>
         </span>
       )}
-      {isArmed && <img className="px card-mark armed" src={art('m-mine')} alt="" draggable={false} />}
-      {isHidden && <img className="px card-mark" src={art('m-moon')} alt="" draggable={false} />}
+      {isLamb && <img className="px rider lamb" src={art('lamb')} alt="" draggable={false} />}
+      {isBomb && <img className="px rider bomb" src={art('bomb')} alt="" draggable={false} />}
+      {isArmed && <img className="px card-mark on-left" src={art('m-mine')} alt="" draggable={false} />}
+      {isTaunting && <img className={`px card-mark on-left ${isArmed ? 'below' : ''}`} src={art('m-taunt')} alt="" draggable={false} />}
+      {(isHidden || isSeen) && <img className="px card-mark" src={art(isHidden ? 'm-moon' : 'm-eye')} alt="" draggable={false} />}
     </>
   )
 }

@@ -20,7 +20,7 @@ export function fetchArt() {
   const names = [
     ...SUITS.flatMap((suit) => [`perk-${suit}`, `slot-${suit}`, `slot-${suit}-on`, `suit-${suit}`]),
     ...Object.keys(RANK_WIDTHS).map((rank) => `rank-${rank}`),
-    ...['perk-back', 'slot-any', 'mana-r', 'mana-b', 'mana-w', 'mana-none', 'shield', 'shield-cracked', 'm-mine', 'm-moon', 'i-atk', 'i-def'],
+    ...['perk-back', 'slot-any', 'mana-r', 'mana-b', 'mana-w', 'mana-none', 'shield', 'shield-cracked', 'm-mine', 'm-moon', 'm-eye', 'm-taunt', 'lamb', 'bomb', 'i-atk', 'i-def'],
   ]
   for (const name of names) new Image().src = art(name)
 }

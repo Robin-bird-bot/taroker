@@ -54,8 +54,8 @@ interface Props {
   specialName?: string
   /** How big the raised fan is. 1 is normal. */
   scale?: number
-  /** A big fan drops as soon as a card is picked, so that the table behind it can be reached. */
-  lowersOnPick?: boolean
+  /** The fan drops as soon as a card is picked, so that the table behind it can be reached: always, or only a big one. */
+  lowersOnPick?: 'always' | 'big'
   aim?: Aim
   /** Two quick taps on a card. False if they do nothing special, and then the second is a normal tap. */
   onTwice?: (id: string) => boolean
@@ -88,7 +88,7 @@ const NOTCH = 40
  *
  * A dragged card stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, lowersOnPick = false, aim, onTwice, over }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, lowersOnPick, aim, onTwice, over }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const [show, setShow] = useState({ playing: true, special: true })
@@ -151,7 +151,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   const pick = (id: string) => {
     const isPicking = !cards.find((card) => card.id === id)?.picked
     onPick(id)
-    if (!lowersOnPick || !isPicking || scale <= BIG) return
+    if (!isPicking || !(lowersOnPick === 'always' || (lowersOnPick === 'big' && scale > BIG))) return
     quietUntil.current = performance.now() + QUIET
     change(LOW)
   }

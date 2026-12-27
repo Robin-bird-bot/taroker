@@ -6,20 +6,21 @@ import { newTarot } from '../../games/warot/picks'
 import { deal } from '../../games/warot/rounds'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
-import { act, attack, card, seen, table, use, useTarot } from '../../games/warot/testing'
+import { isOpen } from '../../games/warot/cards'
+import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
 import { playingCardName } from '../cards/catalogue'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
 import { warLog, type LogFight, type LogLine } from './logData'
-import { aimAction, LOOK_TIME, nextLane, nextTargets, NOTHING, tableData, type Selection, type TableActions, type TableData } from './tableData'
+import { aimAction, LOOK_TIME, nextLane, NOTHING, tableData, type Selection, type TableActions, type TableData } from './tableData'
 
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, quickPlace: () => false, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, attack: nothing, use: nothing,
-  useTarot: nothing, draw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing,
+  useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
@@ -154,12 +155,100 @@ describe('what can be done on the Warot table', () => {
   })
 })
 
+describe('what a perk asks', () => {
+  const muted = (data: TableData) => data.hand.filter(({ isMuted }) => isMuted).map(({ name }) => name)
+  it('shows only the name of the perk and a way out, and outlines the lanes', () => {
+    const start = table({ lanes: ['4C', '9S'], perks: ['counter 4'] }, { lanes: ['KC', '3W', null] })
+    const data = dataOf(seen(act(start, attack(0, 0))))
+    expect(data.message).toMatchObject({ text: 'Counter', answers: [{ id: 'skip', label: 'Skip' }] })
+    expect(targets(data)).toEqual(['them 0', 'them 1'])
+  })
+  it('darkens the cards in the hand that cannot be picked', () => {
+    const start = table({ lanes: ['QS', '5C'], hand: ['9C', '4C'], perks: ['knight Q'], mana: { blue: 2 } }, { lanes: ['KC', '3C'] })
+    const data = dataOf(seen(act(start, attack(0, 0))))
+    expect(data).toMatchObject({ picksCard: true, message: { text: 'Knight' } })
+    expect(muted(data)).toEqual(['4 of Cups'])
+    // Nothing is dark while something is still being shown.
+    expect(muted(dataOf(seen(act(start, attack(0, 0))), {}, true))).toEqual([])
+  })
+  it('outlines the empty lane that Backup fills', () => {
+    const start = table({ lanes: ['4C', '5C'], hand: ['9C'], perks: ['backup 4'] }, { lanes: ['KC', '3C'] })
+    const data = dataOf(seen(act(start, attack(0, 0))))
+    expect(data.lanes.filter(({ isNext }) => isNext).map(({ side, lane }) => `${side} ${lane}`)).toEqual(['you 0'])
+  })
+  it('shows both cards of the fight while a Lamb is offered, and what would die', () => {
+    const start = table({ lanes: ['9C', '3S'], marks: [{}, { lamb: true }] }, { lanes: ['KC', '3C'] })
+    const data = dataOf(act(start, attack(0, 0)))
+    expect(data.message).toMatchObject({ text: 'Lamb', answers: [{ id: 'skip' }] })
+    expect(data.lanes.filter(({ isUp }) => isUp).map(({ side, lane }) => `${side} ${lane}`)).toEqual(['them 0', 'you 0'])
+    expect(targets(data)).toEqual(['you 1'])
+  })
+  it('says nothing about what the other player has to pick', () => {
+    const start = table({ lanes: ['KC', '3C'] }, { lanes: ['9C', '3S'], marks: [{}, { lamb: true }] })
+    const data = dataOf(act(start, attack(0, 0)))
+    expect(data.message).toMatchObject({ text: 'Ash is thinking', answers: [] })
+    expect(JSON.stringify(data)).not.toMatch(/"isLamb":true|"lamb"|a lamb/i)
+    expect(targets(data)).toEqual([])
+  })
+})
+
+describe('perks used from the hand', () => {
+  it('can be used when every lane is full: Ranged on their cards, Shield Pack on yours', () => {
+    const start = table({ lanes: ['9C', '8C', '7C'], hand: ['5C', '3S', '4S'], perks: ['ranged 5', 'shield-pack 3'], mana: { red: 1, blue: 2 } }, { lanes: ['KC', null, '3C'] })
+    const [ranged, pack, plain] = start.players[0].hand.map(({ key }) => key)
+    expect(targets(dataOf(start, { hand: ranged }))).toEqual(['them 0', 'them 2'])
+    expect(targets(dataOf(start, { hand: pack }))).toEqual(['you 0', 'you 1', 'you 2'])
+    expect(targets(dataOf(start, { hand: plain }))).toEqual([])
+    expect(dataOf(start, { hand: plain }).message.text).toBe('Your lanes are full')
+    expect(dataOf(start).hand.map(({ canPlace }) => canPlace)).toEqual([true, true, false])
+  })
+  it('takes a card out of the hand while it attacks from there', () => {
+    const start = table({ lanes: ['9C'], hand: ['10C', '4S'], perks: ['ranged 10'], mana: { red: 1 } }, { lanes: ['3C', '3W'] })
+    const during = act(start, useHand(start.players[0].hand[0].key, 0))
+    expect(dataOf(during).extra).toMatchObject({ side: 'you', lane: 'hand', card: { name: expect.stringContaining('10 of Cups') } })
+    expect(dataOf(during).hand.map(({ name }) => name)).toEqual(['4 of Swords'])
+    expect(dataOf(seen(during)).hand).toHaveLength(2)
+    expect(dataOf(seen(during)).extra).toBeNull()
+  })
+})
+
+describe('asking for a draw', () => {
+  const start = table({ lanes: ['9C'] }, { lanes: ['KC'] })
+  it('is a button that shows who has asked, and ends the round once both have', () => {
+    expect(draw(dataOf(start))).toContain('Ask for draw')
+    const mine = act(start, { type: 'askDraw', seat: 0, on: true })
+    expect(dataOf(mine).draw).toEqual({ isMine: true, isTheirs: false })
+    expect(draw(dataOf(mine))).toContain('Asked for draw')
+    const theirs = act(start, { type: 'askDraw', seat: 1, on: true })
+    expect(draw(dataOf(theirs))).toContain('Accept draw')
+    expect(dataOf(theirs).message.text).toBe('Ash asks for a draw')
+    const over = act(theirs, { type: 'askDraw', seat: 0, on: true })
+    expect(dataOf(over)).toMatchObject({ draw: null, ending: { won: null, note: 'You both asked for a draw' } })
+  })
+})
+
 describe('what a card on the Warot table says about itself', () => {
   it('shows numbers only once something has changed them, and what did', () => {
     const [plain, strong] = dataOf(table({ lanes: ['9C', '8C'], perks: ['strong 8'] }, { lanes: ['KC'] })).lanes.filter(({ side }) => side === 'you')
     expect(plain.card!.look.stats).toBeNull()
     expect(strong.card!.look).toMatchObject({ film: 'swords', stats: { start: 8 } })
     expect(strong.card!.why.map(({ name }) => name)).toEqual(['Strong'])
+  })
+  it('has an eye once the other player can see it, a lamb, a bomb and a red mark for a Taunt', () => {
+    const { lanes } = dataOf(act(table({ lanes: ['3C', '4C', '3W'], marks: [{}, { lamb: true }], perks: ['taunt 3'] }, { lanes: ['KC'] }), use(0, 'taunt')))
+    const [taunting, lamb, plain] = lanes.filter(({ side }) => side === 'you').map(({ card }) => card!.look)
+    expect(taunting).toMatchObject({ isSeen: true, isTaunting: true, isLamb: false })
+    expect(lamb).toMatchObject({ isSeen: false, isLamb: true })
+    expect(plain).toMatchObject({ isSeen: false, isTaunting: false, isLamb: false })
+    const theirs = dataOf(table({ lanes: ['KC'] }, { lanes: ['3C'], marks: [{ lamb: true }] })).lanes[0]
+    expect(theirs.card!.look.isLamb).toBe(false)
+  })
+  it('says what a copy turns back into, to its owner', () => {
+    const start = table({ lanes: ['4C'], hand: ['KS'], perks: ['shapeshifter 4'], mana: { red: 1, blue: 1 } }, { lanes: ['KC'] })
+    const copied = act(start, use(0, 'shapeshifter'), choose(start.players[0].hand[0].key))
+    const [mine] = dataOf(copied).lanes.filter(({ side }) => side === 'you')
+    expect(mine.card!.name).toContain('King of Swords')
+    expect(mine.card!.why.map(({ name }) => name)).toContain('Turns back into the 4 of Cups')
   })
   it('never shows a number below 0', () => {
     const { lanes } = dataOf(table({ lanes: ['3C'], tarots: ['emperor', 'empress'], perks: ['glass-cannon 3'] }, { lanes: ['KC'] }))
@@ -184,6 +273,22 @@ describe('Warot’s log', () => {
     const became = playingCardName(after.players[1].lanes[0]!.card)
     expect(said(after)).toContain('Ash used a 2 to change a card')
     expect(JSON.stringify([{ ...dataOf(after), hand: [] }, warLog(warot.viewFor(after, 0))])).not.toContain(became)
+  })
+})
+
+describe('what the log says about the other perks', () => {
+  it('names a Lamb to its owner only', () => {
+    const [mana, perks] = [{ white: 1 }, ['lamb 3']]
+    expect(said(act(table({ lanes: ['3S', '9C'], perks, mana }, { lanes: ['KC'] }), use(0, 'lamb'))).join()).toMatch(/lamb/i)
+    const theirs = act({ ...table({ lanes: ['KC'] }, { lanes: ['3S', '9C'], perks, mana }), turn: 1 }, use(0, 'lamb', 1))
+    expect(said(theirs).join()).toContain('Ash used a perk')
+    expect(JSON.stringify(warLog(warot.viewFor(theirs, 0)))).not.toMatch(/lamb|3 of Swords/i)
+  })
+  it('says that the attack missed, and which card a Bodyguard covers only to its owner', () => {
+    const start = table({ lanes: ['9C'], hand: ['QS'], perks: ['bodyguard Q'] }, { lanes: ['KC'] })
+    const after = act(start, playCard(start.players[0].hand[0].key, 1))
+    expect(said(after).join()).toContain('9 of Cups')
+    expect(JSON.stringify(warLog(warot.viewFor(after, 1)))).not.toMatch(/9 of Cups|cups-9/)
   })
 })
 
@@ -213,7 +318,7 @@ describe('what stays hidden on the Warot table', () => {
           ...them,
           deck: seesDeck ? them.deck : them.deck.map(other),
           hand: them.hand.map(other),
-          lanes: them.lanes.map((held, lane) => (held && !held.marks?.glowing && !up.has(lane) ? other(held) : held)),
+          lanes: them.lanes.map((held, lane) => (held && !isOpen(held) && !up.has(lane) ? other(held) : held)),
           lost: them.lost.map((held) => (held.marks?.hidden ? other(held) : held)),
         },
       ],
@@ -291,10 +396,18 @@ function offers(state: WarotState, action: WarotAction): boolean {
     case 'draw':
       return data.canDraw
     case 'useAbility':
-      return (
-        dataOf(state, { lane: action.lane }).lanes.some(({ uses }) => uses.some(({ id, reason }) => id === action.ability && reason === null)) &&
-        (action.targets.length === 0 || nextTargets(view, { ...NOTHING, lane: action.lane, using: { ability: action.ability, targets: [] } }).length > 0)
-      )
+      return dataOf(state, { lane: action.lane }).lanes.some(({ uses }) => uses.some(({ id, reason }) => id === action.ability && reason === null))
+    case 'useHand': {
+      const side = data.hand.find(({ id }) => id === action.card)!.card.look && view.hand.find(({ key }) => key === action.card)!.use!.side === 'theirs' ? 'them' : 'you'
+      return data.hand.some(({ id, canPlace }) => id === action.card && canPlace) && targets(dataOf(state, { held: action.card })).includes(`${side} ${action.lane}`)
+    }
+    case 'choose': {
+      const { at } = action
+      if (at === null) return answers.includes('skip')
+      return 'card' in at ? data.picksCard && data.hand.some(({ id, isMuted }) => id === at.card && !isMuted) : targets(data).some((target) => target.endsWith(` ${at.lane}`))
+    }
+    case 'askDraw':
+      return data.draw !== null
     case 'useTarot':
       return data.uses.some(({ id, reason }) => id === action.tarot && reason === null)
     case 'aim':

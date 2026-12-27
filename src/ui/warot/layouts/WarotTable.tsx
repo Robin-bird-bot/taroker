@@ -73,6 +73,18 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     return [rect.left + rect.width / 2, Math.min(rect.top + rect.height * 0.3, window.innerHeight - 3 * stage.u)]
   }
 
+  /** A card from the hand goes on the table, or attacks from where it is. */
+  const attacksFromHand = lanes.some(({ side, isTarget }) => isTarget && side === 'them')
+  const aimFromHand = (id: string, to: Spot) => aimTo(tipOf(id), to, attacksFromHand ? ATTACK : PLACE, { small: !attacksFromHand })
+
+  // When a perk asks for a card in your hand, the hand comes up.
+  const { picksCard } = data
+  useEffect(() => {
+    if (!picksCard) return
+    setFan({ raised: true, hot: null })
+    return () => setFan(LOW)
+  }, [picksCard])
+
   // Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
   const press = useRef<(Pointer & { lane: number; isDrag: boolean }) | null>(null)
   const [isDragging, setDragging] = useState(false)
@@ -127,7 +139,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     }
   }, [])
   const onDown = (event: ReactPointerEvent, { side, lane, card }: TableLane) => {
-    if (side !== 'you' || lane === 'lost' || !card || !data.canAttack || event.button !== 0) return
+    if (side !== 'you' || typeof lane !== 'number' || !card || !data.canAttack || event.button !== 0) return
     if (event.target instanceof Element && event.target.closest('.use')) return
     press.current = { clientX: event.clientX, clientY: event.clientY, lane, isDrag: false }
     // Lets the arrow find the card under a finger that began on this one.
@@ -141,8 +153,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     if (event.pointerType === 'touch' || press.current?.isDrag) return
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.lane[data-target]') : null
     if (!target) return aimOff()
-    if (inHand) aimTo(tipOf(inHand.id), middle(target), PLACE, { small: true })
-    else if (extra) aimTo(middle(find(`[data-key="${extra.side}-lost"]`)!), middle(target), ATTACK)
+    if (inHand) aimFromHand(inHand.id, middle(target))
+    else if (extra) aimTo(middle(find(`[data-key="${extra.side}-${extra.lane}"]`)!), middle(target), ATTACK)
     else if (picked) aimTo(middle(find(`[data-key="you-${picked.lane}"]`)!), middle(target), ATTACK)
   }
   const ready = inHand?.id ?? (picked ? `lane ${picked.lane}` : extra && !extra.card ? null : extra ? 'sent' : null)
@@ -200,7 +212,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
           <LaneCard
             key={`${lane.side}-${lane.lane}`}
             lane={lane}
-            style={at(lane.lane === 'lost' ? places.extra(lane.side) : places.lane(lane.side, lane.lane))}
+            style={at(typeof lane.lane === 'number' ? places.lane(lane.side, lane.lane) : data.extraSpot ? places.around(data.extraSpot) : places.extra(lane.side))}
             isAimed={aimed === `${lane.side}-${lane.lane}`}
             actions={actions}
             onDown={(event) => onDown(event, lane)}
@@ -241,6 +253,11 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       <button className="tb quiet menu-button" onClick={() => open('menu')}>
         Menu
       </button>
+      {data.draw && (
+        <button className={`tb quiet draw-button ${data.draw.isTheirs ? 'asked' : ''}`} aria-pressed={data.draw.isMine} onClick={actions.askDraw}>
+          {data.draw.isMine ? 'Asked for draw' : data.draw.isTheirs ? 'Accept draw' : 'Ask for draw'}
+        </button>
+      )}
       {(['them', 'you'] as Side[]).flatMap((side) => {
         const deck = places.pileAt(side, 'deck')
         const lost = places.pileAt(side, 'lost')
@@ -288,20 +305,21 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         onArrange={actions.arrange}
         covered={covered}
         scale={fanSize}
-        lowersOnPick
+        // On a phone held sideways it covers the lanes. While opening cards are placed it is needed again at once.
+        lowersOnPick={screen.shape === 'sideways' && !lanes.some(({ isNext }) => isNext) ? 'always' : 'big'}
         aim={{
-          can: () => data.canPlace,
+          can: (id) => data.hand.find((card) => card.id === id)?.canPlace ?? false,
           over: (id, pointer) => {
             if (!pointer) {
               stopAiming()
               return actions.hold(null)
             }
             actions.hold(id)
-            snap(tipOf(id), pointer, PLACE, true)
+            snap(tipOf(id), pointer, attacksFromHand ? ATTACK : PLACE, !attacksFromHand)
           },
           drop: (id, pointer) => {
             const target = targetAt(pointer)
-            if (target) actions.place(id, Number(target.dataset.lane))
+            if (target) actions.place(id, target.dataset.side as Side, Number(target.dataset.lane))
           },
         }}
       />
@@ -374,12 +392,13 @@ interface LaneProps {
 }
 
 function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, uses }, style, isAimed, actions, onDown, onTap }: LaneProps) {
-  const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, sent: lane === 'lost' }
+  const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, sent: typeof lane !== 'number' }
   return (
     <div
       className={`lane ${side} ${Object.entries(states).flatMap(([name, on]) => (on ? [name] : [])).join(' ')}`}
       style={style}
       data-key={`${side}-${lane}`}
+      data-side={side}
       data-lane={lane}
       data-target={isTarget || undefined}
       onPointerDown={onDown}
@@ -397,7 +416,7 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
         </button>
         {uses.length > 0 && (
           <div className="uses">
-            {uses.map(({ id, name, text, cost, reason }) => (
+            {uses.map(({ id, name, text, cost, orAny, reason }) => (
               <button key={id} className="tb go named gems use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
                 {name}
                 {cost.length > 0 && (
@@ -405,6 +424,7 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
                     {cost.map((color, i) => (
                       <Orb key={i} color={color} />
                     ))}
+                    {orAny !== undefined && <small>or any {orAny}</small>}
                   </span>
                 )}
               </button>

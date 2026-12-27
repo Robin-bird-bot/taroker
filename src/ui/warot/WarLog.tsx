@@ -78,8 +78,8 @@ export function WarLog({ groups, screen, onClose }: { groups: LogGroup[]; screen
 }
 
 /** Only a card's number and suit, on a scrap of card. */
-function Scrap({ card, isGlowing = false }: { card: PlayingCard | null; isGlowing?: boolean }) {
-  const name = card ? cardName(asItem(card)) : 'Hidden card'
+function Scrap({ card, isGlowing = false, isDownAgain = false }: { card: PlayingCard | null; isGlowing?: boolean; isDownAgain?: boolean }) {
+  const name = card ? cardName(asItem(card)) : isDownAgain ? 'Face down again' : 'Hidden card'
   if (!card || isJoker(card)) {
     return (
       <span className={`scrap ${card ? 'joker' : 'hidden'}`} role="img" aria-label={name} title={name}>
@@ -142,7 +142,7 @@ function Fight({ fight: { title, sides, result, winner, notes } }: { fight: LogF
 }
 
 function Fighter({ side, isAttacker = false }: { side: LogSide; isAttacker?: boolean }) {
-  const { whose, name, card, isGlowing, attack, defense, start, shield, changes, mana, won, lost } = side
+  const { whose, name, card, isDownAgain, isGlowing, attack, defense, start, shield, changes, mana, won, lost } = side
   const isChanged = start !== null && attack !== null && defense !== null && (attack !== start || defense !== start)
   const number = (value: number | null, icon: string, label: string, isBig: boolean): ReactNode =>
     value !== null && (
@@ -158,7 +158,8 @@ function Fighter({ side, isAttacker = false }: { side: LogSide; isAttacker?: boo
         <span>{isAttacker ? 'Attacking' : 'Defending'}</span>
       </div>
       <div className="log-card">
-        <Scrap card={card} isGlowing={isGlowing} />
+        <Scrap card={card} isGlowing={isGlowing} isDownAgain={isDownAgain} />
+        {isDownAgain && <small>Face down again</small>}
         {number(attack, 'i-atk', 'Attack', isAttacker)}
         {number(defense, 'i-def', 'Defense', !isAttacker)}
         {shield !== null && (
