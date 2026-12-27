@@ -454,7 +454,7 @@ button {
   width: 34px;
   height: 34px;
 }
-@media (min-width: 1000px) and (min-height: 600px) {
+@media (min-width: 1200px) and (min-height: 720px) {
   .preview {
     gap: 64px;
     --in-top: 40px;
