@@ -1,7 +1,22 @@
-import type { Suit } from '../../engine/cards'
+import type { Slot } from '../../data'
 
 /** The small suit symbols on a 13 x 13 pixel grid, used in Warot's perk slots. From design/card-lab.html. */
-export const PIPS: Record<Suit, string[]> = {
+export const PIPS: Record<Slot, string[]> = {
+  any: [
+    '.............',
+    '....#####....',
+    '...##...##...',
+    '..##.....##..',
+    '.........##..',
+    '........##...',
+    '.......##....',
+    '......##.....',
+    '......##.....',
+    '.............',
+    '......##.....',
+    '......##.....',
+    '.............',
+  ],
   pentagrams: [
     '....#####....',
     '..##.....##..',

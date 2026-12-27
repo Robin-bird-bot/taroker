@@ -32,8 +32,8 @@ export function PixelTarot({ tarot, game, showText }: TarotFaceProps) {
         {showText && <div className="pt-band">{plainText(tarot.short)}</div>}
         {tarot.perkSlots.length > 0 && (
           <div className="pt-slots">
-            {tarot.perkSlots.map((suit, i) => (
-              <PerkSlot key={i} suit={suit} line={tarot.colors.line} />
+            {tarot.perkSlots.map((slot, i) => (
+              <PerkSlot key={i} slot={slot} line={tarot.colors.line} />
             ))}
           </div>
         )}

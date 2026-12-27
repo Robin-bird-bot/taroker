@@ -23,11 +23,11 @@ describe.each(GAMES)('%s tarots', (game) => {
     // The card shows pictures 100 wide by 150 tall. Any other shape would be stretched.
     expect(pngSize(card.art)).toEqual([800, 1200])
   })
-  it('has 1 to 4 perk slots in Warot, each for a real suit, and none in Taroker', () => {
+  it('has 1 to 4 perk slots in Warot, each for a real suit or any, and none in Taroker', () => {
     for (const { perkSlots } of TAROTS[game]) {
       expect(perkSlots.length).toBeGreaterThanOrEqual(game === 'warot' ? 1 : 0)
       expect(perkSlots.length).toBeLessThanOrEqual(game === 'warot' ? 4 : 0)
-      for (const suit of perkSlots) expect(SUITS).toContain(suit)
+      for (const suit of perkSlots) expect([...SUITS, 'any']).toContain(suit)
     }
   })
 })

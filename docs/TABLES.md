@@ -43,7 +43,7 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 
 ### Turn, log and panels
 - **Whose turn it is:** that player's portrait frame turns white and thicker, with a small diamond beside their name in Taroker.
-- **Log button:** opens a list of what has happened, newest at the bottom. In Warot it never names a card that is face down again; only cards that were lost are named.
+- **Log button:** opens a list of what has happened, newest at the bottom, with alternating backgrounds. Warot's detailed log is described in `rules/WAROT.md` and shown in `design/warot-phase-5/`.
 - **Panels** (log, hand list, discard pile and so on) open in the middle over the darkened game and close with a click outside. Nothing stays open during play.
 
 ### Portraits
@@ -83,14 +83,18 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Warot
 - **Three lanes** are drawn on the table as columns in slightly different shades, the middle one lightest.
-- **The battlefield is the focus:** each player's three cards in a row on their own side, with a gap between. There is room for the far-left and far-right lanes, which are not drawn.
+- **The battlefield is the focus:** each player's three cards in a row on their own side, with a gap between. With The World a fourth lane opens on the right, and the lanes stay centred. On an upright phone they get narrower to fit.
 - **The opponent's portrait** is at the top centre, with their hand face down behind it.
 - **To attack:** click your card, then the card to hit, or drag from your card to it. While dragging, the card stays put and an arrow follows the pointer or finger, snapping to a card it can hit. Letting go on nothing cancels. There is no Attack button. Cards that can be hit get a dashed outline.
 - **Use** appears in the middle of a selected card that has an ability.
-- **Opening cards:** the table starts empty. Clicking a card in the fan puts it in the leftmost empty lane, or drag it to choose the lane.
+- **Opening cards:** the table starts empty. One empty lane has a purple dashed outline: the leftmost, or another one the player clicked. Clicking a card in the fan puts it there. Dragging a card to any lane works too.
+- **Double tap or double click** a card in the fan to put it in the leftmost free lane.
 - **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, swipe it up out of the raised fan. **To draw:** click your deck.
 - **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions.
-- **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one or tapping it shows the full card.
+- **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one opens a big window beside it with its ability and each perk. On touch, one tap opens the window and a second tap opens all of that player's Tarots.
+- **Use on a Tarot:** pointing at Justice, Death or the Devil shows a red Use button on it with its mana cost as orbs, dimmed when it cannot be used. On touch the button is in the window.
+- **Mana** is a row of 4 orbs beside each player's Tarots.
+- **A card changed by a perk:** its attack and defense are on small tags at its bottom corners, only when they are not simply its rank. Pointing at it opens a window with the perk and what it does. On touch, hold the card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
 
 ## Later

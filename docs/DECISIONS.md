@@ -71,6 +71,13 @@
 | 2026-12-27 | Taroker: The Fool's Joker is an extra one. It is gone when the round ends, so decks go back to 54 cards |
 | 2026-12-27 | Taroker: the extra hand that decides a tied game reveals a new Constellation, and Tarots can be played in it |
 | 2026-12-27 | Taroker: Canis Major's +4 goes to every kind of flush: Flush, Straight Flush and Royal Flush |
+| 2026-12-27 | Warot: the Tarots and perks follow `rules/WAROT.md` and `src/data/warot-tarots.json`. They replace both the finished cards and the 2025 document where they differ |
+| 2026-12-27 | Warot: players do not normally draw from the discard pile. Only a Tarot or perk that says so uses it |
+| 2026-12-27 | Warot: perks that name Hearts and Diamonds mean the red suits, Swords and Pentagrams |
+| 2026-12-27 | Warot: if nobody wins a round, both players lost it. Each picks 1 of 5 cards, and Temperance and Judgement work for both |
+| 2026-12-27 | Warot: Scout never dies attacking. After a tie where the attacker picks "Both die", the other card dies and Scout stays, with 1 attack and 2 defense less |
+| 2026-12-27 | Warot: Lash Out earns no mana for anyone |
+| 2026-12-27 | Warot: the discarded card Justice attacks with is already dead. If it loses the fight nothing more happens: it stays on the discard, and no perk or Tarot counts it as killed |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -99,6 +106,17 @@
 | Devil | The hand goes up in green and yellow fire, as in its art |
 | Moon | Rises far away across the table, and a wide shaft of moonlight reaches the hand |
 | Endings | "Click to continue" under the text replaces the Next button in both games. Round won bobs up and down with twinkling stars around it. Victory keeps its confetti and wobble |
+| Warot: getting Tarots and perks | Each player picks 1 of 3 Tarots at the start. After every round the winner picks 1 of 3 cards and the loser 1 of 5. They are a mix of perks, items (from phase 7) and Tarots, with Tarots the rarest |
+| Warot: removing them | Perks and Tarots are never swapped out or moved. Deleting one makes room. Deleting a Tarot deletes the perks on it too |
+| Warot: King perks | Where the old text says Hearts and Diamonds, use the red suits, Swords and Pentagrams |
+| Warot: items and money | Cards that need them wait for phase 7 |
+| Warot: perk look | Perk cards are dark spell cards: suit icon at the top, then a glowing circle with the rank in the suit's colour, the name and the text. No picture, because the rank is what players look for. The circle is in the suit's colour (Swords black and silver, Pentagrams red, Cups blue, Wands purple). Slots on a Tarot have a dark centre in the suit's colour. A card changed by a perk has a wavy film and a moving shine in that colour over its face, staying inside the card. One perk per card; if there are ever two, the film is split. Face down, only its owner sees it. Each Tarot gets its own animation |
+| Warot: Tarots, perks and mana | See `rules/WAROT.md`. The auction in phase 7 replaces the picks; the wheel is not used. Spells come later and stay basic; mana is mainly for perks and Tarots |
+| Warot: World and Tower | The World adds one lane and reveals nothing. The Tower gives one random lane on your side +2 attack each round, and both players see which. Being tried out; the +2 may change |
+| Warot: Sun | A Glowing card turns yellow and has a moving border of fire, instead of an icon |
+| Warot: two perks on one number | The player chooses which perk keeps each number. The other only loses that number, and is destroyed if it has none left |
+| Warot: the log | Detailed by default, with "Fights" and "Simple" buttons. Cards are shown as only their number and suit |
+| Warot: placing cards | Double tap puts a card in the leftmost free lane. In the opening one tap does, and the next lane is outlined |
 | Emperor | A crown drops on each King. Number cards only show what they lose |
 | Rounds won | The winner keeps the Constellation, shown as a tiny card by their portrait |
 | Warot opening cards | The table starts empty and both players choose their 3 cards. Clicking one puts it in the leftmost empty lane |
@@ -108,6 +126,8 @@
 
 ## Open
 - Needed before star levels are added: Taroker question 7
-- Needed before phase 5: Warot questions 10 and 11: do the finished Tarot cards win over the 2025 document, and how does a player normally draw from the discard pile
-- Needed before phase 5: some Warot perks still name old suits. The King of Swords and King of Cups perks split Hearts and Diamonds from Spades and Clubs. Follow the new red and black groups, or the suit conversion?
 - Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive
+- Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn
+- Taroker: should The Sun also discard your own cards of the rank you pick? Now it does
+- Taroker: should the winner of a tiebreak keep its Constellation? Now they do not
+- Taroker: with an empty hand on your turn, should you lose a discard turn? Now you do, or a hand if none are left

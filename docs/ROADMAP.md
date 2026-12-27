@@ -81,9 +81,13 @@ See `docs/phases/phase-4.md`.
 Built 27 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 5: Warot Tarots and perks
-- [ ] The 22 Tarots and their perk slots
-- [ ] The 56 perks, one suit at a time
+See `docs/phases/phase-5.md`.
+- [ ] Attack and defense, mana and shields
+- [ ] 20 Tarots, each with its own animation. Wheel of Fortune and Hierophant wait for phase 7
+- [ ] The first 22 perks for 4 to 10, picking cards between rounds, attaching and deleting
+- [ ] Hover windows and the detailed log
 - [ ] Bots that use them
+- [ ] Next update: the other perks for 4 to 10, and the 24 perks for Ace, 2, 3, Jack, Queen and King. Thaw and Shrug Off wait for spells
 
 ## Phase 6: Taroker Rituals and advanced cards
 - [ ] Bounties, Potions, Relics, Tomes, Sigils

@@ -18,7 +18,7 @@ Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards 
 
 The first round's first turn is a coin flip. A player whose deck runs out in the middle of a round keeps playing until the round ends. A player who starts a round with fewer than 7 cards plays with what they have.
 
-There are also far-left and far-right lanes. They are used only when a special card allows more than 3 cards in play.
+A fourth lane on the right is used only when a special card allows more than 3 cards in play.
 
 ## On your turn
 Do exactly one of these, which ends your turn:
@@ -53,21 +53,79 @@ Using a Joker that is your last card in play loses you the round.
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
 ## Memory
-Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels, and no ranks in the log.
+Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels. The log is the exception: it keeps what both players saw in a fight, but never names a card that was not turned up.
 
 ## Suits
 Swords and Pentagrams are red. Cups and Wands are black. Colour matters because red wins ties.
 
 ## Tarots and perks (phase 5)
-A player can have up to 3 Tarots active at once.
+Card lists are in `source/warot-notebook-2026-12.md`.
 
-22 Tarots with 1 to 4 perk slots, and 56 perks: one for each rank, Ace to King plus Joker, in each of Swords, Cups, Wands and Pentagrams.
+**Attack and defense.** A card's attack and defense both start at its rank. The attacker wins if its attack beats the other card's defense. Otherwise the attacker dies. Ties, Aces and Jokers work as before. Surviving a fight does no damage. Only a perk, Tarot or spell that says so changes a number.
 
-- **Tarot text and slots:** `source/warot-tarot-cards.md`, read from Wyatt's finished cards. Each slot takes one suit of perk. **[?10]**
-- **Perk text:** `source/warot-planning-2025.md`. Ignore the Tarot list in that file, which is older.
+**Shields** stand in front of a card and have a value.
+- Attacked by less than its value: nothing happens, and no card is lost
+- Attacked by its value or more: the shield is destroyed and the attack ends there. The card behind it cannot be attacked while the shield stands
 
-## Open questions
-Before phase 5:
+**Mana.** 1 red for attacking, 1 blue for being attacked, win or lose. White counts as either colour. With full mana, gaining a red turns a blue into a white, and gaining a blue turns a red into a white. For now mana is for perks and Tarots; spells come later and stay basic. The limit gets balanced as we play.
 
-10. The finished cards differ from the 2025 document. Confirm that the cards win. Changed abilities: Magician, High Priestess, Hierophant, Lovers, Chariot, Strength, Death, Temperance, Devil, Moon. Changed slot counts: Lovers now 3, Tower now 2.
-11. The Moon and Justice use the discard pile. How does a player normally draw from it?
+**Perks.** Up to 3 Tarots, and each slot takes one suit of perk.
+- Ace, 2, 3, Jack, Queen and King have their own perks, one in each suit
+- 4 to 10 share wild perks. Each card rolls its number when it is made. Early in the game they have 1 number; 2 and 3 numbers get more common as the game goes on
+- A card is only changed by one perk. If a new perk has a rank you already have a perk for, the player chooses which one keeps it. See "Two perks on one number" below
+- Perks and Tarots cannot be moved or swapped, only deleted. Deleting a Tarot deletes its perks
+
+**Getting them.** Each player picks 1 of 3 Tarots at the start. After every round the winner picks 1 of 3 cards and the loser 1 of 5: perks, or rarely a Tarot. Coins, items and the auction come in phase 7. The auction is the final way to get cards; the wheel in the notebook is not used.
+
+**Waiting for later phases:** Wheel of Fortune and Hierophant (coins and items), Thaw and Shrug Off (spells).
+
+**Assumed in the prototype, waiting for Wyatt:** attacking with a shield in the way still earns mana for both sides, and the card behind is not revealed. Lash Out does not put its own card in danger. The chance of a Tarot among the picks is 8% per card, and one card always fits a free slot if there is one. More numbers on wild perks: 10% have two after round 1, rising to 42% with two and 15% with three from round 4.
+
+**Settled 27 December:** Justice, Death, Lash Out and Necromancer take the turn, and the Devil does not. Death kills through shields. Infinite's losses reset each round. Temperance keeps its old ability. An attack exactly equal to a shield breaks it. Mana empties at the end of each round and the limit starts at 4. Perks can be kept unattached for as long as the player likes, and attached between rounds. The Ace of Cups perk is Cautious. Lovers, Death, Devil, Strength and High Priestess changed; Temperance stays as it was. `src/data/warot-tarots.json` has the current text. Lovers is the one exception to one perk per card: it can hold several Queen perks.
+
+**The other eight Tarots, as built in the prototype (27 December):**
+- Chariot: after an attack of yours that kills, you may shuffle your cards in play.
+- Temperance: when you lose a round, take any card from your discard. It goes to the bottom of your deck. The check for the end of the game comes first.
+- World: a fourth lane on the right. It no longer reveals your cards. The opening is still three cards.
+- Tower: at the start of each round, one random lane on your side gets +2 attack for the round. It is picked before the opening cards are placed, and both players see it. With the World it can be any of the four lanes. (Trying this out, Wyatt 27 December. Before: Tower was the fourth lane, World was two lanes with your cards revealed.)
+- Star: with only one card in play, the turn you draw gives two cards.
+- Moon: at the start of a round a random card in your hand is Hidden. The other side never sees it or its name, not in a fight, in the log or in the discard. Hidden beats anything that reveals cards.
+- Sun: at the start of a round a random card in your hand is Glowing: +3 attack and defense, and always face up in play. The card turns yellow with moving light, and a corona of fire burns round its edge. There is no icon. If it also has a perk, the perk's colour is a thin outline and a faint film.
+- Judgement: when you lose a round, look at the top three cards of the other deck. You may discard one, or skip. Never their last card.
+
+**Two perks on one number (Wyatt, 27 December):** when a perk is attached and one of its numbers already has a perk, the player chooses which perk keeps that number, one number at a time. The other perk loses only that number. A perk with no numbers left is destroyed, the new one too. Nothing changes if the player cancels.
+
+**Reading Tarots and perks (Wyatt, 27 December):**
+- Hovering a Tarot on either side opens a big window with its ability and its perks. On touch, one tap opens it and a second tap opens all of that player's Tarots.
+- Hovering a card that a perk changes opens a window naming the perk and what it does: your own cards in play and in hand, and the other side's cards only while face up. On touch, hold the card. Bolster, Curse, Rallying Cry and Guardian also show on the cards they changed.
+- Never show a perk for a face-down or Hidden card of the other side, and never name a face-down neighbour.
+- A Tarot with a use has a Use button with its mana cost on hover (in the window on touch). It is dimmed when it cannot be used.
+- A perk with two or three numbers shows them turning slowly round the centre of the circle, always upright.
+- Overlays, numbers and marks on a card stay hidden until the card has landed in the hand.
+- The pick between rounds has a button that switches between the choices and the player's own Tarots, slots and unattached perks. Free slots that fit the chosen perk light up.
+
+**The log (Wyatt, 27 December):**
+- Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Ash", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.
+- A fight is shown as one side vs the other. Each side has the card (only its number and suit, not the whole card), its attack, its defense, what it started at, and every Tarot and perk that changed it with how much. The number that counted in the fight is bigger. Under it: who won, why, and what was lost.
+- The parts always add up to the numbers shown. They come from the same function as the numbers in play.
+- Nothing the player could not see is written down: no name or numbers for Ash's face-down or Hidden cards.
+- One button shows only the fights. Another switches to a simple view: small text only, one line for each thing that happened, such as "Your 7 of Cups (16) beat Ash’s 8 of Cups (11)". The simple view is remembered. The log opens at the newest entry.
+
+**Putting cards down (Wyatt, 27 December):** double tap or double click a card in the hand and it goes to the free lane farthest to the left. In the opening one tap is enough: the card goes to the lane with the purple dashed outline. That is the farthest left free lane, unless the player clicked another free lane to make it next. After each card the outline goes back to the farthest left free lane. A quick double tap in the opening only puts one card down.
+
+**Turns:** the player's first turn of a round also counts as the start of a turn, so the High Priestess gives mana on it. Overcharge starts at +3.
+
+**Five new perks for 4 to 10 (Wyatt, 27 December).** With these every suit has 9 of them.
+- **Mine** (Swords): with the card in play, spend 2 red mana to arm it. At most once per turn, it does not take a turn, and the other player is not told, not even in the log. When an armed card is attacked and killed, it also kills the card that attacked it
+- **Leech** (Pentagrams): the card to its right loses 2 defense, and the Leech gets +3 attack
+- **Avenger** (Pentagrams): while in play, +1 attack each time one of your cards dies
+- **Warm Up** (Pentagrams): +1 attack and -1 defense for every turn it is not in play
+- **Manic** (Pentagrams): +1 attack for every white mana you have
+
+**Assumed for these, waiting for Wyatt:** an armed card stays armed until it dies or the round ends. A Mine does nothing when the card dies while attacking, or to Lash Out or Death. Scout survives a Mine, because it cannot die attacking. "Right" is right on the screen for both sides. The Leech gets nothing when there is no card to its right, or a Joker. Avenger and Warm Up last for the round. Warm Up counts turns in the hand, not in the deck.
+
+**Settled 27 December, before phase 5 was built:**
+- **Nobody wins a round:** both players lost it. Each picks 1 of 5 cards, and Temperance and Judgement work for both.
+- **Scout** never dies attacking. After a tie where the attacker picks "Both die", the other card dies and Scout stays, with 1 attack and 2 defense less.
+- **Lash Out** earns no mana for anyone.
+- **Justice:** the card from the discard is already dead. If it loses the fight nothing more happens: it stays on the discard, and no perk or Tarot counts it as killed.

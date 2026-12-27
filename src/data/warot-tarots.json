@@ -1,13 +1,12 @@
 [
   {
     "id": "fool",
-    "short": "Only The Fool can hold Joker perks.",
-    "full": "Joker perks may only attach to this Tarot card.",
+    "short": "Each time your cards attack, a random −3 to +3 attack.",
+    "full": "Any time your cards attack, they randomly gain between -3 and +3 attack.",
     "perkSlots": [
-      "swords",
-      "cups",
-      "wands",
-      "pentagrams"
+      "any",
+      "any",
+      "any"
     ],
     "colors": {
       "base": [
@@ -26,8 +25,8 @@
   },
   {
     "id": "magician",
-    "short": "Spend a turn to shuffle all your cards in play.",
-    "full": "May spend a turn shuffling all cards in play. More than one Ace perk can be played on this card, and they can be of any type.",
+    "short": "Start each round with 1 red and 1 blue mana.",
+    "full": "Gain 1 blue and 1 red mana at the start of the round.",
     "perkSlots": [
       "wands",
       "wands",
@@ -50,8 +49,8 @@
   },
   {
     "id": "high-priestess",
-    "short": "Each of your Tarots can hold one extra perk.",
-    "full": "May play one extra applicable perk on each Tarot card.",
+    "short": "Gain 1 random mana at the start of your turn.",
+    "full": "Gain a random mana at the start of your turn.",
     "perkSlots": [
       "wands"
     ],
@@ -72,8 +71,8 @@
   },
   {
     "id": "empress",
-    "short": "Queens +2 strength. Kings −2.",
-    "full": "Queens gain +2 strength, Kings lose 2 strength.",
+    "short": "Queens +2 attack and defense. Kings −2.",
+    "full": "Queens gain +2 attack and defense. Kings lose 2 attack and defense.",
     "perkSlots": [
       "wands",
       "cups"
@@ -95,8 +94,8 @@
   },
   {
     "id": "emperor",
-    "short": "Kings +2 strength. Everything else −1.",
-    "full": "Kings gain +2 strength, all others lose 1 strength.",
+    "short": "Kings +2 attack and defense. Everything else −1.",
+    "full": "Kings gain +2 attack and defense. All others lose 1 attack and defense.",
     "perkSlots": [
       "swords",
       "swords"
@@ -118,8 +117,8 @@
   },
   {
     "id": "hierophant",
-    "short": "Sacrifice a card in play that has a perk: draw 2 item cards.",
-    "full": "You may sacrifice a card in play with a perk to draw +2 item cards.",
+    "short": "You have one extra item slot.",
+    "full": "Gain an extra item slot.",
     "perkSlots": [
       "cups",
       "pentagrams"
@@ -141,8 +140,8 @@
   },
   {
     "id": "lovers",
-    "short": "Two of the same rank in play: both have 10 strength.",
-    "full": "If two of the same rank are in play, they both have 10 strength. More than one Queen perk can be played on this card, and they can be of any type.",
+    "short": "Two of the same rank in play: both have 11 strength.",
+    "full": "If two of the same rank are in play, they both have 11 strength. More than one Queen perk can be played on this card, and they can be of any type.",
     "perkSlots": [
       "cups",
       "cups",
@@ -188,8 +187,8 @@
   },
   {
     "id": "strength",
-    "short": "All number cards +1 strength.",
-    "full": "All number cards gain +1 strength. More than one 5 perk can be played on this card, and they can be of any type.",
+    "short": "All number cards +1 attack and defense.",
+    "full": "All number cards gain +1 attack and defense.",
     "perkSlots": [
       "swords",
       "swords",
@@ -235,10 +234,11 @@
   },
   {
     "id": "wheel-of-fortune",
-    "short": "Lose a round: draw an item or perk card.",
-    "full": "When you lose a round, draw an item or perk card.",
+    "short": "Spend 1 gold: gain 1 white mana.",
+    "full": "Spend 1 gold to gain 1 white mana.",
     "perkSlots": [
-      "pentagrams"
+      "pentagrams",
+      "wands"
     ],
     "colors": {
       "base": [
@@ -257,8 +257,8 @@
   },
   {
     "id": "justice",
-    "short": "You may attack with the top card of your discard.",
-    "full": "You may use the top card in your discard to attack.",
+    "short": "2 red mana: attack with the top card of your discard.",
+    "full": "Spend 2 red mana to attack with the top card of your discard.",
     "perkSlots": [
       "swords"
     ],
@@ -279,8 +279,8 @@
   },
   {
     "id": "hanged-man",
-    "short": "Lose a round: put 2 cards from your hand under your deck.",
-    "full": "When you lose a round, put 2 cards from your hand at the bottom of your draw pile.",
+    "short": "When a card is killed, gain 1 extra mana.",
+    "full": "Gain an additional mana when one of your cards is killed: red while attacking, blue while defending, white any other way.",
     "perkSlots": [
       "pentagrams"
     ],
@@ -301,8 +301,8 @@
   },
   {
     "id": "death",
-    "short": "Take a turn: swap a face card in hand with one of your deck’s top 3.",
-    "full": "May swap a face card in your hand with one of the top three cards in your draw pile, taking a turn.",
+    "short": "2 red mana: sacrifice a card in play to kill the one across.",
+    "full": "Spend 2 red mana to sacrifice one of your cards in play and kill the card across from it.",
     "perkSlots": [
       "pentagrams",
       "swords"
@@ -347,8 +347,8 @@
   },
   {
     "id": "devil",
-    "short": "Win a round: put 1 card from your hand on top of your deck.",
-    "full": "When you win a round, put one card from your hand at the top of your draw pile. More than one 6 perk can be played on this card, and they can be of any type.",
+    "short": "Once a turn, sacrifice a card in hand for 2 red mana.",
+    "full": "Once per turn, you can sacrifice a card from your hand for 2 red mana.",
     "perkSlots": [
       "pentagrams",
       "pentagrams",
@@ -371,8 +371,8 @@
   },
   {
     "id": "tower",
-    "short": "You may have up to 4 cards in play.",
-    "full": "You may have up to 4 cards in play at a time.",
+    "short": "Each round, a random lane of yours has +2 attack.",
+    "full": "At the start of each round, a random lane on your side gets +2 attack for that round. Both players see which one.",
     "perkSlots": [
       "pentagrams",
       "cups"
@@ -417,9 +417,10 @@
   },
   {
     "id": "moon",
-    "short": "Your discard can be face down. Draw from its top 3 cards.",
-    "full": "Your discard may be flipped face-down. When drawing a card from the discard, may choose from the top 3.",
+    "short": "One random card in your hand is hidden each round.",
+    "full": "At the start of the round, a random card from your hand becomes Hidden for that round. Your opponent cannot reveal it at all.",
     "perkSlots": [
+      "cups",
       "wands"
     ],
     "colors": {
@@ -439,10 +440,11 @@
   },
   {
     "id": "sun",
-    "short": "Win a round: draw an extra currency card.",
-    "full": "When you win a round, draw an additional currency card.",
+    "short": "One random card in hand glows: +3 / +3, but always revealed.",
+    "full": "At the start of the round, a random card from your hand becomes Glowing for that round. Glowing cards are always revealed, but get +3 attack and +3 defense.",
     "perkSlots": [
-      "swords"
+      "swords",
+      "pentagrams"
     ],
     "colors": {
       "base": [
@@ -483,11 +485,9 @@
   },
   {
     "id": "world",
-    "short": "With only 1 card in play, you may swap it with one in hand.",
-    "full": "When only one card is in play, you may swap it with a card in your hand.",
+    "short": "You may have up to 4 cards in play.",
+    "full": "You may have up to 4 cards in play at a time.",
     "perkSlots": [
-      "cups",
-      "wands",
       "pentagrams"
     ],
     "colors": {

@@ -28,8 +28,8 @@ export function CardDetails({ item, game }: { item: AnyCard; game: Game }) {
           <ul>
             {item.tarot.perkSlots.map((slot, i) => (
               <li key={i}>
-                <PerkSlot suit={slot} line={item.tarot.colors.line} />
-                {suitName(slot)}
+                <PerkSlot slot={slot} line={item.tarot.colors.line} />
+                {slot === 'any' ? 'Any suit' : suitName(slot)}
               </li>
             ))}
           </ul>

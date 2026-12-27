@@ -7,6 +7,9 @@ import warotTarots from './warot-tarots.json'
 export const GAMES = ['taroker', 'warot'] as const
 export type Game = (typeof GAMES)[number]
 
+/** What a perk slot takes: perks of one suit, or any perk. */
+export type Slot = Suit | 'any'
+
 export interface Tarot {
   id: string
   number: number
@@ -17,8 +20,8 @@ export interface Tarot {
   /** The exact rule, shown in the preview. */
   full: string
   colors: { panel: string; line: string; ink: string }
-  /** Warot only: one suit per slot, in the order printed on the card. */
-  perkSlots: Suit[]
+  /** Warot only: what each slot takes, in the order printed on the card. */
+  perkSlots: Slot[]
 }
 
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))
@@ -51,7 +54,7 @@ export const TAROTS: Record<Game, Tarot[]> = {
       short: text.short,
       full: text.full,
       colors: { panel: text.colors.panel, line: text.colors.frame, ink: '#ffffff' },
-      perkSlots: text.perkSlots as Suit[],
+      perkSlots: text.perkSlots as Slot[],
     }
   }),
 }

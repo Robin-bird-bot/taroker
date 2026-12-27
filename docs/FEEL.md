@@ -104,6 +104,39 @@ Keep it simple. Later tiers get stronger ones in phase 6.
 - **Using a Joker:** it rises to the middle of the table, grows, shakes and glows, and goes off in a poof. The opponent's cards turn up as it bursts, and its pieces fly to the discard pile
 - **Using a 2:** it lifts and turns over and over, a different card each time, slower and slower, until it lands on its new one with a flash. The opponent's 2 does the same with only its back showing
 
+## Warot Tarots and perks
+Many reuse the Taroker versions above. Keep them short: the player is waiting for their turn. The Tarot beside the table lights up first, then its effect happens.
+
+- **Never give a face-down card away.** For Ash, only the Tarot lights up. An effect on one of Ash's cards shows when that card is turned up
+- **When a card enters play:** Empress flowers and vines, Emperor crowns, Lovers hearts, the Strength lion (its full roar once a round), the Hermit's lantern when a number card is alone, and a small bolt in the Tower's lane
+
+| Tarot | What happens |
+|---|---|
+| Fool | Numbers spin over the attacking card in rainbow colours and stop on the result |
+| Magician | Pink fire on the card at the start of the round. A red and a blue orb fly to the mana bar |
+| High Priestess | Her crescent rises in a circle of light, and an orb flies to the mana bar |
+| Chariot | Its wheel rolls along the row, then the cards change places three times |
+| Justice | Golden scales tip over the table |
+| Hanged Man | The card swings upside down and back |
+| Death | One sweep of a scythe across both cards |
+| Temperance | A whirlpool of pink and orange water opens and the chosen card sinks into it |
+| Devil | The card burns in green and yellow fire |
+| Tower | Lightning strikes the chosen lane. The lane glows dark red all round with embers rising and lightning jumping round its edge, and a tag says +2 |
+| Star | Four comets fall on the deck |
+| Moon | Rises over the table and sends a beam of light onto the hidden card |
+| Sun | A sun flares and drops onto the card |
+| Judgement | A horn sounds. Two hands come up, grip the card and drag it down |
+| World | A ring of light opens round the table and the new lane appears |
+
+- **A Glowing card** stays yellow with light moving over it. A ragged border of fire burns round its edge, with rays that turn slowly
+- **A card with a perk** has a wavy film in the suit's colour and slow, straight bands of shine. Both stay inside the card
+- **Perks with two or three numbers:** the numbers turn round the centre of the circle, one turn in 8 seconds, always upright
+- **Breaking a shield** cracks it first, then it bursts. A shield that holds rings and shakes
+- **Arming a Mine:** a click, red sparks and a small mark on the card that only its owner sees. When it goes off, the card dies first, then a beat later the attacker is blown up with a big orange blast
+- **Mana** flies to the bar as small lights, and the new orb pops
+- **Picking cards:** the backs fly in, turn over one by one, and the chosen one flies to your Tarots while the others burn away
+- With calm effects the films stand still and the big shows are shortened. With effects off only the results show
+
 ## Piles, both games
 - Each pile is a stack seen straight on and tilted back, with the card edges showing along the bottom. It gets shorter and taller with the number of cards in it
 - The top card lifts and hovers when the pointer is over the pile

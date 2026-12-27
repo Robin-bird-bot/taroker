@@ -1,0 +1,188 @@
+[
+  {
+    "id": "strong",
+    "name": "Strong",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "+2 attack.",
+    "full": "+2 attack."
+  },
+  {
+    "id": "bloodthirsty",
+    "name": "Bloodthirsty",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "+4 attack, but −2 defense.",
+    "full": "+4 attack, -2 defense."
+  },
+  {
+    "id": "glass-cannon",
+    "name": "Glass Cannon",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "Defense drops to 0. Each point lost is +1 attack.",
+    "full": "Defense goes to 0. Gain 1 attack for every point of defense lost, counted after everything else that changes the card."
+  },
+  {
+    "id": "armor-piercing",
+    "name": "Armor Piercing",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "Attacks straight through shields.",
+    "full": "Ignores shields when attacking. The fight goes straight to the card behind."
+  },
+  {
+    "id": "rallying-cry",
+    "name": "Rallying Cry",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "When it dies, your cards get +4 attack on your next turn.",
+    "full": "When this card dies, all of your cards have +4 attack on your next turn."
+  },
+  {
+    "id": "mine",
+    "name": "Mine",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "Use 2 red mana to arm it. The card that kills it dies too.",
+    "full": "While in play, spend 2 red mana to arm this card. Once per turn. Does not take a turn, and the other player is not told. When an armed card is attacked and killed, it also kills the card that attacked it.",
+    "cost": {
+      "red": 2
+    }
+  },
+  {
+    "id": "sturdy",
+    "name": "Sturdy",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "+2 defense.",
+    "full": "+2 defense."
+  },
+  {
+    "id": "hefty",
+    "name": "Hefty",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "+4 defense, but −2 attack.",
+    "full": "+4 defense, -2 attack."
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "Gets a 5 shield when put in play, but −5 defense.",
+    "full": "Gets a 5 shield when put in play, but loses 5 defense."
+  },
+  {
+    "id": "guardian",
+    "name": "Guardian",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "When it dies, your other cards in play get a 3 shield.",
+    "full": "When this card dies, your other cards in play get a 3 shield."
+  },
+  {
+    "id": "bolster",
+    "name": "Bolster",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "Cards next to it in play get +2 defense.",
+    "full": "While in play, cards in the lanes next to it get +2 defense."
+  },
+  {
+    "id": "curse",
+    "name": "Curse",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "The card that kills it has −4 attack for the round.",
+    "full": "When killed, the card that killed it gets -4 attack for the rest of the round."
+  },
+  {
+    "id": "transmute",
+    "name": "Transmute",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Mana earned with this card is white.",
+    "full": "Mana gained from this card is white."
+  },
+  {
+    "id": "lash-out",
+    "name": "Lash Out",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Use 1 red and 1 blue mana: hit a random rival card with 10 attack.",
+    "full": "Spend 1 red and 1 blue mana to attack a random rival card with 10 attack. This card is not in danger. Takes the turn.",
+    "cost": {
+      "red": 1,
+      "blue": 1
+    }
+  },
+  {
+    "id": "scout",
+    "name": "Scout",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "Cannot die attacking. A loss costs 1 attack and 2 defense.",
+    "full": "Cannot die from attacking, but each loss takes 1 attack and 2 defense for the round."
+  },
+  {
+    "id": "infinite",
+    "name": "Infinite",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "When killed, returns to your hand with −2 attack and defense.",
+    "full": "If killed, return to hand with -2 attack and defense. Adds up with every death. At 0 of either, the card is lost for good. Resets each round."
+  },
+  {
+    "id": "overcharge",
+    "name": "Overcharge",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "Swaps between +3 and −3 attack every turn.",
+    "full": "Swaps between +3 and -3 attack every turn, starting at +3."
+  },
+  {
+    "id": "necromancer",
+    "name": "Necromancer",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "Use 1 red mana: swap places with the top card of your discard.",
+    "full": "Spend 1 red mana to swap places with the top card of your discard. Takes the turn.",
+    "cost": {
+      "red": 1
+    }
+  },
+  {
+    "id": "leech",
+    "name": "Leech",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "Drains 2 defense from the card to its right for +3 attack.",
+    "full": "While in play, the card to its right loses 2 defense and this card gets +3 attack. Nothing happens if there is no card to its right, or if it is a Joker."
+  },
+  {
+    "id": "avenger",
+    "name": "Avenger",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "While in play, +1 attack each time one of your cards dies.",
+    "full": "While in play, gains +1 attack each time another of your cards in play dies. Lasts for the round."
+  },
+  {
+    "id": "warm-up",
+    "name": "Warm Up",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "+1 attack and −1 defense for each turn it waits in your hand.",
+    "full": "Gains +1 attack and loses 1 defense for every turn of yours that it spends in your hand. Keeps them when it is put in play. Resets each round."
+  },
+  {
+    "id": "manic",
+    "name": "Manic",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "+1 attack for every white mana you have.",
+    "full": "Gets +1 attack for every white mana you have right now."
+  }
+]

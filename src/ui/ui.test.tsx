@@ -26,7 +26,7 @@ describe('tarot card', () => {
   it('always shows the picture, and perk slots only in Warot', () => {
     expect(card('taroker', 'fool', false)).toContain('majors-pixel/00-fool.png')
     expect(card('taroker', 'fool', true)).not.toContain('perk-slot')
-    expect(card('warot', 'fool', false).match(/class="perk-slot"/g)).toHaveLength(4)
+    expect(card('warot', 'fool', false).match(/class="perk-slot"/g)).toHaveLength(3)
   })
   it('swaps characters Alagard does not have, and keeps numbers with the word before', () => {
     expect(plainText('Kings +3, cards \u22123. Don\u2019t')).toBe("Kings\u00a0+3, cards\u00a0-3. Don't")
@@ -44,6 +44,7 @@ describe('preview', () => {
   it('names the suit of each Warot perk slot', () => {
     const html = details('warot', 'tarots', 'death')
     expect(html).toMatch(/Pentagrams.*Swords/)
+    expect(details('warot', 'tarots', 'fool')).toContain('Any suit')
   })
   it('explains Aces differently in each game, and says nothing extra on other cards', () => {
     expect(details('taroker', 'playing', 'cups-A')).toContain('Worth 11. Plays before a 2 or after a King.')
