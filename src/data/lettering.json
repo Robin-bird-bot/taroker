@@ -70,5 +70,18 @@
  "playing/pentagrams": 186,
  "playing/cups": 92,
  "playing/swords": 127,
- "playing/wands": 117
+ "playing/wands": 117,
+ "ui/menu": 69,
+ "ui/win": 46,
+ "ui/wins": 60,
+ "ui/and": 43,
+ "ui/tie": 32,
+ "ui/three-way-tie": 167,
+ "ui/four-way-tie": 154,
+ "ui/the-round": 119,
+ "ui/the-game": 108,
+ "names/you": 47,
+ "names/ash": 46,
+ "names/vesper": 87,
+ "names/rook": 60
 }

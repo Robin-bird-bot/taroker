@@ -67,6 +67,10 @@ CUSTOM.update(REDRAWN)
 # Screen headings, and the words that playing card names are put together from ("7" + "of Cups").
 HEADINGS = {"ui/cards": "Cards", "ui/settings": "Settings", "ui/coming-soon": "Coming soon",
             "ui/turn-your-phone": "Turn your phone", "ui/sideways": "sideways",
+            "ui/menu": "Menu", "ui/win": "win", "ui/wins": "wins", "ui/and": "and", "ui/tie": "tie",
+            "ui/three-way-tie": "Three way tie", "ui/four-way-tie": "Four way tie",
+            "ui/the-round": "the round", "ui/the-game": "the game",
+            "names/you": "You", "names/ash": "Ash", "names/vesper": "Vesper", "names/rook": "Rook",
             "playing/card-back": "Card back", "playing/tarot-back": "Tarot back", "playing/joker": "Joker",
             **{f"playing/{r}": w for r, w in zip("A 2 3 4 5 6 7 8 9 10 J Q K".split(), "Ace 2 3 4 5 6 7 8 9 10 Jack Queen King".split())},
             **{f"playing/{s}": f"of {s.capitalize()}" for s in ("pentagrams", "cups", "swords", "wands")}}
