@@ -14,18 +14,19 @@ import { TarokerTable } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
 import { Pips } from './pieces'
 import { scoreLines, tableData, type PanelName, type Selection, type TableActions, type TableData } from './tableData'
-import { changeText, headline, jokerName } from './words'
+import { jokerName, result } from './words'
+import { runningTotals } from './scoring'
 
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
-  pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, leave: nothing, openPanel: nothing, openHand: nothing,
+  pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
 }
 const NONE: Selection = { picked: [], chosen: null }
-const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, showEnd = true, order: string[] = []) =>
-  tableData(taroker.viewFor(state, 0), { ...NONE, picked: picked.map(cardId), ...more }, order, showEnd)
+const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, busy = false, order: string[] = []) =>
+  tableData(taroker.viewFor(state, 0), { ...NONE, picked: picked.map(cardId), ...more }, order, busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
   renderToStaticMarkup(<TarokerTable data={data} actions={actions} covered={false} screen={SCREENS[shape]} />)
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
@@ -68,8 +69,8 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
   })
   it('starts with Play and Discard off, because nothing is picked', () => {
     const html = draw(dataOf(yours([...queens, spare])), shape)
-    expect(html).toMatch(/<button class="tb go" disabled="">Play/)
-    expect(html).toMatch(/<button class="tb" disabled="">Discard/)
+    expect(html).toMatch(/<button class="tb go [^"]*" disabled="">Play/)
+    expect(html).toMatch(/<button class="tb blue [^"]*" disabled="">Discard/)
     expect(text(html)).toContain('Pick cards')
   })
   it('offers every hand the cards can make, best one highlighted, and never a score', () => {
@@ -88,8 +89,8 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
     const done = finishRound(createGame(NAMES, 12))
     const html = draw(dataOf(done), shape)
     expect(html.match(/class="hand"/g)).toHaveLength(12)
-    expect(html).toContain(`>${headline(taroker.viewFor(done, 0)).label}<`)
-    expect(text(html)).toContain('Next round')
+    expect(html).toMatch(/aria-label="Round (won|lost)"/)
+    expect(text(html)).toContain('Click to continue')
   })
 })
 
@@ -175,39 +176,48 @@ describe('what a layout is given', () => {
     expect(data.players[3].hands[0]).toMatchObject({ id: '0-0', name: 'Two Pair', score: 42 })
     expect(data.spoken).toContain('You played Two Pair for 42')
   })
-  it('holds back the result for a moment after the last hand', () => {
-    const done = finishRound(createGame(NAMES, 12))
-    expect(dataOf(done, [], {}, false)).toMatchObject({ heading: null, end: null, canPlay: false })
-    expect(dataOf(done)).toMatchObject({ end: { next: 'Next round', isGameOver: false } })
+  it('keeps a hand out of sight while it is being scored, and lets nothing else be played', () => {
+    const played = taroker.applyAction(yours([...queens, ...nines]), playAction(0, [...queens, ...nines]))
+    if (!played.ok) throw new Error(played.reason)
+    const data = tableData({ ...taroker.viewFor(played.state, 0), hidden: '0-0', note: '' }, NONE, [], true)
+    expect(data).toMatchObject({ newest: '0-0', message: '', canPlay: false, canDiscard: false })
+    expect(draw(data)).toMatch(/data-hand="0-0" class="unseen"/)
+    expect(dataOf(yours(queens), queens, {}, true)).toMatchObject({ canPlay: false, canDiscard: false })
+    expect(dataOf(yours(queens), queens)).toMatchObject({ canPlay: true, canDiscard: true })
   })
 })
 
 describe('the end of a round', () => {
   const done = finishRound(createGame(NAMES, 12))
   it.each([
-    [[0], 'You win the round'],
-    [[2], 'Vesper wins the round'],
-    [[0, 3], 'You and Rook tie'],
-    [[0, 1, 2], 'Three way tie'],
-    [[0, 1, 2, 3], 'Four way tie'],
-  ])('names the winners: %j', (winners, label) => {
+    [[0], true, ''],
+    [[2], false, 'Vesper wins the round'],
+    [[0, 3], true, 'You and Rook tie. Every tied player wins the round'],
+    [[1, 2, 3], false, 'Ash, Vesper and Rook tie. Every tied player wins the round'],
+  ])('says whether you won, and who did: %j', (winners, won, note) => {
     const data = dataOf({ ...done, winners })
-    expect(data.heading?.label).toBe(label)
+    expect(data.ending).toEqual({ won, isGame: false, note })
     expect(data.players.filter((player) => player.isWinner)).toHaveLength(winners.length)
-    if (winners.length > 1) expect(data.prompt.note).toBe('Every tied player wins the round')
+  })
+  it('waits for a click to go on, and has no Next button', () => {
+    const html = text(draw(dataOf(done)))
+    expect(html).toContain('Click to continue')
+    expect(html).not.toContain('Next')
   })
   it('offers a tiebreak when more than one player has 3 wins', () => {
     const players = done.players.map((player, seat) => ({ ...player, wins: seat < 2 ? 3 : 1 }))
-    expect(dataOf({ ...done, players, winners: [0, 1] })).toMatchObject({
-      end: { next: 'Tiebreak' }, prompt: { note: 'One more hand each to decide the game' },
-    })
+    expect(dataOf({ ...done, players, winners: [0, 1] }).ending?.note).toBe('You and Ash tie. One more hand each to decide the game')
+    // Tied again, so nobody has won yet.
+    expect(dataOf({ ...done, players, winners: [0, 1], tiebreak: 1 }).ending?.won).toBe(null)
   })
-  it('offers another game or the main menu when the game is over', () => {
+  it('names whoever took the game', () => {
     const over = playBotGame(4, 5)
     const state = { ...over, players: over.players.map((player, seat) => ({ ...player, name: NAMES[seat] })) }
-    const data = dataOf(state)
-    expect(data.heading?.label).toMatch(/^(You win|\w+ wins) the game$/)
-    expect(text(draw(data))).toMatch(/Play again Main menu/)
+    expect(result(taroker.viewFor(state, 0))).toMatch(/^(You win|\w+ wins) the game$/)
+    for (const champion of [0, 1]) {
+      const { ending } = dataOf({ ...state, champion })
+      expect(ending).toEqual({ won: champion === 0, isGame: true, note: champion === 0 ? '' : 'Ash wins the game' })
+    }
   })
 })
 
@@ -229,28 +239,30 @@ describe('a hand up close', () => {
     expect(shown).toMatch(/Joker 10 Joker 10 Total 24/)
     expect(shown).not.toContain('bonus')
   })
-  it('has room for what Tarots will add, multiply and say', () => {
+  it('says what every Tarot and Constellation added or took away', () => {
     const plain = scoreHand(nines)!
     const hand: HandScore = {
       ...plain,
-      cards: [{ ...plain.cards[0], points: 12, changed: { from: 9, changes: [{ by: 'The Star', add: 3 }] } }, plain.cards[1]],
-      changes: [{ by: 'The Sun', times: 2 }],
-      total: 42,
+      steps: [
+        ...plain.steps,
+        { type: 'effect', by: { kind: 'constellation', id: 'pisces' }, cards: [0, 0], hand: 10 },
+        { type: 'effect', by: { kind: 'tarot', id: 'star' }, cards: [0, 3], hand: 0 },
+        { type: 'effect', by: { kind: 'tarot', id: 'emperor' }, cards: [-3, -3], hand: 0 },
+      ],
+      total: 25,
     }
     expect(scoreLines(hand).map(({ label, detail, points }) => [label, detail, points])).toEqual([
-      ['9 of Cups', '9 +3 The Star', '12'],
-      ['9 of Wands', '', '9'],
-      ['Whole hand', 'x2 The Sun', ''],
+      ['9 of Cups', '9 -3 The Emperor', '6'],
+      ['9 of Wands', '9 +3 The Star -3 The Emperor', '9'],
+      ['Pisces', '', '+10'],
     ])
+    expect(runningTotals(hand.steps).at(-1)).toBe(hand.total)
     const star = TAROTS.taroker.find((tarot) => tarot.id === 'star')!
     const withTarot = { ...played(nines), extras: [{ item: { kind: 'tarot' as const, id: 'star', tarot: star }, name: 'The Star' }] }
     expect(open(withTarot)).toContain('aria-label="The Star"')
     const data = dataOf(yours(nines))
     const table = draw({ ...data, players: data.players.map((player) => (player.isYou ? { ...player, hands: [withTarot] } : player)) })
     expect(table).toMatch(/class="hand-cards".*class="extra".*The Star|class="hand-cards".*class="extra"/)
-  })
-  it('writes changes with plain signs', () => {
-    expect(changeText({ by: 'The Moon', add: -3 })).toBe('-3 The Moon')
   })
 })
 
@@ -366,7 +378,7 @@ describe('what opens over the table', () => {
 })
 
 describe('the log', () => {
-  const lines = (state: TarokerState, showEnd = true) => dataOf(state, [], {}, showEnd).log.map(({ who, text }) => (who ? `${who.name} ${text}` : text))
+  const lines = (state: TarokerState) => dataOf(state).log.map(({ who, text }) => (who ? `${who.name} ${text}` : text))
 
   it('says what was played and for how much, but only how many cards were discarded', () => {
     let state = yours([...queens, ...nines])
@@ -377,12 +389,6 @@ describe('the log', () => {
     const thrown = taroker.applyAction(state, discardAction(seat, state.players[seat].hand.slice(0, 3)))
     if (!thrown.ok) throw new Error(thrown.reason)
     expect(lines(thrown.state)).toEqual(['Round 1', 'You played Two Pair: 42', `${NAMES[seat]} discarded 3 cards`])
-  })
-  it('waits for the table to show who won', () => {
-    const done = finishRound(createGame(NAMES, 12))
-    const isEnd = (line: string) => /(won|tied) the round/.test(line)
-    expect(lines(done, false).filter(isEnd)).toHaveLength(0)
-    expect(lines(done).filter(isEnd)).toHaveLength(1)
   })
   it('has a heading for every round and tiebreak of a whole game, and ends with the winner', () => {
     const seed = Array.from({ length: 2000 }, (_, i) => i + 1).find((i) => playBotGame(4, i).tiebreak > 0)!

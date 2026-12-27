@@ -195,29 +195,17 @@
   font: calc(1.9 * var(--f)) / 1 Alagard, DotGothic, serif;
 }
 
-/* Who won */
-.winner { color: var(--hot); }
-.winner .lettering-line { justify-content: center; }
-.tt > .winner {
-  position: absolute;
-  z-index: 15;
-  left: calc(50% - 30 * var(--u));
-  width: calc(60 * var(--u));
-}
-.computer .winner { --h: calc(5.6 * var(--u)); bottom: calc(12.2 * var(--u)); }
-.sideways .winner { --h: calc(3.6 * var(--u)); bottom: calc(7.2 * var(--u)); }
-.upright .winner { --h: calc(3.5 * var(--u)); }
-
 /* ---------- Your buttons ---------- */
 .controls {
   position: absolute;
   z-index: 21;
   display: grid;
   gap: calc(0.9 * var(--u));
+  transition: translate 0.17s;
 }
 .computer .controls {
   left: calc(119 * var(--u));
-  bottom: calc(3 * var(--u));
+  bottom: calc(3.6 * var(--u));
   width: calc(21.4 * var(--u));
   grid-template-columns: 1fr 1fr;
 }
@@ -238,7 +226,6 @@
 .controls .tb { height: calc(6.4 * var(--u)); padding: 0; }
 .sideways .controls .tb { height: calc(5.2 * var(--u)); font-size: calc(1.4 * var(--f)); }
 .upright .controls .tb { height: calc(5.8 * var(--u)); }
-.controls .wide { grid-column: 1 / -1; }
 
 .choices {
   grid-column: 1 / -1;
@@ -256,31 +243,15 @@
 .sideways .choices { min-height: calc(3.6 * var(--u)); padding: calc(0.3 * var(--u)); }
 .upright .choices { min-height: calc(4.8 * var(--u)); margin: 0 calc(-7 * var(--u)); padding: calc(0.4 * var(--u)); row-gap: calc(0.3 * var(--u)); }
 .choices button {
-  position: relative;
   flex: 1 1 auto;
   min-height: calc(3.2 * var(--f));
-  padding: calc(0.7 * var(--u)) calc(0.8 * var(--u));
-  font: calc(1.6 * var(--f)) / 1 Alagard, DotGothic, serif;
-  background: var(--felt);
-  color: var(--dim);
-}
-.choices button[aria-pressed='true'] {
-  background: var(--hot);
-  color: var(--bg);
+  padding: calc(0.7 * var(--u)) calc(1 * var(--u)) calc(0.7 * var(--u) + 0.8 * var(--q));
 }
 /* These sit close together, so the area each can be tapped in stops halfway to the next */
 .choices button::after {
-  content: '';
-  position: absolute;
   inset: calc(-0.3 * var(--u));
 }
-.choices button:first-child::after {
-  top: -12px;
-}
-.choices button:focus-visible {
-  outline: calc(0.3 * var(--u)) solid var(--paper);
-  outline-offset: calc(0.2 * var(--u));
-}
+.choices button:first-child::after { top: -12px; }
 .choices small {
   flex-basis: 100%;
   font: calc(1.3 * var(--f)) / 1.1 DotGothic, monospace;
@@ -306,11 +277,9 @@
 .pile {
   display: flex;
   align-items: center;
-  gap: calc(0.8 * var(--u));
+  gap: calc(0.7 * var(--u));
 }
-.pile .card { width: auto; height: 100%; }
 .pile b { font: calc(1.8 * var(--f)) / 1 EditUndo, DotGothic, monospace; }
-.discard-pile[aria-label$=': 0'] .card { opacity: 0.25; }
 /* Room to tap: upward, or halfway to the other pile where one is above the other */
 .pile::after {
   content: '';
@@ -322,21 +291,87 @@
 
 .tt.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
 .tt.computer .log-button { --x: 137; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
-.computer .draw-pile { --x: 3; --y: 2.6; --w: 9.1; --h: 5; }
-.computer .discard-pile { --x: 12.7; --y: 2.6; --w: 9.1; --h: 5; }
-.tt.computer .menu-button { --x: 23.2; --y: 2.6; --w: 6.4; --h: 5; }
+.computer .pile { --pw: 6; --y: 1.5; --w: 10; --h: 7.4; }
+.computer .draw-pile { --x: 3.2; }
+.computer .discard-pile { --x: 13.6; }
+.tt.computer .menu-button { --x: 24.2; --y: 2.6; --w: 6.4; --h: 5; }
 
 .tt.sideways .help-button { --x: 0.6; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
 .tt.sideways .log-button { --x: 101.4; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
-.sideways .draw-pile { --x: 0.5; --y: 0.9; --w: 6.8; --h: 3.5; }
-.sideways .discard-pile { --x: 7.7; --y: 0.9; --w: 6.7; --h: 3.5; }
+.sideways .pile { --pw: 3.1; --y: 0.5; --w: 6.4; --h: 4.2; }
+.sideways .draw-pile { --x: 1.2; }
+.sideways .discard-pile { --x: 8; }
 .tt.sideways .menu-button { --x: 14.9; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
 
-.upright .draw-pile { --x: 8.4; --y: 15; --w: 8.6; --h: 5.3; }
-.upright .discard-pile { --x: 8.4; --y: 8.9; --w: 8.6; --h: 5.3; }
+.upright .pile { --pw: 3.3; --x: 8.8; --w: 8.4; --h: 4.6; }
+.upright .draw-pile { --y: 15.4; }
+.upright .discard-pile { --y: 10; }
 .tt.upright .help-button { --x: 18; --y: 14.6; --w: 7; --h: 5.8; }
 .tt.upright .log-button { --x: 25.8; --y: 14.6; --w: 7.4; --h: 5.8; }
 .tt.upright .menu-button { --x: 34; --y: 14.6; --w: 9.6; --h: 5.8; }
+
+/* ---------- A hand being scored ----------
+   In the middle of the table, over everything on it. The words are outlined, with no blur. */
+.unseen { visibility: hidden; }
+.show {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.show-card { position: absolute; }
+.show-card > * { width: 100%; }
+.show-name,
+.show-total,
+.show-bonus,
+.show-by {
+  --o: calc(0.3 * var(--u));
+  position: absolute;
+  left: 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: calc(4 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-shadow: var(--o) 0 0 #0a0e1b, calc(-1 * var(--o)) 0 0 #0a0e1b, 0 var(--o) 0 #0a0e1b, 0 calc(-1 * var(--o)) 0 #0a0e1b, 0 calc(0.7 * var(--u)) 0 #0a0e1b;
+}
+.show-by { font-size: calc(2.4 * var(--f)); }
+.show-total,
+.show-bonus { font-family: EditUndo, DotGothic, monospace; }
+.show-bonus { z-index: 21; font-size: calc(7 * var(--f)); }
+.show .hot { animation: hot 0.5s steps(1) infinite; }
+@keyframes hot {
+  0% { color: #f2b632; }
+  25% { color: #ff7f32; }
+  50% { color: #ff4f9a; }
+  75% { color: #7fd6c2; }
+}
+.rays {
+  position: absolute;
+  left: 50%;
+  width: calc(130 * var(--u));
+  height: calc(130 * var(--u));
+  margin: calc(-65 * var(--u)) 0 0 calc(-65 * var(--u));
+  background: repeating-conic-gradient(var(--h) 0deg 9deg, transparent 9deg 30deg);
+  opacity: 0;
+  clip-path: circle(48%);
+}
+.rays.on {
+  opacity: 0.16;
+  animation: rays 7s steps(84) infinite;
+}
+@keyframes rays {
+  to { transform: rotate(360deg); }
+}
+.flash {
+  position: absolute;
+  inset: 0 -50vw;
+  background: var(--paper);
+  animation: flash 0.22s steps(4) forwards;
+}
+@keyframes flash {
+  from { opacity: 0.55; }
+  to { opacity: 0; }
+}
 
 /* ---------- A played hand up close ---------- */
 .open-cards {

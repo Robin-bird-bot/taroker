@@ -1,4 +1,6 @@
-import type { HandScore, ScoreChange } from '../../games/taroker/hands'
+import { TAROTS } from '../../data'
+import constellations from '../../data/constellations.json'
+import type { HandScore, ScoreSource } from '../../games/taroker/hands'
 import type { TarokerView } from '../../games/taroker/rules'
 import { rankName, suitName } from '../cards/catalogue'
 
@@ -13,32 +15,19 @@ export function jokerName(as: NonNullable<HandScore['cards'][number]['as']>): st
   return as.suit ? `Joker as ${suitName(as.suit)}` : 'Joker'
 }
 
-/** "+3 The Star" */
-export const changeText = ({ by, add, times }: ScoreChange) =>
-  [add !== undefined && `${add < 0 ? '-' : '+'}${Math.abs(add)}`, times !== undefined && `x${times}`, by].filter(Boolean).join(' ')
+/** "+3" or "-3" */
+export const signed = (points: number) => (points < 0 ? `-${-points}` : `+${points}`)
+export const sourceName = ({ kind, id }: ScoreSource) =>
+  (kind === 'tarot' ? TAROTS.taroker.find((tarot) => tarot.id === id) : constellations.find((sky) => sky.id === id))!.name
 
-export interface Heading {
-  /** Lettering pieces to join. */
-  parts: string[]
-  /** The same as plain text. */
-  label: string
-}
+/** "You", "You and Rook" or "Ash, Vesper and Rook" */
+export const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
-/** "Rook wins the round" */
-export function headline(view: TarokerView): Heading {
-  const over = view.champion !== null
-  const winners = over ? [view.champion!] : view.winners
-  const names = winners.map((seat) => view.players[seat].name)
-  const piece = (name: string) => `names/${name.toLowerCase()}`
-  if (winners.length === 4) return { parts: ['ui/four-way-tie'], label: 'Four way tie' }
-  if (winners.length === 3) return { parts: ['ui/three-way-tie'], label: 'Three way tie' }
-  if (winners.length === 2) {
-    const [a, b] = names
-    return { parts: [piece(a), 'ui/and', piece(b), 'ui/tie'], label: `${a} and ${b} tie` }
-  }
-  const verb = winners[0] === view.you ? 'win' : 'wins'
-  return {
-    parts: [piece(names[0]), `ui/${verb}`, over ? 'ui/the-game' : 'ui/the-round'],
-    label: `${names[0]} ${verb} ${over ? 'the game' : 'the round'}`,
-  }
+/** How the round or the game ended: "Rook wins the round". */
+export function result(view: TarokerView): string {
+  const isOver = view.champion !== null
+  const winners = isOver ? [view.champion!] : view.winners
+  const names = listed(winners.map((seat) => view.players[seat].name))
+  if (winners.length > 1) return `${names} tie`
+  return `${names} ${winners[0] === view.you ? 'win' : 'wins'} ${isOver ? 'the game' : 'the round'}`
 }

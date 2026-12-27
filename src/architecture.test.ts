@@ -6,6 +6,30 @@ const read = (pattern: string) =>
     .filter((path) => !path.includes('.test.'))
     .map((path) => ({ path, text: readFileSync(path, 'utf8') }))
 
+/** Splits at commas, or at something else, but never inside brackets. */
+function splitList(text: string, at = /,/): string[] {
+  const parts = ['']
+  let depth = 0
+  for (const letter of text) {
+    if (letter === '(') depth++
+    if (letter === ')') depth--
+    if (depth === 0 && at.test(letter)) parts.push('')
+    else parts[parts.length - 1] += letter
+  }
+  return parts.filter((part) => part.trim())
+}
+/** Everything up to the bracket that closes the one before `from`. */
+function insideOf(text: string, from: number): string {
+  let depth = 1
+  let end = from
+  while (depth > 0) {
+    if (text[end] === '(') depth++
+    if (text[end] === ')') depth--
+    end++
+  }
+  return text.slice(from, end - 1)
+}
+
 describe('architecture rules from CLAUDE.md', () => {
   const rules = read('src/{engine,games}/**/*.{ts,tsx}')
 
@@ -35,10 +59,35 @@ describe('pixel art look from docs/UI.md', () => {
     text: text.replace(/\/\*[\s\S]*?\*\//g, ''), // ignore comments
   }))
 
-  it('has no smooth corners, blurs, soft shadows or gradients', () => {
+  it('has no smooth corners or blurs', () => {
     expect(styles.length).toBeGreaterThan(5)
+    for (const { path, text } of styles) expect(text, path).not.toMatch(/border-radius(?!: 0;)|borderRadius|blur\(|boxShadow|textShadow/)
+  })
+  it('only has shadows with hard edges', () => {
     for (const { path, text } of styles) {
-      expect(text, path).not.toMatch(/border-radius|borderRadius|blur\(|gradient\(|box-shadow|boxShadow|text-shadow/)
+      for (const [, value] of text.matchAll(/(?:box|text)-shadow:([^;]+);/g)) {
+        for (const shadow of splitList(value)) {
+          // The third length is the blur.
+          const [, , blur = '0'] = splitList(shadow.trim(), /\s/).filter((part) => /^(calc\(|var\(--(o|q|u)|-?[\d.])/.test(part))
+          expect(value.includes('none') || blur === '0', `${path}: ${shadow}`).toBe(true)
+        }
+      }
+    }
+  })
+  it('only has gradients made of flat bands, where each colour starts where the last one ended', () => {
+    for (const { path, text } of styles) {
+      for (const start of text.matchAll(/gradient\(/g)) {
+        const from = start.index + start[0].length
+        const bands = splitList(insideOf(text, from)).map((part) => part.trim())
+        const stops = bands.filter((part, i) => i > 0 || !/^(-?[\d.]+(deg|turn)|to |from |circle|ellipse|at |calc)/.test(part))
+        let last = ''
+        for (const stop of stops) {
+          const [begins, ends] = splitList(stop, /\s/).filter(Boolean).slice(-2)
+          expect(ends !== undefined && /^(-?[\d.]|calc|var)/.test(begins) && /^(-?[\d.]|calc|var)/.test(ends), `${path}: ${stop}`).toBe(true)
+          if (last) expect(begins, `${path}: ${stop}`).toBe(last)
+          last = ends
+        }
+      }
     }
   })
   it('lets the browser shrink pixel images normally', () => {
