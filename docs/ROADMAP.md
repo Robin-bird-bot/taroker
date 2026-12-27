@@ -8,11 +8,13 @@ See `docs/phases/phase-0.md`.
 
 ## Phase 1: Taroker basics
 Playing cards only: no Tarots, Constellations or Rituals. The 2024 rulebook recommends this as the first game for new players too.
-- [ ] Shared engine: seeded shuffling, piles, turns, action log
-- [ ] Finds every legal hand, including Jokers and low Aces
-- [ ] Turns, 3 hands and 2 discards, scoring with a breakdown, first to 3 rounds
-- [ ] One simple bot opponent, then up to three
-- [ ] Plain but usable table at all three screen sizes
+- [x] Shared engine: seeded shuffling, piles, turns, action log
+- [x] Finds every legal hand, including Jokers and low Aces
+- [x] Turns, 3 hands and 2 discards, scoring with a breakdown, first to 3 rounds
+- [x] One simple bot opponent, then up to three
+- [x] Plain but usable table at all three screen sizes
+
+Built 26 December 2026. Waiting for Wyatt to play a full game on his phone.
 
 **Done when** a full game against bots works on a phone, and 1,000 bot-only games all finish.
 

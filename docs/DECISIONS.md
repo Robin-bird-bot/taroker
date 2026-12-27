@@ -55,6 +55,8 @@
 | Old build | Start fresh and use the old Taroker only to look things up |
 | Tarot back design | The word Tarot over each game's sword |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
+| Joker picks the highest score | The rule is followed to the letter, so it sometimes makes a weaker-sounding hand. 2 2 Joker Joker is Two Pair (24), not four 2s (18). 2 3 4 5 Joker uses an Ace (25), not a 6 (20) |
+| Picked cards | A lifted card stays behind the card to its right, so that card's number is never hidden. The sketch draws it in front |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open
