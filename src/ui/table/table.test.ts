@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { besideFan, cardAt, FAN, follow, LOW, placeButton, placeCard, spread, type FanButton, type FanState, type Point, type Shown } from './fanLayout'
+import { besideFan, cardAt, FAN, follow, LOW, onButton, placeButton, placeCard, spread, type FanButton, type FanState, type Point, type Shown } from './fanLayout'
 import { screenFor, SHAPES, type Shape } from './screen'
 
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
@@ -141,7 +141,8 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
     for (const button of buttons) {
       const { left, top } = placeButton(size, shape, reach, button, screen)
       const middle = { x: left + size.button.size / 2 - width / 2, y: screen.height - top - size.button.size / 2 }
-      expect(besideFan(size, shape, reach, buttons, middle, width)).toBe(true)
+      expect(onButton(size, shape, reach, buttons, middle, width)).toBe(true)
+      if (shape !== 'upright' || button.row === 0) expect(besideFan(size, shape, reach, buttons, middle, width)).toBe(true)
       expect(Math.abs(middle.x) + size.button.size / 2).toBeLessThanOrEqual(width / 2)
     }
     expect(follow({ raised: true, hot: 3 }, null, true)).toEqual({ raised: true, hot: null })

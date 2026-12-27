@@ -6,15 +6,18 @@ import { useRoute } from './router'
 import { SettingsScreen } from './SettingsScreen'
 import { TarokerGame } from './taroker/TarokerGame'
 
-// A test page with every card at every size. Only exists while developing, never in the finished build.
-const CardCheck = import.meta.env.DEV ? lazy(() => import('./dev/CardCheck')) : null
+// Test pages: every card at every size, and the fan with any hand. They only exist while developing, never in the finished build.
+const checks = import.meta.env.DEV
+  ? { cards: lazy(() => import('./dev/CardCheck')), fan: lazy(() => import('./dev/FanCheck')) }
+  : null
 
 function Screen() {
   const route = useRoute()
-  if (CardCheck && location.hash === '#/check') {
+  const Check = checks && (location.hash === '#/check' ? checks.cards : location.hash.startsWith('#/check/fan') ? checks.fan : null)
+  if (Check) {
     return (
       <Suspense>
-        <CardCheck />
+        <Check />
       </Suspense>
     )
   }

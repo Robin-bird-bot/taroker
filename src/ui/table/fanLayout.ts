@@ -190,6 +190,15 @@ export function besideFan(size: FanSize, shape: Shape, reach: number, buttons: F
   return y <= Math.max(...spots.map(({ top }) => top)) + 1 && Math.abs(x) <= Math.max(...spots.map(({ out }) => out)) + size.button.size + 1
 }
 
+/** Whether a point is on a round button. It wins from the card under it, which would otherwise grow and cover it. */
+export function onButton(size: FanSize, shape: Shape, reach: number, buttons: FanButton[], { x, y }: Point, screenWidth: number): boolean {
+  return buttons.some((button) => {
+    const { top, out } = buttonSpot(size, shape, reach, button, screenWidth)
+    const across = x * button.side - out
+    return across >= 0 && across <= size.button.size && y <= top && y >= top - size.button.size
+  })
+}
+
 /** What the fan does when the pointer is at a point. Gives back the same object when nothing changes. */
 export function follow(state: FanState, card: number | null, beside: boolean): FanState {
   const raised = card !== null || (state.raised && beside)

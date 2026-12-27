@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSP
 import type { Game } from '../../data'
 import { Card } from '../cards/Card'
 import type { AnyCard } from '../cards/catalogue'
-import { besideFan, cardAt, FAN, follow, LOW, placeButton, placeCard, spread, type FanButton, type FanState } from './fanLayout'
+import { besideFan, cardAt, FAN, follow, LOW, onButton, placeButton, placeCard, spread, type FanButton, type FanState } from './fanLayout'
 import type { Screen } from './screen'
 import './table.css'
 
@@ -80,6 +80,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, covered, spec
   const reached = (event: { clientX: number; clientY: number }) => {
     const { left, bottom } = box.current!.getBoundingClientRect()
     const point = { x: (event.clientX - left) / screen.u - screen.width / 2, y: (bottom - event.clientY) / screen.u }
+    if (live.current.raised && onButton(size, screen.shape, reach, buttons, point, screen.width)) return { card: null, beside: true }
     const card = cardAt(size, fan, visible.map(shape), live.current, point)
     return { card, beside: besideFan(size, screen.shape, reach, buttons, point, screen.width) }
   }
