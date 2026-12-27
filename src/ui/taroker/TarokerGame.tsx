@@ -20,7 +20,7 @@ type Open = { panel: 'menu' } | { panel: 'player'; seat: number } | null
 export function TarokerGame() {
   const state = useTaroker()
   const [open, setOpen] = useState<Open>(null)
-  const [showEnd, setShowEnd] = useState(false)
+  const [endPauseOver, setEndPauseOver] = useState(false)
   const phase = state?.phase
 
   // Fetch every card picture up front, so none pops in late on a slow connection.
@@ -41,16 +41,18 @@ export function TarokerGame() {
 
   useEffect(() => {
     if (phase !== 'roundEnd' && phase !== 'gameOver') return
-    const timer = window.setTimeout(() => setShowEnd(true), END_PAUSE)
+    const timer = window.setTimeout(() => setEndPauseOver(true), END_PAUSE)
     return () => {
       window.clearTimeout(timer)
-      setShowEnd(false)
+      setEndPauseOver(false)
     }
   }, [phase])
 
   if (!state) return <Setup />
 
   const view = taroker.viewFor(state, YOU)
+  // The phase is checked too: when the next round starts, the pause is only reset after one more draw.
+  const showEnd = endPauseOver && view.phase !== 'playing'
   const close = () => setOpen(null)
   const toMenu = () => goBack({ screen: 'menu' })
 

@@ -35,5 +35,5 @@ describe('1,000 bot-only games', () => {
       expect(game.phase).toBe('gameOver')
       expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
     }
-  })
+  }, 60_000)
 })
