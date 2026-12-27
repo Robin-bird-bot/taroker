@@ -6,7 +6,7 @@ From Wyatt, 26 December 2026. Numbers in **[?n]** point to an open question at t
 Take rounds until the other player has no cards left in their deck. Two players.
 
 ## Setup
-Each player has their own 52-card deck plus Jokers, and draws 30 random cards from it to be their deck for the game.
+Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards from it to be their deck for the game.
 
 ## A round
 1. Each player draws a hand of 7.
@@ -24,6 +24,7 @@ Do exactly one of these, which ends your turn:
 - **Draw** a card from your draw pile into your hand
 - **Play** a card from your hand into an empty lane, if you have fewer than 3 cards in play
 - **Attack** one of the opponent's cards in play with one of yours. Any lane can attack any lane
+- **Use** one of your cards in play that has an ability, such as a Joker
 
 Players may always look at their own face-down cards.
 
@@ -39,8 +40,15 @@ Discarded cards are gone for good unless an ability brings them back.
 - One red, one black: red wins
 - Same colour: the attacker chooses whether both cards stay or both die
 
-## Jokers
-A Joker can be used to reveal all of the opponent's current cards. Then the Joker is discarded. **[?1]**
+## Using cards in play
+Some cards have an ability that works only while they are in play. Using it takes the whole turn. In the basic game only Jokers have one. More are coming, such as 2s.
+
+**Joker:** reveal all of the opponent's cards in play, then discard the Joker. The revealed cards turn face down again. Their hand is not revealed.
+
+A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
+
+## Memory
+Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels, and no ranks in the log.
 
 ## Suits
 Swords and Pentagrams are red. Cups and Wands are black. Colour matters because red wins ties.
@@ -54,8 +62,8 @@ Swords and Pentagrams are red. Cups and Wands are black. Colour matters because 
 ## Open questions
 Before phase 2:
 
-1. Jokers: does using one take your whole turn? Is it used from your hand? Does it reveal only the cards in play, or the opponent's hand too? Can it be placed in a lane, and if so what happens when it is attacked?
-2. Should a face-down card that has already been revealed carry a small "Seen" label? The label would not say what the card is.
+1. If the attacker chooses "both die" and those were the last cards in play on both sides, who loses the round? Suggested: nobody. Both discard their hands and a new round starts, with a coin flip for who goes first. A player with no deck left loses the game; if neither has one, the game is a draw.
+2. If a player uses a Joker that was their last card in play, do they lose the round? Under the rules as written, yes.
 
 Before phase 5:
 

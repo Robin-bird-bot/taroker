@@ -39,14 +39,18 @@
 | 2026-12-26 | Taroker: only the ten listed hands exist, each with exactly its number of cards. No spare cards, no five of a kind, and straights do not wrap around |
 | 2026-12-26 | Taroker: a pair of Jokers scores 10 each everywhere, also inside a full house. Three Queens and two Jokers score 36 + 20 + 8 = 64 |
 | 2026-12-26 | Taroker: discards are face down. Other players see only how many cards were discarded |
-| 2026-12-26 | Warot: each player draws 30 random cards from their own 52 plus Jokers, and that is their deck for the game |
+| 2026-12-26 | Warot: each player draws 30 random cards from their own 52 plus 2 Jokers, and that is their deck for the game |
 | 2026-12-26 | Warot: after placing 3 cards a player keeps the other 4 and does not draw back up. There is no hand limit |
 | 2026-12-26 | Warot: a coin flip decides who starts the first round. After that the loser of the round picks who goes first |
 | 2026-12-26 | Warot: a card that survives a fight turns face down again. Players may always look at their own face-down cards |
 | 2026-12-26 | Warot: any lane can attack any lane |
 | 2026-12-26 | Warot: discarded cards are gone for good unless an ability brings them back |
 | 2026-12-26 | Warot: a player whose deck runs out mid-round finishes the round, and starts a round short if they have fewer than 7 cards. Losing a round with no cards left in the deck loses the game |
-| 2026-12-26 | Warot: a Joker can reveal all of the opponent's current cards, then it is discarded. Details are still open |
+| 2026-12-26 | Warot: using a card in play that has an ability takes the whole turn. In the basic game only Jokers have one; more are coming, such as 2s |
+| 2026-12-26 | Warot: a Joker is placed in a lane like any other card. Using it reveals all of the opponent's cards in play, but not their hand. Those cards turn face down again and the Joker is discarded |
+| 2026-12-26 | Warot: in a fight a Joker loses to every other card. Two Jokers are an ordinary tie |
+| 2026-12-26 | Warot: remembering seen cards is part of the game. Nothing on screen may show or hint at a card once it is face down again: no "Seen" labels, and no ranks in the log |
+| 2026-12-26 | The table layouts will change. Each table is its own component and stylesheet, given ready-made data and actions, so swapping it never touches game code |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -60,6 +64,8 @@
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open
-- Needed before phase 2: Warot questions 1 and 2 in `rules/WAROT.md`: exactly how Jokers work, and whether a revealed card gets a "Seen" label
+- Table layout: A (side panels), B (around a table) or C (big cards) in `design/layouts-taroker.png` and `design/layouts-warot.png`. Not chosen yet, so Taroker uses A
+- Needed before phase 2: Warot questions 1 and 2 in `rules/WAROT.md`: who loses the round when "both die" empties both sides, and whether using a Joker as your last card in play loses the round
 - Needed before phase 4: Taroker questions 4 to 7
+- Needed before phase 5: Warot questions 10 and 11: do the finished Tarot cards win over the 2025 document, and how does a player normally draw from the discard pile
 - Needed before phase 5: some Warot perks still name old suits. The King of Swords and King of Cups perks split Hearts and Diamonds from Spades and Clubs. Follow the new red and black groups, or the suit conversion?
