@@ -14,8 +14,8 @@ const picture = (src: string) => {
   return image
 }
 /** Pictures of cards to use in a show, in the look that was chosen. */
-export const faceOfCard = (card: PlayingCard) => picture(deckNow().front('taroker', card))
-export const backOfCard = () => picture(deckNow().back('taroker'))
+export const faceOfCard = (card: PlayingCard, game: 'taroker' | 'warot' = 'taroker') => picture(deckNow().front(game, card))
+export const backOfCard = (game: 'taroker' | 'warot' = 'taroker') => picture(deckNow().back(game))
 export const backOfTarot = () => {
   const image = picture(deckNow().tarotBack('taroker'))
   image.classList.add('card-tall')

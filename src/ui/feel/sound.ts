@@ -459,5 +459,11 @@ export const sound = {
     tone(2093 * 2 ** (i / 12), 0.12, { v: 0.03, at: 0.02 })
     tone(140, 0.09, { type: soft, v: 0.2, to: 70 })
   },
+  /** Mana comes in. It sounds higher the more there is. */
+  mana: (kind: 'red' | 'blue' | 'white', total: number) => {
+    const base = { red: 330, blue: 440, white: 587 }[kind]
+    tone(note(total, base), 0.16, { type: soft, v: 0.12 })
+    tone(note(total, base) * 2, 0.1, { type: soft, v: 0.06, at: 0.03 })
+  },
   comet: () => hiss(0.25, { f: 5200, to: 900, v: 0.15, kind: band }),
 }

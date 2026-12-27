@@ -1,0 +1,18 @@
+/* Small pictures saved at their own size: shields, mana, marks, perk cards. Enlarged, their pixels stay sharp. */
+.px {
+  display: block;
+  image-rendering: pixelated;
+}
+.live {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* One-colour shapes: the picture cuts out whatever colour the text around it has */
+.shape {
+  display: block;
+  flex: none;
+  background: currentColor;
+  mask: var(--m) 50% / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}

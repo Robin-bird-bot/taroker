@@ -53,7 +53,7 @@ export function kick(element: Element | null, by = 1.18, ms = 170) {
 }
 
 /** A number floats up from a spot. */
-export function float([x, y]: Spot, text: string, kind: '' | 'fx' | 'bad' = '', big = 1) {
+export function float([x, y]: Spot, text: string, kind: '' | 'fx' | 'bad' | 'attack' | 'defense' = '', big = 1) {
   if (isSkipping()) return
   const number = prop(`float ${kind === 'fx' ? 'fx-gain' : kind}`)
   number.textContent = text

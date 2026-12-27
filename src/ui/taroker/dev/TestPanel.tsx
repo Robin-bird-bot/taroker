@@ -8,7 +8,7 @@ import type { Screen } from '../../table/screen'
 import { tryOut } from '../store'
 import { skyCard, tarotName } from '../words'
 import { ATTACKS, endAs, giveTarot, nextUnder, rivalPlays, withYourHand, yourTurn } from './tries'
-import './test-panel.css'
+import '../../table/test-panel.css'
 
 const ALONE = TAROT_IDS.filter((id) => ['alone', 'player'].includes(TAROTS[id].play))
 /** Goes through a list, one each time. */

@@ -200,8 +200,8 @@
 }
 .chip.gain { background: #2f62d9; }
 .chip.loss { background: #c51108; }
-/* While the card turns over in the air */
-.fan-card:has(.reverse) .chip { visibility: hidden; }
+/* Whatever lies over a card stays hidden while the card turns over in the air */
+.fan-card:has(.reverse) > :not(.card, .reverse) { visibility: hidden; }
 /* Where a dragged card would go: a bright line with two flat steps of light on each side */
 .fan-glow {
   position: absolute;
@@ -379,6 +379,8 @@
   font-weight: 400;
   color: var(--c);
 }
+.log li { padding: calc(0.3 * var(--f)) calc(1 * var(--f)); }
+.log li:nth-child(odd) { background: #1d1926; }
 .log-heading {
   margin-top: calc(1 * var(--f));
   color: var(--dim);

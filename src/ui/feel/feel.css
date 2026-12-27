@@ -30,6 +30,8 @@
 }
 .float.fx-gain { color: #d9a7ff; }
 .float.bad { color: #ff6a58; }
+.float.attack { color: #ffd35a; }
+.float.defense { color: #9cc8ff; }
 
 /* Rectangles spreading out from under a card */
 .ripple { z-index: 1; }
@@ -102,4 +104,12 @@
   83.33% { transform: translate(-0.60%,-0.52%) scale(0.959); }
   91.67% { transform: translate(-1.04%,-0.52%) scale(0.959); }
   100% { transform: translate(-1.20%,-0.00%) scale(0.950); }
+}
+/* The Fool's number while it rolls */
+.float.luck { text-shadow: 2px 0 0 #0a0810, -2px 0 0 #0a0810, 0 2px 0 #0a0810, 0 -2px 0 #0a0810; }
+.fly-hand {
+  position: fixed;
+  z-index: 72;
+  image-rendering: pixelated;
+  pointer-events: none;
 }

@@ -6,7 +6,7 @@ import { CHOICES, updateSettings, useSettings, type Settings } from './settings'
 const LABELS = { sound: 'Sound', effects: 'Effects', speed: 'Speed' } as const
 const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
 
-function Choice({ name }: { name: keyof typeof CHOICES }) {
+function Choice({ name }: { name: keyof typeof LABELS }) {
   const now = useSettings()[name]
   return (
     <div className="setting" role="group" aria-label={LABELS[name]}>

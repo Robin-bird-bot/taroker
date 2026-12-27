@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { Game } from '../../data'
 import { Card } from '../cards/Card'
 import type { AnyCard } from '../cards/catalogue'
@@ -57,12 +57,18 @@ interface Props {
   /** A big fan drops as soon as a card is picked, so that the table behind it can be reached. */
   lowersOnPick?: boolean
   aim?: Aim
+  /** Two quick taps on a card. False if they do nothing special, and then the second is a normal tap. */
+  onTwice?: (id: string) => boolean
+  /** What lies over a card, such as its numbers. */
+  over?: (id: string) => ReactNode
 }
 
 /** A press may move this many pixels and still count as a click or tap. Further, and it is a drag or a slide. */
 const WOBBLE = 10
 /** How long a finger rests on a card before it can be dragged, in milliseconds. */
 const HOLD = 300
+/** Two taps are one double tap when they come within this many milliseconds and pixels of each other. */
+const TWICE = { time: 380, far: 20 }
 /** How far up a finger slides to take a card out over the table, in pixels. Less where the fan is close to the lanes. */
 const SWIPE = 24
 /** While a dragged card is held at the end of a long hand, how often the hand moves along by one card. */
@@ -82,7 +88,7 @@ const NOTCH = 40
  *
  * A dragged card stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, lowersOnPick = false, aim }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, lowersOnPick = false, aim, onTwice, over }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const [show, setShow] = useState({ playing: true, special: true })
@@ -158,7 +164,9 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
    * A press that began on a card. `canPick` is false for the tap that raises the fan, and once a finger slides.
    * `on` is the card a sliding finger was last on.
    */
-  const press = useRef<(Pointer & { id: string; canPick: boolean; on?: string }) | null>(null)
+  const press = useRef<(Pointer & { id: string; canPick: boolean; on?: string; isTwice?: boolean }) | null>(null)
+  /** The last tap on a card, and when. */
+  const tapped = useRef<(Pointer & { id: string; at: number }) | null>(null)
   const holding = useRef(0)
   /** While dragging: whether the card is out over the table, and the gap it would go into. */
   const dragging = useRef<{ isOut: boolean; slot: number | null } | null>(null)
@@ -228,6 +236,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     if (from && !dragging.current && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) > WOBBLE) {
       window.clearTimeout(holding.current)
       from.canPick = false
+      tapped.current = null
       if (!touch) grab()
       // A finger sliding up out of the fan takes the card it was on with it. Sliding along only looks.
       const up = from.clientY - event.clientY
@@ -253,6 +262,13 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     if (covered || event.button !== 0) return
     if (event.target instanceof Element && event.target.closest('button:not(.fan-card)')) return
     const touch = event.pointerType === 'touch'
+    const last = tapped.current
+    if (onTwice && last && performance.now() - last.at < TWICE.time && Math.hypot(event.clientX - last.clientX, event.clientY - last.clientY) < TWICE.far) {
+      // It belongs to the card of the first tap, whatever has come under the finger since: its neighbour, or a lane.
+      swallow.current = true
+      press.current = { id: last.id, clientX: event.clientX, clientY: event.clientY, canPick: true, isTwice: true }
+      return
+    }
     const canPick = !touch || live.current.raised
     const card = track(event)
     if (card === null) return
@@ -264,7 +280,12 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const from = press.current
     if (!from || !event.isPrimary) return
     drop(event)
-    if (!letGo() && from.canPick) pick(from.id)
+    const isTap = !letGo() && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) <= WOBBLE
+    tapped.current = isTap && !from.isTwice ? { id: from.id, at: performance.now(), clientX: event.clientX, clientY: event.clientY } : null
+    if (isTap && from.isTwice) {
+      // The first tap may have put it down already. Then there is nothing left to do.
+      if (cards.some((card) => card.id === from.id) && !onTwice?.(from.id)) pick(from.id)
+    } else if (isTap && from.canPick) pick(from.id)
     if (performance.now() < quietUntil.current) return
     // With the finger gone nothing is being looked at, so every number shows again.
     if (event.pointerType === 'touch') change({ ...live.current, hot: null })
@@ -427,6 +448,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
               >
                 <Card item={card.item} game={game} decorative />
                 {!!card.chip && <b className={`chip ${card.chip > 0 ? 'gain' : 'loss'}`}>{card.chip > 0 ? `+${card.chip}` : card.chip}</b>}
+                {over?.(card.id)}
               </button>
             )
           })}

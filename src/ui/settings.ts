@@ -5,6 +5,7 @@ export const CHOICES = {
   sound: ['off', 'low', 'normal', 'loud'],
   effects: ['full', 'calm', 'off'],
   speed: ['slow', 'normal', 'fast'],
+  logView: ['all', 'fights'],
 } as const
 
 export interface Settings {
@@ -15,13 +16,16 @@ export interface Settings {
   speed: (typeof CHOICES.speed)[number]
   /** How big the raised fan is. 1 is normal. Each screen shape has its own limit. */
   fanSize: number
+  /** How Warot's log was last read: everything or only the fights, and in pictures or in simple words. */
+  logView: (typeof CHOICES.logView)[number]
+  simpleLog: boolean
   /** Which look is used. Only one of each exists so far, so there is no screen for these yet. */
   tarotStyle: string
   deckTheme: string
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, logView: 'all', simpleLog: false, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = 'taroker.settings'
 
