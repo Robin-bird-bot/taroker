@@ -67,6 +67,10 @@
 | 2026-12-26 | The round and the Constellation's name are one quiet line of text in the table's top line |
 | 2026-12-26 | Taroker: Rituals are only played at the start of a round, so they are never in the fan. A button opens the ones being held |
 | 2026-12-27 | Sorting, suggesting the best hand and previewing a score are no longer planned |
+| 2026-12-27 | Taroker: for Constellations, a Joker counts as the card it stands for: beside a Queen it is a Queen, in a Swords flush it is a Sword. Tarots that name a rank or suit skip it. Effects on every card, such as Strength, still reach it |
+| 2026-12-27 | Taroker: The Fool's Joker is an extra one. It is gone when the round ends, so decks go back to 54 cards |
+| 2026-12-27 | Taroker: the extra hand that decides a tied game reveals a new Constellation, and Tarots can be played in it |
+| 2026-12-27 | Taroker: Canis Major's +4 goes to every kind of flush: Flush, Straight Flush and Royal Flush |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
