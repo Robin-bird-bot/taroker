@@ -160,7 +160,37 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - What Ash picks, and the perks not yet on a Tarot, can be seen by both
 - Between rounds: Temperance, Judgement, the picks, placing perks, the loser says who goes first, then the cards are dealt
 
+### Warot: picked while building phase 5b
+Small gaps in the rules, filled with the simplest option. Each is easy to change.
+
+**Fights and choices**
+- The Chariot asks once, at the end of the turn. A Counter of yours that kills counts too
+- A tie against a Cautious Ace that cannot be killed leaves both cards. A Counter that ties asks "Both stay" or "Both die" as usual
+- A Lamb needs another card of yours in play to save. Lambs do not save lambs
+- Bodyguard does not ask when there is only one other card. It gets the shield at once
+- Ranged's -2 attack only counts when it shoots, not when the card is put in play
+- Curse and Poisoner also reach a Ranged card, back in the hand
+
+**How long things last**
+- Something that lasts a number of turns ends at the end of its owner's turn
+- A copy turns back into the real card whenever it leaves the table. A Taunt, a bomb or a lamb on it stays when it only turns back
+- Shapeshifter cannot copy a Joker. Shapeshifter and Devouring can be cancelled for free until a card is picked
+- Mighty can be used more than once in a turn, as long as there is mana
+
+**Draws**
+- An agreed draw discards the cards in hand and in play for both, like a round where both lose their last card
+- The answer "Also add an ask for draw button" was read as the button and the 10-turn rule together. The 10-turn rule can be taken out again in one place
+- From 5 quiet turns on, the message in the middle counts down to the draw
+- Ash asks for a draw when far behind with cards left in the deck, or when no card has died or been put down for 24 turns
+
+**What the other player learns**
+- Demoralizing, Bodyguard and Commander are named to the other player. A Lamb is only "used a perk"
+- The log leaves out what would give away a card that lived and turned face down again: bonuses that only count against that card, a tie, and a Scout getting away
+- Ash answers what a perk asks at once, so that the time it takes gives nothing away
+- Saved Warot games from before phase 5b are dropped, because a saved game has a new shape
+
 ## Open
+- Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7
 - Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive
 - Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn

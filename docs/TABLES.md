@@ -89,12 +89,14 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Use** appears in the middle of a selected card that has an ability.
 - **Opening cards:** the table starts empty. One empty lane has a purple dashed outline: the leftmost, or another one the player clicked. Clicking a card in the fan puts it there. Dragging a card to any lane works too.
 - **Double tap or double click** a card in the fan to put it in the leftmost free lane.
+- **Marks on a card in play:** a shield, a lamb or a bomb in the middle. With two of these the shield goes small to the bottom right, so its number shows. In the corners an eye (the other player can see this card), a moon (Hidden), a mine or a red ! (Taunt).
 - **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, swipe it up out of the raised fan. **To draw:** click your deck.
 - **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions.
 - **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one opens a big window beside it with its ability and each perk. On touch, one tap opens the window and a second tap opens all of that player's Tarots.
 - **Use on a Tarot:** pointing at Justice, Death or the Devil shows a red Use button on it with its mana cost as orbs, dimmed when it cannot be used. On touch the button is in the window.
 - **Choices:** the perk's name and a Skip button in the middle, a dashed outline on the lanes that can be picked, and hand cards that cannot be picked go dark.
 - **Perks used from the hand** (Ranged, Subterfuge, Shield Pack): select the card and the lanes it can be used on get the dashed outline. On a sideways phone the hand lowers after a card is picked.
+- **Ask for draw** is a button near Log and Menu. It says "Asked for draw" while yours is on, and turns gold and says "Accept draw" when the opponent asks.
 - **Mana** is a row of 4 orbs beside each player's Tarots.
 - **A card changed by a perk:** its attack and defense are on small tags at its bottom corners, only when they are not simply its rank. Pointing at it opens a window with the perk and what it does. On touch, hold the card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
