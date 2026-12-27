@@ -70,6 +70,8 @@ Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/W
 ### Sound and movement
 `src/ui/feel/` holds everything that is only for show, shared by both games: `sound.ts`, `particles.ts`, `moves.ts` (cards flying, piles, shaking), `blasts.ts` and `arrow.ts`. It knows no rules.
 - What a move looks like is in each game's `shows.ts`, and Taroker's scoring show is in `scoring.ts`. Each gets the table from before the move and after it. The rules have already finished
+- Each Tarot's animation is in `src/ui/taroker/effects/`: `alone.ts` for those played by themselves, `onHand.ts` for those that go on a hand, and `reveal.ts` for the Constellation. `strike.ts` shows a hand's cards gaining or losing. The numbers come from the rules' own steps, never from the animation
+- `src/ui/taroker/dev/` is the Test panel. It is left out of the real site: only a computer running `npm run dev` has it, in the menu during a Taroker game
 - `run.ts` is the clock. `stopShows()` ends everything at once and leaves nothing behind. Turning the phone, leaving and a new game all call it
 - Effects read the table by its `data-` names, such as `data-pile="draw"` and `data-hand="0-1"`. A new layout has to keep those
 

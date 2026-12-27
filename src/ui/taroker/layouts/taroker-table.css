@@ -363,7 +363,8 @@
   position: absolute;
   inset: min(0px, calc(100% - 44px)) calc(-0.2 * var(--u)) 0;
 }
-.upright .pile::after { inset: calc(-0.4 * var(--u)) 0; }
+.sideways .pile::after { left: calc(-0.4 * var(--u)); right: calc(-0.4 * var(--u)); }
+.upright .pile::after { inset: calc(-0.8 * var(--u)) 0; }
 .pile:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); outline-offset: calc(0.3 * var(--u)); }
 
 .tt.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
@@ -376,13 +377,13 @@
 .tt.sideways .help-button { --x: 0.6; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
 .tt.sideways .log-button { --x: 101.4; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
 .sideways .pile { --pw: 3.1; --y: 0.5; --w: 6.4; --h: 4.2; }
-.sideways .draw-pile { --x: 1.2; }
+.sideways .draw-pile { --x: 0.8; }
 .sideways .discard-pile { --x: 8; }
-.tt.sideways .menu-button { --x: 14.9; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
+.tt.sideways .menu-button { --x: 15.3; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
 
 .upright .pile { --pw: 3.3; --x: 8.8; --w: 8.4; --h: 4.6; }
-.upright .draw-pile { --y: 15.4; }
-.upright .discard-pile { --y: 10; }
+.upright .draw-pile { --y: 15.5; }
+.upright .discard-pile { --y: 9.3; }
 .tt.upright .help-button { --x: 18; --y: 14.6; --w: 7; --h: 5.8; }
 .tt.upright .log-button { --x: 25.8; --y: 14.6; --w: 7.4; --h: 5.8; }
 .tt.upright .menu-button { --x: 34; --y: 14.6; --w: 9.6; --h: 5.8; }

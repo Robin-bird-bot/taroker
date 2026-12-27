@@ -70,13 +70,15 @@ Sorting, suggesting the best hand and previewing a score are no longer planned.
 
 ## Phase 4: Taroker Tarots and Constellations
 See `docs/phases/phase-4.md`.
-- [ ] Effect system with pending choices
-- [ ] The 25 Basic Constellations, their reveal, and the table during a round
-- [ ] The 22 Tarots at 1 star, each with its own animation
-- [ ] Playing Tarots by themselves, with a hand, on a hand and at a player
-- [ ] Bots that use them sensibly
+- [x] Effect system with pending choices
+- [x] The 25 Basic Constellations, their reveal, and the table during a round
+- [x] The 22 Tarots at 1 star, each with its own animation
+- [x] Playing Tarots by themselves, with a hand, on a hand and at a player
+- [x] Bots that use them sensibly
 
 **Done when** Wyatt can play a full game with all 22 Tarots and every Basic Constellation, on a computer and a phone, and 1,000 bot-only games all finish.
+
+Built 27 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 5: Warot Tarots and perks
 - [ ] The 22 Tarots and their perk slots
