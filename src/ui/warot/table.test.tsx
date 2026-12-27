@@ -15,7 +15,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, attack: nothing, use: nothing, draw: nothing,
-  answer: nothing, openPanel: nothing,
+  answer: nothing, next: nothing, openPanel: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>

@@ -3,22 +3,23 @@ import { everyPlayingCard } from '../../engine/cards'
 import { warot, type WarotView } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
 import { useDeckImages } from '../cards/looks'
-import { go, goBack } from '../router'
+import { lasting, stopShows } from '../feel/run'
+import { goBack } from '../router'
 import { useScreen } from '../table/screen'
+import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { WarotTable as Table } from './layouts/WarotTable'
 import { TablePanel } from './Panels'
-import { act, botMove, leaveGame, newGame, RIVAL, useWarot, YOU } from './store'
-import type { PanelName } from './tableData'
+import { playWarot } from './shows'
+import { act, botMove, newGame, RIVAL, useWarot, YOU } from './store'
+import type { PanelName, WarotScene } from './tableData'
 import { useTable } from './useTable'
 import './warot.css'
 
-/** Time to follow what the bot does. */
-const BOT_PAUSE = 1200
 /** The bot puts its opening card down shortly after each of yours. */
-const PLACE_PAUSE = 500
-/** Long enough to read two cards before they turn back over. */
+const placingTime = () => lasting(380 + Math.random() * 420)
+/** Long enough to read two cards, if their show was cut short. */
 const READ_PAUSE = 2200
 
 export function WarotGame() {
@@ -34,7 +35,7 @@ export function WarotGame() {
     // Only needed once per visit.
   }, [])
 
-  return game && <Playing state={game.state} order={game.order} />
+  return game && <Playing key={game.id} state={game.state} order={game.order} isNew={game.isNew} />
 }
 
 const placed = (view: WarotView, seat: number) => view.players[seat].lanes.filter(Boolean).length
@@ -43,37 +44,48 @@ const isBotsMove = (state: WarotState, view: WarotView) =>
   warot.waitingFor(state).includes(RIVAL) &&
   (state.phase !== 'placing' || placed(view, YOU) > placed(view, RIVAL) || placed(view, YOU) === view.opening[YOU])
 
-function Playing({ state, order }: { state: WarotState; order: string[] }) {
+/** The table before the first cards are dealt. */
+const beforeDeal = (view: WarotView): WarotScene => ({
+  ...view,
+  say: '',
+  hand: [],
+  actions: [],
+  log: [],
+  players: view.players.map((player) => ({ ...player, cardsInDeck: player.cardsInDeck + player.cardsInHand, cardsInHand: 0 })),
+})
+
+function Playing({ state, order, isNew }: { state: WarotState; order: string[]; isNew: boolean }) {
   const [box, screen] = useScreen()
   const [open, setOpen] = useState<PanelName | null>(null)
-  const latest = useMemo(() => warot.viewFor(state, YOU), [state])
-  const { view, busy } = useShow(latest, async () => {})
+  const latest: WarotScene = useMemo(() => warot.viewFor(state, YOU), [state])
+  const { view, busy } = useShow(latest, playWarot, isNew ? beforeDeal(latest) : undefined)
 
-  // The bot waits while something covers the table, so no move is missed.
+  // The bot waits until everything has been shown, and while something covers the table, so no move is missed.
   useEffect(() => {
     if (open || busy || !isBotsMove(state, latest)) return
-    const timer = window.setTimeout(botMove, state.phase === 'placing' ? PLACE_PAUSE : BOT_PAUSE)
+    const choices = warot.viewFor(state, RIVAL).actions.length
+    const timer = window.setTimeout(botMove, state.phase === 'placing' ? placingTime() : thinkingTime(choices / 30))
     return () => window.clearTimeout(timer)
   }, [state, latest, open, busy])
 
-  // After a fight both cards stay up for a moment, then turn back over.
+  // The show already gave time to read both cards. If it was cut short they stay up for a moment.
   const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(YOU)
+  const wasShown = view.pending === null
   useEffect(() => {
     if (open || busy || !isReading) return
-    const timer = window.setTimeout(() => act({ type: 'seen', seat: YOU }), READ_PAUSE)
+    const timer = window.setTimeout(() => act({ type: 'seen', seat: YOU }), wasShown ? 0 : READ_PAUSE)
     return () => window.clearTimeout(timer)
-  }, [isReading, open, busy])
+  }, [isReading, wasShown, open, busy])
 
   const { data, actions } = useTable(view, busy, order, {
     openPanel: setOpen,
-    next: () => act({ type: 'nextRound' }),
-    again: () => newGame(),
-    leave: () => {
-      leaveGame()
-      go({ screen: 'menu' }, { replace: true })
+    // Whatever is still being destroyed is cut short. The rules have already put it where it goes.
+    next: () => {
+      stopShows()
+      if (state.phase === 'gameOver') newGame()
+      else act({ type: 'nextRound' })
     },
   })
-  const close = () => setOpen(null)
 
   return (
     <main className="warot-table">
@@ -82,17 +94,7 @@ function Playing({ state, order }: { state: WarotState; order: string[] }) {
         {screen && <Table data={data} actions={actions} covered={open !== null} screen={screen} />}
       </div>
       {screen && open && (
-        <TablePanel
-          panel={open}
-          data={data}
-          screen={screen}
-          onClose={close}
-          onNewGame={() => {
-            close()
-            newGame()
-          }}
-          onLeave={() => goBack({ screen: 'menu' })}
-        />
+        <TablePanel panel={open} data={data} screen={screen} onClose={() => setOpen(null)} onNewGame={() => newGame()} onLeave={() => goBack({ screen: 'menu' })} />
       )}
     </main>
   )

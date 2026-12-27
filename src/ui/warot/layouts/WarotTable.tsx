@@ -2,8 +2,13 @@ import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type M
 import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
+import { sound } from '../../feel/sound'
+import { useSettings } from '../../settings'
+import { Ending } from '../../table/Ending'
 import { Fan, type Pointer } from '../../table/Fan'
+import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
+import { Pile } from '../../table/Pile'
 import { Portrait } from '../../table/Portrait'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
@@ -31,6 +36,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   const places = placesFor(screen)
   const { lanes, players, message } = data
   const upright = screen.shape === 'upright'
+  const { fanSize } = useSettings()
   const { them, you } = players
 
   const open = (panel: PanelName) => {
@@ -45,7 +51,9 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   const snap = (from: Spot, pointer: Pointer, color: string, small: boolean) => {
     const target = targetAt(pointer)
     aimTo(from, target ? middle(target) : [pointer.clientX, pointer.clientY], color, { small })
-    setAimed(target?.dataset.key ?? null)
+    const key = target?.dataset.key ?? null
+    if (key && key !== aimed) sound.riffle(7)
+    setAimed(key)
   }
   const stopAiming = () => {
     aimOff()
@@ -200,19 +208,20 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         return [
           <Deck
             key={`${side}-deck`}
-            className="wpile"
-            style={at(deck)}
+            className={`wpile ${side === 'you' ? 'has-pile' : ''}`}
+            data-pile={`${side}-deck`}
+            style={{ ...at(deck), '--pw': places.pile } as CSSProperties}
             {...(side === 'you' && { disabled: !data.canDraw, 'aria-label': `Draw a card. ${cardsInDeck} left in your deck`, onClick: actions.draw })}
           >
-            <Pile count={cardsInDeck} />
+            <Pile game="warot" count={cardsInDeck} top={CARD_BACK} />
             <span>
               {cardsInDeck}
               <em> left</em>
             </span>
             {side === 'you' && cardsInDeck > 0 && <b>Draw</b>}
           </Deck>,
-          <button key={`${side}-lost`} className="wpile dim" style={at(lost)} aria-label={`${whose} lost cards: ${cards.length}`} onClick={() => open(side === 'you' ? 'yourLost' : 'theirLost')}>
-            <Pile count={cards.length} top={cards.at(-1)} />
+          <button key={`${side}-lost`} className="wpile dim has-pile" data-pile={`${side}-lost`} style={{ ...at(lost), '--pw': places.pile } as CSSProperties} aria-label={`${whose} lost cards: ${cards.length}`} onClick={() => open(side === 'you' ? 'yourLost' : 'theirLost')}>
+            <Pile game="warot" count={cards.length} top={cards.at(-1)?.item ?? CARD_BACK} under={cards.at(-2)?.item} messy />
             <span>
               {cards.length}
               <em> lost</em>
@@ -230,6 +239,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         onPick={actions.pick}
         onArrange={actions.arrange}
         covered={covered}
+        scale={fanSize}
+        lowersOnPick
         aim={{
           can: () => data.canPlace,
           over: (id, pointer) => {
@@ -246,6 +257,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
           },
         }}
       />
+      {screen.shape === 'computer' && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
+      {data.ending && <Ending {...data.ending} screen={screen} y={places.middle} covered={covered} onDone={actions.next} />}
     </div>
   )
 }
@@ -277,7 +290,7 @@ function LaneCard({ lane: { side, lane, card, isUp, isPicked, isTarget, uses }, 
         {uses.length > 0 && (
           <div className="uses">
             {uses.map(({ id, name, text, reason }) => (
-              <button key={id} className="tb use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
+              <button key={id} className="tb go named gems use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
                 {name}
               </button>
             ))}
@@ -299,14 +312,10 @@ function MiddleMessage({ message: { text, answers, timer }, top, paused, onAnswe
         </span>
       )}
       {answers.map(({ id, label, isDanger }) => (
-        <button key={id} className={`tb ${isDanger ? 'go' : ''}`} onClick={() => onAnswer(id)}>
+        <button key={id} className={`tb named ${isDanger ? 'go' : timer !== null ? 'gold' : ''}`} onClick={() => onAnswer(id)}>
           {label}
         </button>
       ))}
     </div>
   )
-}
-
-function Pile({ count, top }: { count: number; top?: TableLane['card'] }) {
-  return <span className="wpile-cards">{count > 0 ? <Card item={top?.item ?? CARD_BACK} game="warot" decorative /> : <i className="pile-empty" />}</span>
 }

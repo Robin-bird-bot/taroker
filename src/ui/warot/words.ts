@@ -73,9 +73,9 @@ export function fightText(view: WarotView): string {
   return `${playingCardName(won.card)} beats ${playingCardName(lost.card)}`
 }
 
-/** How a round or the game ended. */
-export function endText(view: WarotView): string {
-  const { winner, champion, players, you } = view
-  if (view.phase === 'gameOver') return champion === null ? 'The game is a draw' : champion === you ? 'You win the game' : `${players[champion].name} wins the game`
-  return winner === null ? 'Nobody wins the round' : winner === you ? 'You win the round' : `${players[winner].name} wins the round`
+/** Why the round or the game is over. */
+export function endReason({ winner, champion, phase, players, you }: WarotView): string {
+  const has = (seat: number, what: string) => `${players[seat].name} ${seat === you ? 'have' : 'has'} ${what}`
+  if (phase === 'gameOver') return champion === null ? 'Both sides are out of cards' : has(1 - champion, 'no cards left')
+  return winner === null ? 'Both sides lost their last card' : has(1 - winner, 'no cards in play')
 }

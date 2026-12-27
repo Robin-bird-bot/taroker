@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import type { Target } from '../../games/warot/abilities'
-import type { WarotAction, WarotView } from '../../games/warot/rules'
+import type { WarotAction } from '../../games/warot/rules'
+import { sound } from '../feel/sound'
 import { act, arrangeHand } from './store'
-import { nextTargets, NOTHING, tableData, usesLeft, type Selection, type Side, type TableActions, type TableData } from './tableData'
+import { nextTargets, NOTHING, tableData, usesLeft, type Selection, type Side, type TableActions, type TableData, type WarotScene } from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
 export function useTable(
-  view: WarotView,
+  view: WarotScene,
   busy: boolean,
   order: string[],
-  others: Pick<TableActions, 'openPanel'> & { next: () => void; again: () => void; leave: () => void },
+  others: Pick<TableActions, 'openPanel' | 'next'>,
 ): { data: TableData; actions: TableActions } {
   const turn = [view.round, view.phase, view.turns, view.pending?.type].join()
   const [chosen, choose] = useState({ turn, selection: NOTHING })
@@ -18,7 +19,12 @@ export function useTable(
   const isHeld = (key: string | null) => key === null || view.hand.some((held) => held.key === key)
   const { selection: last } = chosen
   const selection = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) ? last : NOTHING
-  const pickOnly = (change: Partial<Selection>) => setSelection({ ...NOTHING, ...change })
+  const pickOnly = (change: Partial<Selection>) => {
+    const isPicked = Object.values(change).some((value) => value !== null)
+    if (isPicked) sound.pick(change.lane === undefined ? 2 : 3)
+    else if (selection !== NOTHING) sound.drop()
+    setSelection({ ...NOTHING, ...change })
+  }
 
   const move = (action: WarotAction) => {
     if (busy) return
@@ -41,7 +47,7 @@ export function useTable(
   return {
     data: tableData(view, selection, order, busy),
     actions: {
-      openPanel: others.openPanel,
+      ...others,
       arrange: arrangeHand,
       pick: (id) => {
         if (busy) return
@@ -53,7 +59,7 @@ export function useTable(
         const free = actions.find((action) => action.type === 'play' && action.card === id)
         if (free) move(free)
       },
-      hold: (id) => pickOnly({ held: id }),
+      hold: (id) => id !== selection.held && setSelection({ ...NOTHING, held: id }),
       lift: (lane) => pickOnly({ lane }),
       tapLane: (side: Side, lane) => {
         if (busy) return
@@ -73,10 +79,8 @@ export function useTable(
       use: (ability) => aim({ ...selection, using: { ability, targets: [] } }, null),
       draw: () => move({ type: 'draw', seat: you }),
       answer: (id) => {
-        if (id === 'next') others.next()
-        else if (id === 'again') others.again()
-        else if (id === 'leave') others.leave()
-        else if (id === 'seen') move({ type: 'seen', seat: you })
+        sound.pick(1)
+        if (id === 'seen') move({ type: 'seen', seat: you })
         else if (id === 'stay' || id === 'die') move({ type: 'tie', seat: you, choice: id })
         else if (id === 'you' || id === 'them') move({ type: 'first', seat: you, first: id === 'you' ? you : 1 - you })
       },

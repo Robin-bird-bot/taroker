@@ -4,14 +4,18 @@ import { asItem, cardName, type AnyCard } from '../cards/catalogue'
 import type { FanCard } from '../table/Fan'
 import { inOrder } from '../table/order'
 import type { LogLine } from '../table/Panel'
+import type { EndingInfo } from '../table/Ending'
 import type { Screen } from '../table/screen'
-import { COLORS, endText, fightText, logLines } from './words'
+import { COLORS, endReason, fightText, logLines } from './words'
 
 /*
  * Everything a Warot table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
  * To change the layout, write a new component in `layouts/` that takes `TableProps`, then name it in the
  * import at the top of `WarotGame.tsx`.
  */
+
+/** What is on the table right now. While something is played out it is a step behind the game, with its own words. */
+export type WarotScene = WarotView & { say?: string }
 
 export type Side = 'you' | 'them'
 /** A lane's place, counted from the left. */
@@ -54,6 +58,8 @@ export interface TableData {
   players: Record<Side, TablePlayer>
   hand: FanCard[]
   message: Message
+  /** Set once a round or the game is over. */
+  ending: EndingInfo | null
   /** The last thing that happened, for screen readers. */
   spoken: string
   log: LogLine[]
@@ -82,6 +88,8 @@ export interface TableActions {
   draw: () => void
   /** Answers the message in the middle. */
   answer: (id: string) => void
+  /** On from the end of a round or a game. */
+  next: () => void
   openPanel: (panel: PanelName) => void
 }
 
@@ -142,7 +150,7 @@ function isTarget(view: WarotView, selection: Selection, side: Side, lane: Lane)
 }
 
 /** `busy` is true while something is being shown and nothing can be done yet. */
-export function tableData(view: WarotView, selection: Selection, order: string[], busy: boolean): TableData {
+export function tableData(view: WarotScene, selection: Selection, order: string[], busy: boolean): TableData {
   const { you, pending } = view
   const them = 1 - you
   const now = busy ? { ...view, actions: [] } : view
@@ -181,6 +189,7 @@ export function tableData(view: WarotView, selection: Selection, order: string[]
       view.hand.map(({ key, card }) => ({ id: key, item: asItem(card), name: cardName(asItem(card)), picked: picked === key && selection.held === null })),
     ),
     message: message(view, selection, busy),
+    ending: ending(view),
     spoken: spoken(view),
     log: logLines(view),
     canDraw: now.actions.some(({ type }) => type === 'draw'),
@@ -189,10 +198,19 @@ export function tableData(view: WarotView, selection: Selection, order: string[]
   }
 }
 
-function message(view: WarotView, selection: Selection, busy: boolean): Message {
+function ending(view: WarotView): EndingInfo | null {
+  const { phase, winner, champion, you } = view
+  if (phase !== 'roundEnd' && phase !== 'gameOver') return null
+  const isGame = phase === 'gameOver'
+  const best = isGame ? champion : winner
+  return { won: best === null ? null : best === you, isGame, note: endReason(view) }
+}
+
+function message(view: WarotScene, selection: Selection, busy: boolean): Message {
   const { you, pending, phase, players, turn } = view
   const say = (text: string, more: Partial<Message> = {}): Message => ({ text, answers: [], timer: null, ...more })
   const rival = players[1 - you].name
+  if (view.say !== undefined) return say(view.say)
   if (pending?.type === 'look') {
     if (pending.why === 'fight') return say(fightText(view))
     if (!pending.seats.includes(you)) return say(`${rival} is looking at your cards`)
@@ -207,8 +225,7 @@ function message(view: WarotView, selection: Selection, busy: boolean): Message 
     return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }] })
   }
   if (phase === 'placing') return say(`Round ${view.round}`)
-  if (phase === 'roundEnd') return say(endText(view), { answers: [{ id: 'next', label: 'Next round' }] })
-  if (phase === 'gameOver') return say(endText(view), { answers: [{ id: 'again', label: 'Play again' }, { id: 'leave', label: 'Main menu' }] })
+  if (phase === 'roundEnd' || phase === 'gameOver') return say('')
   if (turn !== you) return say(`${rival} is thinking`)
   if (selection.using) return say(nextTargets(view, selection)[0]?.kind === 'hand' ? 'Pick a card in your hand' : 'Pick a card in play')
   const blocked = selection.lane !== null && view.abilities[selection.lane].find(({ reason }) => reason)?.reason
