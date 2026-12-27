@@ -12,6 +12,8 @@ export interface Shown {
   card: PlayingCard | null
   hidden?: true
   lost: boolean
+  /** Its attack and defense, while it can be seen in its lane. */
+  numbers?: Numbers | null
   /** It went back to its owner's hand instead of the discard pile. */
   back?: true
 }
@@ -30,6 +32,8 @@ export interface Side {
   card: PlayingCard | null
   /** Null for a Joker and for a card this player never saw. */
   numbers: Numbers | null
+  /** The perk it had. Null as well if this player never saw the card. */
+  perk: Perk | null
   unseen?: true
 }
 export interface ManaGain {
@@ -90,11 +94,14 @@ export const numbersFor = (numbers: Numbers, you: Seat): Numbers => ({
 })
 /** A card as one player sees it: one that was Hidden is only known to its owner. */
 const namedFor = <T extends Named>(named: T, owner: Seat, you: Seat): T => (named.hidden && owner !== you ? { ...named, card: null } : named)
-export const shownFor = (shown: Shown, you: Seat) => namedFor(shown, shown.seat, you)
+export function shownFor({ numbers, ...shown }: Shown, you: Seat): Shown {
+  const seen = namedFor(shown, shown.seat, you)
+  return numbers && seen.card ? { ...seen, numbers: numbersFor(numbers, you) } : seen
+}
 export const namedOf = ({ card, marks }: Held): Named => ({ card, ...(marks?.hidden && { hidden: true }) })
 
 function sideFor(side: Side, you: Seat): Side {
-  if (side.unseen && side.seat !== you) return { ...side, card: null, numbers: null }
+  if (side.unseen && side.seat !== you) return { ...side, card: null, numbers: null, perk: null }
   return { ...side, numbers: side.numbers && numbersFor(side.numbers, you) }
 }
 

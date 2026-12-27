@@ -15,16 +15,13 @@ export const manaHeld = ({ red, blue, white }: Mana) => red + blue + white
 /** White counts as either colour, but is only spent when the right colour runs out. */
 const whiteNeeded = (mana: Mana, { red = 0, blue = 0 }: Cost) => Math.max(0, red - mana.red) + Math.max(0, blue - mana.blue)
 export const canPay = (mana: Mana, cost: Cost) => whiteNeeded(mana, cost) <= mana.white
-export const pay = (state: WarotState, seat: Seat, cost: Cost): WarotState => {
-  const { mana } = state.players[seat]
-  return withPlayer(state, seat, {
-    mana: {
-      red: Math.max(0, mana.red - (cost.red ?? 0)),
-      blue: Math.max(0, mana.blue - (cost.blue ?? 0)),
-      white: mana.white - whiteNeeded(mana, cost),
-    },
-  })
-}
+/** What is left after paying. */
+export const spend = (mana: Mana, cost: Cost): Mana => ({
+  red: Math.max(0, mana.red - (cost.red ?? 0)),
+  blue: Math.max(0, mana.blue - (cost.blue ?? 0)),
+  white: mana.white - whiteNeeded(mana, cost),
+})
+export const pay = (state: WarotState, seat: Seat, cost: Cost): WarotState => withPlayer(state, seat, { mana: spend(state.players[seat].mana, cost) })
 
 /** With a full bar, red turns a blue one white and blue turns a red one white. White turns either one. */
 export function addMana(mana: Mana, color: Color): Mana {

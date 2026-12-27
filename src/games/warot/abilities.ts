@@ -6,7 +6,7 @@ import { AFTER_TWO, isHidden, leaveTable, mark, type Held } from './cards'
 import { lashOut } from './fights'
 import { namedOf } from './log'
 import { canPay, pay, type Cost } from './mana'
-import { effectOf, perkOf } from './numbers'
+import { effectOf, numbers, perkOf } from './numbers'
 import { PERKS } from './perks'
 import { note, other, withLane, withPlayer, type Lane, type Player, type WarotState } from './state'
 
@@ -57,7 +57,7 @@ export const ABILITIES: Record<string, Ability> = {
     resolve(state, { seat, lane }) {
       const them = other(seat)
       const joker = state.players[seat].lanes[lane]!
-      const shown = state.players[them].lanes.flatMap((held, at) => (held && !isHidden(held) ? [{ seat: them, lane: at, card: held.card, lost: false }] : []))
+      const shown = state.players[them].lanes.flatMap((held, at) => (held && !isHidden(held) ? [{ seat: them, lane: at, card: held.card, lost: false, numbers: numbers(state.players, them, held, at) }] : []))
       const gone = withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, leaveTable(joker)] })
       return { ...note(gone, { type: 'ability', seat, lane, ability: 'joker', card: joker.card }), pending: { type: 'look', seats: [seat], shown, next: 'endTurn' } }
     },
