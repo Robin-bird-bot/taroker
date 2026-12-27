@@ -2,111 +2,111 @@
   {
     "id": "fool",
     "short": "Add a Joker to your hand.",
-    "full": "Add a Joker card to your hand"
+    "full": "Add a Joker card to your hand."
   },
   {
     "id": "magician",
     "short": "Look at the top 4 cards of your deck. Keep 1, discard the rest.",
-    "full": "Pull the top four cards from your draw pile, add one to your hand and discard the rest"
+    "full": "Pull the top four cards from your draw pile, add one to your hand and discard the rest."
   },
   {
     "id": "high-priestess",
     "short": "Look at the top 3 cards of your deck. Discard any you don’t want.",
-    "full": "Look at the top three cards of your draw pile and discard any you don’t want. Put them back in the same order"
+    "full": "Look at the top three cards of your draw pile and discard any you don’t want. Put them back in the same order."
   },
   {
     "id": "empress",
     "short": "Play on or with a hand: Queens +3, number cards −2.",
-    "full": "Play on or with a hand. Queen cards gain +3 value, but number cards lose -2 value"
+    "full": "Play on or with a hand. Queen cards gain +3 value, but number cards lose 2 value."
   },
   {
     "id": "emperor",
     "short": "Play on or with a hand: Kings +3, number cards −3.",
-    "full": "Play on or with a hand. Kings cards gain +3 value, but number cards lose -3 value"
+    "full": "Play on or with a hand. King cards gain +3 value, but number cards lose 3 value."
   },
   {
     "id": "hierophant",
     "short": "Play on or with a hand: Swords +3.",
-    "full": "Play on or with a hand: all Swords get +3 value"
+    "full": "Play on or with a hand: all Swords get +3 value."
   },
   {
     "id": "lovers",
     "short": "Play on or with a hand: Pentagrams +3.",
-    "full": "Play on or with a hand: all Pentagrams gain +3 value"
+    "full": "Play on or with a hand: all Pentagrams gain +3 value."
   },
   {
     "id": "chariot",
     "short": "Play on or with a hand: Cups +3.",
-    "full": "Play on or with a hand: all Cups gain +3 value"
+    "full": "Play on or with a hand: all Cups gain +3 value."
   },
   {
     "id": "strength",
     "short": "Play on or with a hand: remove its other Tarots, then every card +2.",
-    "full": "Play on or with a hand: discard all other tarot cards attached to this hand, and all cards in this hand gain +2 value"
+    "full": "Play on or with a hand: discard all other tarot cards attached to this hand, and all cards in this hand gain +2 value."
   },
   {
     "id": "hermit",
     "short": "Play on or with a High Card: double its value.",
-    "full": "Play on or with a high card to double its value"
+    "full": "Play on or with a high card to double its value."
   },
   {
     "id": "wheel-of-fortune",
     "short": "Skip your turn. Draw 3 extra cards next turn.",
-    "full": "Skip your turn and draw 3 extra cards next turn"
+    "full": "Skip your turn and draw 3 extra cards next turn."
   },
   {
     "id": "justice",
     "short": "Pick a rank you hold. Everyone gives you their cards of that rank.",
-    "full": "Pick a rank from your hand; all players with that card(s) must give it to you"
+    "full": "Pick a rank from your hand; all players with that card(s) must give it to you."
   },
   {
     "id": "hanged-man",
     "short": "Look at the top 5 cards of a rival’s deck. Discard any.",
-    "full": "Look at the top five cards of another player’s deck. Discard any, then return the rest in the same order"
+    "full": "Look at the top five cards of another player’s deck. Discard any, then return the rest in the same order."
   },
   {
     "id": "death",
     "short": "Gain an extra discard turn.",
-    "full": "Gain an extra discard turn"
+    "full": "Gain an extra discard turn."
   },
   {
     "id": "temperance",
     "short": "Draw 2 more Tarot cards.",
-    "full": "Draw two more Tarot cards"
+    "full": "Draw two more Tarot cards."
   },
   {
     "id": "devil",
     "short": "Attach face cards from your hand to any played hand: −5 each.",
-    "full": "Attach any number of face cards from your hand to a played hand, any attached card subtracts -5 value (The attached face cards do not add any value to the hands their attached to, this is meant to be an offensive card)"
+    "full": "Attach any number of face cards from your hand to a played hand. Each attached card subtracts 5 value. (The attached face cards do not add any value to the hand they’re attached to. This is meant to be an offensive card.)"
   },
   {
     "id": "tower",
     "short": "Draw 2 extra cards.",
-    "full": "Draw two extra cards"
+    "full": "Draw two extra cards."
   },
   {
     "id": "star",
     "short": "Play on or with a hand: Wands +3.",
-    "full": "Play on or with a hand: all Wands gain +3 value"
+    "full": "Play on or with a hand: all Wands gain +3 value."
   },
   {
     "id": "moon",
     "short": "Play on a hand: −2 for each different suit in it.",
-    "full": "Play on a hand, subtract -2 value for every unique suit in this hand"
+    "full": "Play on a hand. Subtract 2 value for every unique suit in this hand."
   },
   {
     "id": "sun",
     "short": "Discard a card. Everyone discards all cards of that rank.",
-    "full": "Discard a card from your hand, all players must discard all cards of this rank from their hand"
+    "full": "Discard a card from your hand, all players must discard all cards of this rank from their hand."
   },
   {
     "id": "judgement",
     "short": "Play on a hand: −6 points.",
-    "full": "Play on a hand Subtract -6 value from this hand."
+    "full": "Play on a hand. Subtract 6 value from this hand."
   },
   {
     "id": "world",
     "short": "Attach to a High Card: your other cards of that rank get +5.",
-    "full": "Attach to a high card, all cards of this rank, excluding this one, gain +5 value"
+    "full": "Attach to a high card. All cards of this rank, excluding this one, gain +5 value."
   }
 ]
