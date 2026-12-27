@@ -1,4 +1,5 @@
-/* The Taroker table, from design/table-sketches.html#taroker.
+/* Taroker's colours, buttons and frames, shared by every table layout, the panels and the setup screen.
+   What belongs to one layout only is in layouts/.
    --u is one unit of the sketch: a 39th of the height or an 84th of the width, whichever is smaller. */
 .taroker-table,
 .taroker-setup {
@@ -21,22 +22,6 @@
 .dim {
   color: var(--dim);
 }
-.table {
-  height: 100%;
-  display: grid;
-  grid-template-columns: calc(16.5 * var(--u)) minmax(0, 1fr) calc(14.5 * var(--u));
-  gap: var(--u);
-  padding: max(var(--u), env(safe-area-inset-top)) max(calc(1.5 * var(--u)), env(safe-area-inset-right))
-    max(var(--u), env(safe-area-inset-bottom)) max(calc(1.5 * var(--u)), env(safe-area-inset-left));
-}
-.t-left,
-.t-right {
-  display: flex;
-  flex-direction: column;
-  gap: calc(0.7 * var(--u));
-  min-height: 0;
-}
-
 /* A flat frame with the corner pixels missing */
 .box {
   --b: calc(0.25 * var(--u));
@@ -72,7 +57,6 @@
 @media (hover: hover) {
   .t-btn:enabled:hover { background: #4a5f9f; }
   .t-btn.go:enabled:hover { background: #e0251a; }
-  .player:hover { background: #24305a; }
 }
 .t-btn:enabled:active {
   background: var(--paper);
@@ -83,36 +67,8 @@
   outline-offset: calc(-0.7 * var(--u));
 }
 
-/* ---------- Left: the players ---------- */
-.player {
-  flex: 1;
-  max-height: calc(13 * var(--u));
-  min-height: 44px;
-  padding: calc(0.4 * var(--u)) calc(0.8 * var(--u));
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: center;
-  align-items: center;
-  row-gap: calc(0.4 * var(--u));
-  text-align: left;
-}
-/* You sit at the bottom, even with one opponent */
-.player:last-child {
-  margin-top: auto;
-}
-.player.out {
-  opacity: 0.45;
-}
 .name {
   font: calc(1.9 * var(--u)) / 1 Alagard, DotGothic, serif;
-}
-.player .score {
-  font: calc(2.5 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  text-align: right;
-}
-.dealer {
-  font: calc(1.2 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  color: var(--hot);
 }
 .wins {
   display: flex;
@@ -126,111 +82,6 @@
 }
 .wins i.on {
   background: var(--hot);
-}
-.left-over {
-  grid-column: 1 / 3;
-  display: flex;
-  gap: calc(1.2 * var(--u));
-  font: calc(1.3 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  color: var(--dim);
-}
-.left-over b {
-  color: var(--paper);
-  font-weight: 400;
-}
-
-/* ---------- Middle: the last hand and yours ---------- */
-.t-mid {
-  position: relative;
-  container-type: size;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.t-last-line {
-  font: calc(1.7 * var(--u)) / 1.2 Alagard, DotGothic, serif;
-  text-align: center;
-}
-.t-last-line b {
-  color: var(--hot);
-  font-weight: 400;
-}
-.t-mid > .played {
-  --card-w: min(18.5cqh, calc((100cqw - 2 * var(--u)) / 5));
-  margin-top: calc(0.6 * var(--u));
-  animation: appear 0.2s;
-}
-.t-status {
-  margin-top: calc(0.7 * var(--u));
-  color: var(--dim);
-  text-align: center;
-}
-.hand {
-  --w: min(calc(17 * var(--u)), calc((74cqh - 11.5 * var(--u)) / 1.4));
-  /* Seven cards share the width. Each shows at least its left edge. */
-  --step: min(calc((100cqw - var(--w)) / 6), calc(var(--w) + 0.8 * var(--u)));
-  --card-w: var(--w);
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-}
-.hand button {
-  flex: none;
-  /* Keeps cards stacked left to right, so a lifted card never covers the next one's number */
-  position: relative;
-  z-index: 0;
-  width: var(--w);
-  transition: transform 0.12s;
-}
-.hand button + button {
-  margin-left: calc(var(--step) - var(--w));
-}
-.hand button.up {
-  transform: translateY(calc(-1.7 * var(--u)));
-}
-.hand button:focus-visible {
-  outline-offset: -3px;
-}
-.hand .card {
-  animation: appear 0.2s;
-}
-@keyframes appear {
-  from { opacity: 0; }
-}
-
-/* ---------- Right: what you have picked ---------- */
-.selection {
-  flex: 1;
-  min-height: 0;
-  padding: calc(0.8 * var(--u));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(0.5 * var(--u));
-  text-align: center;
-}
-.selection .name {
-  font-size: calc(2.1 * var(--u));
-}
-.selection .big {
-  font: calc(4.4 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  color: var(--hot);
-}
-.joker-note {
-  font-size: calc(1.4 * var(--u));
-}
-.t-pair {
-  display: flex;
-  gap: calc(0.7 * var(--u));
-}
-.t-pair .t-btn {
-  flex: 1;
-  padding: 0;
-  font-size: calc(1.4 * var(--u));
 }
 
 /* ---------- Played hands ---------- */
@@ -276,6 +127,10 @@
   margin-top: calc(0.3 * var(--u));
   text-align: center;
   font: calc(1.5 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
 }
 
 /* ---------- Panels over the table ---------- */
@@ -466,8 +321,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hand button { transition: none; }
-  .hand .card,
-  .t-mid > .played,
   .t-panel { animation: none; }
 }

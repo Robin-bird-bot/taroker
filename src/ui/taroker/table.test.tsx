@@ -1,18 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { PlayingCard } from '../../engine/cards'
+import { cardId, type PlayingCard } from '../../engine/cards'
 import { chooseMove, playBotGame } from '../../games/taroker/bots'
 import { scoreHand } from '../../games/taroker/hands'
-import { createGame, taroker, type TarokerState } from '../../games/taroker/rules'
+import { createGame, playAction, taroker, type TarokerState } from '../../games/taroker/rules'
 import { playingCardName } from '../cards/catalogue'
 import { MenuPanel, PlayerPanel, RoundEnd } from './Panels'
-import { jokerNotes } from './PlayedHand'
-import { Table } from './Table'
+import { SidePanels } from './layouts/SidePanels'
+import { tableData, type TableActions } from './tableData'
+import { jokerNotes } from './words'
 
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
 const nothing = () => {}
+const actions: TableActions = { pick: nothing, play: nothing, discard: nothing, sort: nothing, openMenu: nothing, openPlayer: nothing }
 const table = (state: TarokerState) =>
-  renderToStaticMarkup(<Table view={taroker.viewFor(state, 0)} covered={false} onMenu={nothing} onPlayer={nothing} />)
+  renderToStaticMarkup(<SidePanels data={tableData(taroker.viewFor(state, 0), [], 'rank')} actions={actions} covered={false} />)
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const step = (state: TarokerState) => {
   const seat = taroker.toAct(state)!
@@ -54,6 +56,51 @@ describe('the table', () => {
     let state = createGame(NAMES, 3)
     while (state.log.at(-1)?.type !== 'discard') state = step(state)
     expect(text(table(state))).toMatch(/\w+ discarded \d cards?\. /)
+  })
+})
+
+describe('what every layout is given', () => {
+  const queens: PlayingCard[] = [{ suit: 'swords', rank: 'Q' }, { suit: 'cups', rank: 'Q' }]
+  const nines: PlayingCard[] = [{ suit: 'cups', rank: '9' }, { suit: 'wands', rank: '9' }]
+  const spare: PlayingCard = { suit: 'pentagrams', rank: '4' }
+  const mine: PlayingCard[] = [spare, ...queens, { joker: 1 }, ...nines]
+  /** Your turn, holding the cards above. */
+  const yours = (change: Partial<TarokerState['players'][0]> = {}, more: Partial<TarokerState> = {}) => {
+    const state = createGame(NAMES, 3)
+    const players = state.players.map((player, seat) => (seat === 0 ? { ...player, hand: mine, ...change } : player))
+    return { ...state, players, turn: 0, ...more }
+  }
+  const data = (state: TarokerState, picked: PlayingCard[] = []) => tableData(taroker.viewFor(state, 0), picked.map(cardId), 'rank')
+
+  it('names and scores what you picked, and says what the Joker became', () => {
+    const { selection, canPlay, canDiscard } = data(yours(), [...queens, ...nines, { joker: 1 }])
+    expect(selection).toEqual({ title: 'Full House', detail: '54 + 8', total: 62, jokers: ['Joker = Queen'] })
+    expect([canPlay, canDiscard]).toEqual([true, true])
+  })
+  it('turns Play off for anything that is not a hand, but still allows a discard', () => {
+    const { selection, canPlay, canDiscard } = data(yours(), [...queens, spare])
+    expect(selection).toMatchObject({ title: 'Not a hand', total: null })
+    expect([canPlay, canDiscard]).toEqual([false, true])
+  })
+  it('turns Discard off when none are left', () => {
+    expect(data(yours({ discardsLeft: 0 }), queens)).toMatchObject({ canPlay: true, canDiscard: false })
+  })
+  it('turns both off when it is not your turn', () => {
+    expect(data(yours({}, { turn: 2 }), queens)).toMatchObject({ canPlay: false, canDiscard: false })
+  })
+  it('has everything the other layout sketches show too', () => {
+    const { players, you, sortedBy, hand } = data(yours({ wins: 2, handsLeft: 1 }, { dealer: 1 }), queens)
+    expect(players.map((player) => player.name)).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
+    expect(players[0]).toMatchObject({ cardsInHand: 7, handsLeft: 3, discardsLeft: 2, wins: 0, score: 0, isDealer: true, isYou: false })
+    expect(you).toMatchObject({ cardsInHand: 6, handsLeft: 1, wins: 2, isTurn: true, isYou: true })
+    expect(sortedBy).toBe('rank')
+    expect(hand.filter((card) => card.picked).map((card) => card.name)).toEqual(['Queen of Cups', 'Queen of Swords'])
+  })
+  it('gives the last hand, ready to print', () => {
+    const played = taroker.applyAction(yours(), playAction(0, [...queens, ...nines, { joker: 1 }]))
+    if (!played.ok) throw new Error(played.reason)
+    expect(data(played.state).last).toMatchObject({ text: 'You played a Full House', sum: '54 + 8', hand: { total: 62 } })
+    expect(data(yours()).last).toBeNull()
   })
 })
 

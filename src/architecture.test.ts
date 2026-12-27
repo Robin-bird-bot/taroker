@@ -18,6 +18,11 @@ describe('architecture rules from CLAUDE.md', () => {
   it('rules never use unseeded randomness', () => {
     for (const { path, text } of rules) expect(text, path).not.toContain('Math.random')
   })
+  it('table layouts only draw: no rules, no moves, no saved game', () => {
+    const layouts = read('src/ui/*/layouts/*.tsx')
+    expect(layouts.length).toBeGreaterThan(0)
+    for (const { path, text } of layouts) expect(text, path).not.toMatch(/from ['"].*(\/games\/|\/engine\/|store|useTable)/)
+  })
   it('the two games never import from each other', () => {
     for (const { path, text } of read('src/games/taroker/**/*.ts')) expect(text, path).not.toMatch(/from .*warot/)
     for (const { path, text } of read('src/games/warot/**/*.ts')) expect(text, path).not.toMatch(/from .*taroker/)

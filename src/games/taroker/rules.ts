@@ -176,6 +176,8 @@ export interface PublicPlayer {
   played: HandScore[]
   handsLeft: number
   discardsLeft: number
+  /** How many cards they hold. Which ones stays hidden. */
+  cardsInHand: number
 }
 export type PublicLogEntry =
   | Exclude<LogEntry, { type: 'discard' }>
@@ -211,6 +213,7 @@ function viewFor(state: TarokerState, seat: Seat): TarokerView {
       played: player.played,
       handsLeft: player.handsLeft,
       discardsLeft: player.discardsLeft,
+      cardsInHand: player.hand.length,
     })),
     dealer,
     round,

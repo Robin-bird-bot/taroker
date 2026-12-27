@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { HANDS } from '../../games/taroker/hands'
-import { WINS_NEEDED, type PublicPlayer, type TarokerView } from '../../games/taroker/rules'
+import type { PublicPlayer, TarokerView } from '../../games/taroker/rules'
 import { Lettering } from '../Lettering'
-import { PlayedCards, sum } from './PlayedHand'
+import { PlayedCards, Wins } from './pieces'
 import { YOU } from './store'
+import { sum } from './words'
 
 /** The part of the table that covers everything else: a heading, buttons, and whatever is inside. */
 function Panel(props: { parts: string[]; label: string; buttons: ReactNode; children: ReactNode; onClose?: () => void }) {
@@ -18,16 +19,6 @@ function Panel(props: { parts: string[]; label: string; buttons: ReactNode; chil
       </header>
       {children}
     </div>
-  )
-}
-
-export function Wins({ count }: { count: number }) {
-  return (
-    <span className="wins" role="img" aria-label={`${count} rounds won`}>
-      {Array.from({ length: WINS_NEEDED }, (_, i) => (
-        <i key={i} className={i < count ? 'on' : ''} />
-      ))}
-    </span>
   )
 }
 
