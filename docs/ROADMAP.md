@@ -4,6 +4,7 @@ Each phase ends with something playable or visible. Finish one before starting t
 
 ## Phase 0: Foundation
 See `docs/phases/phase-0.md`.
+- [x] Built 26 December 2026. Waiting for Wyatt to check it on his computer and phone
 
 ## Phase 1: Taroker basics
 Playing cards only: no Tarots, Constellations or Rituals. The 2024 rulebook recommends this as the first game for new players too.
