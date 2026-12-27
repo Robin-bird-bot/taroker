@@ -347,8 +347,8 @@
   },
   {
     "id": "devil",
-    "short": "Once a turn, sacrifice a card in hand for 2 red mana.",
-    "full": "Once per turn, you can sacrifice a card from your hand for 2 red mana.",
+    "short": "Once a turn, sacrifice a hand card: 2 red mana, 4 for a face card.",
+    "full": "Once per turn, you can sacrifice a card from your hand for 2 red mana. A Jack, Queen or King gives 4. Does not take a turn.",
     "perkSlots": [
       "pentagrams",
       "pentagrams",

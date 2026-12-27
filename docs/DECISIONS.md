@@ -78,6 +78,11 @@
 | 2026-12-27 | Warot: Scout never dies attacking. After a tie where the attacker picks "Both die", the other card dies and Scout stays, with 1 attack and 2 defense less |
 | 2026-12-27 | Warot: Lash Out earns no mana for anyone |
 | 2026-12-27 | Warot: the discarded card Justice attacks with is already dead. If it loses the fight nothing more happens: it stays on the discard, and no perk or Tarot counts it as killed |
+| 2026-12-27 | Warot: Counter is an attack that earns no mana for anyone. Slippery can dodge it, Cautious saves an Ace from it, it sets off a Trap, and The Fool's luck applies |
+| 2026-12-27 | Warot: during Organize every card attacks once. Relentless, Commander and The Chariot do nothing in it |
+| 2026-12-27 | Warot: when a Lamb dies in place of the card that was attacked, the attacker did not kill a card. Relentless ends, Sanguine does not grow and The Chariot does not ask |
+| 2026-12-27 | Warot: a button asks for a draw. When both players have it on, the round ends and nobody wins it. It turns off again at the start of every round |
+| 2026-12-27 | Warot: once both decks and both hands are empty, 10 turns in a row without a card dying end the round, and nobody wins it |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -115,8 +120,10 @@
 | Warot: World and Tower | The World adds one lane and reveals nothing. The Tower gives one random lane on your side +2 attack each round, and both players see which. Being tried out; the +2 may change |
 | Warot: Sun | A Glowing card turns yellow and has a moving border of fire, instead of an icon |
 | Warot: two perks on one number | The player chooses which perk keeps each number. The other only loses that number, and is destroyed if it has none left |
-| Warot: the log | Detailed by default, with "Fights" and "Simple" buttons. Cards are shown as only their number and suit |
+| Warot: the log | Detailed by default, with "Fights" and "Simple" buttons. Cards are shown as only their number and suit. The other side's cards that lived are hidden again, because memory is part of the game |
 | Warot: placing cards | Double tap puts a card in the leftmost free lane. In the opening one tap does, and the next lane is outlined |
+| Warot: all perks | 10 for each suit on 4 to 10 (Thaw and Shrug Off wait for spells) and one for each suit on Ace, 2, 3, Jack, Queen and King. Exact text in `src/data/warot-perks.json` |
+| Warot: perk animations | Only the perks that do something big have their own. The rest flash in their suit's colour with their name |
 | Emperor | A crown drops on each King. Number cards only show what they lose |
 | Rounds won | The winner keeps the Constellation, shown as a tiny card by their portrait |
 | Warot opening cards | The table starts empty and both players choose their 3 cards. Clicking one puts it in the leftmost empty lane |
@@ -154,7 +161,6 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Between rounds: Temperance, Judgement, the picks, placing perks, the loser says who goes first, then the cards are dealt
 
 ## Open
-- Warot: if both decks are empty and nobody can get through the other's shields, a round could go on forever. What should happen then?
 - Needed before star levels are added: Taroker question 7
 - Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive
 - Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn

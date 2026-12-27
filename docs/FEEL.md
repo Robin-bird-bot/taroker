@@ -115,7 +115,7 @@ Many reuse the Taroker versions above. Keep them short: the player is waiting fo
 | Fool | Numbers spin over the attacking card in rainbow colours and stop on the result |
 | Magician | Pink fire on the card at the start of the round. A red and a blue orb fly to the mana bar |
 | High Priestess | Her crescent rises in a circle of light, and an orb flies to the mana bar |
-| Chariot | Its wheel rolls along the row, then the cards change places three times |
+| Chariot | Its wheel rolls along the row. The cards turn face down, change places five times, and turn up again if they were |
 | Justice | Golden scales tip over the table |
 | Hanged Man | The card swings upside down and back |
 | Death | One sweep of a scythe across both cards |
@@ -133,6 +133,23 @@ Many reuse the Taroker versions above. Keep them short: the player is waiting fo
 - **Perks with two or three numbers:** the numbers turn round the centre of the circle, one turn in 8 seconds, always upright
 - **Breaking a shield** cracks it first, then it bursts. A shield that holds rings and shakes
 - **Arming a Mine:** a click, red sparks and a small mark on the card that only its owner sees. When it goes off, the card dies first, then a beat later the attacker is blown up with a big orange blast
+- **The big perks:**
+
+| Perk | What happens |
+|---|---|
+| Time Bomb | A lit bomb falls onto the card with a thud. Next turn it ticks faster and faster, a flash fills the screen, and a blast goes off on every rival lane |
+| Lamb | A small pixel sheep appears in a puff of wool and breathes on the card, for its owner only. When it is sacrificed it leaps in front of the other card |
+| Counter | A purple ghost of the dead card draws back and charges at its target |
+| Shapeshifter | The card turns over and over, slower and slower, like a 2 |
+| Organize | A horn. All your cards jump, then attack lane by lane |
+| Kamikaze | A beat after the Ace dies, an orange blast takes the other card |
+| Knight | The card rises from the hand into golden light and becomes a Queen |
+| Taunt | The card swells and slams down, with red, gold and white rings. A red mark stays on it |
+| Devouring | The card shrinks into the Jack with a growl and a crack |
+| Slippery | The 3 slides aside and the attacker swings past it. "Miss" |
+| Ranged | The card leaps out of the hand and returns to it |
+| All others | A ring and sparks in the suit's colour, the card flashes, and its name floats up |
+
 - **Mana** flies to the bar as small lights, and the new orb pops
 - **Picking cards:** the backs fly in, turn over one by one, and the chosen one flies to your Tarots while the others burn away
 - With calm effects the films stand still and the big shows are shortened. With effects off only the results show

@@ -87,7 +87,13 @@ See `docs/phases/phase-5.md`.
 - [x] The first 22 perks for 4 to 10, picking cards between rounds, attaching and deleting
 - [x] Hover windows and the detailed log
 - [x] Bots that use them
-- [ ] Next update: the other perks for 4 to 10, and the 24 perks for Ace, 2, 3, Jack, Queen and King. Thaw and Shrug Off wait for spells
+
+### Phase 5b: the other perks
+See `docs/phases/phase-5b.md`.
+- [ ] 16 more perks for 4 to 10, and the 24 for Ace, 2, 3, Jack, Queen and King. Thaw and Shrug Off wait for spells
+- [ ] Choices during the other player's turn
+- [ ] Perks used from the hand
+- [ ] Bots that use them
 
 ## Phase 6: Taroker Rituals and advanced cards
 - [ ] Bounties, Potions, Relics, Tomes, Sigils

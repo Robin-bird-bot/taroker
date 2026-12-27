@@ -53,7 +53,7 @@ Using a Joker that is your last card in play loses you the round.
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
 ## Memory
-Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels. The log is the exception: it keeps what both players saw in a fight, but never names a card that was not turned up.
+Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels, and no ranks or numbers in the log.
 
 ## Suits
 Swords and Pentagrams are red. Cups and Wands are black. Colour matters because red wins ties.
@@ -84,7 +84,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 **Settled 27 December:** Justice, Death, Lash Out and Necromancer take the turn, and the Devil does not. Death kills through shields. Infinite's losses reset each round. Temperance keeps its old ability. An attack exactly equal to a shield breaks it. Mana empties at the end of each round and the limit starts at 4. Perks can be kept unattached for as long as the player likes, and attached between rounds. The Ace of Cups perk is Cautious. Lovers, Death, Devil, Strength and High Priestess changed; Temperance stays as it was. `src/data/warot-tarots.json` has the current text. Lovers is the one exception to one perk per card: it can hold several Queen perks.
 
 **The other eight Tarots, as built in the prototype (27 December):**
-- Chariot: after an attack of yours that kills, you may shuffle your cards in play.
+- Chariot: after an attack of yours that kills, you may shuffle your cards in play. Not when the round is over. The cards turn over and change places on screen, but where they really end up is decided separately, so nobody can follow them. The server must never send the other player the real order.
 - Temperance: when you lose a round, take any card from your discard. It goes to the bottom of your deck. The check for the end of the game comes first.
 - World: a fourth lane on the right. It no longer reveals your cards. The opening is still three cards.
 - Tower: at the start of each round, one random lane on your side gets +2 attack for the round. It is picked before the opening cards are placed, and both players see it. With the World it can be any of the four lanes. (Trying this out, Wyatt 27 December. Before: Tower was the fourth lane, World was two lanes with your cards revealed.)
@@ -108,7 +108,8 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Ash", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.
 - A fight is shown as one side vs the other. Each side has the card (only its number and suit, not the whole card), its attack, its defense, what it started at, and every Tarot and perk that changed it with how much. The number that counted in the fight is bigger. Under it: who won, why, and what was lost.
 - The parts always add up to the numbers shown. They come from the same function as the numbers in play.
-- Nothing the player could not see is written down: no name or numbers for Ash's face-down or Hidden cards.
+- **A card of the other side that lived is hidden again.** The log then says "Face down again", with no name, no numbers, no perks, and no reason that would give it away. Cards that died are named. So are cards everyone can still see, such as a Glowing one. The player's own cards are always named
+- The same goes for a card that was never turned up, a Hidden card, cards seen with a Joker, and a card the other side brings back with Necromancer
 - One button shows only the fights. Another switches to a simple view: small text only, one line for each thing that happened, such as "Your 7 of Cups (16) beat Ash’s 8 of Cups (11)". The simple view is remembered. The log opens at the newest entry.
 
 **Putting cards down (Wyatt, 27 December):** double tap or double click a card in the hand and it goes to the free lane farthest to the left. In the opening one tap is enough: the card goes to the lane with the purple dashed outline. That is the farthest left free lane, unless the player clicked another free lane to make it next. After each card the outline goes back to the farthest left free lane. A quick double tap in the opening only puts one card down.
@@ -122,10 +123,40 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - **Warm Up** (Pentagrams): +1 attack and -1 defense for every turn it is not in play
 - **Manic** (Pentagrams): +1 attack for every white mana you have
 
-**Assumed for these, waiting for Wyatt:** an armed card stays armed until it dies or the round ends. A Mine does nothing when the card dies while attacking, or to Lash Out or Death. Scout survives a Mine, because it cannot die attacking. "Right" is right on the screen for both sides. The Leech gets nothing when there is no card to its right, or a Joker. Avenger and Warm Up last for the round. Warm Up counts turns in the hand, not in the deck.
+**Settled 27 December for these:** an armed card stays armed until it dies or the round ends. A Mine does nothing when the card dies while attacking, or to Lash Out or Death. Scout survives a Mine, because it cannot die attacking. The other player can still see the 2 red mana go, which rewards paying attention. "Right" is right on the screen for both sides. The Leech gets nothing when there is no card to its right, or a Joker. Avenger and Warm Up last for the round. Warm Up counts turns in the hand, not in the deck.
 
 **Settled 27 December, before phase 5 was built:**
 - **Nobody wins a round:** both players lost it. Each picks 1 of 5 cards, and Temperance and Judgement work for both.
 - **Scout** never dies attacking. After a tie where the attacker picks "Both die", the other card dies and Scout stays, with 1 attack and 2 defense less.
 - **Lash Out** earns no mana for anyone.
 - **Justice:** the card from the discard is already dead. If it loses the fight nothing more happens: it stays on the discard, and no perk or Tarot counts it as killed.
+
+**The other perks (27 December).** All 62 perks are built in the prototype. Only Thaw and Shrug Off are missing, and wait for spells. `src/data/warot-perks.json` has the exact text.
+
+*Settled by Wyatt:* the player chooses the target for Counter and the card for Backup. Tank gets its full shield as attack. A Lamb only dies for its owner's cards and keeps its numbers. An Ace in hand swaps with a 2 to 6 in play. Knight's Queen lasts for the round. Tyrant's -1 is for the King's own suit on both sides. Mighty lasts for that turn. Only the big perks have their own animation, the rest flash in their suit's colour.
+
+*Also settled:*
+- A Lamb is secret, like a Mine. The other player only learns that a perk was used
+- Using a perk takes the turn, like any card in play that is used. The exceptions are Mine, Subterfuge, Swift Shift, Mighty and Devouring
+- Linked replaces the card's defense with its neighbour's. It does not add it
+- Trap and Ambush lose their bonus after the first attack, and are then revealed for the round. Trap is then 5 below its normal defense
+- Trickster and Theft only change the numbers for that one fight
+- Theft always uses the neighbour's attack, even when it is lower
+- Commander works even if the Jack died in its attack
+- Relentless can go on for as long as it keeps killing
+- When an attack misses a 3, or an Ace is saved by Cautious, nobody dies and both sides still get their mana
+- Time Bomb and Death do not count as the card being killed by another card, so Curse, Poisoner and Mine do nothing. Counter, Backup and Knight still work
+- Taunt stops attacks and Counter. Lash Out, Time Bomb, Death and Organize ignore it
+
+**Changes from Wyatt, 27 December, noon:**
+- **Ranged** costs 1 red mana and attacks straight from the hand. The card never goes on the table and is not killed when it loses. It keeps the -2 attack and takes the turn. *Assumed:* it earns no mana, because it would pay itself back; a tie does nothing; a Mine cannot reach it
+- **Devil:** a Jack, Queen or King gives 4 red mana instead of 2. Still once per turn, and it does not take the turn
+- **Four new perks for 4 to 10**, so every suit has 10: Revolutionary (Swords, +6 attack against face cards), Unyielding (Cups, +6 defense against face cards), Mage Hunter (Wands, +6 attack against cards changed by a perk), Sore Loser (Pentagrams, +5 attack for the round after a lost one). *Assumed:* face cards are Jack, Queen and King, not Ace. These do nothing against a shield. A round nobody wins does not count as lost for Sore Loser
+- **Devouring:** the Jack gets half the strength of the card it devours, rounded up, as attack and defense for the rest of the round. A 4 gives 2, a 10 gives 5, a King 7. A Joker gives 1. Still 1 red mana, once per turn, and it takes no turn
+
+**Settled 27 December, before phase 5b was built:**
+- **Counter** is an attack that earns no mana for anyone. Slippery can dodge it, Cautious saves an Ace from it, it sets off a Trap, and The Fool's luck applies
+- **Organize:** every card attacks once. Relentless, Commander and The Chariot do nothing in it
+- **A Lamb that dies in place of the card that was attacked** means that card was not killed. Relentless ends, Sanguine does not grow and The Chariot does not ask
+- **Asking for a draw:** each player has a button for it. When both have it on, the round ends and nobody wins it. It turns off again at the start of every round
+- **A round that goes nowhere:** once both decks and both hands are empty, 10 turns in a row without a card dying end the round, and nobody wins it

@@ -51,6 +51,33 @@
     }
   },
   {
+    "id": "ranged",
+    "name": "Ranged",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "Use 1 red: attack from your hand with −2 attack. It cannot die.",
+    "full": "While in your hand, spend 1 red mana to attack with this card, with -2 attack. It stays in your hand and cannot die. A tie does nothing. It earns no mana. Takes the turn.",
+    "cost": {
+      "red": 1
+    }
+  },
+  {
+    "id": "ambush",
+    "name": "Ambush",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "+3 on its first attack. After that it stays revealed.",
+    "full": "+3 attack until its first attack. After that the bonus is gone and the card stays revealed for the round."
+  },
+  {
+    "id": "revolutionary",
+    "name": "Revolutionary",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "+6 attack against face cards.",
+    "full": "+6 attack when it attacks a Jack, Queen or King."
+  },
+  {
     "id": "sturdy",
     "name": "Sturdy",
     "suit": "cups",
@@ -91,6 +118,46 @@
     "full": "While in play, cards in the lanes next to it get +2 defense."
   },
   {
+    "id": "tank",
+    "name": "Tank",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "Adds its shield to its attack.",
+    "full": "Gets attack equal to the shield it has now."
+  },
+  {
+    "id": "linked",
+    "name": "Linked",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "Uses the defense of the card next to it. Between two: the lower.",
+    "full": "Its defense is the defense of the card next to it. Between two cards, the lower one. Alone, its own."
+  },
+  {
+    "id": "bodyguard",
+    "name": "Bodyguard",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "When put in play, gives another of your cards a 5 shield.",
+    "full": "When put in play, give another of your cards in play a 5 shield. You choose."
+  },
+  {
+    "id": "trap",
+    "name": "Trap",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "+5 defense the first time it is attacked. Then −5, and revealed.",
+    "full": "+5 defense until it is first attacked. If it lives, it has -5 defense and stays revealed for the round."
+  },
+  {
+    "id": "unyielding",
+    "name": "Unyielding",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "+6 defense against face cards.",
+    "full": "+6 defense when a Jack, Queen or King attacks it."
+  },
+  {
     "id": "curse",
     "name": "Curse",
     "suit": "wands",
@@ -117,6 +184,58 @@
       "red": 1,
       "blue": 1
     }
+  },
+  {
+    "id": "counter",
+    "name": "Counter",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "When killed, it attacks one more card.",
+    "full": "When killed, it may attack 1 rival card of your choice. It is dead whatever happens."
+  },
+  {
+    "id": "backup",
+    "name": "Backup",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "When killed, replace it with a card from your hand.",
+    "full": "When killed, you may put a card of your choice from your hand in its lane."
+  },
+  {
+    "id": "shapeshifter",
+    "name": "Shapeshifter",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Use 1 red and 1 blue: copy a card in your hand for 2 turns.",
+    "full": "Spend 1 red and 1 blue mana to turn this card into a copy of a card in your hand for your next 2 turns. Takes the turn.",
+    "cost": {
+      "red": 1,
+      "blue": 1
+    }
+  },
+  {
+    "id": "trickster",
+    "name": "Trickster",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Its target defends with the defense of the card next to it.",
+    "full": "When attacking, the attacked card defends with the defense of a card next to it. Random if it is between two."
+  },
+  {
+    "id": "theft",
+    "name": "Theft",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Attacks with the attack of the card next to its target.",
+    "full": "When attacking, uses the attack of a card next to the one it attacks. Random if that card is between two."
+  },
+  {
+    "id": "mage-hunter",
+    "name": "Mage Hunter",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "+6 attack against cards changed by a perk.",
+    "full": "+6 attack when it attacks a card with a perk, or one changed by another card's perk."
   },
   {
     "id": "scout",
@@ -184,5 +303,235 @@
     "ranks": "4-10",
     "short": "+1 attack for every white mana you have.",
     "full": "Gets +1 attack for every white mana you have right now."
+  },
+  {
+    "id": "lamb",
+    "name": "Lamb",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "Use 1 white or any 2: it can die in place of another card.",
+    "full": "Spend 1 white or any 2 mana to turn this card into a lamb for the round. Its numbers do not change. The other player is not told. When another of your cards in play would die, you may sacrifice this one instead. Takes the turn.",
+    "cost": {
+      "white": 1,
+      "orAny": 2
+    }
+  },
+  {
+    "id": "sore-loser",
+    "name": "Sore Loser",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "+5 attack for the round after you lose one.",
+    "full": "If you lost the last round, +5 attack for this whole round."
+  },
+  {
+    "id": "kamikaze",
+    "name": "Kamikaze",
+    "suit": "swords",
+    "ranks": "A",
+    "short": "If it dies attacking, the card it attacked dies too.",
+    "full": "If an Ace dies while attacking, it also kills the card it attacked."
+  },
+  {
+    "id": "cautious",
+    "name": "Cautious",
+    "suit": "cups",
+    "ranks": "A",
+    "short": "Cannot be killed by an 8, 9 or 10 that attacks it.",
+    "full": "Aces cannot be killed when defending against an 8, 9 or 10."
+  },
+  {
+    "id": "subterfuge",
+    "name": "Subterfuge",
+    "suit": "wands",
+    "ranks": "A",
+    "short": "From your hand: swap with your 2 to 6 in play. Takes no turn.",
+    "full": "An Ace in your hand may swap with a 2 to 6 of yours in play. Does not take a turn."
+  },
+  {
+    "id": "poisoner",
+    "name": "Poisoner",
+    "suit": "pentagrams",
+    "ranks": "A",
+    "short": "The card that kills it loses 6 defense for the round.",
+    "full": "When killed, the card that killed it loses 6 defense for the round."
+  },
+  {
+    "id": "relentless",
+    "name": "Relentless",
+    "suit": "swords",
+    "ranks": "J",
+    "short": "After killing a card while attacking, attack again.",
+    "full": "After killing a card while attacking, it may attack again."
+  },
+  {
+    "id": "commander",
+    "name": "Commander",
+    "suit": "cups",
+    "ranks": "J",
+    "short": "After it attacks, use 1 blue: a number card attacks another target.",
+    "full": "After a Jack attacks, you may spend 1 blue mana to have a number card in play attack a different target.",
+    "cost": {
+      "blue": 1
+    }
+  },
+  {
+    "id": "devouring",
+    "name": "Devouring",
+    "suit": "wands",
+    "ranks": "J",
+    "short": "Use 1 red, discard a card: gain half its strength for the round.",
+    "full": "Spend 1 red mana to sacrifice a card from your hand. The Jack gets attack and defense equal to half that card's strength, rounded up, for the rest of the round. Once per turn, and it adds up. The sacrificed card ignores its perk. Does not take a turn.",
+    "cost": {
+      "red": 1
+    }
+  },
+  {
+    "id": "sanguine",
+    "name": "Sanguine",
+    "suit": "pentagrams",
+    "ranks": "J",
+    "short": "After every kill, +1 attack and −1 defense.",
+    "full": "After killing a card, +1 attack and -1 defense for the round. Adds up."
+  },
+  {
+    "id": "inspiring",
+    "name": "Inspiring",
+    "suit": "swords",
+    "ranks": "Q",
+    "short": "In hand: your cards in play get +1 attack, +2 in its suit.",
+    "full": "While a Queen is in your hand, all your cards in play get +1 attack, and cards of her suit another +1. Several Queens do not add up, but each gives the bonus to her own suit."
+  },
+  {
+    "id": "beloved",
+    "name": "Beloved",
+    "suit": "cups",
+    "ranks": "Q",
+    "short": "In hand: your cards in play get +1 defense, +2 in its suit.",
+    "full": "While a Queen is in your hand, all your cards in play get +1 defense, and cards of her suit another +1. Several Queens do not add up, but each gives the bonus to her own suit."
+  },
+  {
+    "id": "demoralizing",
+    "name": "Demoralizing",
+    "suit": "wands",
+    "ranks": "Q",
+    "short": "When put in play, rival cards in play lose 3 attack for 2 turns.",
+    "full": "When put in play, all cards the rival has in play lose 3 attack for 2 of their turns."
+  },
+  {
+    "id": "knight",
+    "name": "Knight",
+    "suit": "pentagrams",
+    "ranks": "Q",
+    "short": "When killed, use 2 blue: an 8 to 10 in hand becomes a Queen.",
+    "full": "When killed, you may spend 2 blue mana to turn an 8, 9 or 10 in your hand into a Queen for the round.",
+    "cost": {
+      "blue": 2
+    }
+  },
+  {
+    "id": "mighty",
+    "name": "Mighty",
+    "suit": "swords",
+    "ranks": "K",
+    "short": "Use 2 red: +1 attack this turn for every card of its suit in hand.",
+    "full": "Spend 2 red mana to get +1 attack for every card of its suit in your hand, for this turn. Does not take a turn.",
+    "cost": {
+      "red": 2
+    }
+  },
+  {
+    "id": "supportive",
+    "name": "Supportive",
+    "suit": "cups",
+    "ranks": "K",
+    "short": "−3 attack, but your other cards in play get +2 defense.",
+    "full": "-3 attack. Your other cards in play get +2 defense."
+  },
+  {
+    "id": "organize",
+    "name": "Organize",
+    "suit": "wands",
+    "ranks": "K",
+    "short": "Use 2 blue: all your cards attack the card in their lane.",
+    "full": "Spend 2 blue mana. Every card you have in play attacks the card in its lane, from left to right.",
+    "cost": {
+      "blue": 2
+    }
+  },
+  {
+    "id": "tyrant",
+    "name": "Tyrant",
+    "suit": "pentagrams",
+    "ranks": "K",
+    "short": "+1 attack. All other cards of its suit in play lose 1 attack.",
+    "full": "+1 attack. All other cards of its suit in play, on both sides, lose 1 attack."
+  },
+  {
+    "id": "surprise",
+    "name": "Surprise",
+    "suit": "swords",
+    "ranks": "2",
+    "short": "When a 2 changes, +2 attack until the end of your next turn.",
+    "full": "When a 2 changes, the new card has +2 attack until the end of your next turn."
+  },
+  {
+    "id": "prepared",
+    "name": "Prepared",
+    "suit": "cups",
+    "ranks": "2",
+    "short": "When a 2 changes, it gets a 5 shield.",
+    "full": "When a 2 changes, the new card gets a 5 shield."
+  },
+  {
+    "id": "intel",
+    "name": "Intel",
+    "suit": "wands",
+    "ranks": "2",
+    "short": "When a 2 changes, look at a rival card.",
+    "full": "When a 2 changes, look at a rival card of your choice for a moment."
+  },
+  {
+    "id": "swift-shift",
+    "name": "Swift Shift",
+    "suit": "pentagrams",
+    "ranks": "2",
+    "short": "Changing a 2 does not take your turn.",
+    "full": "Changing a 2 does not take your turn."
+  },
+  {
+    "id": "time-bomb",
+    "name": "Time Bomb",
+    "suit": "swords",
+    "ranks": "3",
+    "short": "Reveal it. Next turn it hits every rival card with 10, then is gone.",
+    "full": "Reveal a 3 in play. If it is still alive at the start of your next turn, it hits every rival card in play with 10 attack and is discarded. Takes the turn."
+  },
+  {
+    "id": "taunt",
+    "name": "Taunt",
+    "suit": "cups",
+    "ranks": "3",
+    "short": "Reveal it: +7 defense, and only it can be attacked.",
+    "full": "Reveal a 3 in play for the round. It gets +7 defense, and attacks can only go for it. Takes the turn."
+  },
+  {
+    "id": "slippery",
+    "name": "Slippery",
+    "suit": "wands",
+    "ranks": "3",
+    "short": "Attacks against it miss half the time.",
+    "full": "Attacks against a 3 miss half the time."
+  },
+  {
+    "id": "shield-pack",
+    "name": "Shield Pack",
+    "suit": "pentagrams",
+    "ranks": "3",
+    "short": "In hand, use 2 blue: a card gets a 10 shield, this one leaves.",
+    "full": "While in your hand, spend 2 blue mana to give one of your cards in play a 10 shield. The 3 goes to the bottom of your deck. Takes the turn.",
+    "cost": {
+      "blue": 2
+    }
   }
 ]
