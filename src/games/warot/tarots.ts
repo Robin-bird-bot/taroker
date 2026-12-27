@@ -1,0 +1,96 @@
+import { isJoker } from '../../engine/cards'
+import { randomBelow } from '../../engine/random'
+import type { Seat } from '../../engine/turns'
+import { isNumber, mark, type Marks } from './cards'
+import { gain } from './mana'
+import type { Delta, Subject } from './numbers'
+import { inPlay, note, other, withPlayer, type Color, type Player, type Step, type TarotId, type WarotState } from './state'
+
+/*
+ * What each Tarot does by itself. The ones you use are in uses.ts. Adding a Tarot means its id in TAROT_IDS and
+ * an entry here. The turn code, the picks, the bots and the table find it from there.
+ */
+
+export interface TarotEffect {
+  /** What it adds to a card of its owner. */
+  numbers?: (card: Subject) => Delta | null
+  /** When it counts: the Lovers before the others, the Hermit after them. */
+  order?: number
+  /** Your attacks gain or lose up to 3. */
+  luck?: true
+  /** Lanes it adds on the right. */
+  lanes?: number
+  /** At the start of a round, with your new hand and before any card is put down. */
+  roundStarts?: (state: WarotState, seat: Seat) => WarotState
+  /** At the start of each of your turns. */
+  turnStarts?: (state: WarotState, seat: Seat) => WarotState
+  /** An extra mana when one of your cards is killed. */
+  deathMana?: true
+  /** After an attack of yours that kills, you may shuffle your cards in play. */
+  shuffles?: true
+  /** How many cards a draw gives. */
+  draws?: (player: Player) => number
+  /** What you may do after losing a round, if there is anything to do. */
+  lostRound?: (state: WarotState, seat: Seat) => Step | null
+}
+
+/** Picks a random card in the hand and marks it for the round. Never a Joker, and never one that is marked already. */
+const marksOne = (tarot: 'sun' | 'moon', change: Marks) => (state: WarotState, seat: Seat): WarotState => {
+  const { hand } = state.players[seat]
+  const able = hand.filter(({ card, marks }) => !isJoker(card) && !marks?.glowing && !marks?.hidden)
+  if (able.length === 0) return state
+  const [pick, seed] = randomBelow(able.length, state.seed)
+  const next = withPlayer({ ...state, seed }, seat, { hand: hand.map((held) => (held === able[pick] ? mark(held, change) : held)) })
+  return note(next, { type: 'marked', seat, tarot, card: able[pick].card })
+}
+
+export const TAROTS: Record<TarotId, TarotEffect> = {
+  fool: { luck: true },
+  magician: {
+    roundStarts: (state, seat) => note(gain(state, seat, 'red', 'blue'), { type: 'mana', seat, tarot: 'magician', colors: ['red', 'blue'] }),
+  },
+  'high-priestess': {
+    turnStarts(state, seat) {
+      const [pick, seed] = randomBelow(2, state.seed)
+      const color: Color = pick === 0 ? 'red' : 'blue'
+      return note(gain({ ...state, seed }, seat, color), { type: 'mana', seat, tarot: 'high-priestess', colors: [color] })
+    },
+  },
+  empress: { numbers: ({ rank }) => (rank === 'Q' ? [2, 2] : rank === 'K' ? [-2, -2] : null) },
+  emperor: { numbers: ({ rank }) => (rank === 'K' ? [2, 2] : [-1, -1]) },
+  lovers: {
+    order: -1,
+    numbers({ owner, lane, rank, attack, defense }) {
+      const pair = lane !== null && inPlay(owner).filter(({ card }) => !isJoker(card) && card.rank === rank).length > 1
+      return pair ? [11 - attack, 11 - defense] : null
+    },
+  },
+  chariot: { shuffles: true },
+  strength: { numbers: ({ rank }) => (isNumber(rank) ? [1, 1] : null) },
+  hermit: {
+    order: 1,
+    numbers({ owner, lane, rank, attack, defense }) {
+      const gains = (now: number) => Math.max(0, Math.min(5, 11 - now))
+      return lane !== null && isNumber(rank) && inPlay(owner).length === 1 ? [gains(attack), gains(defense)] : null
+    },
+  },
+  justice: {},
+  'hanged-man': { deathMana: true },
+  death: {},
+  temperance: { lostRound: (state, seat) => (state.players[seat].lost.length > 0 ? { type: 'takeBack' } : null) },
+  devil: {},
+  tower: {
+    order: 2,
+    numbers: ({ owner, lane }) => (lane !== null && lane === owner.tower ? [2, 0] : null),
+    roundStarts(state, seat) {
+      const [tower, seed] = randomBelow(state.players[seat].lanes.length, state.seed)
+      return note(withPlayer({ ...state, seed }, seat, { tower }), { type: 'tower', seat, lane: tower })
+    },
+  },
+  star: { draws: (player) => (inPlay(player).length === 1 ? 2 : 1) },
+  moon: { roundStarts: marksOne('moon', { hidden: true }) },
+  sun: { numbers: ({ held }) => (held.marks?.glowing ? [3, 3] : null), roundStarts: marksOne('sun', { glowing: true }) },
+  // Never the last card of a deck, or losing a round could win the game.
+  judgement: { lostRound: (state, seat) => (state.players[other(seat)].deck.length > 1 ? { type: 'judge' } : null) },
+  world: { lanes: 1 },
+}

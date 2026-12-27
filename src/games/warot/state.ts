@@ -1,18 +1,77 @@
-import type { PlayingCard } from '../../engine/cards'
+import type { Rank } from '../../engine/cards'
 import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import type { Held } from './cards'
+import type { Held, Origin } from './cards'
+import type { LogEntry, Shown } from './log'
 
 export const DECK_SIZE = 30
 export const HAND_SIZE = 7
-/** The three lanes everyone has. Special cards will add one at each end in a later phase. */
-export const LANES = ['left', 'middle', 'right'] as const
-/** A lane's place in `LANES`. */
+/** How many lanes everyone has. A Tarot can add one on the right. */
+export const LANES = 3
+/** How many cards each player puts down before the first turn, however many lanes they have. */
+export const OPENING_CARDS = 3
+/** How many Tarots a player can have. With one more, one has to be deleted before the game goes on. */
+export const MAX_TAROTS = 3
+/** Which of a player's lanes: 0 is the one on the left. */
 export type Lane = number
 
-/** A card in play. Its owner always knows what it is. The other player only does while it is face up. */
-export interface InPlay extends Held {
-  faceUp: boolean
+/** The Tarots in the game. Wheel of Fortune and the Hierophant need coins and items, which come later. */
+export const TAROT_IDS = [
+  'fool', 'magician', 'high-priestess', 'empress', 'emperor', 'lovers', 'chariot', 'strength', 'hermit', 'justice',
+  'hanged-man', 'death', 'temperance', 'devil', 'tower', 'star', 'moon', 'sun', 'judgement', 'world',
+] as const
+export type TarotId = (typeof TAROT_IDS)[number]
+
+/** The perks in the game. Their words are in src/data/warot-perks.json, what they do is in perks.ts. */
+export const PERK_IDS = [
+  'strong', 'bloodthirsty', 'glass-cannon', 'armor-piercing', 'rallying-cry', 'mine',
+  'sturdy', 'hefty', 'shield', 'guardian', 'bolster',
+  'curse', 'transmute', 'lash-out',
+  'scout', 'infinite', 'overcharge', 'necromancer', 'leech', 'avenger', 'warm-up', 'manic',
+] as const
+export type PerkId = (typeof PERK_IDS)[number]
+
+/** One perk card. It changes every card of its owner with one of these ranks, once it is on a Tarot. */
+export interface Perk {
+  key: string
+  id: PerkId
+  ranks: Rank[]
+}
+/** A Tarot a player has, and what is in each of its slots. */
+export interface OwnedTarot {
+  id: TarotId
+  perks: (Perk | null)[]
+}
+
+export const COLORS = ['red', 'blue', 'white'] as const
+export type Color = (typeof COLORS)[number]
+export type Mana = Record<Color, number>
+
+/** A card to pick between rounds. */
+export type Offer = { tarot: TarotId } | { perk: Perk }
+
+/** Something a player has to do between rounds. Everyone does theirs in the order of `STEPS`. */
+export type Step =
+  /** Temperance: take a card back from your discard pile. */
+  | { type: 'takeBack' }
+  /** Judgement: look at the top of the other deck, and discard one card or none. */
+  | { type: 'judge' }
+  | { type: 'pick'; options: Offer[] }
+  /** Put perks on Tarots and delete some, until you say you are ready. */
+  | { type: 'arrange'; attaching: Attaching | null }
+  /** The loser of a round picks who goes first in the next. */
+  | { type: 'first' }
+export const STEPS = ['takeBack', 'judge', 'pick', 'arrange', 'first'] as const
+
+/** A perk on its way to a slot, while its owner still has something to decide about it. */
+export interface Attaching {
+  perk: string
+  tarot: TarotId
+  slot: number
+  /** Ranks that another perk already has, one at a time. Whichever perk is not picked loses that rank. */
+  asks: { rank: Rank; old: string }[]
+  /** What was picked for the first of them. */
+  answers: ('old' | 'new')[]
 }
 
 export interface Player {
@@ -20,54 +79,60 @@ export interface Player {
   /** The draw pile, top first. */
   deck: Held[]
   hand: Held[]
-  lanes: (InPlay | null)[]
-  /** Cards lost for good, newest last. Everyone can see them. */
+  lanes: (Held | null)[]
+  /** Cards lost for good, newest last. Everyone can see them, apart from one that was Hidden this round. */
   lost: Held[]
-}
-
-/** A card shown to someone for a moment, and whether it was destroyed. */
-export interface Shown {
-  seat: Seat
-  lane: Lane
-  card: PlayingCard
-  lost: boolean
+  tarots: OwnedTarot[]
+  /** Perks that are not on a Tarot. */
+  spare: Perk[]
+  mana: Mana
+  /** The lane the Tower picked for this round. */
+  tower: Lane | null
+  /** Perks and Tarots that work once per turn, and did. */
+  used: string[]
+  /** Has this player had a turn this round? */
+  begun: boolean
+  /** A Rallying Cry: waiting for this player's next turn, or working during this one. */
+  rally: (Origin & { now: boolean }) | null
+  /** What this player still has to do between rounds. */
+  todo: Step[]
 }
 
 export interface Fight {
   seat: Seat
-  lane: Lane
+  /** The attacker's lane, or the top of the discard pile. */
+  lane: Lane | 'lost'
   target: Lane
 }
 
-/** Something the game is waiting for. Bots answer the same way people do. */
+/** Something the game is waiting for during a turn. Bots answer the same way people do. */
 export type Pending =
-  /** The loser of a round picks who goes first in the next. */
-  | { type: 'first'; seat: Seat }
-  /** Same rank and colour: the attacker picks whether both cards stay or both die. Both can see them meanwhile. */
-  | { type: 'tie'; seat: Seat; fight: Fight; shown: Shown[] }
-  /** Cards are being shown. They turn back over once everyone in `seats` has seen them. */
-  | { type: 'look'; seats: Seat[]; why: 'fight' | 'ability'; fight?: Fight; shown: Shown[] }
-
-/** What happened, in words both players may read. A card is only named once it is lost. */
-export type LogEntry =
-  | { type: 'round'; round: number; first: Seat }
-  | { type: 'draw'; seat: Seat }
-  | { type: 'play'; seat: Seat; lane: Lane }
-  | { type: 'attack'; seat: Seat; lane: Lane; target: Lane; tie?: 'stay' | 'die'; lost: { seat: Seat; card: PlayingCard }[] }
-  | { type: 'ability'; seat: Seat; lane: Lane; ability: string; lost?: PlayingCard }
-  | { type: 'roundEnd'; round: number; winner: Seat | null }
+  /** Equal numbers and colour: the attacker picks whether both cards stay or both die. Both can see them meanwhile. */
+  | { type: 'tie'; seat: Seat; fight: Fight; roll: number | null; shown: Shown[] }
+  /**
+   * Cards are being shown. They turn back over once everyone in `seats` has seen them. Then the turn is over,
+   * unless the card says otherwise. `fight` is there when they fought.
+   */
+  | { type: 'look'; seats: Seat[]; fight?: Fight; shown: Shown[]; next: 'endTurn' | 'goOn' | 'shuffle' }
+  /** The Chariot: shuffle your cards in play, or not. */
+  | { type: 'shuffle'; seat: Seat }
+  /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */
+  | { type: 'aim'; seat: Seat; tarot: TarotId }
 
 export interface WarotState {
   seed: Seed
   players: Player[]
+  /** 0 before the first round. */
   round: number
-  /** choosing: the loser picks who goes first. placing: both put down their opening cards. */
-  phase: 'choosing' | 'placing' | 'playing' | 'roundEnd' | 'gameOver'
+  /** between: picking and attaching, before the first round and after each one. placing: both put down their opening cards. */
+  phase: 'between' | 'placing' | 'playing' | 'roundEnd' | 'gameOver'
   /** How many opening cards each player puts down: 3, or all they have if that is fewer. */
   opening: number[]
   turn: Seat
   /** Turns taken in the whole game. */
   turns: number
+  /** Perks made so far, so that each gets its own key. */
+  made: number
   pending: Pending | null
   /** Who won the round that just ended. Null if both lost their last card together. */
   winner: Seat | null
@@ -77,7 +142,8 @@ export interface WarotState {
 }
 
 export const other = (seat: Seat): Seat => 1 - seat
-export const inPlay = (player: Player) => player.lanes.filter((card) => card !== null)
+export const inPlay = (player: Pick<Player, 'lanes'>) => player.lanes.filter((held) => held !== null)
+export const hasTarot = (player: Pick<Player, 'tarots'>, id: TarotId) => player.tarots.some((tarot) => tarot.id === id)
 
 /** A copy of the state with one player changed. */
 export const withPlayer = (state: WarotState, seat: Seat, change: Partial<Player>): WarotState => ({
@@ -86,13 +152,11 @@ export const withPlayer = (state: WarotState, seat: Seat, change: Partial<Player
 })
 
 /** Puts a card in a lane, or empties it. */
-export const withLane = (state: WarotState, seat: Seat, lane: Lane, card: InPlay | null): WarotState =>
-  withPlayer(state, seat, { lanes: state.players[seat].lanes.map((old, i) => (i === lane ? card : old)) })
+export const withLane = (state: WarotState, seat: Seat, lane: Lane, held: Held | null): WarotState =>
+  withPlayer(state, seat, { lanes: state.players[seat].lanes.map((old, i) => (i === lane ? held : old)) })
 
-/** Destroys a card in play: it goes on top of its owner's lost cards. */
-export function lose(state: WarotState, seat: Seat, lane: Lane): WarotState {
-  const card = state.players[seat].lanes[lane]
-  if (!card) return state
-  const { key, card: face } = card
-  return withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, { key, card: face }] })
-}
+/** Changes every card a player has in play. */
+export const eachInPlay = (state: WarotState, seat: Seat, change: (held: Held, lane: Lane) => Held): WarotState =>
+  withPlayer(state, seat, { lanes: state.players[seat].lanes.map((held, lane) => held && change(held, lane)) })
+
+export const note = (state: WarotState, ...entries: LogEntry[]): WarotState => ({ ...state, log: [...state.log, ...entries] })

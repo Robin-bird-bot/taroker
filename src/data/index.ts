@@ -2,6 +2,7 @@ import type { Suit } from '../engine/cards'
 import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerTarots from './taroker-tarots.json'
+import warotPerks from './warot-perks.json'
 import warotTarots from './warot-tarots.json'
 
 export const GAMES = ['taroker', 'warot'] as const
@@ -22,6 +23,21 @@ export interface Tarot {
   colors: { panel: string; line: string; ink: string }
   /** Warot only: what each slot takes, in the order printed on the card. */
   perkSlots: Slot[]
+}
+
+/** The words of a Warot perk. */
+export interface PerkText {
+  id: string
+  name: string
+  suit: Suit
+  /** The card numbers it can be made for: "4-10". One perk changes one, two or three of them. */
+  ranks: string
+  /** Shown on the card, 70 characters at most. */
+  short: string
+  /** The exact rule. */
+  full: string
+  /** What using it costs, if it is one you use. */
+  cost?: { red?: number; blue?: number }
 }
 
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))
@@ -58,6 +74,9 @@ export const TAROTS: Record<Game, Tarot[]> = {
     }
   }),
 }
+
+/** The Warot perks that are in the game so far. */
+export const PERKS = warotPerks as PerkText[]
 
 export const GAME_INFO: Record<Game, { name: string; subtitle: string; line: string; aceNote: string }> = {
   taroker: {
