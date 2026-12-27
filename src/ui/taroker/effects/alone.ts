@@ -632,7 +632,8 @@ function said(text: string) {
   const word = prop('asked')
   word.textContent = text
   const felt = find('.table-top')?.getBoundingClientRect()
-  word.style.top = `${(felt?.top ?? 0) + 2.4 * stage.u}px`
+  word.style.top = `${(felt?.top ?? 0) + { computer: 2.4, sideways: 0.6, upright: 2.4 }[stage.shape] * stage.u}px`
+  word.style.fontSize = `${{ computer: 3.4, sideways: 4.2, upright: 5 }[stage.shape] * stage.u}px`
   move(word, [{ opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1 }], 200, { easing: 'steps(6)' })
   return word
 }
@@ -642,7 +643,7 @@ function weigh(wide: number) {
   fitCanvas()
   const p = pixel()
   const [centerX, centerY] = onCanvas(center())
-  const arm = ((stage.shape === 'upright' ? 15 : 21) * stage.u) / p
+  const arm = ({ computer: 21, sideways: 16, upright: 15 }[stage.shape] * stage.u) / p
   const top = centerY - arm * 0.62
   let tilt = 0
   let goal = 0
@@ -900,5 +901,9 @@ export async function showAnswer(from: TarokerScene, to: TarokerScene, set: SetS
     await nap(300)
     return to
   }
-  return ANSWERED[entry.tarot]!({ scene: { ...from, log: to.log, note: undefined }, to, set, seat: entry.seat, isYou: entry.seat === to.you, entry })
+  const scene: TarokerScene = { ...from, log: to.log, note: undefined }
+  const isYou = entry.seat === to.you
+  // Yours stay on the table until the show has taken them over.
+  if (!isYou) set({ ...scene, pending: null })
+  return ANSWERED[entry.tarot]!({ scene, to, set, seat: entry.seat, isYou, entry })
 }

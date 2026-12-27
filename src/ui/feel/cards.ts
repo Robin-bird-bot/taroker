@@ -1,9 +1,8 @@
-import { asItem, type AnyCard } from '../cards/catalogue'
 import { deckNow } from '../cards/looks'
 import type { PlayingCard } from '../../engine/cards'
 import { loose, topOf } from './moves'
 import { burst } from './particles'
-import { begin, drop, frames, isSkipping, level, mix, move, nap, soft } from './run'
+import { drop, frames, mix, move, nap, soft } from './run'
 import { sound } from './sound'
 import { middle, stage } from './stage'
 
@@ -22,7 +21,6 @@ export const backOfTarot = () => {
   image.classList.add('card-tall')
   return image
 }
-export const itemOf = (card: PlayingCard): AnyCard => asItem(card)
 
 export interface Place {
   x: number
@@ -145,8 +143,3 @@ export async function burnUp({ box }: Loose, colors: string[], i = 0) {
   await nap(330)
   drop(box)
 }
-
-/** Does something with every card at once, without holding anything up. */
-export const eachAtOnce = <T>(list: T[], act: (item: T, i: number) => Promise<unknown>) => Promise.all(list.map(act))
-export const isShowing = () => level() > 0 && !isSkipping()
-export const beginAll = (shows: Promise<unknown>[]) => shows.forEach(begin)

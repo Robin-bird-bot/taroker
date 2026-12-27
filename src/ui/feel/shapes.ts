@@ -62,7 +62,8 @@ export function sprite(cx: Pen, rows: string[], x: number, y: number, color: str
 /** A soft light made of a few flat bands with ragged edges. */
 const halos = new Map<string, HTMLCanvasElement>()
 export function halo(cx: Pen, x: number, y: number, radius: number, color: string, bright: number) {
-  const reach = Math.max(6, Math.round(radius / 6) * 6)
+  // Making one takes a while, so a few sizes are kept and drawn a little smaller.
+  const reach = Math.round(3 * 1.25 ** Math.ceil(Math.log(Math.max(6, radius) / 6) / Math.log(1.25))) * 2
   const key = reach + color
   let picture = halos.get(key)
   if (!picture) {
@@ -86,7 +87,9 @@ export function halo(cx: Pen, x: number, y: number, radius: number, color: strin
     halos.set(key, picture)
   }
   cx.globalAlpha = Math.max(0, Math.min(1, bright))
-  cx.drawImage(picture, Math.round(x / 2) * 2 - reach, Math.round(y / 2) * 2 - reach)
+  cx.imageSmoothingEnabled = false
+  const half = Math.round(radius / 2) * 2
+  cx.drawImage(picture, Math.round(x / 2) * 2 - half, Math.round(y / 2) * 2 - half, half * 2, half * 2)
   cx.globalAlpha = 1
 }
 
