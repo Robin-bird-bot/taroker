@@ -2,12 +2,13 @@
 
 .battlefield { position: absolute; }
 .battlefield .table-top { inset: 0; }
-/* Three lanes in slightly different shades, the middle one lightest */
+/* The lanes have slightly different shades, the second one lightest. A fourth is purple */
 .lane-column {
   position: absolute;
   background: #312d38;
 }
-.lane-column:nth-of-type(3) { background: #3d3846; }
+.lane-column.light { background: #3d3846; }
+.lane-column.added { background: #2a2438; }
 .middle-line {
   position: absolute;
   height: calc(0.22 * var(--u));
@@ -72,6 +73,10 @@
   outline-offset: calc(0.2 * var(--u));
 }
 .lane[data-target] .lane-face { outline-style: dashed; }
+/* The next opening card goes here */
+.lane.next .lane-empty { border-color: var(--hot); }
+/* The card Justice sends lies in front of the others */
+.lane.sent { z-index: 7; }
 /* A picked card lifts off the table and floats over its shadow */
 .lane.picked {
   z-index: 6;
@@ -123,6 +128,193 @@
   font-size: calc(2.6 * var(--f));
 }
 :is(.sideways, .upright) .use { font-size: calc(2.1 * var(--f)); }
+
+.use-cost {
+  display: flex;
+  justify-content: center;
+}
+.use .use-cost .orb { width: calc(1.5 * var(--f)); }
+
+/* ---------- The lane the Tower struck ---------- */
+.struck {
+  position: absolute;
+  pointer-events: none;
+}
+.struck b {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(0.4 * var(--u));
+  padding: calc(0.35 * var(--u)) calc(0.7 * var(--u));
+  background: #68001a;
+  outline: calc(0.2 * var(--u)) solid #fdca01;
+  color: #fff6d8;
+  font: 400 calc(1.75 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  white-space: nowrap;
+}
+.struck.them b { bottom: calc(100% - 0.3 * var(--u)); }
+.struck.you b { top: calc(100% - 0.3 * var(--u)); }
+.upright .struck.them b { bottom: calc(100% - 1.5 * var(--u)); }
+.struck .shape {
+  width: 0.92em;
+  height: 0.92em;
+  color: #fdca01;
+}
+
+/* ---------- Tarots and mana beside the table ---------- */
+.shelf {
+  position: absolute;
+  display: flex;
+}
+.shelf-tarot,
+.shelf-empty {
+  position: relative;
+  flex: none;
+  width: calc(var(--shelf) * var(--u));
+}
+.shelf-empty {
+  height: calc(1.65 * var(--shelf) * var(--u));
+  border: calc(0.2 * var(--u)) dashed var(--line);
+}
+.shelf-open {
+  display: block;
+  width: 100%;
+}
+.shelf-open:focus-visible {
+  outline: calc(0.3 * var(--u)) solid var(--paper);
+  outline-offset: calc(0.3 * var(--u));
+}
+.tarot-use > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+}
+.tarot-use .orb { width: 0.75em; }
+.shelf .tarot-use {
+  position: absolute;
+  z-index: 2;
+  left: -6%;
+  right: -6%;
+  top: 36%;
+  display: none;
+  height: calc(3.7 * var(--u));
+  padding: 0 0 calc(0.8 * var(--q));
+  font-size: calc(2.2 * var(--f));
+}
+.tarot-use:disabled { filter: grayscale(0.8); }
+@media (hover: hover) {
+  .shelf-tarot:hover .shelf-open { filter: brightness(1.12); }
+  .shelf-tarot:is(:hover, :focus-within) .tarot-use { display: block; }
+}
+.mana-orbs {
+  display: flex;
+  gap: calc(0.35 * var(--u));
+}
+
+/* ---------- The window that says what a Tarot does, or what changes a card ---------- */
+.window {
+  position: absolute;
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.1 * var(--u));
+  padding: calc(1.3 * var(--u));
+  pointer-events: none;
+  animation: window 0.12s steps(3);
+}
+.window:has(button) { pointer-events: auto; }
+@keyframes window {
+  from { opacity: 0; }
+}
+.window.about-tarot {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  padding: calc(1.5 * var(--u));
+}
+.window-art {
+  flex: none;
+  padding-bottom: calc(1.6 * var(--u));
+}
+.window-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.1 * var(--u));
+}
+.window p { font: calc(1.85 * var(--f)) / 1.32 DotGothic, monospace; }
+.window h3 {
+  color: var(--hot);
+  font: calc(3.4 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.window-perk {
+  display: flex;
+  align-items: center;
+  gap: calc(1.1 * var(--u));
+  padding-top: calc(1 * var(--u));
+  border-top: calc(0.2 * var(--u)) solid var(--sc);
+}
+.window-perk > div { flex: 1; min-width: 0; }
+.window > .window-perk:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.window-perk h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(0.2 * var(--u)) calc(0.9 * var(--u));
+  color: color-mix(in srgb, var(--sc) 72%, #fff);
+  font: calc(2.5 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.window-perk h4 small {
+  color: var(--paper);
+  opacity: 0.8;
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.window-perk p { margin-top: calc(0.4 * var(--u)); }
+.window-slot {
+  flex: none;
+  width: calc(5.4 * var(--u));
+  container-type: inline-size;
+}
+.window-slot .slot-ranks { font-size: 50cqw; }
+.window-slot .slot-ranks.of-2 { font-size: 38cqw; }
+.window-slot .slot-ranks.of-3 { font-size: 31cqw; }
+.window-slot .orbit { --r: 20cqw; }
+.window-slot .of-3 .orbit { --r: 22cqw; }
+.window-change {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(1 * var(--u));
+}
+.window .tarot-use {
+  align-self: stretch;
+  height: max(44px, calc(5.6 * var(--f)));
+  font-size: calc(2.6 * var(--f));
+}
+.sideways .window p { font-size: calc(1.55 * var(--f)); }
+.sideways .window h3 { font-size: calc(2.6 * var(--f)); }
+.sideways .window-perk h4 { font-size: calc(2.1 * var(--f)); }
+.changes {
+  display: inline-flex;
+  gap: 0.6em;
+  margin-left: auto;
+  font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.changes b {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-weight: 400;
+}
+.changes .shape { width: 1em; height: 1em; }
+.changes .gain { color: #8fe07a; }
+.changes .loss { color: #ff8472; }
 
 /* ---------- The message in the middle ---------- */
 .say {

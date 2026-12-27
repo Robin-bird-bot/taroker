@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import type { Target } from '../../games/warot/abilities'
 import type { WarotAction } from '../../games/warot/rules'
+import type { TarotId } from '../../games/warot/state'
 import { sound } from '../feel/sound'
 import { act, arrangeHand } from './store'
-import { nextTargets, NOTHING, tableData, usesLeft, type Selection, type Side, type TableActions, type TableData, type WarotScene } from './tableData'
+import {
+  aimAction, nextLane, nextTargets, NOTHING, tableData, usesLeft, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
+} from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
 export function useTable(
   view: WarotScene,
   busy: boolean,
   order: string[],
-  others: Pick<TableActions, 'openPanel' | 'next'>,
+  others: Pick<TableActions, 'openPanel' | 'openTarots' | 'next'>,
 ): { data: TableData; actions: TableActions } {
   const turn = [view.round, view.phase, view.turns, view.pending?.type].join()
   const [chosen, choose] = useState({ turn, selection: NOTHING })
@@ -26,10 +29,10 @@ export function useTable(
     setSelection({ ...NOTHING, ...change })
   }
 
-  const move = (action: WarotAction) => {
-    if (busy) return
+  const move = (action: WarotAction | undefined) => {
+    if (busy || !action) return false
     setSelection(NOTHING)
-    act(action)
+    return act(action)
   }
   const { you, actions } = view
   /** Picks one more thing for the ability being used, and uses it once nothing is left to pick. */
@@ -43,6 +46,7 @@ export function useTable(
     else setSelection(next)
   }
   const place = (card: string, lane: number) => move({ type: 'play', seat: you, card, lane })
+  const isAiming = view.pending?.type === 'aim'
 
   return {
     data: tableData(view, selection, order, busy),
@@ -51,18 +55,24 @@ export function useTable(
       arrange: arrangeHand,
       pick: (id) => {
         if (busy) return
+        if (isAiming) return void move(aimAction(view, { card: id }))
         if (selection.using) {
           const target = nextTargets(view, selection).find((each) => each.kind === 'hand' && each.key === id)
           return target ? aim(selection, target) : undefined
         }
         if (view.phase !== 'placing') return pickOnly({ hand: selection.hand === id ? null : id })
-        const free = actions.find((action) => action.type === 'play' && action.card === id)
-        if (free) move(free)
+        const lane = nextLane(view, selection)
+        if (lane !== null) place(id, lane)
+      },
+      quickPlace: (id) => {
+        const lane = view.players[you].lanes.indexOf(null)
+        return lane >= 0 && move(actions.find((action) => action.type === 'play' && action.card === id && action.lane === lane))
       },
       hold: (id) => id !== selection.held && setSelection({ ...NOTHING, held: id }),
       lift: (lane) => pickOnly({ lane }),
-      tapLane: (side: Side, lane) => {
-        if (busy) return
+      tapLane: (side: Side, lane: Spot) => {
+        if (busy || lane === 'lost') return
+        if (isAiming) return void move(aimAction(view, { side, lane }))
         if (selection.using) {
           const kinds = side === 'them' ? ['theirs'] : ['mine', 'emptyLane']
           const target = nextTargets(view, selection).find((each) => kinds.includes(each.kind) && 'lane' in each && each.lane === lane)
@@ -72,16 +82,23 @@ export function useTable(
           if (selection.lane !== null) move({ type: 'attack', seat: you, lane: selection.lane, target: lane })
         } else if (view.players[you].lanes[lane] === null) {
           if (selection.hand) place(selection.hand, lane)
+          else if (view.phase === 'placing' && nextLane(view, selection) !== null) pickOnly({ next: lane })
         } else if (view.phase === 'playing' && view.turn === you && !view.pending) pickOnly({ lane: selection.lane === lane ? null : lane })
       },
       place,
       attack: (lane, target) => move({ type: 'attack', seat: you, lane, target }),
       use: (ability) => aim({ ...selection, using: { ability, targets: [] } }, null),
+      useTarot: (id) => {
+        sound.pick(2)
+        move({ type: 'useTarot', seat: you, tarot: id as TarotId })
+      },
       draw: () => move({ type: 'draw', seat: you }),
       answer: (id) => {
         sound.pick(1)
         if (id === 'seen') move({ type: 'seen', seat: you })
+        else if (id === 'cancel') move({ type: 'cancel', seat: you })
         else if (id === 'stay' || id === 'die') move({ type: 'tie', seat: you, choice: id })
+        else if (id === 'shuffle' || id === 'keep') move({ type: 'shuffle', seat: you, yes: id === 'shuffle' })
         else if (id === 'you' || id === 'them') move({ type: 'first', seat: you, first: id === 'you' ? you : 1 - you })
       },
     },

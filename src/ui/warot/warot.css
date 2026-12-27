@@ -8,3 +8,5 @@
   height: 100%;
   background: var(--bg);
 }
+/* The menu can be opened over a screen between rounds */
+.warot-table > .veil { z-index: 64; }

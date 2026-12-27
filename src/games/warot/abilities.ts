@@ -59,7 +59,7 @@ export const ABILITIES: Record<string, Ability> = {
       const joker = state.players[seat].lanes[lane]!
       const shown = state.players[them].lanes.flatMap((held, at) => (held && !isHidden(held) ? [{ seat: them, lane: at, card: held.card, lost: false, numbers: numbers(state.players, them, held, at) }] : []))
       const gone = withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, leaveTable(joker)] })
-      return { ...note(gone, { type: 'ability', seat, lane, ability: 'joker', card: joker.card }), pending: { type: 'look', seats: [seat], shown, next: 'endTurn' } }
+      return { ...note(gone, { type: 'ability', seat, lane, ability: 'joker', card: joker.card }), pending: { type: 'look', seats: [seat], joker: true, shown, next: 'endTurn' } }
     },
   },
   two: {

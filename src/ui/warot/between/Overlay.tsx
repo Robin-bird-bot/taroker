@@ -1,0 +1,51 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { plainText } from '../../cards/PixelTarot'
+import type { Screen } from '../../table/screen'
+import './between.css'
+
+interface Props {
+  label: string
+  screen: Screen
+  className?: string
+  /** Opens the menu. Left out where the screen can simply be closed. */
+  onMenu?: () => void
+  onEscape?: () => void
+  onClick?: (target: Element) => void
+  children: ReactNode
+}
+
+/** A whole screen over the table: picking cards, or looking after your Tarots and perks. */
+export function Overlay({ label, screen, className = '', onMenu, onEscape, onClick, children }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => box.current?.focus(), [])
+  return (
+    <div
+      ref={box}
+      className={`overlay ${screen.shape} ${className}`}
+      style={{ '--u': `${screen.u}px`, '--f': `${screen.f}px` } as CSSProperties}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      tabIndex={-1}
+      onKeyDown={(event) => event.key === 'Escape' && onEscape?.()}
+      onClick={(event) => event.target instanceof Element && onClick?.(event.target)}
+    >
+      {children}
+      {onMenu && (
+        <button className="tb quiet overlay-menu" onClick={onMenu}>
+          Menu
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** What the card being looked at does, below the cards. */
+export function Caption({ title, text }: { title?: string; text?: string }) {
+  return (
+    <div className="caption" aria-live="polite">
+      {title && <b>{plainText(title)}</b>}
+      {text && <span>{plainText(text)}</span>}
+    </div>
+  )
+}

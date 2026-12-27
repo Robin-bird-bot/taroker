@@ -16,13 +16,11 @@ interface Saved {
   /** How you keep your hand, as card keys. Only how it is shown. */
   order: string[]
 }
-const SAVE_VERSION = 1
+const SAVE_VERSION = 2
 
 interface Table extends Saved {
   /** Another game gets another number. */
   id: number
-  /** Just begun, so the first deal is still to be seen. */
-  isNew: boolean
 }
 
 const saved = readSave<Saved>('warot', SAVE_VERSION, ({ state, memory, order }) => {
@@ -30,7 +28,7 @@ const saved = readSave<Saved>('warot', SAVE_VERSION, ({ state, memory, order }) 
   watch(memory, warot.viewFor(state, RIVAL))
   if (!Array.isArray(order)) throw new Error('No order')
 })
-let table: Table | null = saved && { ...saved, id: 0, isNew: false }
+let table: Table | null = saved && { ...saved, id: 0 }
 let games = 0
 
 const listeners = new Set<() => void>()
@@ -42,7 +40,7 @@ function set(next: Table | null) {
 }
 
 export const newGame = (seed = Math.floor(Math.random() * 2 ** 32)) =>
-  set({ state: createGame(['You', 'Ash'], seed), memory: newMemory(seed ^ 0x5eed), order: [], id: ++games, isNew: true })
+  set({ state: createGame(['You', 'Ash'], seed), memory: newMemory(seed ^ 0x5eed), order: [], id: ++games })
 export const leaveGame = () => set(null)
 export function arrangeHand(order: string[]) {
   if (table) set({ ...table, order })
@@ -65,7 +63,7 @@ export function act(action: WarotAction): boolean {
   if (!result.ok) return false
   const { round } = table.state
   const settled = settle(result.state, table.memory)
-  set({ ...table, ...settled, order: settled.state.round === round ? table.order : [], isNew: false })
+  set({ ...table, ...settled, order: settled.state.round === round ? table.order : [] })
   return true
 }
 
@@ -75,6 +73,13 @@ export function botMove() {
   const { action, memory } = chooseMove(warot.viewFor(table.state, RIVAL), table.memory)
   table = { ...table, memory }
   act(action)
+}
+
+/** For the Test panel only: puts the game into another position without a move. */
+export function tryOut(change: (state: WarotState) => WarotState) {
+  if (!table) return
+  const state = change(table.state)
+  set({ ...table, state, memory: { ...table.memory, read: Math.min(table.memory.read, state.log.length) } })
 }
 
 const subscribe = (listener: () => void) => {

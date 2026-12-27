@@ -11,8 +11,9 @@ interface Sizes {
   top: number
   bottom: number
   side: number
-  /** From one lane to the next. */
+  /** From one lane to the next, and the most room all of them get. With a fourth lane they move closer together. */
   pitch: number
+  across: number
   /** Room between the table's edge and the cards, at the opponent's side and at yours. */
   above: number
   below: number
@@ -27,11 +28,24 @@ interface Sizes {
   /** A card in the opponent's hand. */
   back: number
   pile: number
+  /** A Tarot beside the table, and how far one is from the next: yours, and the opponent's. */
+  tarot: Record<Side, [width: number, step: number]>
+  /** One orb of mana, on each side. */
+  orb: Record<Side, number>
 }
 const SIZES: Record<Shape, Sizes> = {
-  computer: { top: 16, bottom: 20, side: 25, pitch: 18.6, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 14, back: 8, pile: 8.4 },
-  sideways: { top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 8.4, back: 5.4, pile: 5 },
-  upright: { top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11, back: 5, pile: 5 },
+  computer: {
+    top: 16, bottom: 20, side: 25, pitch: 18.6, across: 93, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 14, back: 8, pile: 8.4,
+    tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 },
+  },
+  sideways: {
+    top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, across: 66, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 8.4, back: 5.4, pile: 5,
+    tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 },
+  },
+  upright: {
+    top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, across: 50.4, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11, back: 5, pile: 5,
+    tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 },
+  },
 }
 
 export interface Box {
@@ -44,8 +58,14 @@ export interface Box {
 export interface Places extends Sizes {
   /** How wide a card in play is. */
   width: number
+  /** How many lanes the table is wide: as many as the player with the most has. */
+  lanes: number
   lane: (side: Side, lane: number) => Box
-  /** One of the three shaded columns. */
+  /** Under a lane that the Tower struck. */
+  struck: (side: Side, lane: number) => Box
+  /** Where the card goes that Justice sends: beside its player's lanes, or in front of them where there is no room. */
+  extra: (side: Side) => Box
+  /** One of the shaded columns. */
   column: (lane: number) => Box
   /** How far down the middle between the two rows is. */
   middle: number
@@ -53,22 +73,43 @@ export interface Places extends Sizes {
   pileAt: (side: Side, kind: 'deck' | 'lost') => Box | null
   /** A card in the opponent's hand, behind their portrait. Null upright, where only a number shows. */
   backAt: (index: number, count: number) => (Box & { angle: number }) | null
+  tarots: (side: Side) => Box
+  mana: (side: Side) => Box
 }
 
-export function placesFor({ shape, width: across, height }: Screen): Places {
+export function placesFor({ shape, width: across, height }: Screen, lanes = 3): Places {
   const size = SIZES[shape]
-  const { top, bottom, pitch, above, below, card, between, lift, portrait, back, pile } = size
+  const { top, bottom, above, below, card, between, lift, portrait, back, pile } = size
+  const pitch = Math.min(size.pitch, size.across / lanes)
   const middleX = across / 2
   const start = top + above
   const end = height - bottom - below
-  const width = Math.min(card, (end - start - between) / 2.8)
+  const width = Math.min(card, (end - start - between) / 2.8, pitch * 0.9)
   const rows = { them: start, you: end - width * 1.4 - lift }
+  /** The middle of a lane. */
+  const center = (lane: number) => middleX + (lane - (lanes - 1) / 2) * pitch
+  const middle = (rows.them + width * 1.4 + rows.you) / 2
+  // Beside the last lane, if it still lies on the table there.
+  const beside = center(lanes) + width / 2 < across - size.side - 1
+  const edge = Math.min(1.25, (pitch - width) / 2)
+  const from = {
+    computer: { you: { tarots: [115, height - 19.2], mana: [121.4, height - 23.6] }, them: { tarots: [119.6, 1.6], mana: [121.4, 15.6] } },
+    sideways: { you: { tarots: [89.6, height - 12.4], mana: [89.6, height - 15.1] }, them: { tarots: [89.6, 0.8], mana: [89.6, 10.7] } },
+    upright: { you: { tarots: [35.6, height - 20.6], mana: [35.6, height - 24.4] }, them: { tarots: [35.6, 1.6], mana: [35.6, 11.2] } },
+  }[shape]
+  const at = ([left, top]: number[], width: number): Box => ({ left, top, width })
   return {
     ...size,
+    pitch,
     width,
-    lane: (side, lane) => ({ left: middleX - width / 2 + (lane - 1) * pitch, top: rows[side], width, height: width * 1.4 }),
-    column: (lane) => ({ left: middleX - pitch / 2 + (lane - 1) * pitch, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
-    middle: (rows.them + width * 1.4 + rows.you) / 2,
+    lanes,
+    lane: (side, lane) => ({ left: center(lane) - width / 2, top: rows[side], width, height: width * 1.4 }),
+    struck: (side, lane) => ({ left: center(lane) - width / 2 - edge, top: rows[side] - edge, width: width + 2 * edge, height: width * 1.4 + 2 * edge }),
+    extra: (side) => (beside ? { left: center(lanes) - width / 2, top: rows[side], width, height: width * 1.4 } : { left: middleX - width / 2, top: middle - width * 0.7, width, height: width * 1.4 }),
+    tarots: (side) => at(from[side].tarots, size.tarot[side][1] * 2 + size.tarot[side][0]),
+    mana: (side) => at(from[side].mana, size.orb[side] * 4 + 1.05),
+    column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
+    middle,
     pileAt: (side, kind) => {
       if (shape === 'upright' && side === 'them') return null
       const left = { computer: 121.4, sideways: 91.2, upright: 19.6 }[shape]

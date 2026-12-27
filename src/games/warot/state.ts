@@ -113,7 +113,7 @@ export type Pending =
    * Cards are being shown. They turn back over once everyone in `seats` has seen them. Then the turn is over,
    * unless the card says otherwise. `fight` is there when they fought.
    */
-  | { type: 'look'; seats: Seat[]; fight?: Fight; shown: Shown[]; next: 'endTurn' | 'goOn' | 'shuffle' }
+  | { type: 'look'; seats: Seat[]; fight?: Fight; joker?: true; shown: Shown[]; next: 'endTurn' | 'goOn' | 'shuffle' }
   /** The Chariot: shuffle your cards in play, or not. */
   | { type: 'shuffle'; seat: Seat }
   /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */

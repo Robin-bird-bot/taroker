@@ -12,11 +12,18 @@ import { Pile } from '../../table/Pile'
 import { Portrait } from '../../table/Portrait'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
-import type { Message, PanelName, Side, TableActions, TableLane, TableProps } from '../tableData'
-import { MOST_BACKS, placesFor, type Box } from './places'
+import { LivePicture } from '../../feel/LivePicture'
+import { Icon, Look } from '../pieces/Look'
+import { ManaBar, Orb, UseButton } from '../pieces/Mana'
+import { TarotCard } from '../pieces/TarotCard'
+import type { Message, PanelName, Side, TableActions, TableLane, TablePlayer, TableProps, UseInfo } from '../tableData'
+import { MOST_BACKS, placesFor, type Box, type Places } from './places'
+import { useWindow } from './useWindow'
+import { Window } from './Window'
 import './warot-table.css'
 
 const CARD_BACK = { kind: 'back', id: 'back', of: 'playing' } as const
+const SIDES: Side[] = ['them', 'you']
 /** Attacking has a purple arrow, putting a card down a smaller teal one. */
 const ATTACK = '#b98aff'
 const PLACE = '#7fd6c2'
@@ -33,8 +40,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   const [aimed, setAimed] = useState<string | null>(null)
   const table = useRef<HTMLDivElement>(null)
   useStage(table, screen)
-  const places = placesFor(screen)
-  const { lanes, players, message } = data
+  const { lanes, players, message, extra } = data
+  const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes))
   const upright = screen.shape === 'upright'
   const { fanSize } = useSettings()
   const { them, you } = players
@@ -68,6 +75,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
 
   // Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
   const press = useRef<(Pointer & { lane: number; isDrag: boolean }) | null>(null)
+  const [isDragging, setDragging] = useState(false)
+  const reading = useWindow(table, data, covered || isDragging)
   /** The click a browser sends after a drag is not a click on a card. */
   const swallow = useRef(false)
   const onMove = useEffectEvent((event: PointerEvent) => {
@@ -77,6 +86,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     if (!from.isDrag) {
       if (Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < WOBBLE) return
       from.isDrag = true
+      setDragging(true)
       setFan(LOW)
       actions.lift(from.lane)
       return
@@ -85,7 +95,10 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     if (card) snap(middle(card), event, ATTACK, false)
   })
   const letGo = () => {
-    if (press.current?.isDrag) stopAiming()
+    if (press.current?.isDrag) {
+      stopAiming()
+      setDragging(false)
+    }
     press.current = null
   }
   const onUp = useEffectEvent((event: PointerEvent) => {
@@ -114,7 +127,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     }
   }, [])
   const onDown = (event: ReactPointerEvent, { side, lane, card }: TableLane) => {
-    if (side !== 'you' || !card || !data.canAttack || event.button !== 0) return
+    if (side !== 'you' || lane === 'lost' || !card || !data.canAttack || event.button !== 0) return
     if (event.target instanceof Element && event.target.closest('.use')) return
     press.current = { clientX: event.clientX, clientY: event.clientY, lane, isDrag: false }
     // Lets the arrow find the card under a finger that began on this one.
@@ -129,9 +142,10 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.lane[data-target]') : null
     if (!target) return aimOff()
     if (inHand) aimTo(tipOf(inHand.id), middle(target), PLACE, { small: true })
+    else if (extra) aimTo(middle(find(`[data-key="${extra.side}-lost"]`)!), middle(target), ATTACK)
     else if (picked) aimTo(middle(find(`[data-key="you-${picked.lane}"]`)!), middle(target), ATTACK)
   }
-  const ready = inHand?.id ?? (picked ? `lane ${picked.lane}` : null)
+  const ready = inHand?.id ?? (picked ? `lane ${picked.lane}` : extra && !extra.card ? null : extra ? 'sent' : null)
   // The arrow goes as soon as the card is put back or the turn ends.
   useEffect(() => {
     if (ready === null && !press.current?.isDrag) aimOff()
@@ -142,8 +156,8 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
       </div>
-      {[0, 1, 2].map((lane) => (
-        <div key={lane} className="lane-column" style={at(places.column(lane))} />
+      {Array.from({ length: places.lanes }, (_, lane) => (
+        <div key={lane} className={`lane-column ${lane === 1 ? 'light' : lane > 2 ? 'added' : ''}`} style={at(places.column(lane))} />
       ))}
       <div className="middle-line" style={at({ left: (screen.width - places.line) / 2, top: places.middle, width: places.line })} />
 
@@ -169,12 +183,24 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         </div>
       </section>
 
+      {lanes.map(
+        ({ side, lane, isStruck }) =>
+          isStruck && (
+            <div key={`${side}-struck`} className={`struck ${side}`} data-struck={side} style={at(places.struck(side, lane as number))}>
+              <LivePicture kind="tower" />
+              <b>
+                <Icon name="i-atk" />
+                +2
+              </b>
+            </div>
+          ),
+      )}
       <div className="lanes" onPointerOver={onOver} onPointerLeave={() => !press.current?.isDrag && aimOff()}>
-        {lanes.map((lane) => (
+        {[...lanes, ...(extra ? [extra] : [])].map((lane) => (
           <LaneCard
             key={`${lane.side}-${lane.lane}`}
             lane={lane}
-            style={at(places.lane(lane.side, lane.lane))}
+            style={at(lane.lane === 'lost' ? places.extra(lane.side) : places.lane(lane.side, lane.lane))}
             isAimed={aimed === `${lane.side}-${lane.lane}`}
             actions={actions}
             onDown={(event) => onDown(event, lane)}
@@ -187,6 +213,23 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         ))}
       </div>
 
+      {SIDES.map((side) => (
+        <Shelf
+          key={side}
+          side={side}
+          player={players[side]}
+          places={places}
+          uses={side === 'you' ? data.uses : []}
+          onUse={actions.useTarot}
+          onTap={(place, isTouch) => {
+            // A finger reads about it first. The second tap opens them all, as a click does.
+            if (isTouch && !reading.isPinned(side, place)) return reading.pin({ tarot: { side, place } })
+            reading.pin(null)
+            setFan(LOW)
+            actions.openTarots(side)
+          }}
+        />
+      ))}
       <MiddleMessage message={message} top={places.middle} paused={covered} onAnswer={actions.answer} />
       <p className="sr-only" aria-live="polite">
         {data.spoken}
@@ -237,6 +280,11 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         state={fan}
         onState={setFan}
         onPick={actions.pick}
+        onTwice={actions.quickPlace}
+        over={(id) => {
+          const held = data.hand.find((card) => card.id === id)
+          return held && <Look look={held.card.look} />
+        }}
         onArrange={actions.arrange}
         covered={covered}
         scale={fanSize}
@@ -258,8 +306,61 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         }}
       />
       {screen.shape === 'computer' && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
+      {reading.told && !covered && (
+        <Window
+          told={reading.told}
+          screen={screen}
+          onUse={(tarot) => {
+            reading.pin(null)
+            actions.useTarot(tarot)
+          }}
+        />
+      )}
       {data.ending && <Ending {...data.ending} screen={screen} y={places.middle} covered={covered} onDone={actions.next} />}
     </div>
+  )
+}
+
+interface ShelfProps {
+  side: Side
+  player: TablePlayer
+  places: Places
+  uses: UseInfo[]
+  onUse: (tarot: string) => void
+  onTap: (place: number, isTouch: boolean) => void
+}
+
+/** A player's three places for Tarots, and their mana. */
+function Shelf({ side, player: { name, tarots, mana }, places, uses, onUse, onTap }: ShelfProps) {
+  const [width, step] = places.tarot[side]
+  const isTouch = useRef(false)
+  return (
+    <>
+      <div className={`shelf ${side}`} style={{ ...at(places.tarots(side)), gap: u(step - width), '--shelf': width } as CSSProperties}>
+        {[0, 1, 2].map((place) => {
+          const tarot = tarots[place]
+          const use = tarot && uses.find(({ id }) => id === tarot.id)
+          return tarot ? (
+            <div key={place} className="shelf-tarot" data-shelf={`${side}-${place}`} data-owned={tarot.id}>
+              <button
+                className="shelf-open"
+                aria-label={`${side === 'you' ? 'Your' : `${name}'s`} Tarot: ${tarot.name}`}
+                onPointerDown={(event) => void (isTouch.current = event.pointerType === 'touch')}
+                onClick={(event) => onTap(place, isTouch.current && event.detail !== 0)}
+              >
+                <TarotCard tarot={tarot} />
+              </button>
+              {use && <UseButton use={use} onUse={() => onUse(use.id)} />}
+            </div>
+          ) : (
+            <i key={place} className="shelf-empty" />
+          )
+        })}
+      </div>
+      <div className="mana" data-mana={side} style={{ ...at(places.mana(side)), '--orb': places.orb[side] } as CSSProperties}>
+        <ManaBar mana={mana} name={name} />
+      </div>
+    </>
   )
 }
 
@@ -272,11 +373,11 @@ interface LaneProps {
   onTap: (event: ReactMouseEvent) => void
 }
 
-function LaneCard({ lane: { side, lane, card, isUp, isPicked, isTarget, uses }, style, isAimed, actions, onDown, onTap }: LaneProps) {
-  const place = `${side === 'you' ? 'Your' : 'Their'} ${['left', 'middle', 'right'][lane]} lane`
+function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, uses }, style, isAimed, actions, onDown, onTap }: LaneProps) {
+  const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, sent: lane === 'lost' }
   return (
     <div
-      className={`lane ${side} ${isUp ? 'up' : ''} ${isPicked ? 'picked' : ''} ${isAimed ? 'aimed' : ''}`}
+      className={`lane ${side} ${Object.entries(states).flatMap(([name, on]) => (on ? [name] : [])).join(' ')}`}
       style={style}
       data-key={`${side}-${lane}`}
       data-lane={lane}
@@ -285,13 +386,27 @@ function LaneCard({ lane: { side, lane, card, isUp, isPicked, isTarget, uses }, 
     >
       <div className="lane-face">
         <button className="lane-tap" aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={onTap}>
-          {card ? <Card item={card.item} game="warot" decorative /> : <i className="lane-empty" />}
+          {card ? (
+            <>
+              <Card item={card.item} game="warot" decorative />
+              <Look look={card.look} />
+            </>
+          ) : (
+            <i className="lane-empty" />
+          )}
         </button>
         {uses.length > 0 && (
           <div className="uses">
-            {uses.map(({ id, name, text, reason }) => (
+            {uses.map(({ id, name, text, cost, reason }) => (
               <button key={id} className="tb go named gems use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
                 {name}
+                {cost.length > 0 && (
+                  <span className="use-cost">
+                    {cost.map((color, i) => (
+                      <Orb key={i} color={color} />
+                    ))}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -312,7 +427,7 @@ function MiddleMessage({ message: { text, answers, timer }, top, paused, onAnswe
         </span>
       )}
       {answers.map(({ id, label, isDanger }) => (
-        <button key={id} className={`tb named ${isDanger ? 'go' : timer !== null ? 'gold' : ''}`} onClick={() => onAnswer(id)}>
+        <button key={id} className={`tb named ${isDanger ? 'go' : timer !== null ? 'gold' : ''}`} data-answer={id} onClick={() => onAnswer(id)}>
           {label}
         </button>
       ))}

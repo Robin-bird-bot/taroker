@@ -1,0 +1,214 @@
+/* Warot's Tarots, perks, mana and shields. The pictures in public/art/warot are saved at their own size. */
+
+/* ---------- Over a card ---------- */
+.film,
+.film-frame,
+.corona,
+.stats,
+.shield,
+.card-mark {
+  position: absolute;
+  pointer-events: none;
+}
+.film,
+.film-frame { inset: 0; }
+.film,
+.film-frame { mix-blend-mode: multiply; }
+/* The frame is what is multiplied with the card, once. Its outline lies outside the card, so it keeps the perk's colour */
+.film-frame .film { mix-blend-mode: normal; }
+.film-frame::after {
+  content: '';
+  position: absolute;
+  inset: calc(-0.22 * var(--u));
+  border: calc(0.22 * var(--u)) solid var(--sc);
+}
+.film-frame.over-glow { opacity: 0.42; }
+.live.corona {
+  z-index: -1;
+  left: -18%;
+  top: -12.86%;
+  width: 136%;
+  height: 125.72%;
+}
+.stats {
+  inset: auto 0 -6%;
+  display: flex;
+  justify-content: space-between;
+  font: calc(1.75 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  color: #fbf1de;
+}
+.stats b {
+  display: flex;
+  align-items: center;
+  gap: calc(0.35 * var(--f));
+  padding: calc(0.42 * var(--f)) calc(0.6 * var(--f));
+  background: #0e0c14;
+  outline: calc(0.16 * var(--u)) solid #4a4456;
+  font-weight: 400;
+}
+.stats .shape { width: 0.77em; height: 0.77em; }
+.more { color: #ffd35a; }
+.less { color: #ff7a68; }
+:is(.sideways, .upright) .stats { font-size: calc(1.35 * var(--f)); }
+/* On a card in the hand they are at the top left, which always shows */
+.fan-card .stats {
+  inset: calc(-1 * var(--u)) auto auto 0;
+  gap: calc(0.3 * var(--u));
+}
+.shield {
+  z-index: 2;
+  left: 21%;
+  top: 26%;
+  width: 58%;
+  filter: drop-shadow(0 calc(0.5 * var(--u)) 0 rgb(0 0 0 / 45%));
+}
+.shield .px { width: 100%; }
+.shield b {
+  position: absolute;
+  inset: 0 0 10%;
+  display: grid;
+  place-items: center;
+  font: 400 calc(3.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  color: #fff;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #0e1a3a;
+}
+:is(.sideways, .upright) .shield b { font-size: calc(2.6 * var(--f)); }
+.card-mark {
+  z-index: 3;
+  right: -7%;
+  top: -5%;
+  width: 34%;
+}
+.card-mark.armed {
+  right: auto;
+  left: -6%;
+}
+.fan-card .card-mark {
+  right: auto;
+  left: 30%;
+  top: auto;
+  bottom: 62%;
+  width: 26%;
+}
+
+/* ---------- A perk card ---------- */
+.perk-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 140;
+  container-type: inline-size;
+  color: #fbf1de;
+  text-align: center;
+}
+.perk-card > .px {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.perk-ranks {
+  position: absolute;
+  left: 30cqw;
+  top: 31.5cqw;
+  display: grid;
+  place-items: center;
+  width: 40cqw;
+  height: 40cqw;
+  color: var(--sc);
+}
+.perk-card.swords .perk-ranks { color: #100d18; }
+.perk-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 91cqw;
+  font: 400 14.5cqw / 1 Alagard, DotGothic, serif;
+}
+.perk-name.long { font-size: 12cqw; }
+.perk-card p {
+  position: absolute;
+  left: 8cqw;
+  right: 8cqw;
+  top: 106cqw;
+  height: 27cqw;
+  display: grid;
+  place-items: center;
+  font: 6.9cqw / 1.14 DotGothic, monospace;
+  text-wrap: balance;
+}
+/* Numbers that circle each other, always upright */
+.orbit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: orbit 8s linear infinite;
+}
+.perk-ranks .orbit { --r: 10.5cqw; }
+.perk-ranks.of-3 .orbit { --r: 11.5cqw; }
+@keyframes orbit {
+  from { transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a))); }
+  to { transform: rotate(calc(var(--a) + 360deg)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a) - 360deg)); }
+}
+
+/* ---------- A Tarot with its slots ---------- */
+.owned-tarot {
+  --card-w: 100%;
+  position: relative;
+  container-type: inline-size;
+}
+.owned-tarot .pt-slots { display: none; }
+.owned-tarot .pixel-tarot.warot .pt-band { bottom: 21cqw; }
+.tarot-slots {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 4cqw;
+  transform: translateY(48%);
+}
+.tarot-slots.of-3 { gap: 1cqw; }
+.tarot-slot {
+  position: relative;
+  width: 36cqw;
+}
+.tarot-slots.of-3 .tarot-slot { width: 32cqw; }
+.slot-picture {
+  position: relative;
+  display: block;
+}
+.slot-picture .px { width: 100%; }
+.slot-ranks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 400 18cqw / 1 EditUndo, DotGothic, monospace;
+  color: #fff;
+  text-shadow: 0 0.06em 0 #0a0810;
+}
+.slot-ranks b { font-weight: 400; }
+.slot-ranks.of-2 { font-size: 14cqw; }
+.slot-ranks.of-3 { font-size: 11.5cqw; }
+.slot-ranks .orbit { --r: 7cqw; }
+.slot-ranks.of-3 .orbit { --r: 7.8cqw; }
+/* A perk that is being placed fits here */
+.tarot-slot.fits { animation: fits 0.9s steps(6) infinite alternate; }
+@keyframes fits {
+  from { filter: brightness(1.1); }
+  to { filter: brightness(1.9); scale: 1.12; }
+}
+
+/* ---------- Mana ---------- */
+.mana {
+  position: absolute;
+  display: flex;
+  gap: calc(0.35 * var(--u));
+  pointer-events: none;
+}
+.mana .px { width: calc(var(--orb) * var(--u)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit { animation-play-state: paused; animation-delay: 0s !important; }
+  .tarot-slot.fits { animation: none; filter: brightness(1.5); }
+}

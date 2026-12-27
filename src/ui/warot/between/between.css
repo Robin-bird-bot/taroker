@@ -1,0 +1,225 @@
+/* The screens over the table: picking a card, and your Tarots and perks. Sizes are in u and f, like the table. */
+.overlay {
+  position: fixed;
+  z-index: 63;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: calc(1.8 * var(--u));
+  padding: calc(1.4 * var(--u));
+  overflow: auto;
+  background: rgb(6 5 10 / 86%);
+  color: var(--paper);
+  font-family: DotGothic, monospace;
+  touch-action: pan-y;
+  animation: overlay 0.24s steps(5);
+}
+.overlay:focus { outline: 0; }
+@keyframes overlay {
+  from { opacity: 0; }
+}
+.overlay > * { flex: none; }
+.overlay h2 {
+  font: calc(4.4 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 calc(0.4 * var(--u)) 0 #0a0810;
+}
+.overlay-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.4 * var(--u));
+}
+.overlay .tb {
+  height: max(44px, calc(5 * var(--f)));
+  padding: 0 calc(3.4 * var(--f));
+  font-size: calc(2.5 * var(--f));
+}
+.overlay .overlay-menu {
+  position: absolute;
+  right: calc(1.6 * var(--u));
+  top: calc(1.6 * var(--u));
+  padding: 0 calc(2 * var(--f));
+  font-size: calc(2 * var(--f));
+}
+.overlay .switch-side { min-width: calc(21 * var(--f)); }
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.3 * var(--f));
+  min-height: calc(5.6 * var(--f));
+  max-width: calc(74 * var(--f));
+  font-size: calc(2 * var(--f));
+  line-height: 1.35;
+  text-align: center;
+}
+.caption b {
+  color: var(--gold);
+  font: calc(2.7 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+}
+
+/* Room for the longest text of a Tarot, so that nothing moves when one is picked */
+.overlay.computer:has(.has-tarots) .caption { min-height: calc(11.4 * var(--f)); }
+
+/* ---------- Cards to pick from ---------- */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.8 * var(--u));
+}
+/* The slots hang below the Tarots */
+.options.has-tarots {
+  row-gap: calc(0.4 * var(--wide) * var(--u));
+  padding-bottom: calc(0.36 * var(--wide) * var(--u));
+}
+.option {
+  width: calc(var(--wide) * var(--u));
+  transition: translate 0.12s, scale 0.12s;
+}
+.option > div { --card-w: 100%; }
+.perk-back {
+  display: block;
+  width: 100%;
+}
+.option:focus-visible,
+.own-open:focus-visible,
+.own-perk:focus-visible,
+.versus-perk:focus-visible { outline: 0; }
+.option:focus-visible > div > *,
+.own-open:focus-visible + .owned-tarot > .pixel-tarot,
+.own-perk:focus-visible .perk-card {
+  outline: calc(0.3 * var(--u)) solid var(--paper);
+  outline-offset: calc(0.3 * var(--u));
+}
+.option.on,
+.own-perk.on { translate: 0 calc(-1.2 * var(--u)); }
+.option.on > div > *,
+.own-tarot.on > .owned-tarot > .pixel-tarot,
+.own-perk.on .perk-card {
+  outline: calc(0.4 * var(--u)) solid var(--gold);
+  outline-offset: calc(0.3 * var(--u));
+}
+@media (hover: hover) {
+  .option:not(.on):hover { translate: 0 calc(-0.6 * var(--u)); }
+}
+.cards-screen .options {
+  gap: calc(1.1 * var(--u));
+  max-width: calc(128 * var(--u));
+  padding: calc(1.4 * var(--u)) 0;
+}
+.cards-screen .option.on > div > * { outline-offset: calc(0.2 * var(--u)); }
+.cards-screen .caption { min-height: calc(3 * var(--f)); }
+
+/* Your own Tarots are on the other side of the same screen, so nothing moves when it turns */
+.two-sides {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+.two-sides > * { grid-area: 1 / 1; }
+.mine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  visibility: hidden;
+}
+.is-mine > .mine { visibility: visible; }
+.is-mine > .options { visibility: hidden; }
+
+/* ---------- Your Tarots and perks ---------- */
+.all-tarots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.8 * var(--u));
+}
+.own-tarots {
+  display: flex;
+  justify-content: center;
+  gap: calc(2.6 * var(--u));
+  padding-bottom: calc(0.4 * var(--wide) * var(--u));
+}
+.own-tarot {
+  position: relative;
+  width: calc(var(--wide) * var(--u));
+}
+/* The whole Tarot can be pressed. Its slots lie over it and are buttons of their own */
+.own-open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.own-tarot .tarot-slots { z-index: 2; }
+.own-perks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.2 * var(--u));
+}
+.own-perk {
+  width: calc(var(--wide) * var(--u));
+  transition: translate 0.12s;
+}
+.overlay .tarot-slots { transform: translateY(106%); }
+.versus {
+  display: flex;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+  padding: calc(1.4 * var(--u)) 0;
+}
+.versus-perk {
+  width: calc(var(--wide) * var(--u));
+  text-align: center;
+  transition: translate 0.12s;
+}
+.versus-perk span {
+  display: block;
+  margin-top: calc(1.4 * var(--u));
+  color: var(--dim);
+  font: calc(1.9 * var(--f)) / 1.3 DotGothic, monospace;
+}
+.versus-perk:is(:hover, :focus-visible) { translate: 0 calc(-1 * var(--u)); }
+.versus-perk:is(:hover, :focus-visible) .perk-card {
+  outline: calc(0.4 * var(--u)) solid var(--gold);
+  outline-offset: calc(0.3 * var(--u));
+}
+
+/* ---------- A phone held upright ---------- */
+.overlay.upright .options { gap: calc(1.2 * var(--u)); }
+.overlay.upright .options.has-tarots { row-gap: calc(0.4 * var(--wide) * var(--u)); }
+.overlay.upright .options.of-5 { max-width: calc(50 * var(--u)); }
+.overlay.upright .caption { max-width: 92vw; }
+.overlay.upright .own-tarots { gap: calc(1.4 * var(--u)); }
+.overlay.upright .versus { gap: calc(2.4 * var(--u)); }
+
+/* ---------- A phone held sideways ---------- */
+.overlay.sideways {
+  gap: calc(0.7 * var(--u));
+  padding: calc(0.8 * var(--u));
+}
+.overlay.sideways h2 { font-size: calc(2.6 * var(--f)); }
+.overlay.sideways.tarots-screen h2 { display: none; }
+.overlay.sideways .options { gap: calc(1.2 * var(--u)); }
+.overlay.sideways .caption {
+  min-height: calc(4 * var(--f));
+  font-size: calc(1.6 * var(--f));
+}
+.overlay.sideways .caption b { font-size: calc(2 * var(--f)); }
+.overlay.sideways .tb {
+  height: max(44px, calc(4 * var(--f)));
+  font-size: calc(2 * var(--f));
+}
+.overlay.sideways .versus-perk span {
+  margin-top: calc(0.9 * var(--u));
+  font-size: calc(1.55 * var(--f));
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay { animation: none; }
+}
