@@ -1,0 +1,182 @@
+import { isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit, type SuitedCard } from '../../engine/cards'
+
+/** Every hand in the game, strongest first. Each uses exactly `cards` cards. */
+export const HANDS = [
+  { id: 'royal-flush', name: 'Royal Flush', cards: 5, bonus: 25 },
+  { id: 'straight-flush', name: 'Straight Flush', cards: 5, bonus: 15 },
+  { id: 'four-of-a-kind', name: 'Four of a Kind', cards: 4, bonus: 10 },
+  { id: 'full-house', name: 'Full House', cards: 5, bonus: 8 },
+  { id: 'flush', name: 'Flush', cards: 5, bonus: 5 },
+  { id: 'straight', name: 'Straight', cards: 5, bonus: 0 },
+  { id: 'three-of-a-kind', name: 'Three of a Kind', cards: 3, bonus: 0 },
+  { id: 'two-pair', name: 'Two Pair', cards: 4, bonus: 0 },
+  { id: 'pair', name: 'Pair', cards: 2, bonus: 0 },
+  { id: 'high-card', name: 'High Card', cards: 1, bonus: 0 },
+] as const
+export type HandId = (typeof HANDS)[number]['id']
+const HAND = Object.fromEntries(HANDS.map((hand) => [hand.id, hand])) as Record<HandId, (typeof HANDS)[number]>
+
+/** What a Joker is worth when nothing says which rank it stands for. */
+export const LONE_JOKER = 10
+
+export const rankPoints = (rank: Rank): number =>
+  rank === 'A' ? 11 : rank === 'J' ? 11 : rank === 'Q' ? 12 : rank === 'K' ? 13 : Number(rank)
+
+export interface ScoredCard {
+  card: PlayingCard
+  points: number
+  /** Jokers only: what the hand made of it. No rank means it scores as a plain 10. */
+  as?: { rank?: Rank; suit?: Suit }
+}
+
+/** A legal hand with everything needed to explain its score. */
+export interface HandScore {
+  hand: HandId
+  name: string
+  /** In reading order: matching cards together, straights and flushes from high to low. */
+  cards: ScoredCard[]
+  cardTotal: number
+  bonus: number
+  total: number
+}
+
+/** Rank order in a straight. The Ace is at both ends, so it can go before a 2 or after a King, never in between. */
+const LADDER: Rank[] = [...RANKS, 'A']
+const STRAIGHT = 5
+
+const natural = (card: SuitedCard): ScoredCard => ({ card, points: rankPoints(card.rank) })
+const joker = (card: PlayingCard, as: { rank?: Rank; suit?: Suit }): ScoredCard => ({
+  card,
+  points: as.rank ? rankPoints(as.rank) : LONE_JOKER,
+  as,
+})
+
+function build(id: HandId, cards: ScoredCard[]): HandScore {
+  const cardTotal = cards.reduce((sum, card) => sum + card.points, 0)
+  const { name, bonus } = HAND[id]
+  return { hand: id, name, cards, cardTotal, bonus, total: cardTotal + bonus }
+}
+
+/**
+ * Names and scores a set of cards, or gives null when it is not a legal hand.
+ * Jokers become whatever scores most. If two hands score the same, the one higher in `HANDS` is used.
+ */
+export function scoreHand(cards: readonly PlayingCard[]): HandScore | null {
+  if (cards.length < 1 || cards.length > 5) return null
+  const jokers = cards.filter(isJoker)
+  const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
+
+  const found: HandScore[] = cards.length === 5 ? fiveCardHands(suited, jokers) : matchingHands(suited, jokers)
+  let best: HandScore | null = null
+  for (const hand of found) if (!best || hand.total > best.total) best = hand
+  return best
+}
+
+/** Groups cards by rank. Highest-scoring rank first. */
+function byRank(cards: SuitedCard[]): { rank: Rank; cards: SuitedCard[] }[] {
+  const groups = new Map<Rank, SuitedCard[]>()
+  for (const card of cards) {
+    const group = groups.get(card.rank)
+    if (group) group.push(card)
+    else groups.set(card.rank, [card])
+  }
+  return [...groups]
+    .map(([rank, group]) => ({ rank, cards: group }))
+    .sort((a, b) => rankPoints(b.rank) - rankPoints(a.rank))
+}
+
+/** Fills a group up to `size` with Jokers. A group with no real card in it is just Jokers, with no rank. */
+function fill(group: { rank?: Rank; cards: SuitedCard[] }, size: number, jokers: PlayingCard[]): ScoredCard[] {
+  const missing = jokers.slice(0, size - group.cards.length)
+  return [...group.cards.map(natural), ...missing.map((card) => joker(card, group.rank ? { rank: group.rank } : {}))]
+}
+
+/** Two groups of set sizes, such as 3 + 2 for a full house, in every way the Jokers allow. */
+function twoGroups(id: HandId, sizes: [number, number], suited: SuitedCard[], jokers: PlayingCard[]): HandScore[] {
+  const groups: { rank?: Rank; cards: SuitedCard[] }[] = byRank(suited)
+  if (groups.length > 2 || groups.length === 0) return []
+  const [first, second = { cards: [] }] = groups
+  const orders = sizes[0] === sizes[1] ? [[first, second]] : [[first, second], [second, first]]
+  return orders.flatMap(([a, b]) => {
+    const needA = sizes[0] - a.cards.length
+    const needB = sizes[1] - b.cards.length
+    if (needA < 0 || needB < 0) return []
+    return [build(id, [...fill(a, sizes[0], jokers), ...fill(b, sizes[1], jokers.slice(needA))])]
+  })
+}
+
+/** Hands of one to four cards. */
+function matchingHands(suited: SuitedCard[], jokers: PlayingCard[]): HandScore[] {
+  const size = suited.length + jokers.length
+  const id = ({ 1: 'high-card', 2: 'pair', 3: 'three-of-a-kind', 4: 'four-of-a-kind' } as const)[size]!
+  const found: HandScore[] = []
+  const rank = suited[0]?.rank
+  if (suited.every((card) => card.rank === rank)) found.push(build(id, fill({ rank, cards: suited }, size, jokers)))
+  if (size === 4) found.push(...twoGroups('two-pair', [2, 2], suited, jokers))
+  return found
+}
+
+function fiveCardHands(suited: SuitedCard[], jokers: PlayingCard[]): HandScore[] {
+  const suit = suited[0].suit
+  const oneSuit = suited.every((card) => card.suit === suit)
+  const runs = straights(suited, jokers, oneSuit ? suit : undefined)
+  const found: HandScore[] = []
+  if (oneSuit) {
+    const royal = LADDER.length - STRAIGHT
+    found.push(...runs.map(({ start, cards }) => build(start === royal ? 'royal-flush' : 'straight-flush', cards)))
+  }
+  found.push(...twoGroups('full-house', [3, 2], suited, jokers))
+  if (oneSuit) {
+    const high = byRank(suited).flatMap((group) => group.cards)
+    found.push(build('flush', [...sortHigh(high).map(natural), ...jokers.map((card) => joker(card, { suit }))]))
+  }
+  if (!oneSuit) found.push(...runs.map(({ cards }) => build('straight', cards)))
+  return found
+}
+
+const ladderPlace = (card: SuitedCard) => (card.rank === 'A' ? RANKS.length : RANKS.indexOf(card.rank))
+const sortHigh = (cards: SuitedCard[]) => [...cards].sort((a, b) => ladderPlace(b) - ladderPlace(a))
+
+/** Every run of five ranks these cards fit into, with Jokers in the gaps. */
+function straights(suited: SuitedCard[], jokers: PlayingCard[], suit?: Suit) {
+  const ranks = new Map(suited.map((card) => [card.rank, card]))
+  if (ranks.size !== suited.length) return []
+  const found: { start: number; cards: ScoredCard[] }[] = []
+  for (let start = 0; start + STRAIGHT <= LADDER.length; start++) {
+    const run = LADDER.slice(start, start + STRAIGHT)
+    if (suited.some((card) => !run.includes(card.rank))) continue
+    let used = 0
+    const cards = run.map((rank) => {
+      const card = ranks.get(rank)
+      return card ? natural(card) : joker(jokers[used++], suit ? { rank, suit } : { rank })
+    })
+    found.push({ start, cards: cards.reverse() })
+  }
+  return found
+}
+
+/** Every legal hand that can be made from these cards, best score first. */
+export function legalHands(cards: readonly PlayingCard[]): HandScore[] {
+  const found: HandScore[] = []
+  const pick = (from: number, chosen: PlayingCard[]) => {
+    if (chosen.length > 0) {
+      const score = scoreHand(chosen)
+      if (score) found.push(score)
+    }
+    if (chosen.length === 5) return
+    for (let i = from; i < cards.length; i++) pick(i + 1, [...chosen, cards[i]])
+  }
+  pick(0, [])
+  return found.sort((a, b) => b.total - a.total)
+}
+
+/** Sorting a hand for reading, high to low, Jokers first. */
+export function sortCards(cards: readonly PlayingCard[], by: 'rank' | 'suit'): PlayingCard[] {
+  const key = (card: PlayingCard) => {
+    if (isJoker(card)) return -100 + card.joker
+    const rank = RANKS.length - ladderPlace(card)
+    const suit = SUITS.indexOf(card.suit)
+    return by === 'rank' ? rank * SUITS.length + suit : suit * (RANKS.length + 1) + rank
+  }
+  return [...cards].sort((a, b) => key(a) - key(b))
+}
