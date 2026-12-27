@@ -56,7 +56,7 @@ interface Props {
 const WOBBLE = 10
 /** How long a finger rests on a card before it can be dragged, in milliseconds. */
 const HOLD = 300
-/** How far up a finger slides to take a card out over the table. */
+/** How far up a finger slides to take a card out over the table, in pixels. Less where the fan is close to the lanes. */
 const SWIPE = 24
 /** While a dragged card is held at the end of a long hand, how often the hand moves along by one card. */
 const SCROLL = 260
@@ -133,8 +133,11 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     change({ raised: true, hot: null })
   }
 
-  /** A press that began on a card. `canPick` is false for the tap that raises the fan, and once a finger slides. */
-  const press = useRef<(Pointer & { id: string; canPick: boolean }) | null>(null)
+  /**
+   * A press that began on a card. `canPick` is false for the tap that raises the fan, and once a finger slides.
+   * `on` is the card a sliding finger was last on.
+   */
+  const press = useRef<(Pointer & { id: string; canPick: boolean; on?: string }) | null>(null)
   const holding = useRef(0)
   /** While dragging: whether the card is out over the table, and the gap it would go into. */
   const dragging = useRef<{ isOut: boolean; slot: number | null } | null>(null)
@@ -152,7 +155,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   })
   /** Whether a card is taken out over the table. It takes a little more to leave the fan than to stay out. */
   const isOver = ({ y }: Point, start: Point, wasOut: boolean) =>
-    wasOut ? y > low.size.rest + 2.5 : y > high.size.raised + 1 || (y > high.size.raised - 2 && y - start.y > 6)
+    wasOut ? y > low.size.rest + 2.5 : y > high.size.raised + 1 || (y > high.size.raised - 2 && y - start.y > low.size.out)
   const drag = (event: Pointer) => {
     const from = press.current!
     const now = dragging.current!
@@ -205,12 +208,11 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
       window.clearTimeout(holding.current)
       from.canPick = false
       if (!touch) grab()
-      // A finger sliding up out of the fan takes the card it is on with it. Sliding along only looks.
+      // A finger sliding up out of the fan takes the card it was on with it. Sliding along only looks.
       const up = from.clientY - event.clientY
-      if (touch && up > SWIPE && up > Math.abs(event.clientX - from.clientX) * 0.8) {
-        const { hot } = live.current
-        const on = hot === null ? undefined : inRaised[hot]
-        const id = on && aim?.can(on.id) ? on.id : from.id
+      const isLeaving = (up > Math.min(SWIPE, low.size.out * screen.u) && up > Math.abs(event.clientX - from.clientX) * 0.8) || pointAt(event).y > high.size.raised + 1
+      if (touch && isLeaving) {
+        const id = from.on && aim?.can(from.on) ? from.on : from.id
         if (aim?.can(id)) {
           from.id = id
           grab()
@@ -218,7 +220,10 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
       }
     }
     if (dragging.current) drag(event)
-    else if (!covered && (!touch || from)) track(event)
+    else if (!covered && (!touch || from)) {
+      const card = track(event)
+      if (from && card !== null) from.on = inRaised[card]?.id
+    }
   })
   const onDown = useEffectEvent((event: PointerEvent) => {
     if (!event.isPrimary) return

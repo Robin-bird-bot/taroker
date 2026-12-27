@@ -2,7 +2,7 @@ import { HANDS } from '../../games/taroker/hands'
 import { Card } from '../cards/Card'
 import { LogPanel, Panel } from '../table/Panel'
 import type { Screen } from '../table/screen'
-import { MenuPanel } from './MenuPanel'
+import { MenuPanel } from '../table/MenuPanel'
 import type { PanelName, TableData } from './tableData'
 import { plural } from './words'
 

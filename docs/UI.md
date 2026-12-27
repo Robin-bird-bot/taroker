@@ -55,14 +55,17 @@ What the tables look like is in `docs/TABLES.md`. Pieces that both tables use ar
 - `screen.ts`: which of the three shapes the screen is, and how big `u` is
 - `TableTop.tsx`, `Portrait.tsx`: the table and its edge, and a player's picture
 - `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at. `order.ts` keeps the player's own order as cards come and go
-- `Panel.tsx`: a box in the middle of the darkened game that scrolls when it is too long, and `LogPanel`, the log. Each game writes its own log lines
+- `Panel.tsx`: a box in the middle of the darkened game that scrolls when it is too long, and `LogPanel`, the log. Each game writes its own log lines. `MenuPanel.tsx` is the menu
+- `useShow.ts`: keeps the table on the old picture while a move is played out, then moves on to the new one
 
-The Taroker table is split in two so its layout can be swapped without touching the game:
+Each game's table is split in two so its layout can be swapped without touching the game. For Taroker:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
 - `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, and column sizes in `columns.ts`. They only draw. A test fails if a layout imports rules or makes moves itself
 - `src/ui/taroker/Panels.tsx` holds what opens over the table: the menu, the hand list, the log and the piles
 
-To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. Build Warot's table the same way.
+To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`.
+
+Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/WarotTable.tsx`, and every position on it is in `layouts/places.ts`.
 
 ## Mouse and touch
 Phones have no hover, so nothing may depend on it.

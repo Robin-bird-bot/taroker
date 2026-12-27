@@ -1,0 +1,312 @@
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Card } from '../../cards/Card'
+import { aimOff, aimTo } from '../../feel/arrow'
+import { middle, stage, useStage, type Spot } from '../../feel/stage'
+import { Fan, type Pointer } from '../../table/Fan'
+import { LOW } from '../../table/fanLayout'
+import { Portrait } from '../../table/Portrait'
+import { screenStyle } from '../../table/screen'
+import { TableTop } from '../../table/TableTop'
+import type { Message, PanelName, Side, TableActions, TableLane, TableProps } from '../tableData'
+import { MOST_BACKS, placesFor, type Box } from './places'
+import './warot-table.css'
+
+const CARD_BACK = { kind: 'back', id: 'back', of: 'playing' } as const
+/** Attacking has a purple arrow, putting a card down a smaller teal one. */
+const ATTACK = '#b98aff'
+const PLACE = '#7fd6c2'
+/** How far a press moves, in pixels, before it is a drag. */
+const WOBBLE = 9
+
+const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
+const at = ({ left, top, width, height }: Box): CSSProperties => ({ left: u(left), top: u(top), width: u(width), ...(height !== undefined && { height: u(height) }) })
+
+/** The battlefield in the middle, everything else around it. See docs/TABLES.md. */
+export function WarotTable({ data, actions, covered, screen }: TableProps) {
+  const [fan, setFan] = useState(LOW)
+  /** The lane an arrow snaps to while dragging. */
+  const [aimed, setAimed] = useState<string | null>(null)
+  const table = useRef<HTMLDivElement>(null)
+  useStage(table, screen)
+  const places = placesFor(screen)
+  const { lanes, players, message } = data
+  const upright = screen.shape === 'upright'
+  const { them, you } = players
+
+  const open = (panel: PanelName) => {
+    setFan(LOW)
+    actions.openPanel(panel)
+  }
+
+  const find = (selector: string) => table.current?.querySelector<HTMLElement>(selector) ?? null
+  /** The lane under the pointer, if what is being aimed can go there. */
+  const targetAt = ({ clientX, clientY }: Pointer) =>
+    document.elementsFromPoint(clientX, clientY).find((element) => element.matches('.lane[data-target] *'))?.closest<HTMLElement>('.lane') ?? null
+  const snap = (from: Spot, pointer: Pointer, color: string, small: boolean) => {
+    const target = targetAt(pointer)
+    aimTo(from, target ? middle(target) : [pointer.clientX, pointer.clientY], color, { small })
+    setAimed(target?.dataset.key ?? null)
+  }
+  const stopAiming = () => {
+    aimOff()
+    setAimed(null)
+  }
+  /** Where the arrow leaves a card in the hand. */
+  const tipOf = (id: string): Spot => {
+    const rect = find(`[data-card="${id}"]`)?.getBoundingClientRect()
+    if (!rect) return [window.innerWidth / 2, window.innerHeight - 4 * stage.u]
+    return [rect.left + rect.width / 2, Math.min(rect.top + rect.height * 0.3, window.innerHeight - 3 * stage.u)]
+  }
+
+  // Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
+  const press = useRef<(Pointer & { lane: number; isDrag: boolean }) | null>(null)
+  /** The click a browser sends after a drag is not a click on a card. */
+  const swallow = useRef(false)
+  const onMove = useEffectEvent((event: PointerEvent) => {
+    const from = press.current
+    if (!from) return
+    if (!data.canAttack) return letGo()
+    if (!from.isDrag) {
+      if (Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < WOBBLE) return
+      from.isDrag = true
+      setFan(LOW)
+      actions.lift(from.lane)
+      return
+    }
+    const card = find(`[data-key="you-${from.lane}"]`)
+    if (card) snap(middle(card), event, ATTACK, false)
+  })
+  const letGo = () => {
+    if (press.current?.isDrag) stopAiming()
+    press.current = null
+  }
+  const onUp = useEffectEvent((event: PointerEvent) => {
+    const from = press.current
+    if (!from?.isDrag) return letGo()
+    const target = event.type === 'pointerup' ? targetAt(event) : null
+    letGo()
+    swallow.current = true
+    if (target) actions.attack(from.lane, Number(target.dataset.lane))
+    else actions.lift(null)
+  })
+  useEffect(() => {
+    const move = (event: PointerEvent) => onMove(event)
+    const up = (event: PointerEvent) => onUp(event)
+    const down = () => void (swallow.current = false)
+    window.addEventListener('pointerdown', down, true)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      window.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      aimOff()
+    }
+  }, [])
+  const onDown = (event: ReactPointerEvent, { side, lane, card }: TableLane) => {
+    if (side !== 'you' || !card || !data.canAttack || event.button !== 0) return
+    if (event.target instanceof Element && event.target.closest('.use')) return
+    press.current = { clientX: event.clientX, clientY: event.clientY, lane, isDrag: false }
+    // Lets the arrow find the card under a finger that began on this one.
+    if (event.target instanceof Element && event.target.hasPointerCapture(event.pointerId)) event.target.releasePointerCapture(event.pointerId)
+  }
+
+  // Pointing at a target with a mouse shows the arrow before the click.
+  const picked = lanes.find((lane) => lane.isPicked)
+  const inHand = data.hand.find((card) => card.picked)
+  const onOver = (event: ReactPointerEvent) => {
+    if (event.pointerType === 'touch' || press.current?.isDrag) return
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.lane[data-target]') : null
+    if (!target) return aimOff()
+    if (inHand) aimTo(tipOf(inHand.id), middle(target), PLACE, { small: true })
+    else if (picked) aimTo(middle(find(`[data-key="you-${picked.lane}"]`)!), middle(target), ATTACK)
+  }
+  const ready = inHand?.id ?? (picked ? `lane ${picked.lane}` : null)
+  // The arrow goes as soon as the card is put back or the turn ends.
+  useEffect(() => {
+    if (ready === null && !press.current?.isDrag) aimOff()
+  }, [ready, data.canAttack])
+
+  return (
+    <div ref={table} className={`table wt ${screen.shape}`} style={screenStyle(screen)} inert={covered}>
+      <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
+        <TableTop />
+      </div>
+      {[0, 1, 2].map((lane) => (
+        <div key={lane} className="lane-column" style={at(places.column(lane))} />
+      ))}
+      <div className="middle-line" style={at({ left: (screen.width - places.line) / 2, top: places.middle, width: places.line })} />
+
+      <section className={`rival ${them.isTurn ? 'turn' : ''}`} style={{ '--c': them.color } as CSSProperties}>
+        {Array.from({ length: Math.min(them.cardsInHand, MOST_BACKS) }, (_, i) => {
+          const place = places.backAt(i, Math.min(them.cardsInHand, MOST_BACKS))
+          return (
+            place && (
+              <div key={i} className="rival-card" style={{ ...at(place), rotate: `${place.angle}deg` }}>
+                <Card item={CARD_BACK} game="warot" decorative />
+              </div>
+            )
+          )
+        })}
+        <div className="rival-portrait" style={{ '--portrait': places.portrait } as CSSProperties}>
+          <Portrait />
+        </div>
+        <div className="rival-name">
+          <h2>{them.name}</h2>
+          <p className={upright ? 'dim' : 'sr-only'}>
+            {them.cardsInDeck} left, {them.cardsInHand} in hand
+          </p>
+        </div>
+      </section>
+
+      <div className="lanes" onPointerOver={onOver} onPointerLeave={() => !press.current?.isDrag && aimOff()}>
+        {lanes.map((lane) => (
+          <LaneCard
+            key={`${lane.side}-${lane.lane}`}
+            lane={lane}
+            style={at(places.lane(lane.side, lane.lane))}
+            isAimed={aimed === `${lane.side}-${lane.lane}`}
+            actions={actions}
+            onDown={(event) => onDown(event, lane)}
+            onTap={(event) => {
+              if (swallow.current && event.detail !== 0) return
+              setFan(LOW)
+              actions.tapLane(lane.side, lane.lane)
+            }}
+          />
+        ))}
+      </div>
+
+      <MiddleMessage message={message} top={places.middle} paused={covered} onAnswer={actions.answer} />
+      <p className="sr-only" aria-live="polite">
+        {data.spoken}
+      </p>
+
+      <button className="tb quiet log-button" onClick={() => open('log')}>
+        Log
+      </button>
+      <button className="tb quiet menu-button" onClick={() => open('menu')}>
+        Menu
+      </button>
+      {(['them', 'you'] as Side[]).flatMap((side) => {
+        const deck = places.pileAt(side, 'deck')
+        const lost = places.pileAt(side, 'lost')
+        const { cardsInDeck, lost: cards, name } = side === 'you' ? you : them
+        const whose = side === 'you' ? 'Your' : `${name}'s`
+        if (!deck || !lost) return []
+        const Deck = side === 'you' ? 'button' : 'div'
+        return [
+          <Deck
+            key={`${side}-deck`}
+            className="wpile"
+            style={at(deck)}
+            {...(side === 'you' && { disabled: !data.canDraw, 'aria-label': `Draw a card. ${cardsInDeck} left in your deck`, onClick: actions.draw })}
+          >
+            <Pile count={cardsInDeck} />
+            <span>
+              {cardsInDeck}
+              <em> left</em>
+            </span>
+            {side === 'you' && cardsInDeck > 0 && <b>Draw</b>}
+          </Deck>,
+          <button key={`${side}-lost`} className="wpile dim" style={at(lost)} aria-label={`${whose} lost cards: ${cards.length}`} onClick={() => open(side === 'you' ? 'yourLost' : 'theirLost')}>
+            <Pile count={cards.length} top={cards.at(-1)} />
+            <span>
+              {cards.length}
+              <em> lost</em>
+            </span>
+          </button>,
+        ]
+      })}
+
+      <Fan
+        game="warot"
+        screen={screen}
+        cards={data.hand}
+        state={fan}
+        onState={setFan}
+        onPick={actions.pick}
+        onArrange={actions.arrange}
+        covered={covered}
+        aim={{
+          can: () => data.canPlace,
+          over: (id, pointer) => {
+            if (!pointer) {
+              stopAiming()
+              return actions.hold(null)
+            }
+            actions.hold(id)
+            snap(tipOf(id), pointer, PLACE, true)
+          },
+          drop: (id, pointer) => {
+            const target = targetAt(pointer)
+            if (target) actions.place(id, Number(target.dataset.lane))
+          },
+        }}
+      />
+    </div>
+  )
+}
+
+interface LaneProps {
+  lane: TableLane
+  style: CSSProperties
+  isAimed: boolean
+  actions: TableActions
+  onDown: (event: ReactPointerEvent) => void
+  onTap: (event: ReactMouseEvent) => void
+}
+
+function LaneCard({ lane: { side, lane, card, isUp, isPicked, isTarget, uses }, style, isAimed, actions, onDown, onTap }: LaneProps) {
+  const place = `${side === 'you' ? 'Your' : 'Their'} ${['left', 'middle', 'right'][lane]} lane`
+  return (
+    <div
+      className={`lane ${side} ${isUp ? 'up' : ''} ${isPicked ? 'picked' : ''} ${isAimed ? 'aimed' : ''}`}
+      style={style}
+      data-key={`${side}-${lane}`}
+      data-lane={lane}
+      data-target={isTarget || undefined}
+      onPointerDown={onDown}
+    >
+      <div className="lane-face">
+        <button className="lane-tap" aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={onTap}>
+          {card ? <Card item={card.item} game="warot" decorative /> : <i className="lane-empty" />}
+        </button>
+        {uses.length > 0 && (
+          <div className="uses">
+            {uses.map(({ id, name, text, reason }) => (
+              <button key={id} className="tb use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function MiddleMessage({ message: { text, answers, timer }, top, paused, onAnswer }: { message: Message; top: number; paused: boolean; onAnswer: (id: string) => void }) {
+  if (!text && answers.length === 0) return null
+  return (
+    <div className="say" style={{ top: u(top) }}>
+      {text && <span>{text}</span>}
+      {timer !== null && (
+        <span className="time" role="timer" aria-label="Time to look">
+          <i style={{ animationDuration: `${timer}ms`, animationPlayState: paused ? 'paused' : 'running' }} onAnimationEnd={() => onAnswer(answers[0].id)} />
+        </span>
+      )}
+      {answers.map(({ id, label, isDanger }) => (
+        <button key={id} className={`tb ${isDanger ? 'go' : ''}`} onClick={() => onAnswer(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Pile({ count, top }: { count: number; top?: TableLane['card'] }) {
+  return <span className="wpile-cards">{count > 0 ? <Card item={top?.item ?? CARD_BACK} game="warot" decorative /> : <i className="pile-empty" />}</span>
+}

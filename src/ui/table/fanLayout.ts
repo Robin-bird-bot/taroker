@@ -23,21 +23,23 @@ export interface FanSize {
   /** How much the card being looked at grows. Tarots have small text, so they grow more. */
   grow: number
   growTall: number
+  /** How far up a card is dragged before it leaves the fan for the table. */
+  out: number
   /** The round buttons at its ends: width, distance from the fan, and height above the bottom edge. */
   button: { size: number; gap: number; top: number }
 }
 
 export const FAN: Record<Shape, FanSize> = {
   computer: {
-    card: 15, raised: 23.6, rest: 9.4, widest: 66, gap: 7.4, closest: 4.2, radius: 92, grow: 1.2, growTall: 1.5,
+    card: 15, raised: 23.6, rest: 9.4, widest: 66, gap: 7.4, closest: 4.2, radius: 92, grow: 1.2, growTall: 1.5, out: 6,
     button: { size: 5.6, gap: 1.2, top: 8.4 },
   },
   sideways: {
-    card: 11, raised: 17.4, rest: 6.8, widest: 54, gap: 5.8, closest: 3.4, radius: 72, grow: 1.25, growTall: 1.7,
+    card: 11, raised: 17.4, rest: 6.8, widest: 54, gap: 5.8, closest: 3.4, radius: 72, grow: 1.25, growTall: 1.7, out: 2.5,
     button: { size: 6.3, gap: 0.5, top: 7 },
   },
   upright: {
-    card: 12, raised: 18, rest: 8.6, widest: 47, gap: 6.1, closest: 3.6, radius: 78, grow: 1.2, growTall: 1.75,
+    card: 12, raised: 18, rest: 8.6, widest: 47, gap: 6.1, closest: 3.6, radius: 78, grow: 1.2, growTall: 1.75, out: 6,
     button: { size: 6.2, gap: 0, top: 27 },
   },
 }

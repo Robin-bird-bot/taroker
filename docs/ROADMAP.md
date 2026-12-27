@@ -43,13 +43,15 @@ Built 26 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 2: Warot basics
 See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
-- [ ] Placing opening cards, turns, attacking, round and game end
-- [ ] A general system for cards that can be used while in play, with Jokers and 2s as the first two
-- [ ] One simple bot that remembers revealed cards, and sometimes forgets
-- [ ] Table at all three screen sizes, with dragging and the arrow
-- [ ] Warot opens from the main menu
+- [x] Placing opening cards, turns, attacking, round and game end
+- [x] A general system for cards that can be used while in play, with Jokers and 2s as the first two
+- [x] One simple bot that remembers revealed cards, and sometimes forgets
+- [x] Table at all three screen sizes, with dragging and the arrow
+- [x] Warot opens from the main menu
 
 **Done when** a full game against a bot works on a computer and on a phone, and 1,000 bot-only games all finish.
+
+Built 27 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 3: Table feel
 See `docs/phases/phase-3.md` and `docs/FEEL.md`. No rules change.

@@ -1,0 +1,10 @@
+/* Warot's colours. Frames, buttons and panels are in ../table/table.css, and where things go is in layouts/. */
+.warot-table {
+  --bg: #121114;
+  --felt: #26242a;
+  --line: #514c59;
+  --hot: #b98aff;
+  --dim: #a29cb0;
+  height: 100%;
+  background: var(--bg);
+}

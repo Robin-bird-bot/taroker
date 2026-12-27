@@ -1,0 +1,199 @@
+/* Warot's table, as in docs/TABLES.md and design/table-prototype.html#warot. Where things go is in places.ts. */
+
+.battlefield { position: absolute; }
+.battlefield .table-top { inset: 0; }
+/* Three lanes in slightly different shades, the middle one lightest */
+.lane-column {
+  position: absolute;
+  background: #312d38;
+}
+.lane-column:nth-of-type(3) { background: #3d3846; }
+.middle-line {
+  position: absolute;
+  height: calc(0.22 * var(--u));
+  background: var(--line);
+}
+
+/* ---------- The opponent ---------- */
+.rival-card,
+.rival-portrait,
+.rival-name { position: absolute; }
+.rival-card { --card-w: 100%; }
+.rival-portrait {
+  left: 50%;
+  top: calc(0.8 * var(--u));
+  transform: translateX(-50%);
+}
+.computer .rival-portrait { top: calc(1.2 * var(--u)); }
+.rival .portrait { --size: calc(var(--portrait) * var(--u)); }
+.rival.turn .portrait {
+  --b: calc(0.65 * var(--u));
+  --more: calc(0.35 * var(--u));
+  width: calc(var(--size) + 2 * var(--more));
+  height: calc(var(--size) + 2 * var(--more));
+  margin: calc(-1 * var(--more));
+  border-color: var(--paper);
+}
+.rival-name { color: var(--c); }
+.rival-name h2 { font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif; }
+.computer .rival-name { left: calc(80.6 * var(--u)); top: calc(11.4 * var(--u)); }
+.sideways .rival-name { left: calc(59.8 * var(--u)); top: calc(6 * var(--u)); }
+.upright .rival-name { left: calc(11 * var(--u)); right: calc(11 * var(--u)); top: calc(12.3 * var(--u)); text-align: center; }
+.upright .rival-name h2 { font-size: calc(1.6 * var(--f)); }
+.rival-name p { font-size: calc(1.35 * var(--f)); line-height: 1.2; }
+
+/* ---------- Cards in play ---------- */
+.lane {
+  --card-w: 100%;
+  position: absolute;
+  transition: scale 0.2s;
+}
+.lane-face,
+.lane-tap {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lane-face { position: relative; }
+.lane-tap { touch-action: none; }
+.lane-tap:focus-visible {
+  outline: calc(0.4 * var(--u)) solid var(--paper);
+  outline-offset: calc(0.8 * var(--u));
+}
+.lane-empty,
+.pile-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: calc(0.22 * var(--u)) dashed var(--line);
+}
+.lane.picked .lane-face,
+.lane[data-target] .lane-face {
+  outline: calc(0.4 * var(--u)) solid var(--hot);
+  outline-offset: calc(0.2 * var(--u));
+}
+.lane[data-target] .lane-face { outline-style: dashed; }
+.lane.picked { z-index: 6; }
+.lane.up {
+  z-index: 5;
+  scale: 1.1;
+}
+@media (hover: hover) {
+  .lane[data-target]:hover .lane-face { outline-style: solid; }
+}
+.lane.aimed .lane-face { outline: calc(0.4 * var(--u)) solid var(--paper); }
+/* Use, on the card itself */
+.uses {
+  position: absolute;
+  inset: 0 9%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4%;
+  pointer-events: none;
+}
+.use {
+  height: 27%;
+  padding: 0;
+  pointer-events: auto;
+  background: var(--red);
+  font: calc(2.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-transform: none;
+}
+:is(.sideways, .upright) .use { font-size: calc(2.1 * var(--f)); }
+
+/* ---------- The message in the middle ---------- */
+.say {
+  position: absolute;
+  left: 50%;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: calc(1 * var(--f));
+  transform: translate(-50%, -50%);
+  padding: calc(0.45 * var(--f)) calc(1.4 * var(--u));
+  white-space: nowrap;
+  font: calc(2.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+/* The frame is behind the buttons, not around them, so they can be tapped a little beyond its edge */
+.say::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--bg);
+  border: calc(0.25 * var(--u)) solid var(--line);
+}
+.sideways .say { font-size: calc(1.75 * var(--f)); padding: calc(0.25 * var(--f)) calc(1 * var(--u)); }
+.say .tb {
+  height: calc(4.1 * var(--f));
+  padding: 0 calc(1.6 * var(--f));
+  font: calc(1.9 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-transform: none;
+}
+/* How long is left to look */
+.time {
+  width: calc(26 * var(--f));
+  max-width: 38vw;
+  height: calc(1.5 * var(--f));
+  padding: calc(0.3 * var(--f));
+  background: #07060c;
+  outline: calc(0.2 * var(--f)) solid var(--line);
+}
+.time i {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+  transform-origin: 0 50%;
+  animation: time linear forwards;
+}
+@keyframes time {
+  to { transform: scaleX(0); }
+}
+
+/* ---------- Buttons and piles around the table ---------- */
+.wt :is(.log-button, .menu-button) {
+  position: absolute;
+  padding: 0;
+  font-size: calc(1.5 * var(--f));
+}
+.computer .log-button { left: calc(2.6 * var(--u)); top: calc(14.6 * var(--u)); width: calc(7 * var(--u)); height: calc(5 * var(--u)); }
+.computer .menu-button { left: calc(10.8 * var(--u)); top: calc(14.6 * var(--u)); width: calc(8.4 * var(--u)); height: calc(5 * var(--u)); }
+.sideways .log-button { left: calc(1.8 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
+.sideways .menu-button { left: calc(1.8 * var(--u)); top: calc(50% + 0.4 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
+.upright .log-button { left: calc(1.4 * var(--u)); top: calc(10 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
+.upright .menu-button { right: calc(1.4 * var(--u)); top: calc(10 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
+
+.wpile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+  white-space: nowrap;
+  font: calc(1.35 * var(--f)) / 1.2 EditUndo, DotGothic, monospace;
+}
+.wpile b {
+  font-weight: 400;
+  color: var(--hot);
+}
+.wpile em { font-style: normal; }
+.sideways .wpile em, .sideways .wpile b { display: none; }
+.wpile-cards {
+  --card-w: 100%;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+}
+.wpile:disabled { cursor: default; }
+.wpile:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); outline-offset: calc(0.4 * var(--u)); }
+/* Room to tap, up to halfway to the pile beside it */
+button.wpile::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2)) calc(-1.1 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane { transition: none; }
+}

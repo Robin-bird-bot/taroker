@@ -20,11 +20,6 @@
   --portrait: 9.6;
 }
 
-.tt {
-  position: relative;
-  height: 100%;
-  margin: 0 auto;
-}
 .tt .table-top {
   left: calc(var(--side) * var(--u));
   right: calc(var(--side) * var(--u));
@@ -295,9 +290,7 @@
 /* ---------- Buttons and piles around the table ----------
    --x and --y are from the left and bottom edges, --w and --h the size, all in u. Rituals, relics and items in play will go beside the piles,
    as in the sketch. */
-.help-button,
-.log-button,
-.menu-button,
+.tt :is(.help-button, .log-button, .menu-button),
 .pile {
   position: absolute;
   left: calc(var(--x) * var(--u));
@@ -306,7 +299,6 @@
   height: calc(var(--h) * var(--u));
 }
 .tt :is(.help-button, .log-button, .menu-button) {
-  position: absolute;
   padding: 0;
   font-size: calc(1.5 * var(--f));
 }
@@ -328,23 +320,23 @@
 .upright .pile::after { inset: calc(-0.4 * var(--u)) 0; }
 .pile:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); outline-offset: calc(0.3 * var(--u)); }
 
-.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
-.computer .log-button { --x: 137; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
+.tt.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
+.tt.computer .log-button { --x: 137; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
 .computer .draw-pile { --x: 3; --y: 2.6; --w: 9.1; --h: 5; }
 .computer .discard-pile { --x: 12.7; --y: 2.6; --w: 9.1; --h: 5; }
-.computer .menu-button { --x: 23.2; --y: 2.6; --w: 6.4; --h: 5; }
+.tt.computer .menu-button { --x: 23.2; --y: 2.6; --w: 6.4; --h: 5; }
 
-.sideways .help-button { --x: 0.6; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
-.sideways .log-button { --x: 101.4; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
+.tt.sideways .help-button { --x: 0.6; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
+.tt.sideways .log-button { --x: 101.4; --w: 6; --h: 6; top: calc(0.8 * var(--u)); }
 .sideways .draw-pile { --x: 0.5; --y: 0.9; --w: 6.8; --h: 3.5; }
 .sideways .discard-pile { --x: 7.7; --y: 0.9; --w: 6.7; --h: 3.5; }
 .tt.sideways .menu-button { --x: 14.9; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
 
 .upright .draw-pile { --x: 8.4; --y: 15; --w: 8.6; --h: 5.3; }
 .upright .discard-pile { --x: 8.4; --y: 8.9; --w: 8.6; --h: 5.3; }
-.upright .help-button { --x: 18; --y: 14.6; --w: 7; --h: 5.8; }
-.upright .log-button { --x: 25.8; --y: 14.6; --w: 7.4; --h: 5.8; }
-.upright .menu-button { --x: 34; --y: 14.6; --w: 9.6; --h: 5.8; }
+.tt.upright .help-button { --x: 18; --y: 14.6; --w: 7; --h: 5.8; }
+.tt.upright .log-button { --x: 25.8; --y: 14.6; --w: 7.4; --h: 5.8; }
+.tt.upright .menu-button { --x: 34; --y: 14.6; --w: 9.6; --h: 5.8; }
 
 /* ---------- A played hand up close ---------- */
 .open-cards {

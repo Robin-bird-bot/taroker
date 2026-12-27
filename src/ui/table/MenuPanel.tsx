@@ -1,6 +1,6 @@
 import { Lettering } from '../Lettering'
-import { Panel } from '../table/Panel'
-import type { Screen } from '../table/screen'
+import { Panel } from './Panel'
+import type { Screen } from './screen'
 
 interface Props {
   screen: Screen

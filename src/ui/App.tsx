@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { ComingSoon } from './ComingSoon'
 import { Gallery } from './Gallery'
 import { MainMenu } from './MainMenu'
 import { useRoute } from './router'
 import { SettingsScreen } from './SettingsScreen'
 import { TarokerGame } from './taroker/TarokerGame'
+import { WarotGame } from './warot/WarotGame'
 
 // Test pages: every card at every size, and the fan with any hand. They only exist while developing, never in the finished build.
 const checks = import.meta.env.DEV
@@ -25,7 +25,7 @@ function Screen() {
     case 'menu':
       return <MainMenu />
     case 'play':
-      return route.game === 'taroker' ? <TarokerGame /> : <ComingSoon game={route.game} />
+      return route.game === 'taroker' ? <TarokerGame /> : <WarotGame />
     case 'cards':
       return <Gallery game={route.game} set={route.set} cardId={route.card} />
     case 'settings':

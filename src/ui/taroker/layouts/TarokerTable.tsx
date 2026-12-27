@@ -39,7 +39,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   }, [data.newest, screen.shape])
 
   return (
-    <div className={`tt ${screen.shape}`} style={screenStyle(screen)} inert={covered}>
+    <div className={`table tt ${screen.shape}`} style={screenStyle(screen)} inert={covered}>
       <TableTop />
       <ul className="seats" style={place}>
         {players.map((player) => (

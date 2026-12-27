@@ -25,7 +25,7 @@ export default function FanCheck() {
     <main className="taroker-table">
       <div ref={box} className="table-room">
         {screen && (
-          <div className={`tt ${screen.shape}`} style={screenStyle(screen)}>
+          <div className={`table tt ${screen.shape}`} style={screenStyle(screen)}>
             <TableTop />
             <Fan
               game={game as Game}

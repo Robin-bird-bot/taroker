@@ -617,41 +617,7 @@ button {
   .settings-cards { --card-w: min(38vw, calc(45dvh * 100 / 165)); }
 }
 
-/* ---------- Coming soon ---------- */
-.soon {
-  --card-w: min(calc((100dvh - 48px) * 100 / 165), 26vw);
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 32px;
-  padding: 0 var(--in-right) 0 var(--in-left);
-  background: var(--blue-dark);
-}
-.soon.warot {
-  background: var(--red-dark);
-}
-.soon-text {
-  flex: 0 1 520px;
-  display: grid;
-  gap: 16px;
-}
-.soon .lettering {
-  --h: 64px;
-}
-@media (orientation: portrait) {
-  .soon {
-    --card-w: min(48vw, calc(45dvh * 100 / 165));
-    flex-direction: column;
-    text-align: center;
-  }
-  .soon-text { flex: none; width: 100%; }
-  .soon .lettering-line, .soon .row { justify-content: center; }
-}
 @media (min-width: 1000px) and (min-height: 600px) {
-  .soon { gap: 64px; }
-  .soon .lettering { --h: 96px; }
-  .soon-text { gap: 28px; }
   .switch-label { font-size: 32px; }
 }
 

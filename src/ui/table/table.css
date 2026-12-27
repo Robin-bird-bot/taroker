@@ -2,6 +2,21 @@
    A table sets the colours --bg, --felt, --line and --hot. --u and --f come from screen.ts. */
 
 /* ---------- The table ---------- */
+/* The table keeps clear of the notch and the home bar. The fan runs on past it to the screen's edge. */
+.table-room {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.table,
+.veil-inside {
+  font: calc(1.7 * var(--f)) / 1.35 DotGothic, monospace;
+}
+.table {
+  position: relative;
+  height: 100%;
+  margin: 0 auto;
+  touch-action: none;
+}
 /* The corner pixels are missing from every frame */
 .box,
 .table-top,
@@ -257,6 +272,33 @@
 .log-heading:first-child {
   margin-top: 0;
 }
+
+.menu-panel {
+  display: grid;
+  gap: calc(1 * var(--u));
+  width: calc(34 * var(--f));
+}
+.menu-panel .lettering {
+  --h: calc(4 * var(--f));
+}
+.menu-panel .tb {
+  min-height: 44px;
+  height: calc(5 * var(--u));
+}
+.menu-panel p {
+  font-size: calc(1.5 * var(--f));
+}
+.pile-panel {
+  --card-w: calc(9 * var(--u));
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.8 * var(--u));
+  justify-content: safe center;
+}
+.sideways .pile-panel {
+  --card-w: calc(8 * var(--u));
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   .fan-card,
