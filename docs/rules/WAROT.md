@@ -10,7 +10,7 @@ Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards 
 
 ## A round
 1. Each player draws a hand of 7.
-2. Each player puts 3 cards face down on the battlefield: one in the left lane, one in the middle, one in the right. They keep the other 4 and do not draw back up. There is no hand limit.
+2. Each player puts 3 cards face down on the battlefield: one in the left lane, one in the middle, one in the right. The battlefield starts empty and players choose the cards and the lanes themselves. Turns begin once both sides have 3 cards down. They keep the other 4 and do not draw back up. There is no hand limit.
 3. Players take turns until one has no cards left in play. That player loses the round.
 4. The loser discards the cards left in their hand. The winner puts their cards from play and from hand on the bottom of their deck.
    If both players lose their last card at the same moment, nobody wins the round and both discard their hands. A player with no deck left then loses the game; if neither has one, the game is a draw. Otherwise a coin flip decides who goes first next.
@@ -42,9 +42,11 @@ Discarded cards are gone for good unless an ability brings them back.
 - Same colour: the attacker chooses whether both cards stay or both die
 
 ## Using cards in play
-Some cards have an ability that works only while they are in play. Using it takes the whole turn. In the basic game only Jokers have one. More are coming, such as 2s.
+Some cards have an ability that works only while they are in play. Using it takes the whole turn. Jokers and 2s have one. More are coming.
 
-**Joker:** reveal all of the opponent's cards in play, then discard the Joker. The revealed cards turn face down again. Their hand is not revealed.
+**2:** it turns into a random card and stays in its lane. It can become any card from 3 to Ace, in any suit, but never a 2 or a Joker. The change lasts for the rest of the game, even after the card goes back into the deck or to the discard pile. The opponent is told that a 2 was used and can see which lane, but not what it became.
+
+**Joker:** reveal all of the opponent's cards in play, then discard the Joker. The revealed cards turn face down again after a few seconds, shown by a timer bar, or sooner if the player presses Okay. Their hand is not revealed.
 
 Using a Joker that is your last card in play loses you the round.
 

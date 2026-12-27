@@ -26,7 +26,10 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 - Work out which card is under the mouse from the cards' resting places, not from the lifted card. Otherwise cards flicker.
 - **Too many cards:** they first move closer together. When the corners would no longer show, the fan shows part of the hand, with arrows at the ends that say how many more there are. The mouse wheel works too.
 - **The player arranges their own hand by dragging.** There is no Sort button.
-  - Mouse: press on a card and move it. The other cards slide aside to show where it will land. A press without moving is still a click, which picks the card
+  - The card **stays where it is**, dimmed. It does not follow the cursor
+  - A glowing line shows between the two cards where it would go, always at the gap nearest the cursor, and those cards part a little. There is no glow where letting go would change nothing
+  - Letting go moves the card there. Letting go well above the fan leaves it where it was. In Warot, taking a playing card out over the table turns this into placing it
+  - Mouse: press on a card and move. A press without moving is still a click, which picks the card
   - Touch: press and hold for about a third of a second, then drag. Sliding straight away still looks through the cards
   - Holding a card at the end of a long hand scrolls the hand along
   - Dragging never picks or drops a card's selection
@@ -71,15 +74,18 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Rituals, relics and items in play** also come later. Yours go at the bottom left. Opponents' go beside their portraits, or on the portrait's lower edge on an upright phone. Everyone's are always visible, and pointing at one or tapping it shows the full card. The ones in the prototype are plain stand-ins.
 
 ## Warot
+- **Three lanes** are drawn on the table as columns in slightly different shades, the middle one lightest.
 - **The battlefield is the focus:** each player's three cards in a row on their own side, with a gap between. There is room for the far-left and far-right lanes, which are not drawn.
 - **The opponent's portrait** is at the top centre, with their hand face down behind it.
-- **To attack:** click your card, then the card to hit. There is no Attack button. Cards that can be hit get a dashed outline.
-- **Use** appears under a selected card that has an ability.
-- **To play a card:** pick it in the fan, then click an empty lane. **To draw:** click your deck.
+- **To attack:** click your card, then the card to hit, or drag from your card to it. While dragging, the card stays put and an arrow follows the pointer or finger, snapping to a card it can hit. Letting go on nothing cancels. There is no Attack button. Cards that can be hit get a dashed outline.
+- **Use** appears in the middle of a selected card that has an ability.
+- **Opening cards:** the table starts empty. Clicking a card in the fan puts it in the leftmost empty lane, or drag it to choose the lane.
+- **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, swipe it up out of the raised fan. **To draw:** click your deck.
+- **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions.
 - **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one or tapping it shows the full card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
 
 ## Later
-- Phase 3: satisfying sounds and animations for playing a hand and counting up its score. Wyatt wants this to feel exciting, like Vampire Survivors. Leave room for it: score hands step by step from the breakdown, not all at once.
+- Phase 3: sounds and animation, described in `docs/FEEL.md`.
 - Phase 4: a big animation revealing the Constellation at the start of each round.
 - Profiles: tarot characters to choose as a portrait, for the player and for opponents.

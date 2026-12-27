@@ -66,6 +66,7 @@
 | 2026-12-26 | Taroker: played hands keep one steady size, with an outline in the player's colour right against the cards |
 | 2026-12-26 | The round and the Constellation's name are one quiet line of text in the table's top line |
 | 2026-12-26 | Taroker: Rituals are only played at the start of a round, so they are never in the fan. A button opens the ones being held |
+| 2026-12-27 | Sorting, suggesting the best hand and previewing a score are no longer planned |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -74,6 +75,9 @@
 | Old build | Start fresh and use the old Taroker only to look things up |
 | Tarot back design | The word Tarot over each game's sword |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
+| Warot opening cards | The table starts empty and both players choose their 3 cards. Clicking one puts it in the leftmost empty lane |
+| Warot 2s | Turn into a random card from 3 to Ace, for the rest of the game. The opponent does not see what |
+| Computer players' pace | In both games they pause to think before they act, so the player has time to follow and they feel human. Built in phase 3, described in `FEEL.md` |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open

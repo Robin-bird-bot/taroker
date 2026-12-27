@@ -43,19 +43,28 @@ Built 26 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 2: Warot basics
 See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
-- [ ] Turns, cards in play, attacking and defending, round and game end
-- [ ] One simple bot
-- [ ] Table at all three screen sizes
+- [ ] Placing opening cards, turns, attacking, round and game end
+- [ ] A general system for cards that can be used while in play, with Jokers and 2s as the first two
+- [ ] One simple bot that remembers revealed cards, and sometimes forgets
+- [ ] Table at all three screen sizes, with dragging and the arrow
+- [ ] Warot opens from the main menu
 
-**Done when** a full game against a bot works on a phone.
+**Done when** a full game against a bot works on a computer and on a phone, and 1,000 bot-only games all finish.
 
 ## Phase 3: Table feel
-- [ ] Card movement: deal, play, discard, attack
-- [ ] Satisfying sounds and animations for playing a hand and counting up its score. This should feel exciting, like Vampire Survivors. Score hands step by step from the breakdown, not all at once
-- [ ] Smart touches: show the best hand. (Sorting became dragging in Phase 1c, and a score is never shown before a hand is played)
-- [ ] Settings, save and continue, basic sounds. (The game log moved to Phase 1c)
+See `docs/phases/phase-3.md` and `docs/FEEL.md`. No rules change.
+- [ ] Sound and particles for both games, as shared pieces
+- [ ] The Taroker scoring show, played step by step from the breakdown
+- [ ] Warot's floating cards, clashes, explosions, 2s and Jokers
+- [ ] 3D piles, endings and new buttons in both games
+- [ ] Dragging in the fan shows a glowing line where the card will go
+- [ ] Computer players that take time to think
+- [ ] Settings for sound, effects, speed and fan size
+- [ ] Save and continue
 
-**Done when** someone who has never played can finish a game without help from Wyatt.
+Sorting, suggesting the best hand and previewing a score are no longer planned.
+
+**Done when** Wyatt plays both games with sound on, on his computer and on his phone, and it feels good to score.
 
 ## Phase 4: Taroker Tarots and Constellations
 - [ ] Effect system with pending choices
