@@ -66,7 +66,6 @@ CUSTOM = {"D": A("""
 CUSTOM.update(REDRAWN)
 # Screen headings, and the words that playing card names are put together from ("7" + "of Cups").
 HEADINGS = {"ui/cards": "Cards", "ui/settings": "Settings", "ui/coming-soon": "Coming soon",
-            "ui/turn-your-phone": "Turn your phone", "ui/sideways": "sideways",
             "ui/menu": "Menu", "ui/win": "win", "ui/wins": "wins", "ui/and": "and", "ui/tie": "tie",
             "ui/three-way-tie": "Three way tie", "ui/four-way-tie": "Four way tie",
             "ui/the-round": "the round", "ui/the-game": "the game",

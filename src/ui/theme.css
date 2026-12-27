@@ -312,7 +312,7 @@ button {
   min-width: 96px;
 }
 /* A computer: everything in one column */
-@media (min-height: 600px) {
+@media (min-height: 600px) and (orientation: landscape) {
   .half {
     grid-template: 'name' auto 'sub' auto 'line' auto 'fan' auto 'play' auto / minmax(0, 1fr);
     gap: 24px;
@@ -324,6 +324,23 @@ button {
   .half-line { justify-self: center; max-width: 24em; line-height: 1.4; }
   .fan { --card-w: min(calc(100cqw / 2.8), calc((100cqh - 384px) / 1.8)); }
   .half-play { justify-self: center; min-width: 200px; min-height: 60px; }
+}
+
+/* A phone held upright: one game above the other, with the same stairs running across */
+@media (orientation: portrait) {
+  .halves { flex-direction: column; }
+  .half.taroker {
+    margin: 0 0 calc(var(--overlap) * -1);
+    padding: var(--in-top) var(--in-right) calc(var(--overlap) * 2 + 8px) var(--in-left);
+  }
+  .half.warot {
+    margin: calc(var(--overlap) * -1) 0 0;
+    padding: calc(var(--overlap) * 2 + 16px) var(--in-right) 12px var(--in-left);
+  }
+  .half.warot::before,
+  .half.warot::after { clip-path: var(--stairs-across); }
+  .half.warot::after { left: 0; top: var(--stair); }
+  .half-name { --h: clamp(40px, 6vh, 72px); }
 }
 
 /* ---------- Gallery ---------- */
@@ -362,7 +379,7 @@ button {
 .strip.playing li {
   grid-area: var(--row2) / var(--col2);
 }
-@media (min-height: 600px) {
+@media (min-height: 600px) and (orientation: landscape) {
   .strip {
     --rows: 2;
     --gap: 16px;
@@ -377,6 +394,29 @@ button {
 .pick {
   display: block;
   touch-action: pan-x;
+}
+/* Upright, the cards run down the screen instead: tarots two or more across, playing cards one suit per column */
+@media (orientation: portrait) {
+  .strip {
+    overflow: hidden auto;
+    touch-action: pan-y;
+  }
+  .pick { touch-action: pan-y; }
+  .strip .card { --card-w: 100%; }
+  .strip .strip-cards {
+    width: auto;
+    height: auto;
+    grid-auto-flow: row;
+    grid-template: none / repeat(auto-fill, minmax(150px, 1fr));
+    padding-bottom: var(--in-bottom);
+  }
+  .strip.playing .strip-cards { grid-template-columns: repeat(4, 1fr); }
+  .strip.playing li { grid-area: var(--col4) / var(--row4); }
+  .pick { width: 100%; }
+  .gallery .header { flex-wrap: wrap; gap: 8px; }
+  .gallery .header .lettering { flex-basis: 50%; }
+  .gallery .tabs { flex: 1 1 auto; }
+  .gallery .tabs .btn { flex: 1 1 auto; padding-inline: 8px; }
 }
 @media (hover: hover) {
   .pick:hover {
@@ -475,6 +515,20 @@ button {
   .preview .perk-slot { width: 68px; height: 68px; }
 }
 
+@media (orientation: portrait) {
+  .preview {
+    --card-w: min(calc((100dvh - var(--in-top) - var(--in-bottom)) * 0.55 * 100 / 165), 84vw);
+    flex-direction: column;
+    gap: 16px;
+  }
+  .preview-side { min-height: 0; }
+  .preview-text { align-content: safe start; }
+  .preview .row { justify-content: space-between; }
+  .preview .row .btn { padding-inline: 10px; }
+  .preview .place { min-width: 0; }
+  .preview-close { margin-left: 0; }
+}
+
 /* Mouse only: appears on the side away from the card, and never catches the pointer */
 .hover-preview {
   --card-w: min(38%, calc((100dvh - 140px) * 100 / 165));
@@ -500,6 +554,10 @@ button {
 .hover-preview.left { left: 16px; }
 .hover-preview.right { right: 16px; }
 .hover-preview .details { flex: 1; }
+/* Too narrow to fit beside the cards. A click still opens the preview */
+@media (orientation: portrait) and (max-width: 900px) {
+  .hover-preview { display: none; }
+}
 
 /* ---------- Settings ---------- */
 .settings {
@@ -549,6 +607,16 @@ button {
   color: var(--night);
 }
 
+@media (orientation: portrait) {
+  .settings {
+    flex-direction: column;
+    justify-content: safe center;
+    overflow: hidden auto;
+  }
+  .settings-list { flex: none; width: 100%; }
+  .settings-cards { --card-w: min(38vw, calc(45dvh * 100 / 165)); }
+}
+
 /* ---------- Coming soon ---------- */
 .soon {
   --card-w: min(calc((100dvh - 48px) * 100 / 165), 26vw);
@@ -571,36 +639,20 @@ button {
 .soon .lettering {
   --h: 64px;
 }
+@media (orientation: portrait) {
+  .soon {
+    --card-w: min(48vw, calc(45dvh * 100 / 165));
+    flex-direction: column;
+    text-align: center;
+  }
+  .soon-text { flex: none; width: 100%; }
+  .soon .lettering-line, .soon .row { justify-content: center; }
+}
 @media (min-width: 1000px) and (min-height: 600px) {
   .soon { gap: 64px; }
   .soon .lettering { --h: 96px; }
   .soon-text { gap: 28px; }
   .switch-label { font-size: 32px; }
-}
-
-/* ---------- Phone held upright ---------- */
-.rotate {
-  display: none;
-}
-@media (orientation: portrait) and (max-width: 640px) {
-  .app {
-    visibility: hidden; /* keeps its place, so turning the phone back changes nothing */
-  }
-  .rotate {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 24px;
-    padding: 24px;
-    text-align: center;
-  }
-  .rotate svg { width: 136px; color: var(--gold); }
-  .rotate > div { width: min(80vw, 320px); }
-  .rotate p { text-wrap: balance; }
-  .rotate .lettering { --h: 48px; }
-  .rotate .lettering-line { justify-content: center; }
 }
 
 /* ---------- Development only ---------- */

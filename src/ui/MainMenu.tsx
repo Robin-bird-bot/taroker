@@ -11,11 +11,18 @@ const FANS: Record<Game, string[]> = {
 
 /** The stepped line where the two halves meet, running from top right to bottom left. */
 const STEPS = 12
-const stairs = Array.from({ length: STEPS }, (_, i) => {
-  const x = `calc(var(--stair) * ${STEPS - 1 - i})`
-  return `${x} ${(i / STEPS) * 100}%, ${x} ${((i + 1) / STEPS) * 100}%`
-}).join(', ')
-const seam = { '--stairs': `polygon(${stairs}, 100% 100%, 100% 0)` } as CSSProperties
+const steps = Array.from({ length: STEPS }, (_, i) => ({
+  in: `calc(var(--stair) * ${STEPS - 1 - i})`,
+  from: `${(i / STEPS) * 100}%`,
+  to: `${((i + 1) / STEPS) * 100}%`,
+}))
+const down = steps.map((step) => `${step.in} ${step.from}, ${step.in} ${step.to}`).join(', ')
+/** The same line lying down, for when the halves are above each other. */
+const across = steps.map((step) => `${step.from} ${step.in}, ${step.to} ${step.in}`).join(', ')
+const seam = {
+  '--stairs': `polygon(${down}, 100% 100%, 100% 0)`,
+  '--stairs-across': `polygon(${across}, 100% 100%, 0 100%)`,
+} as CSSProperties
 
 function Fan({ game }: { game: Game }) {
   return (

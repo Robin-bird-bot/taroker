@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react'
 import { ComingSoon } from './ComingSoon'
 import { Gallery } from './Gallery'
 import { MainMenu } from './MainMenu'
-import { RotateNotice } from './RotateNotice'
 import { useRoute } from './router'
 import { SettingsScreen } from './SettingsScreen'
 import { TarokerGame } from './taroker/TarokerGame'
@@ -33,11 +32,8 @@ function Screen() {
 
 export function App() {
   return (
-    <>
-      <div className="app">
-        <Screen />
-      </div>
-      <RotateNotice />
-    </>
+    <div className="app">
+      <Screen />
+    </div>
   )
 }
