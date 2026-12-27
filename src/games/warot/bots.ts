@@ -102,6 +102,19 @@ interface Target {
 }
 const EXAMPLES = RANKS.flatMap((rank): { rank: Rank; card: PlayingCard }[] => [{ rank, card: { rank, suit: 'swords' } }, { rank, card: { rank, suit: 'cups' } }])
 
+/** How many turns ago a card last died or was put in play. The log of a fight does not say that it was a tie, but this can always be told. */
+const turnsIdle = ({ log }: WarotView) => {
+  let turns = 0
+  for (let at = log.length - 1; at >= 0; at--) {
+    const entry = log[at]
+    if (entry.type === 'turn') turns++
+    else if (entry.type === 'play' || ('lost' in entry && entry.lost.length > 0)) break
+  }
+  return turns
+}
+/** After this many the bot tries something else, and after the second number it would rather have a draw. */
+const [IDLE, TOO_IDLE] = [4, 24]
+
 /** The perks and Tarots that need red mana. A bot without one has no use for the Devil. */
 const spendsRed = ({ tarots }: Pick<SeenPlayer, 'tarots'>) =>
   tarots.some(({ id, perks }) => id === 'justice' || id === 'death' || perks.some((perk) => perk && costOf(perk.id).red))
@@ -118,6 +131,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   const mine = me.lanes.flatMap((held) => (held?.card ? [held] : []))
   const theirs = them.lanes.filter(Boolean).length
   const isLast = mine.length === 1
+  const idle = turnsIdle(view)
   const inHand = (key: string) => view.hand.find((held) => held.key === key)!
   const worthAt = (lane: Lane) => {
     const { card, numbers: now } = me.lanes[lane]!
@@ -283,7 +297,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   /** Is it better off if nobody wins this round? */
   const wantsDraw = () => {
     const [mineLeft, theirsLeft] = [mine.length + view.hand.length, theirs + them.cardsInHand]
-    if (view.quiet > QUIET_TURNS / 2) return me.cardsInDeck > 0 || them.cardsInDeck === 0
+    if (view.quiet > QUIET_TURNS / 2 || idle > TOO_IDLE) return me.cardsInDeck > 0 || them.cardsInDeck === 0 || idle > 3 * TOO_IDLE
     return me.cardsInDeck > 0 && isLast && view.hand.length === 0 && theirsLeft > mineLeft + 2
   }
 
@@ -322,7 +336,8 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
       case 'draw':
         return view.hand.length === 0 ? 0.3 : view.hand.length < 4 ? 0.16 : 0.02
       case 'attack':
-        return attackFrom(action.lane, action.target)
+        // The same attack again and again goes nowhere.
+        return attackFrom(action.lane, action.target) - Math.max(0, idle - IDLE) * 0.08
       case 'useHand':
         return scoreHandUse(action.card, action.lane)
       case 'choose':
@@ -354,8 +369,8 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
         // With nothing left to draw or play, the same two cards could tie for ever.
         if (me.cardsInDeck + view.hand.length === 0) return 1
         if (after.mine === 0) return -3
-        // The same tie twice in a row goes nowhere.
-        if (view.log.slice(-6).some((entry) => entry.type === 'fight' && entry.tie === 'stay' && entry.sides[0].seat === you)) return 1
+        // The same tie again goes nowhere.
+        if (idle > IDLE) return 1
         const card = pending?.type === 'tie' ? pending.shown[0].card : null
         return card ? AVERAGE - worth(card) : 0
       }
