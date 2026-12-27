@@ -56,7 +56,7 @@
 .reveal-sky img { opacity: 0; }
 /* The picture ends in ragged steps instead of a straight edge */
 .reveal-sky .whole {
-  mask: radial-gradient(ellipse 50% 50%, #000 0 76%, #000c 76% 83%, #0008 83% 89%, #0005 89% 95%, #0002 95% 100%);
+  mask: radial-gradient(ellipse 50% 50%, #000 0 76%, #000c 76% 83%, #0008 83% 89%, #0005 89% 95%, #0002 95% 100%, transparent 100% 200%);
 }
 .reveal-name,
 .reveal-text {

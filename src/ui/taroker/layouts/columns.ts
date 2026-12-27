@@ -45,6 +45,9 @@ export function columnsFor({ shape, height }: Screen, players: number, mostHands
 
 // ---------- Cards laid out over the middle of the table, to pick from or in a show ----------
 
+/** All these need to know about the screen, in units. */
+type Size = Pick<Screen, 'shape' | 'width' | 'height'>
+
 /** The table's own edge, from the top and bottom of the screen. The same numbers are in taroker-table.css. */
 const EDGE: Record<Shape, { top: number; bottom: number }> = {
   computer: { top: 16.8, bottom: 20 },
@@ -68,12 +71,12 @@ export interface Rows {
   bottom: number
 }
 /** The spot shows are centred on: a little above the middle of the table. */
-export function centerOf({ shape, width, height }: Screen) {
+export function centerOf({ shape, width, height }: Size) {
   const { top, bottom } = EDGE[shape]
   return { x: width / 2, y: top + (height - bottom - top) * 0.46 }
 }
 /** Places for this many cards, in as many rows as they need. */
-export function rowsFor(screen: Screen, count: number, perRow = Infinity): Rows {
+export function rowsFor(screen: Size, count: number, perRow = Infinity): Rows {
   const { card, across, up } = ROW[screen.shape]
   const gap = card * 0.12
   const per = Math.max(1, Math.min(count, perRow, Math.floor((across + gap) / (card + gap))))
@@ -93,7 +96,7 @@ export function rowsFor(screen: Screen, count: number, perRow = Infinity): Rows 
 /** The canvas every Constellation is drawn on. */
 const SKY = { width: 137, height: 187 }
 /** Where a Constellation lies in the table. Each figure is as large as fits, by its height or its width. `box` is where the figure is on its canvas. */
-export function skyPlace({ shape, width, height }: Screen, [left, top, right, bottom]: number[]) {
+export function skyPlace({ shape, width, height }: Size, [left, top, right, bottom]: number[]) {
   const edge = EDGE[shape]
   const high = height - edge.bottom - edge.top - 3.4
   const scale = Math.min(high / (bottom - top), (width * 0.88) / (right - left), (high / SKY.height) * 1.7)

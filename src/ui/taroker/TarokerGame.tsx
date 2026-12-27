@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { TAROTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
@@ -6,8 +6,10 @@ import { taroker } from '../../games/taroker/rules'
 import type { TarokerState } from '../../games/taroker/state'
 import type { TarokerView } from '../../games/taroker/view'
 import { asset } from '../assets'
+import { Card } from '../cards/Card'
 import { useDeckImages } from '../cards/looks'
 import { stopShows } from '../feel/run'
+import { fetchPictures } from '../feel/shapes'
 import { goBack } from '../router'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
@@ -23,6 +25,7 @@ import { act, leaveGame, newGame, useTaroker, YOU } from './store'
 import type { PanelName, TarokerScene } from './tableData'
 import { useTable } from './useTable'
 import './taroker.css'
+import '../feel/tarots.css'
 
 export function TarokerGame() {
   const game = useTaroker()
@@ -32,11 +35,30 @@ export function TarokerGame() {
   useEffect(() => {
     for (const card of everyPlayingCard()) new Image().src = images.front('taroker', card)
     for (const { art } of TAROTS.taroker) new Image().src = asset(art)
+    fetchPictures()
     // Only needed once per visit.
   }, [])
 
-  return game ? <Playing key={game.id} state={game.state} order={game.order} isNew={game.isNew} /> : <Setup />
+  return game ? (
+    <>
+      <Playing key={game.id} state={game.state} order={game.order} isNew={game.isNew} />
+      <Wardrobe />
+    </>
+  ) : (
+    <Setup />
+  )
 }
+
+/** Every Tarot's face, never seen here: the shows make copies of them. */
+const Wardrobe = memo(() => (
+  <div className="wardrobe" aria-hidden="true">
+    {TAROTS.taroker.map((tarot) => (
+      <div key={tarot.id} data-face={tarot.id}>
+        <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="taroker" decorative />
+      </div>
+    ))}
+  </div>
+))
 
 /** The table before the first cards are dealt. */
 const beforeDeal = (view: TarokerView): TarokerScene => ({

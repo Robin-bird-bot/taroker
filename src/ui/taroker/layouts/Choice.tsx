@@ -3,6 +3,7 @@ import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
 import type { Screen } from '../../table/screen'
 import type { TableChoice } from '../tableData'
+import { TurningCircle } from '../effects/TurningCircle'
 import { rowsFor } from './columns'
 
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
@@ -24,6 +25,7 @@ export function Choice({ choice, screen, ready, onAnswer }: { choice: TableChoic
   }
   return (
     <div className="choice" role="group" aria-label={choice.label}>
+      {choice.tarot === 'high-priestess' && <TurningCircle />}
       {cards.map(({ id, item, name }, i) => (
         <button
           key={id}

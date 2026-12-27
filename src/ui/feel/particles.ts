@@ -12,7 +12,7 @@ export const WHITE = '#fbf1de'
 export const SUIT_COLORS: Record<Suit, string> = { swords: '#cfc8dc', cups: '#4a90ff', pentagrams: '#ff4a3d', wands: '#b06cff' }
 
 /** Small pictures five pixels wide, one string for each row. */
-const MARKS = {
+export const MARKS = {
   swords: ['..#..', '.###.', '#####', '.###.', '..#..'],
   cups: ['.###.', '#####', '#####', '#####', '.###.'],
   pentagrams: ['..#..', '#####', '.###.', '.###.', '#...#'],
@@ -97,6 +97,13 @@ export function burst([x, y]: Spot, { n = 12, colors = [WHITE], speed = 2.4, up 
       mark: mark && Math.random() < 0.45 ? MARKS[mark === 'any' ? one(SUIT_MARKS) : mark] : undefined,
     })
   }
+  paint(drawBits)
+}
+
+/** One loose pixel, placed on the canvas itself. For drawings that throw off sparks as they go. */
+export function spark(x: number, y: number, vx: number, vy: number, { g = 0.05, life = 24, color = WHITE, size = 2 } = {}) {
+  if (!level() || isSkipping() || bits.length >= MOST) return
+  bits.push({ x, y, vx, vy, g, age: 0, life, color, size })
   paint(drawBits)
 }
 

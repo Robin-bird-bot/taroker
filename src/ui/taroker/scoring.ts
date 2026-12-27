@@ -2,9 +2,13 @@ import type { HandId } from '../../games/taroker/hands'
 import { stepPoints, type HandScore, type ScoreStep } from '../../games/taroker/scoring'
 import { float, kick, ripple, shake, type Pose } from '../feel/moves'
 import { burst, rain, ring, WHITE } from '../feel/particles'
-import { dress, drop, isSkipping, level, move, nap, prop, skipDone, skipShow, undress } from '../feel/run'
+import { dress, drop, isSkipping, level, move, nap, prop, skippable, undress } from '../feel/run'
 import { sound } from '../feel/sound'
 import { find, middle, stage } from '../feel/stage'
+import type { TarotId } from '../../games/taroker/state'
+import { countTo, playOnHand, showEach, suitsOf } from './effects/onHand'
+import { flashSky, skyLight, writeName } from './effects/reveal'
+import { skyCard } from './words'
 
 /*
  * A hand being scored. The rules have already worked everything out: this only plays back the steps they give,
@@ -33,44 +37,15 @@ export interface ShowCard {
   element: HTMLElement
   from: Pose | null
   color: string
-  /** A Tarot, which is taller for its width than a playing card. */
-  isTarot?: boolean
+  /** Set for a Tarot, which is taller for its width than a playing card. */
+  tarot?: TarotId
 }
-
-/** What a step that changes cards looks like. Each Tarot and Constellation can bring its own. */
-export interface EffectScene {
-  layer: HTMLElement
-  /** Every card in the show, playing cards first. */
-  cards: HTMLElement[]
-  name: HTMLElement
-  total: HTMLElement
-}
-export type PlayEffect = (step: Extract<ScoreStep, { type: 'effect' }>, scene: EffectScene) => Promise<void>
+type EffectStep = Extract<ScoreStep, { type: 'effect' }>
 
 const SIZE = {
-  computer: { card: 13, most: 86, at: 0.43, name: 6.4, total: 1.6, text: 1 },
-  sideways: { card: 8.6, most: 64, at: 0.45, name: 4.6, total: 0.8, text: 0.8 },
-  upright: { card: 9.4, most: 48, at: 0.43, name: 6, total: 1.4, text: 0.8 },
-}
-
-/** Lets a press anywhere jump to the end, for as long as `show` runs. */
-async function skippable(show: () => Promise<void>) {
-  const key = (event: KeyboardEvent) => {
-    if (event.key === ' ' || event.key === 'Enter' || event.key === 'Escape') skipShow()
-  }
-  // The press that played the hand is over once the next frame is drawn.
-  const listen = setTimeout(() => {
-    window.addEventListener('pointerdown', skipShow, true)
-    window.addEventListener('keydown', key, true)
-  }, 30)
-  try {
-    await show()
-  } finally {
-    clearTimeout(listen)
-    window.removeEventListener('pointerdown', skipShow, true)
-    window.removeEventListener('keydown', key, true)
-    skipDone()
-  }
+  computer: { card: 13, most: 86, at: 0.43, name: 6.4, by: 10.4, total: 1.6, text: 1 },
+  sideways: { card: 8.6, most: 64, at: 0.45, name: 4.6, by: 7.4, total: 0.8, text: 0.8 },
+  upright: { card: 9.4, most: 48, at: 0.43, name: 6, by: 9.6, total: 1.4, text: 0.8 },
 }
 
 /** Your hand, scored in the middle of the table. It ends in its place in your column, which `target` finds. */
@@ -78,10 +53,9 @@ export const scoreHandShow = (
   hand: HandScore,
   cards: ShowCard[],
   target: () => { cards: HTMLElement[]; score: HTMLElement } | null,
-  playEffect: PlayEffect,
-) => skippable(() => perform(hand, cards, target, playEffect))
+) => skippable(() => perform(hand, cards, target))
 
-async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<typeof scoreHandShow>[2], playEffect: PlayEffect) {
+async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<typeof scoreHandShow>[2]) {
   const table = stage.element
   if (!table || !level()) {
     sound.coin()
@@ -116,10 +90,10 @@ async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<ty
   name.style.color = heat
   const total = add('show-total', down + high / 2 + size.total * u)
   total.textContent = '0'
-  const places = cards.map(({ element, isTarot }, i) => {
+  const places = cards.map(({ element, tarot }, i) => {
     const place = add('show-card', down - high / 2)
     // Narrower, so that it is as high as the cards beside it.
-    const width = isTarot ? wide * 0.8485 : wide
+    const width = tarot ? wide * 0.8485 : wide
     place.style.cssText += `;left:${across - width / 2 + (i - (cards.length - 1) / 2) * gap}px;width:${width}px;--card-w:${width}px;z-index:${i + 2};opacity:0`
     place.append(element.cloneNode(true))
     return place
@@ -180,34 +154,85 @@ async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<ty
   )
   await nap(160)
 
-  // ---- Whatever changes cards or the whole hand, one at a time
-  for (const step of hand.steps) {
-    if (step.type !== 'effect') continue
-    await nap(100)
-    await playEffect(step, { layer, cards: places, name, total })
+  // ---- What the Constellation and the Tarots change, and the bonus, in the order the rules add them up
+  const at = middle(total)
+  const constellation = async (step: EffectStep, id: Parameters<typeof skyCard>[0]) => {
+    const { hue, name: called } = skyCard(id)
+    const light = skyLight(hue)
+    flashSky()
+    sound.star(4, 8)
+    sound.star(6, 8)
+    if (!layer.querySelector('.show-by')) {
+      const by = add('show-by', down - high / 2 - size.by * u)
+      writeName(by, called)
+      by.style.color = light
+    }
+    step.cards.forEach((change, i) => {
+      if (!change) return
+      burst(middle(places[i]), { n: 10, colors: [light, WHITE], speed: 2, up: 0.5, life: 24 })
+      ring(middle(places[i]), light, 22)
+    })
+    if (step.hand) {
+      ring(at, light, 46)
+      burst(at, { n: 20, colors: [light, WHITE], speed: 2.6, up: 1 })
+    }
     showChanges(step, places, total)
     grow(stepPoints(step), 1.5)
-    sound.pop(points.length + 1)
-    await nap(380)
+    sound.pop(points.length)
+    await nap(420)
   }
-
-  // ---- The bonus slams into the total
-  const at = middle(total)
-  for (const step of hand.steps) {
-    if (step.type !== 'bonus') continue
-    await nap(120 + tier * 45)
-    const bonus = add('show-bonus', parseFloat(total.style.top))
-    bonus.textContent = `+${step.points}`
-    bonus.style.color = heat
-    move(bonus, [{ transform: 'translate(-50%,-260%) scale(3)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], 170, { easing: 'cubic-bezier(.6,0,1,.6)' })
+  const tarot = async (step: EffectStep, id: TarotId) => {
+    const own = cards.findIndex((card) => card.tarot === id)
+    const card = places[own] ?? null
+    if (card) {
+      sound.glow()
+      kick(card, 1.28, 300)
+      ring(middle(card), FX, 34)
+      burst(middle(card), { n: 20, colors: [FX, WHITE], speed: 2.6, up: 1 })
+    }
     await nap(170)
-    bonus.remove()
+    const change = stepPoints(step)
+    await playOnHand(id, {
+      cards: places.slice(0, hand.cards.length),
+      suits: suitsOf(hand),
+      changes: step.cards,
+      hand: step.hand,
+      tarot: card,
+      // Strength blows away those that lie before it. The rules have already taken them off.
+      others: places.filter((_, i) => cards[i].tarot !== undefined && i < own),
+      burned: [],
+      count: async (ms) => {
+        await countTo(total, sum, sum + change, ms)
+        grow(change, 1.5)
+      },
+    })
+    sound.pop(points.length + 1)
+    await nap(320)
+  }
+  const bonus = async (more: number) => {
+    await nap(120 + tier * 45)
+    const number = add('show-bonus', parseFloat(total.style.top))
+    number.textContent = `+${more}`
+    number.style.color = heat
+    move(number, [{ transform: 'translate(-50%,-260%) scale(3)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], 170, { easing: 'cubic-bezier(.6,0,1,.6)' })
+    await nap(170)
+    number.remove()
     sound.slam(tier)
     shake(1.4 + tier * 0.9)
     ring(at, heat, 50 + tier * 22, 2 + tier * 0.4)
     burst(at, { n: 26 + tier * 18, colors: [heat, WHITE, '#f2b632'], speed: 3 + tier * 0.5, up: 1.6, mark: tier > 2 ? 'any' : null, life: 36 + tier * 5, size: 3 })
-    grow(step.points, 2.4)
-    float([total.getBoundingClientRect().right + (shape === 'computer' ? 4 : 3) * u, at[1] + u], `+${step.points}`, '', 1.4)
+    grow(more, 2.4)
+    float([total.getBoundingClientRect().right + (shape === 'computer' ? 4 : 3) * u, at[1] + u], `+${more}`, '', 1.4)
+  }
+  for (const step of hand.steps) {
+    if (step.type === 'card') continue
+    if (step.type === 'bonus') {
+      await bonus(step.points)
+      continue
+    }
+    await nap(100)
+    if (step.by.kind === 'constellation') await constellation(step, step.by.id)
+    else await tarot(step, step.by.id)
   }
 
   // ---- The finish grows with the hand
@@ -252,13 +277,8 @@ async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<ty
 
 const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`)
 /** The cards that gained or lost something jump, and say how much. */
-export function showChanges({ cards, hand }: Extract<ScoreStep, { type: 'effect' }>, places: HTMLElement[], total: HTMLElement) {
-  cards.forEach((points, i) => {
-    if (!points || !places[i]) return
-    const { top } = places[i].getBoundingClientRect()
-    kick(places[i], 1.14)
-    float([middle(places[i])[0], top + stage.u], signed(points), points > 0 ? 'fx' : 'bad')
-  })
+function showChanges({ cards, hand }: EffectStep, places: HTMLElement[], total: HTMLElement) {
+  showEach(places, cards)
   if (hand) float([total.getBoundingClientRect().right + 3 * stage.u, middle(total)[1]], signed(hand), hand > 0 ? 'fx' : 'bad', 1.2)
 }
 

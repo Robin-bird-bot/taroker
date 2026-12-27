@@ -133,6 +133,26 @@ export function skipShow() {
 }
 export const skipDone = () => void (skipping = false)
 
+/** Lets a press anywhere jump to the end, for as long as `show` runs. */
+export async function skippable<T>(show: () => Promise<T>): Promise<T> {
+  const key = (event: KeyboardEvent) => {
+    if (event.key === ' ' || event.key === 'Enter' || event.key === 'Escape') skipShow()
+  }
+  // The press that started it is over once the next frame is drawn.
+  const listen = setTimeout(() => {
+    window.addEventListener('pointerdown', skipShow, true)
+    window.addEventListener('keydown', key, true)
+  }, 30)
+  try {
+    return await show()
+  } finally {
+    clearTimeout(listen)
+    window.removeEventListener('pointerdown', skipShow, true)
+    window.removeEventListener('keydown', key, true)
+    skipDone()
+  }
+}
+
 /** An animation at the chosen speed. */
 export const move = (element: Element, frames: Keyframe[] | PropertyIndexedKeyframes, ms: number, { delay = 0, ...more }: KeyframeAnimationOptions = {}) =>
   element.animate(frames, { duration: lasting(ms), delay: lasting(Number(delay)), ...more })

@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import type { Game, Tarot } from '../../data'
 import { cardId, type PlayingCard, type Suit } from '../../engine/cards'
 import { asset } from '../assets'
-import { useSettings } from '../settings'
+import { settings, useSettings } from '../settings'
 import { PixelTarot } from './PixelTarot'
 
 /*
@@ -42,3 +42,5 @@ const pick = <T extends { id: string }>(list: T[], id: string) => list.find((ite
 
 export const useTarotStyle = () => pick(TAROT_STYLES, useSettings().tarotStyle)
 export const useDeckImages = () => deckImages(pick(DECK_THEMES, useSettings().deckTheme))
+/** The chosen deck, for pictures made outside of React. */
+export const deckNow = () => deckImages(pick(DECK_THEMES, settings().deckTheme))
