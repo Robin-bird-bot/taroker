@@ -1,26 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { cardId, isJoker, type PlayingCard, type Rank } from '../../engine/cards'
 import { chooseMove } from './bots'
-import {
-  createGame,
-  discardAction,
-  playAction,
-  taroker,
-  type TarokerAction,
-  type TarokerState,
-} from './rules'
 import type { HandId } from './hands'
+import { createGame, discardAction, playAction, taroker } from './rules'
+import type { TarokerState } from './state'
+import { act, refusal, start } from './testing'
 
-const start = (seats = 3, seed = 5) => createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed)
-const act = (state: TarokerState, action: TarokerAction) => {
-  const result = taroker.applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
-  return result.state
-}
-const refusal = (state: TarokerState, action: TarokerAction) => {
-  const result = taroker.applyAction(state, action)
-  return result.ok ? null : result.reason
-}
 /** Plays one High Card of a set rank for whoever's turn it is, fetching it from their draw pile if needed. */
 const playHigh = (state: TarokerState, rank: Rank) => {
   const seat = state.turn
@@ -41,7 +26,7 @@ const playRound = (state: TarokerState, ranks: Rank[]) => {
 }
 const withWins = (state: TarokerState, wins: number[]): TarokerState => ({
   ...state,
-  players: state.players.map((player, i) => ({ ...player, wins: wins[i] })),
+  players: state.players.map((player, i) => ({ ...player, wins: wins[i], constellations: Array(wins[i]).fill('leo') })),
 })
 
 describe('starting a game', () => {
@@ -133,7 +118,7 @@ describe('choosing between hands', () => {
   }
   const played = (as?: HandId) => {
     const state = holding(twos)
-    return act(state, playAction(state.turn, twos, as)).players[state.turn].played[0]
+    return taroker.viewFor(act(state, playAction(state.turn, twos, as)), 0).players[state.turn].played[0]
   }
   it('plays the best one unless told otherwise', () => {
     expect(played()).toMatchObject({ hand: 'two-pair', total: 24 })
@@ -249,15 +234,17 @@ describe('what a player can see', () => {
     const you = (thrower + 1) % 3
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
-    expect(Object.keys(view.players[0]).sort()).toEqual(['cardsInHand', 'discardsLeft', 'handsLeft', 'name', 'played', 'score', 'wins'])
-    expect([view.cardsToDraw, view.discards]).toEqual([47, []])
+    expect(Object.keys(view.players[0]).sort()).toEqual([
+      'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'handsLeft', 'name', 'played', 'score', 'tarotsInHand', 'wins',
+    ])
+    expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')
-    expect(view.log).toEqual([{ type: 'discard', round: 1, seat: thrower, count: 3 }])
+    expect(view.log.slice(1)).toEqual([{ type: 'discard', round: 1, seat: thrower, count: 3 }])
     // Changing everything hidden changes nothing the player sees.
     const other = {
       ...state,
       seed: 1,
-      players: state.players.map((player, seat) => (seat === you ? { ...player, draw: [...player.draw].reverse() } : { ...player, hand: player.draw.slice(0, 7), draw: [], discards: [] })),
+      players: state.players.map((player, seat) => (seat === you ? { ...player, draw: [...player.draw].reverse(), tarotDeck: [...player.tarotDeck].reverse() } : { ...player, hand: player.draw.slice(0, 7), draw: [...player.draw].reverse(), discards: [], tarots: player.tarotDeck.slice(0, 3), tarotDeck: [] })),
     }
     expect(taroker.viewFor(other, you)).toEqual(view)
   })
@@ -267,7 +254,8 @@ describe('what a player can see', () => {
     const thrown = state.players[seat].hand.slice(0, 5)
     state = act(state, discardAction(seat, thrown))
     const view = taroker.viewFor(state, seat)
-    expect(view).toMatchObject({ discards: thrown, cardsToDraw: 42 })
+    expect(view.discards).toEqual(thrown)
+    expect(view.players[seat].cardsToDraw).toBe(42)
     const text = JSON.stringify(view)
     const seen = [...view.hand, ...view.discards].map((card) => JSON.stringify(card))
     for (const card of state.players[seat].draw) {

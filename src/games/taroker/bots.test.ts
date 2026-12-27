@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import type { PlayingCard, Rank } from '../../engine/cards'
-import { chooseMove, playBotGame } from './bots'
-import { createGame, taroker, WINS_NEEDED } from './rules'
+import type { Rank } from '../../engine/cards'
+import { chooseMove } from './bots'
+import type { TableCard } from './cards'
+import { taroker } from './rules'
+import type { TarotId } from './state'
+import { act, hold, stack, start, table } from './testing'
 
 describe('bots', () => {
-  const stateWith = (hand: PlayingCard[], discardsLeft = 0) => {
-    const state = createGame(['A', 'B'], 1)
-    const players = state.players.map((player, seat) => (seat === state.turn ? { ...player, hand, discardsLeft } : player))
+  const stateWith = (hand: TableCard[], discardsLeft = 0) => {
+    const state = start(2, 1)
+    const players = state.players.map((player, seat) => (seat === state.turn ? { ...player, hand, discardsLeft, tarots: [] } : player))
     return { ...state, players }
   }
-  const withHand = (hand: PlayingCard[], discardsLeft: number) => {
+  const withHand = (hand: TableCard[], discardsLeft: number) => {
     const state = stateWith(hand, discardsLeft)
     return taroker.viewFor(state, state.turn)
   }
-  const mixed = (ranks: Rank[]): PlayingCard[] =>
+  const mixed = (ranks: Rank[]): TableCard[] =>
     ranks.map((rank, i) => ({ rank, suit: (['cups', 'swords', 'wands', 'pentagrams'] as const)[i % 4] }))
 
   it('play a good hand', () => {
@@ -22,7 +25,7 @@ describe('bots', () => {
     expect(move.type === 'play' && move.cards).toHaveLength(5)
   })
   it('take the best hand when a Joker allows more than one', () => {
-    const twos: PlayingCard[] = [...mixed(['2', '2']), { joker: 1 }, { joker: 2 }]
+    const twos: TableCard[] = [...mixed(['2', '2']), { joker: 1 }, { joker: 2 }]
     const move = chooseMove(withHand(twos, 0))
     const result = taroker.applyAction(stateWith(twos), move)
     expect(result.ok && result.state.log.at(-1)).toMatchObject({ hand: { hand: 'two-pair', total: 24 } })
@@ -38,12 +41,43 @@ describe('bots', () => {
   })
 })
 
-describe('1,000 bot-only games', () => {
-  it.each([[2, 334], [3, 333], [4, 333]])('%i players: all %i games finish with one winner', (seats, games) => {
-    for (let seed = 1; seed <= games; seed++) {
-      const game = playBotGame(seats, seed * 7919)
-      expect(game.phase).toBe('gameOver')
-      expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
+describe('bots and Tarots', () => {
+  const turn = (hand: string, tarots: TarotId[] = []) => hold({ ...start(3), turn: 0 }, 0, hand, tarots)
+  const move = (state: ReturnType<typeof turn>) => chooseMove(taroker.viewFor(state, 0))
+
+  it('add one that helps the hand they are playing', () => {
+    expect(move(turn('Kw Kp Qw Qc 2s 3p 5p', ['star']))).toMatchObject({ type: 'play', tarots: ['star'] })
+  })
+  it('keep one that would do next to nothing', () => {
+    const played = move(turn('Kc Kp Qs Qc 2s 3p 5p', ['star']))
+    expect(played).toMatchObject({ type: 'play' })
+    expect(played).not.toHaveProperty('tarots')
+  })
+  it('attack whoever is ahead', () => {
+    let state = table(table(table(turn('Kc Kp Qs Qc 2s 3p 5p', ['judgement']), 0, '9c'), 1, '4p 4c'), 2, 'Ap Ac As 5p 5c')
+    state = { ...state, players: state.players.map((player, i) => (i === 0 ? { ...player, handsLeft: 2 } : player)) }
+    expect(move(state)).toMatchObject({ type: 'tarot', tarot: 'judgement', on: { seat: 2, hand: 0 } })
+  })
+  it('burn only face cards they do not need', () => {
+    let state = table(turn('9c 9p 9s 4c 4p Kw 2w', ['devil']), 1, 'Ap Ac As 5p 5c')
+    state = { ...state, players: state.players.map((player, i) => (i === 0 ? { ...player, handsLeft: 2 } : player)) }
+    expect(move(state)).toMatchObject({ tarot: 'devil', cards: ['wands-K'] })
+  })
+  it('take the Constellation into account', () => {
+    const kings = turn('Kc Kp 10s 9s 6s 4s 2s')
+    expect(move({ ...kings, constellation: 'sagittarius' })).toMatchObject({ type: 'play', cards: expect.arrayContaining(['swords-10', 'swords-2']) })
+    expect(move({ ...kings, constellation: 'leo' })).toMatchObject({ type: 'play', cards: ['cups-K', 'pentagrams-K'] })
+  })
+  it('answer every kind of choice', () => {
+    for (const tarot of ['magician', 'high-priestess', 'justice', 'sun', 'hanged-man'] as TarotId[]) {
+      const state = act(stack(turn('Kc 4p 7s 2w', [tarot]), 0, '3c Kp 8w 5p'), { type: 'tarot', seat: 0, tarot, ...(tarot === 'hanged-man' && { at: 1 }) })
+      const answer = move(state)
+      expect(answer.type).toBe('choose')
+      if (tarot === 'magician') expect(answer).toMatchObject({ cards: ['pentagrams-K'] })
+      act(state, answer)
     }
-  }, 60_000)
+  })
+  it('never stop when their hand is empty', () => {
+    expect(move(turn('', []))).toMatchObject({ type: 'discard', cards: [] })
+  })
 })

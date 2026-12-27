@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { everyPlayingCard, isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
 import { randomBelow, shuffle } from '../../engine/random'
-import { handsFrom, HANDS, legalHands, rankPoints, scoreHand, stepPoints } from './hands'
+import { HANDS, rankPoints } from './hands'
+import { handsFrom, legalHands, scoreHand, stepPoints } from './scoring'
+import { cards } from './testing'
 
-const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
-/** "Qs 9c *" is the Queen of Swords, the 9 of Cups and a Joker. */
-const cards = (text: string): PlayingCard[] => {
-  let jokers = 0
-  return text.split(' ').map((word) =>
-    word === '*' ? { joker: ++jokers as 1 | 2 } : { rank: word.slice(0, -1) as Rank, suit: SUIT[word.slice(-1)] },
-  )
-}
 const summary = (text: string) => {
   const score = scoreHand(cards(text))
   return score && [score.name, score.total]
