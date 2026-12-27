@@ -1,280 +1,187 @@
-/* Taroker's colours, buttons and frames, shared by every table layout, the panels and the setup screen.
-   What belongs to one layout only is in layouts/.
-   --u is one unit of the sketch: a 39th of the height or an 84th of the width, whichever is smaller. */
+/* Taroker's colours, frames and buttons, shared by the table, its panels and the screen before a game.
+   Where things go on the table is in layouts/. */
 .taroker-table,
 .taroker-setup {
-  --u: min(calc(100dvh / 39), calc(100vw / 84.4));
-  --bg: #0f1426;
-  --panel: #1a2342;
+  --bg: #0a0e1b;
+  --felt: #18213f;
   --line: #35477f;
   --hot: #f2b632;
-  --dim: #9a94a8;
+  --dim: #a29cb0;
   height: 100%;
   background: var(--bg);
-  font: calc(1.5 * var(--u)) / 1.2 DotGothic, monospace;
 }
-.taroker-table {
-  position: relative;
+/* The table keeps clear of the notch and the home bar. The fan runs on past it to the screen's edge. */
+.table-room {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.taroker-table h3 {
-  font: calc(1.9 * var(--u)) / 1 Alagard, DotGothic, serif;
+.tt,
+.veil-inside {
+  font: calc(1.7 * var(--f)) / 1.35 DotGothic, monospace;
+}
+.tt {
+  touch-action: none;
 }
 .dim {
   color: var(--dim);
 }
+
 /* A flat frame with the corner pixels missing */
 .box {
-  --b: calc(0.25 * var(--u));
-  background: var(--panel);
-  border: var(--b) solid var(--line);
+  --b: calc(0.3 * var(--u));
+  background: var(--bg);
+  border: var(--b) solid var(--edge, var(--line));
   clip-path: polygon(
     var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--b), 100% var(--b),
     100% calc(100% - var(--b)), calc(100% - var(--b)) calc(100% - var(--b)), calc(100% - var(--b)) 100%,
     var(--b) 100%, var(--b) calc(100% - var(--b)), 0 calc(100% - var(--b)), 0 var(--b), var(--b) var(--b)
   );
 }
-.box.now {
-  --b: calc(0.45 * var(--u));
-  border-color: var(--hot);
-}
 
-.t-btn {
-  min-width: 44px;
-  min-height: 44px;
-  height: calc(5.7 * var(--u));
-  padding: 0 calc(1.4 * var(--u));
+/* A button on the table */
+.tb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.7 * var(--u));
+  position: relative;
+  padding: 0 calc(1.6 * var(--u));
   background: var(--line);
   color: var(--paper);
-  font: calc(1.7 * var(--u)) / 1.1 EditUndo, DotGothic, monospace;
+  font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
 }
-.t-btn.go {
+.tb.go {
   background: var(--red);
 }
-.t-btn:disabled {
+.tb:disabled {
   opacity: 0.4;
   cursor: default;
 }
 @media (hover: hover) {
-  .t-btn:enabled:hover { background: #4a5f9f; }
-  .t-btn.go:enabled:hover { background: #e0251a; }
+  .tb:enabled:hover { background: #4a5f9f; }
+  .tb.go:enabled:hover { background: #e0251a; }
 }
-.t-btn:enabled:active {
+.tb:enabled:active {
   background: var(--paper);
   color: var(--bg);
 }
-.t-btn:focus-visible,
-.box:focus-visible {
-  outline-offset: calc(-0.7 * var(--u));
+.tb:focus-visible,
+.choices button:focus-visible {
+  outline: calc(0.3 * var(--u)) solid var(--paper);
+  outline-offset: calc(0.2 * var(--u));
 }
-
-.name {
-  font: calc(1.9 * var(--u)) / 1 Alagard, DotGothic, serif;
-}
-.wins {
-  display: flex;
-  gap: calc(0.35 * var(--u));
-}
-.wins i {
-  width: calc(1.1 * var(--u));
-  height: calc(1.1 * var(--u));
-  transform: rotate(45deg) scale(0.75);
-  border: calc(0.2 * var(--u)) solid var(--hot);
-}
-.wins i.on {
-  background: var(--hot);
-}
-
-/* ---------- Played hands ---------- */
-.played {
-  --gap: calc(0.5 * var(--u));
-  display: flex;
-  gap: var(--gap);
-}
-.played-card {
-  position: relative;
-  flex: none;
-}
-.played.small .played-card + .played-card {
-  margin-left: calc(var(--card-w) * -0.6 - var(--gap));
-}
-.tag {
+/* Buttons that are drawn small can still be tapped anywhere in 44 x 44 pixels */
+.tb::after,
+.choices button::after,
+.round::after {
+  content: '';
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--card-w) * 0.12);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  padding: calc(0.35 * var(--u)) calc(0.5 * var(--u));
-  background: var(--bg);
-  color: var(--paper);
-  font: calc(1.25 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  white-space: nowrap;
+  inset: min(0px, calc((100% - 44px) / 2));
 }
-.tag i {
-  width: 1.3em;
-  height: 1.3em;
+/* These sit close together, so each one's area stops halfway to the next */
+.choices button::after {
+  inset: calc(-0.3 * var(--u));
+}
+.choices button:first-child::after {
+  top: -12px;
+}
+
+.pips {
+  display: flex;
+  gap: calc(0.45 * var(--f));
+}
+.pips i {
+  width: calc(1.05 * var(--f));
+  height: calc(1.45 * var(--f));
+  border: calc(0.2 * var(--f)) solid currentColor;
+}
+.pips i.on {
   background: currentColor;
-  mask-size: 100% 100%;
 }
-.small .tag {
-  left: calc(0.2 * var(--u));
-  transform: none;
-  padding: calc(0.25 * var(--u));
+.pips.crosses i {
+  width: calc(1.3 * var(--f));
+  height: calc(1.3 * var(--f));
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(37% 0, 63% 0, 63% 37%, 100% 37%, 100% 63%, 63% 63%, 63% 100%, 37% 100%, 37% 63%, 0 63%, 0 37%, 37% 37%);
+  transform: rotate(45deg);
+  opacity: 0.3;
 }
-.points {
-  display: block;
-  margin-top: calc(0.3 * var(--u));
-  text-align: center;
-  font: calc(1.5 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-}
-
-@keyframes appear {
-  from { opacity: 0; }
+.pips.crosses i.on {
+  opacity: 1;
 }
 
-/* ---------- Panels over the table ---------- */
-.t-panel {
-  position: absolute;
+/* ---------- Something over the table ---------- */
+.veil {
+  position: fixed;
   inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: var(--u);
-  padding: max(var(--u), env(safe-area-inset-top)) max(calc(2 * var(--u)), env(safe-area-inset-right))
-    max(var(--u), env(safe-area-inset-bottom)) max(calc(2 * var(--u)), env(safe-area-inset-left));
-  background: var(--bg);
-  animation: appear 0.2s;
+  z-index: 40;
+  overflow: hidden auto;
+  display: grid;
+  place-items: safe center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: rgb(8 6 14 / 62%);
 }
-.t-panel:focus-visible {
+.veil:focus-visible {
   outline: none;
 }
-.t-panel header {
+.veil-inside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.6 * var(--u));
+}
+
+.menu-panel > .box {
   display: flex;
   align-items: center;
-  gap: var(--u);
+  gap: calc(4 * var(--f));
+  max-width: 100%;
+  padding: calc(2 * var(--u));
 }
-.t-panel header .lettering {
-  --h: calc(5 * var(--u));
-  flex: 1 1 0;
-  min-width: 0;
+.menu-panel.upright > .box {
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(2 * var(--f));
 }
-.t-total {
-  color: var(--dim);
-}
-.t-total b {
-  margin-left: 0.4em;
-  font: calc(3 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  color: var(--hot);
-}
-.t-note {
-  color: var(--hot);
-}
-
-.t-hands {
-  --card-w: calc(4.9 * var(--u));
-  flex: 1;
+.menu-buttons {
   display: grid;
-  align-content: center;
-  gap: calc(0.8 * var(--u));
+  gap: calc(1 * var(--u));
+  width: calc(26 * var(--f));
 }
-.t-hands li {
-  display: grid;
-  grid-template-columns: calc(27.5 * var(--u)) 1fr auto;
-  align-items: center;
-  gap: calc(2 * var(--u));
+.upright .menu-buttons {
+  width: auto;
 }
-.t-hands li.dim {
-  display: block;
-  text-align: center;
+.menu-buttons .lettering {
+  --h: calc(4 * var(--f));
 }
-.t-hands li > div:last-of-type {
-  display: grid;
-  gap: calc(0.5 * var(--u));
+.menu-buttons .tb {
+  min-height: 44px;
+  height: calc(5 * var(--u));
 }
-.t-hands li > b,
-.total {
-  font: calc(3 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-  color: var(--hot);
+.menu-buttons p {
+  font-size: calc(1.5 * var(--f));
 }
-
-.t-results {
-  --card-w: calc(4.2 * var(--u));
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  align-content: center;
-  gap: calc(0.6 * var(--u));
-}
-.t-results li {
-  display: grid;
-  grid-template-columns: calc(7.5 * var(--u)) repeat(3, minmax(0, 1fr)) calc(5.5 * var(--u));
-  align-items: center;
-  gap: calc(0.8 * var(--u));
-  padding: calc(0.3 * var(--u)) calc(0.6 * var(--u));
-  background: var(--panel);
-}
-.t-results li.won {
-  background: #2c3a6b;
-}
-.t-results .who {
-  display: grid;
-  gap: calc(0.7 * var(--u));
-}
-.t-results .total {
-  grid-column: 5;
-  text-align: right;
-  color: var(--paper);
-}
-.t-results .won .total {
-  color: var(--hot);
-}
-.result {
-  display: flex;
-  align-items: center;
-  gap: calc(0.7 * var(--u));
-  font: calc(1.4 * var(--u)) / 1.1 Alagard, DotGothic, serif;
-}
-.result > span {
-  min-width: 0;
-}
-.result b {
-  display: block;
-  margin-top: calc(0.3 * var(--u));
-  font: calc(1.4 * var(--u)) / 1.1 EditUndo, DotGothic, monospace;
-  white-space: nowrap;
-}
-
-.t-menu {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: calc(24 * var(--u)) 1fr;
-  gap: calc(4 * var(--u));
-  align-items: center;
-}
-.t-menu > div {
-  display: grid;
-  gap: calc(0.8 * var(--u));
-}
-.t-menu table {
-  justify-self: center;
+.menu-panel table {
   border-spacing: 0;
 }
-.t-menu :is(th, td) {
-  padding: calc(0.3 * var(--u)) calc(1.4 * var(--u));
-  font: calc(1.6 * var(--u)) / 1.15 Alagard, DotGothic, serif;
+.menu-panel :is(th, td) {
+  padding: calc(0.45 * var(--f)) calc(1.2 * var(--f));
+  font: calc(1.7 * var(--f)) / 1 Alagard, DotGothic, serif;
   text-align: left;
 }
-.t-menu td {
+.menu-panel td,
+.menu-panel thead th + th {
+  text-align: right;
+}
+.menu-panel td {
   font-family: EditUndo, DotGothic, monospace;
-  text-align: right;
 }
-.t-menu thead th {
+.menu-panel thead th {
   color: var(--dim);
-}
-.t-menu thead th + th {
-  text-align: right;
 }
 
 /* ---------- Before the game ---------- */
@@ -282,44 +189,56 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
-  gap: calc(2.4 * var(--u));
-  padding: 0 var(--in-right) var(--in-bottom) var(--in-left);
+  gap: 20px;
+  padding: 8px var(--in-right) var(--in-bottom) var(--in-left);
+  overflow: hidden auto;
   text-align: center;
 }
 .setup h2 {
-  font: calc(2.6 * var(--u)) / 1 Alagard, DotGothic, serif;
+  font: 24px / 1 Alagard, DotGothic, serif;
 }
 .setup p {
   max-width: 44em;
-  font-size: max(16px, calc(1.5 * var(--u)));
 }
 .setup-choices {
   display: flex;
-  gap: calc(1.4 * var(--u));
+  gap: 12px;
 }
-.setup-choices .t-btn {
-  width: calc(21 * var(--u));
-  height: calc(12 * var(--u));
+.setup-choices button {
+  width: min(200px, 28vw);
+  min-height: 100px;
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: calc(0.9 * var(--u));
+  gap: 8px;
+  background: var(--red);
 }
 .setup-choices .count {
-  font-size: calc(4.4 * var(--u));
+  font: 48px / 1 EditUndo, DotGothic, monospace;
 }
 .setup-choices .names {
-  font: calc(1.7 * var(--u)) / 1 Alagard, DotGothic, serif;
+  font: 16px / 1 Alagard, DotGothic, serif;
 }
-
-/* A computer has height to spare, so results and lists can be larger too */
-@media (min-height: 600px) {
-  .t-results { --card-w: calc(4.3 * var(--u)); gap: calc(1.2 * var(--u)); }
-  .t-hands { --card-w: calc(5.2 * var(--u)); gap: calc(2 * var(--u)); }
+@media (hover: hover) {
+  .setup-choices button:hover { background: #e0251a; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .t-panel { animation: none; }
+@media (orientation: portrait) {
+  .setup-choices {
+    flex-direction: column;
+    width: min(100%, 420px);
+  }
+  .setup-choices button {
+    width: 100%;
+    min-height: 88px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .setup { gap: 36px; }
+  .setup h2 { font-size: 40px; }
+  .setup-choices { gap: 20px; }
+  .setup-choices button { width: 300px; min-height: 180px; gap: 16px; }
+  .setup-choices .count { font-size: 72px; }
+  .setup-choices .names { font-size: 24px; }
 }

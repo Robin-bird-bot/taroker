@@ -4,9 +4,11 @@ import { chooseMove } from '../../games/taroker/bots'
 import { taroker, type TarokerState } from '../../games/taroker/rules'
 import { useDeckImages } from '../cards/looks'
 import { go, goBack } from '../router'
+import { useScreen } from '../table/screen'
+import { OpenHand } from './layouts/OpenHand'
 // The table layout. To swap it, change this one line to another component from ./layouts.
-import { SidePanels as Table } from './layouts/SidePanels'
-import { MenuPanel, PlayerPanel, RoundEnd } from './Panels'
+import { TarokerTable as Table } from './layouts/TarokerTable'
+import { MenuPanel } from './MenuPanel'
 import { Setup } from './Setup'
 import { act, leaveGame, newGame, useTaroker, YOU } from './store'
 import { useTable } from './useTable'
@@ -14,8 +16,8 @@ import './taroker.css'
 
 /** Long enough to read a bot's move before the next one. */
 const BOT_PAUSE = 1400
-/** Time to see the last hand of a round before the results cover it. */
-const END_PAUSE = 1600
+/** Time to see the last hand of a round before the winner is named. Also stops a double click on Play from skipping ahead. */
+const END_PAUSE = 1000
 
 export function TarokerGame() {
   const state = useTaroker()
@@ -30,10 +32,10 @@ export function TarokerGame() {
   return state ? <Playing state={state} /> : <Setup />
 }
 
-type Open = { panel: 'menu' } | { panel: 'player'; seat: number } | null
-
 function Playing({ state }: { state: TarokerState }) {
-  const [open, setOpen] = useState<Open>(null)
+  const [box, screen] = useScreen()
+  /** What is over the table: the menu, or a played hand by its id. */
+  const [open, setOpen] = useState<{ menu: true } | { hand: string } | null>(null)
   const [endPauseOver, setEndPauseOver] = useState(false)
   const { phase } = state
 
@@ -56,33 +58,29 @@ function Playing({ state }: { state: TarokerState }) {
   }, [phase])
 
   const view = taroker.viewFor(state, YOU)
-  const table = useTable(view, {
-    openMenu: () => setOpen({ panel: 'menu' }),
-    openPlayer: (seat) => setOpen({ panel: 'player', seat }),
-  })
-  // The phase is checked too: when the next round starts, the pause is only reset after one more draw.
-  const showEnd = endPauseOver && phase !== 'playing'
   const close = () => setOpen(null)
+  // The phase is checked too: when the next round starts, the pause is only reset after one more draw.
+  const { data, actions } = useTable(view, endPauseOver && phase !== 'playing', {
+    next: () => (phase === 'gameOver' ? newGame(view.players.length - 1) : act({ type: 'nextRound' })),
+    leave: () => {
+      leaveGame()
+      go({ screen: 'menu' }, { replace: true })
+    },
+    openMenu: () => setOpen({ menu: true }),
+    openHand: (hand) => setOpen({ hand }),
+  })
+  const owner = open && 'hand' in open ? data.players.find(({ hands }) => hands.some(({ id }) => id === open.hand)) : undefined
+  const hand = owner?.hands.find(({ id }) => open && 'hand' in open && id === open.hand)
 
   return (
     <main className="taroker-table">
       <h1 className="sr-only">Taroker</h1>
-      <Table {...table} covered={open !== null || showEnd} />
-      {showEnd && !open && (
-        <RoundEnd
-          key={`${view.round}.${view.tiebreak}`}
-          view={view}
-          onNext={() => act({ type: 'nextRound' })}
-          onAgain={() => newGame(view.players.length - 1)}
-          onLeave={() => {
-            leaveGame()
-            go({ screen: 'menu' }, { replace: true })
-          }}
-        />
-      )}
-      {open?.panel === 'player' && <PlayerPanel player={view.players[open.seat]} onClose={close} />}
-      {open?.panel === 'menu' && (
-        <MenuPanel onClose={close} onNewGame={leaveGame} onLeave={() => goBack({ screen: 'menu' })} />
+      <div ref={box} className="table-room">
+        {screen && <Table data={data} actions={actions} covered={open !== null} screen={screen} />}
+      </div>
+      {screen && owner && hand && <OpenHand hand={hand} color={owner.color} screen={screen} onClose={close} />}
+      {screen && open && 'menu' in open && (
+        <MenuPanel screen={screen} onClose={close} onNewGame={leaveGame} onLeave={() => goBack({ screen: 'menu' })} />
       )}
     </main>
   )

@@ -1,0 +1,314 @@
+/* Taroker's table, as in docs/TABLES.md and design/table-prototype.html#taroker.
+   The sizes for each screen shape come first. --u and --f are set by ../../table/screen.ts. */
+
+.tt.computer {
+  --rail: calc(2.6 * var(--u));
+  --side: 2;
+  --top: 16.8;
+  --bottom: 20;
+  --portrait: 14;
+}
+.tt.sideways {
+  --rail: calc(1.7 * var(--u));
+  --side: 0.6;
+  --top: 10;
+  --bottom: 11.2;
+  --portrait: 8.4;
+}
+.tt.upright {
+  --rail: calc(1.7 * var(--u));
+  --side: -0.6;
+  --top: 19.4;
+  --bottom: 35.3;
+  --portrait: 9.6;
+}
+
+.tt {
+  position: relative;
+  height: 100%;
+  margin: 0 auto;
+}
+.tt .rail {
+  left: calc(var(--side) * var(--u));
+  right: calc(var(--side) * var(--u));
+  top: calc(var(--top) * var(--u));
+  bottom: calc(var(--bottom) * var(--u));
+}
+
+/* ---------- Players ---------- */
+.seats {
+  position: absolute;
+  top: calc(0.8 * var(--u));
+  display: flex;
+}
+.computer .seats { top: calc(1.2 * var(--u)); }
+.seat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.2 * var(--u));
+}
+.seat .portrait { --size: calc(var(--portrait) * var(--u)); }
+.seat h2 {
+  font: calc(2.3 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: var(--c);
+}
+.seat b {
+  display: block;
+  margin: calc(0.7 * var(--u)) 0;
+  font: calc(3.2 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.seat.out { opacity: 0.35; }
+/* Whose turn it is, or who won: a bright frame around the portrait */
+.seat.marked .portrait {
+  --b: calc(0.6 * var(--u));
+  border-color: var(--paper);
+}
+.wins {
+  display: flex;
+  gap: calc(0.6 * var(--f));
+}
+.wins i {
+  width: var(--f);
+  height: var(--f);
+  transform: rotate(45deg);
+  border: calc(0.2 * var(--f)) solid var(--hot);
+}
+.wins i.on { background: var(--hot); }
+
+.sideways .seat h2 { font-size: calc(1.7 * var(--f)); }
+.sideways .seat b { font-size: calc(2.3 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
+
+.upright .seat {
+  flex-direction: column;
+  gap: calc(0.8 * var(--u));
+  text-align: center;
+}
+.upright .seat h2 { font-size: calc(1.6 * var(--f)); }
+.upright .seat b { font-size: calc(2.6 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
+.upright .wins { justify-content: center; }
+
+/* ---------- Played hands ---------- */
+.columns {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+}
+.sideways .columns,
+.upright .columns {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding-top: calc(0.3 * var(--u));
+}
+.columns ul {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: calc(0.9 * var(--u));
+}
+.hand {
+  display: block;
+  text-align: center;
+  touch-action: inherit;
+}
+/* A little see-through, so played hands do not distract */
+.hand-cards {
+  --b: calc(0.14 * var(--u));
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  margin: 0 auto;
+  padding: calc(0.35 * var(--u));
+  border: var(--b) solid color-mix(in srgb, var(--c) 62%, var(--felt));
+  clip-path: polygon(
+    var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--b), 100% var(--b),
+    100% calc(100% - var(--b)), calc(100% - var(--b)) calc(100% - var(--b)), calc(100% - var(--b)) 100%,
+    var(--b) 100%, var(--b) calc(100% - var(--b)), 0 calc(100% - var(--b)), 0 var(--b), var(--b) var(--b)
+  );
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+.hand-cards > * {
+  flex: none;
+  transition: width 0.3s, margin 0.3s;
+}
+.hand-cards > * + * { margin-left: var(--step); }
+/* A Tarot is taller for its width. Narrower here, so it is the same height as the cards beside it */
+.hand-cards .extra {
+  width: calc(var(--card-w) * 0.8485);
+}
+.hand-cards .extra .card { width: 100%; }
+@media (hover: hover) {
+  .hand:hover .hand-cards { opacity: 1; border-color: var(--c); }
+}
+.hand:focus-visible { outline-offset: calc(0.3 * var(--u)); }
+.hand:focus-visible .hand-cards { opacity: 1; }
+
+.hand-name {
+  display: block;
+  margin-top: calc(0.55 * var(--u));
+  font: calc(1.6 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  color: var(--c);
+  white-space: nowrap;
+}
+.hand-name b {
+  margin-left: calc(0.2 * var(--f));
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  color: var(--paper);
+}
+/* Phones: small hands, large scores */
+.sideways .hand-name { margin-top: calc(0.3 * var(--u)); font-size: calc(1.35 * var(--f)); }
+.sideways .hand-name b { font-size: calc(2.1 * var(--f)); }
+.upright .hand-name { margin-top: calc(0.4 * var(--u)); font-size: calc(1.25 * var(--f)); }
+.upright .hand-name b { display: block; margin: calc(0.2 * var(--u)) 0 0; font-size: calc(2.3 * var(--f)); }
+
+/* ---------- What just happened, on the table's upper edge, where a raised fan does not cover it ---------- */
+.message {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  top: calc(var(--top) * var(--u) + var(--rail) / 2);
+  transform: translate(-50%, -50%);
+  padding: calc(0.5 * var(--u)) calc(1.4 * var(--u));
+  background: var(--felt);
+  font: calc(2.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sideways .message { padding-block: calc(0.3 * var(--u)); font-size: calc(1.8 * var(--f)); }
+
+/* Who won */
+.winner { color: var(--hot); }
+.winner .lettering-line { justify-content: center; }
+.tt > .winner {
+  position: absolute;
+  z-index: 15;
+  left: calc(50% - 30 * var(--u));
+  width: calc(60 * var(--u));
+}
+.computer .winner { --h: calc(5.6 * var(--u)); bottom: calc(12.2 * var(--u)); }
+.sideways .winner { --h: calc(3.6 * var(--u)); bottom: calc(7.2 * var(--u)); }
+.upright .winner { --h: calc(4.4 * var(--u)); }
+
+/* ---------- Your buttons ---------- */
+.controls {
+  position: absolute;
+  z-index: 21;
+  display: grid;
+  gap: calc(0.9 * var(--u));
+}
+.computer .controls {
+  left: calc(117 * var(--u));
+  bottom: calc(3 * var(--u));
+  width: calc(24.4 * var(--u));
+  grid-template-columns: 1fr 1.12fr 0.72fr;
+}
+.sideways .controls {
+  left: calc(88.4 * var(--u));
+  bottom: calc(0.9 * var(--u));
+  width: calc(18 * var(--u));
+  grid-template-columns: 1fr 1.2fr;
+}
+/* Between the table and the fan, where a raised fan does not reach */
+.upright .controls {
+  left: calc(8.4 * var(--u));
+  bottom: calc(21.2 * var(--u));
+  width: calc(35.2 * var(--u));
+  grid-template-columns: 1.2fr 1.2fr 0.75fr;
+}
+.controls .tb { height: calc(6.4 * var(--u)); padding: 0; }
+.sideways .controls .tb { height: calc(5.2 * var(--u)); font-size: calc(1.4 * var(--f)); }
+.upright .controls .tb { height: calc(5.8 * var(--u)); }
+.controls .wide { grid-column: 1 / -1; }
+.controls .rest { grid-column: 2 / -1; }
+
+.choices {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.6 * var(--u));
+  align-items: center;
+  justify-content: center;
+  min-height: calc(5 * var(--u));
+  padding: calc(0.7 * var(--u));
+  text-align: center;
+  font: calc(1.9 * var(--f)) / 1.05 Alagard, DotGothic, serif;
+}
+.sideways .choices { min-height: calc(3.6 * var(--u)); }
+.upright .choices { min-height: calc(4.8 * var(--u)); margin: 0 calc(-7 * var(--u)); }
+.choices button {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: calc(3.2 * var(--f));
+  padding: calc(0.7 * var(--u)) calc(0.8 * var(--u));
+  font: calc(1.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+  background: var(--felt);
+  color: var(--dim);
+}
+.choices button[aria-pressed='true'] {
+  background: var(--hot);
+  color: var(--bg);
+}
+.choices small {
+  flex-basis: 100%;
+  font: calc(1.3 * var(--f)) / 1.1 DotGothic, monospace;
+  color: var(--dim);
+}
+
+.tt .menu-button { position: absolute; }
+.computer .menu-button {
+  left: calc(12.4 * var(--u));
+  bottom: calc(2 * var(--u));
+  width: calc(17.2 * var(--u));
+  height: calc(3.4 * var(--u));
+}
+.sideways .menu-button {
+  right: calc(0.8 * var(--u));
+  top: calc(0.8 * var(--u));
+  width: calc(6 * var(--u));
+  height: calc(4.6 * var(--u));
+  padding: 0;
+  font-size: calc(1.35 * var(--f));
+}
+.upright .menu-button {
+  left: calc(18.5 * var(--u));
+  bottom: calc(14 * var(--u));
+  width: calc(15 * var(--u));
+  height: calc(4.4 * var(--u));
+}
+
+/* ---------- A played hand up close ---------- */
+.open-cards {
+  display: grid;
+  gap: calc(1 * var(--u));
+  justify-items: center;
+}
+.open-cards button { position: relative; }
+.open-cards .extra .card { width: calc(var(--card-w) * 0.8485); }
+.open-cards button[aria-pressed='true'] {
+  outline: calc(0.45 * var(--u)) solid var(--hot);
+  outline-offset: 0;
+  transform: translateY(calc(-1 * var(--u)));
+}
+.veil-inside.sideways { flex-direction: row; }
+.lines {
+  --edge: var(--c);
+  padding: calc(1 * var(--u)) calc(1.4 * var(--u));
+}
+.lines table { border-collapse: collapse; font-size: calc(1.85 * var(--f)); line-height: 1.35; }
+.lines caption { padding-bottom: calc(0.5 * var(--u)); font: calc(2.8 * var(--f)) / 1.2 Alagard, DotGothic, serif; color: var(--c); }
+.lines td { padding: calc(0.28 * var(--f)) calc(0.9 * var(--f)); text-align: left; }
+.lines td:last-child { text-align: right; font-family: EditUndo, DotGothic, monospace; }
+.lines td.long { max-width: calc(26 * var(--f)); text-align: left; font-family: DotGothic, monospace; color: var(--dim); }
+.lines tr.marked, .lines tr.marked td { color: var(--hot); }
+.lines tr[class]:not(.total) { cursor: pointer; }
+.lines .total td { border-top: calc(0.2 * var(--u)) solid var(--line); font-size: calc(2.3 * var(--f)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-cards, .hand-cards > * { transition: none; }
+}

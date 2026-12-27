@@ -1,8 +1,10 @@
 import { cardId } from '../../engine/cards'
-import { scoreHand, sortCards, type HandScore } from '../../games/taroker/hands'
-import type { TarokerView } from '../../games/taroker/rules'
+import { handsFrom, sortCards, type HandId, type HandScore } from '../../games/taroker/hands'
+import { DISCARDS_PER_ROUND, HANDS_PER_ROUND, type TarokerView } from '../../games/taroker/rules'
 import { asItem, cardName, type AnyCard } from '../cards/catalogue'
-import { jokerNotes, plural, sum, withArticle } from './words'
+import type { FanCard } from '../table/Fan'
+import type { Screen } from '../table/screen'
+import { changeText, headline, jokerName, plural, withArticle, type Heading } from './words'
 
 /*
  * Everything a table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
@@ -10,58 +12,85 @@ import { jokerNotes, plural, sum, withArticle } from './words'
  * then name it in the import at the top of `TarokerGame.tsx`.
  */
 
+/** One line of a hand's score: "9 of Wands", "9 +3 The Star", 12. */
+export interface ScoreLine {
+  label: string
+  /** What changed it, or what a Tarot does. */
+  detail: string
+  points: string
+  /** Which card it is about, counting along the hand. */
+  card: number | null
+}
+
+export interface TableHand {
+  id: string
+  name: string
+  score: number
+  cards: { item: AnyCard; name: string }[]
+  /** Cards played along with it, shown at its right end. Tarots go here, from phase 4. */
+  extras: { item: AnyCard; name: string }[]
+  /** How it scored, in order. */
+  lines: ScoreLine[]
+  total: string
+}
+
 export interface TablePlayer {
   seat: number
   name: string
+  /** Each player has their own colour, on their portrait and their hands. */
+  color: string
   score: number
   wins: number
-  handsLeft: number
-  discardsLeft: number
-  cardsInHand: number
+  hands: TableHand[]
   isYou: boolean
-  isDealer: boolean
-  isTurn: boolean
+  /** Whose turn it is, or who won once the round is over. */
+  isMarked: boolean
   /** Not taking part in this tiebreak. */
   isOut: boolean
-}
-
-export interface TableCard {
-  id: string
-  item: AnyCard
-  /** For screen readers: "Queen of Cups". */
-  name: string
-  picked: boolean
 }
 
 export interface TableData {
   /** In turn order after you, with you last. */
   players: TablePlayer[]
-  you: TablePlayer
-  /** What to say while nobody has played a hand yet: "Round 1. Ash deals and goes first". */
-  opening: string
-  /** The last hand anyone played: "Rook played a Flush", "39 + 5", 44. The sum is empty when there is no bonus. */
-  last: { id: number; text: string; sum: string; hand: HandScore } | null
-  /** Who discarded, and whose turn it is. */
-  news: string
+  /** Who starts, or who discarded how many cards. Empty when there is nothing to say. */
+  message: string
+  /** Who won, once the round is over. */
+  heading: Heading | null
+  /** The last thing that happened, for screen readers. */
+  spoken: string
+  /** The hand on the table that was played last. */
+  newest: string
   /** Your cards, sorted. */
-  hand: TableCard[]
-  /** What you have picked, or whose turn it is when nothing is picked. The total is null when it is not a hand. */
-  selection: { title: string; detail: string; total: number | null; jokers: string[] }
+  hand: FanCard[]
+  /** Every hand the picked cards can make, best first. The chosen one gets played. Never says what it scores. */
+  choices: { id: string; name: string; isChosen: boolean }[]
+  /** What to show when there are no choices. */
+  prompt: { text: string; note: string }
+  handsLeft: { left: number; of: number }
+  discardsLeft: { left: number; of: number }
   canPlay: boolean
   canDiscard: boolean
   sortedBy: 'rank' | 'suit'
+  /** Once the round is over: what the button for going on says, and whether it starts a new game. */
+  end: { next: string; isGameOver: boolean } | null
 }
 
 export interface TableActions {
   /** Picks a card, or puts it back. */
   pick: (id: string) => void
+  /** Chooses another of the hands the picked cards can make. */
+  choose: (id: string) => void
   play: () => void
   discard: () => void
   /** Switches between rank and suit. */
   sort: () => void
+  /** On to the next round, the tiebreak or another game. */
+  next: () => void
+  /** Leaves a finished game. */
+  leave: () => void
   openMenu: () => void
-  /** Shows the hands a player has played this round. */
-  openPlayer: (seat: number) => void
+  /** Shows a played hand up close. */
+  openHand: (id: string) => void
 }
 
 export interface TableProps {
@@ -69,74 +98,128 @@ export interface TableProps {
   actions: TableActions
   /** Something is on top of the table, so nothing on it can be used. */
   covered: boolean
+  screen: Screen
 }
 
-export function tableData(view: TarokerView, picked: string[], sortedBy: 'rank' | 'suit'): TableData {
+/** What you have done at the table that is not a move yet. */
+export interface Selection {
+  picked: string[]
+  /** The hand you chose, if it is not simply the best one. */
+  chosen: HandId | null
+  sortedBy: 'rank' | 'suit'
+}
+
+/** By seat: you gold, Ash orange, Vesper teal, Rook pink. */
+const COLORS = ['#f2b632', '#e8843c', '#43bfa6', '#e0689f']
+
+/** The hands the picked cards can make, best first, and the one that will be played. */
+export function possibleHands(view: TarokerView, { picked, chosen }: Selection): { all: HandScore[]; playing: HandScore | undefined } {
+  const all = handsFrom(view.hand.filter((card) => picked.includes(cardId(card))))
+  return { all, playing: all.find(({ hand }) => hand === chosen) ?? all[0] }
+}
+
+/** `showEnd` is false for a moment after the last hand, so it can be seen before the round is called. */
+export function tableData(view: TarokerView, selection: Selection, showEnd: boolean): TableData {
   const count = view.players.length
+  const playing = view.phase === 'playing'
+  const ended = !playing && showEnd
   const players = view.players.map((_, i): TablePlayer => {
     const seat = (view.you + 1 + i) % count
-    const { name, score, wins, handsLeft, discardsLeft, cardsInHand } = view.players[seat]
+    const { name, score, wins, played } = view.players[seat]
     return {
-      seat, name, score, wins, handsLeft, discardsLeft, cardsInHand,
+      seat, name, score, wins,
+      color: COLORS[seat],
+      hands: played.map((hand, index) => tableHand(`${seat}-${index}`, hand)),
       isYou: seat === view.you,
-      isDealer: seat === view.dealer,
-      isTurn: view.phase === 'playing' && view.turn === seat,
+      isMarked: playing ? view.turn === seat : ended && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
       isOut: !view.inRound.includes(seat),
     }
   })
-  const you = players[count - 1]
-  const cards = sortCards(view.hand, sortedBy)
-  const chosen = cards.filter((card) => picked.includes(cardId(card)))
-  const score = scoreHand(chosen)
+  const you = view.players[view.you]
+  const yourTurn = playing && view.turn === view.you
+  const { all, playing: playingHand } = possibleHands(view, selection)
+  const last = view.log.findLast((entry) => entry.type === 'play')
+  const extra = view.tiebreak > 0
 
   return {
     players,
-    you,
-    opening: opening(view, you.isDealer),
-    last: lastHand(view),
-    news: news(view, you.isTurn),
-    hand: cards.map((card) => {
+    message: message(view),
+    heading: ended ? headline(view) : null,
+    spoken: spoken(view),
+    newest: last ? `${last.seat}-${view.players[last.seat].played.length - 1}` : '',
+    hand: sortCards(view.hand, selection.sortedBy).map((card) => {
       const item = asItem(card)
-      return { id: item.id, item, name: cardName(item), picked: picked.includes(item.id) }
+      return { id: item.id, item, name: cardName(item), picked: selection.picked.includes(item.id) }
     }),
-    selection: selection(view, you, chosen.length, score),
-    canPlay: you.isTurn && score !== null,
-    canDiscard: you.isTurn && chosen.length > 0 && you.discardsLeft > 0,
-    sortedBy,
+    choices: ended ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
+    prompt: prompt(view, selection.picked.length, yourTurn, ended),
+    handsLeft: { left: you.handsLeft, of: extra ? 1 : HANDS_PER_ROUND },
+    discardsLeft: { left: you.discardsLeft, of: extra ? 0 : DISCARDS_PER_ROUND },
+    canPlay: yourTurn && all.length > 0,
+    canDiscard: yourTurn && selection.picked.length > 0 && you.discardsLeft > 0,
+    sortedBy: selection.sortedBy,
+    end: ended
+      ? { next: view.phase === 'gameOver' ? 'Play again' : view.tiebreakNext ? 'Tiebreak' : 'Next round', isGameOver: view.phase === 'gameOver' }
+      : null,
   }
 }
 
-function opening(view: TarokerView, youDeal: boolean): string {
-  if (view.tiebreak > 0) return 'Tiebreak: one hand each, no discards'
-  return `Round ${view.round}. ${youDeal ? 'You deal and go' : `${view.players[view.dealer].name} deals and goes`} first`
+function tableHand(id: string, hand: HandScore): TableHand {
+  return {
+    id,
+    name: hand.name,
+    score: hand.total,
+    cards: hand.cards.map(({ card, as }) => {
+      const item = asItem(card)
+      return { item, name: as ? jokerName(as) : cardName(item) }
+    }),
+    extras: [],
+    lines: scoreLines(hand),
+    total: `${hand.total}`,
+  }
 }
 
-function lastHand(view: TarokerView): TableData['last'] {
-  // Between rounds, the hands on show are the ones just played.
-  const from = view.phase === 'playing' ? view.log.findLastIndex((entry) => entry.type === 'roundEnd') + 1 : 0
-  const id = view.log.findLastIndex((entry, i) => i >= from && entry.type === 'play')
-  const entry = view.log[id]
-  if (entry?.type !== 'play') return null
-  const { hand } = entry
-  return { id, text: `${view.players[entry.seat].name} played ${withArticle(hand)}`, sum: hand.bonus ? sum(hand) : '', hand }
+/** A hand's score, line by line and in order: each card, whatever changed the whole hand, then the bonus. */
+export function scoreLines(hand: HandScore): ScoreLine[] {
+  return [
+    ...hand.cards.map(({ card, points, as, changed }, i) => ({
+      label: as ? jokerName(as) : cardName(asItem(card)),
+      detail: changed ? [changed.from, ...changed.changes.map(changeText)].join(' ') : '',
+      points: `${points}`,
+      card: i,
+    })),
+    ...(hand.changes ?? []).map((change) => ({ label: 'Whole hand', detail: changeText(change), points: '', card: null })),
+    ...(hand.bonus ? [{ label: `${hand.name} bonus`, detail: '', points: `+${hand.bonus}`, card: null }] : []),
+  ]
 }
 
-function news(view: TarokerView, yourTurn: boolean): string {
+/** Everything that has happened since this round began. */
+const thisRound = (view: TarokerView) => view.log.slice(view.log.findLastIndex((entry) => entry.type === 'roundEnd') + 1)
+
+function message(view: TarokerView): string {
   if (view.phase !== 'playing') return ''
-  const last = view.log.at(-1)
-  const said = last?.type === 'discard' ? `${view.players[last.seat].name} discarded ${plural(last.count, 'card')}. ` : ''
-  return said + (yourTurn ? 'Your turn' : `${view.players[view.turn].name} is thinking`)
+  const last = thisRound(view).at(-1)
+  if (last?.type === 'discard') return `${view.players[last.seat].name} discarded ${plural(last.count, 'card')}`
+  if (last) return ''
+  if (view.tiebreak > 0) return 'Tiebreak: one hand each, no discards'
+  return `Round ${view.round}. ${view.dealer === view.you ? 'You go' : `${view.players[view.dealer].name} goes`} first`
 }
 
-function selection(view: TarokerView, you: TablePlayer, picked: number, score: HandScore | null): TableData['selection'] {
-  const say = (title: string, detail = '') => ({ title, detail, total: null, jokers: [] })
-  if (score) {
-    return { title: score.name, detail: score.bonus ? sum(score) : 'No bonus', total: score.total, jokers: jokerNotes(score) }
+function spoken(view: TarokerView): string {
+  const last = thisRound(view).at(-1)
+  const said = last?.type === 'play' ? `${view.players[last.seat].name} played ${withArticle(last.hand)} for ${last.hand.total}` : message(view)
+  if (view.phase !== 'playing') return headline(view).label
+  return `${said}. ${view.turn === view.you ? 'Your turn' : `${view.players[view.turn].name} is thinking`}`
+}
+
+function prompt(view: TarokerView, picked: number, yourTurn: boolean, ended: boolean): TableData['prompt'] {
+  const say = (text: string, note = '') => ({ text, note })
+  if (ended) {
+    if (view.phase === 'gameOver') return say('Game over', view.tiebreak > 0 ? 'Decided by a tiebreak' : '')
+    if (view.tiebreakNext) return say(view.tiebreak > 0 ? 'Still tied' : 'Round over', 'One more hand each to decide the game')
+    return say('Round over', view.winners.length > 1 ? 'Every tied player wins the round' : '')
   }
-  if (picked > 0) {
-    return say('Not a hand', you.discardsLeft > 0 ? `You can still discard ${picked === 1 ? 'it' : 'these'}` : '')
-  }
-  if (view.phase !== 'playing') return say(view.tiebreak > 0 ? 'Tiebreak over' : 'Round over')
-  if (!you.isTurn) return say(`${view.players[view.turn].name}'s turn`)
-  return say('Your turn', you.discardsLeft > 0 ? 'Pick cards to play or discard' : 'Pick cards to play')
+  if (view.phase !== 'playing') return say('Round over')
+  if (picked > 0) return say('Not a hand')
+  return say(yourTurn ? 'Pick cards' : `${view.players[view.turn].name}'s turn`)
 }

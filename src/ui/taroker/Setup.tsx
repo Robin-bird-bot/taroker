@@ -12,7 +12,7 @@ export function Setup() {
         <h2>How many opponents?</h2>
         <div className="setup-choices">
           {Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1).map((count) => (
-            <button key={count} className="t-btn go" onClick={() => newGame(count)}>
+            <button key={count} onClick={() => newGame(count)}>
               <span className="count">{count}</span>
               <span className="names">{opponentNames(count).join(', ')}</span>
             </button>
