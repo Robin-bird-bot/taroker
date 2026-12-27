@@ -57,10 +57,18 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Taroker
 - **2 to 4 players:** the columns share the width of the table, so they spread out with fewer players.
-- **Round and Constellation:** one small, quiet line of text set into the middle of the table's top line, such as "Round 1 · Hydrus". Clicking it opens the Constellation card and its text. Constellations will get a big reveal at the start of each round; that belongs to their own phase.
+- **Round and Constellation:** one small, quiet line of text set into the middle of the table's top line, such as "Round 1 · Hydrus". Clicking it opens the Constellation card and its text.
 - **"?" button:** opens the list of poker hands, the cards each needs and its bonus.
 - **Your piles:** how many cards are left to draw, and your discard pile with its top card showing. Clicking the discard pile shows everything in it. Never show the order or contents of the draw pile.
 - **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour: Ash orange, Vesper teal, Rook pink, you gold.
+- **The Constellation on the table** (pictures in `design/constellations/`):
+  - The table keeps its own colour. The figure lies in it as a dark shadow, with its outline in the Constellation's colour, both faint. The stars and lines are in the table's own blue
+  - The figure is as large as fits, by height or width. `box` in `src/data/constellations.json` says where the figure is on its canvas
+  - Only the starry background around the table glows, in the Constellation's colour: soft clouds in a few flat steps of pixels, brightest near the table, with twinkling stars
+  - The winner of a round keeps the Constellation. It shows as a tiny card by their portrait in place of a plain marker
+- **Cards the Constellation changes** carry a small chip in the hand, blue for a gain and red for a loss.
+- **Aiming a Tarot:** picking one that can go on a hand outlines the hands it can go on and dims the others. Click the hand, or drag the card there with the same arrow as in Warot. The Hanged Man aims at a player's portrait. A Tarot that goes "on or with" can instead be picked together with cards and played as part of the hand.
+- **Choosing cards** (Magician, High Priestess, Justice, Hanged Man, Sun): the cards lie in the middle over the darkened table. Click one to take it, or click any number to cross them out and press Done.
 - **Hands played** sit in a column under their player, on every screen shape, with all the columns visible at once. Each hand has an outline in the player's colour that follows the edge of the cards exactly, with no space between. Its name is centred underneath with its score beside it.
 - **Played hands are slightly see-through** (80%) so they do not distract. Pointing at one makes it solid.
 - **Tarots are part of the hand they are played with.** You select them together with the playing cards, and they show at the right end of that hand, at the same height as the other cards. They are not shown anywhere else.
@@ -87,5 +95,5 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.
-- Phase 4: a big animation revealing the Constellation at the start of each round.
+- Phase 6: more powerful reveals for Rising, Ascended, Planet and Anomaly Constellations.
 - Profiles: tarot characters to choose as a portrait, for the player and for opponents.

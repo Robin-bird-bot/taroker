@@ -39,6 +39,48 @@ Small hands stay quick so turns do not drag.
 - **Opponents:** a quieter version of about a second, in their own column. Big hands still get a slam
 - **Winning a round:** the winner's portrait bursts in their colour and their round marker drops in, together with the ending below
 
+## Constellations and Tarots
+Open the prototype, press Test, and choose any Constellation or Tarot. The code is in `design/feel/tarots-and-constellations.js`, with its pictures in `sprites.js`. Pictures of every Tarot are in `design/tarots/`.
+
+**The reveal**, 4 to 5 seconds, once a round, before anyone draws. A tap skips it:
+1. The screen goes dark. The stars appear one at a time, each with its own note
+2. Lines join them
+3. The figure glows into view, then the name lands and the effect shows under it
+4. It shrinks into the table and the background takes its colour
+
+Keep it simple. Later tiers get stronger ones in phase 6.
+
+**Tarots.** Each has its own short animation, 1 to 3 seconds before any choice. Do not slow them down.
+
+| Tarot | What happens |
+|---|---|
+| Fool | A puff of multicoloured smoke, and a Joker stands where he was |
+| Magician | Four cards circle a pink fire. One is kept, the others burn |
+| High Priestess | Her crescent rises in a turning circle of blue magic. Three cards take shape out of the light |
+| Empress | Flowers open on Queens. Thorned vines grow over number cards and drag them down |
+| Emperor | A crown drops on each King. Number cards only show what they lose |
+| Hierophant | Rays of light on the Swords |
+| Lovers | Hearts drift in and burst on the Pentagrams |
+| Chariot | A wheel rolls across and jolts every Cup |
+| Strength | A lion's head in the middle of the hand. His eyes catch fire, he roars, and the other Tarots are blown off |
+| Hermit | Everything goes dark but his lantern |
+| Wheel of Fortune | A wheel spins and clicks to a stop |
+| Justice | Scales tip as rivals' cards slide over |
+| Hanged Man | A rival's top five cards hang upside down, then swing upright |
+| Death | A scythe sweeps across and leaves one more discard turn |
+| Temperance | A long wave of pink and orange water sweeps in and curls into a whirlpool. Two Tarots spin up out of it |
+| Devil | The face cards are thrown on and the hand goes up in green and yellow fire |
+| Tower | Lightning strikes the draw pile and throws out two cards |
+| Star | Comets land on the Wands |
+| Moon | A moon rises far across the table. Its light reaches over to the hand, which goes colder for each suit in it |
+| Sun | A flare burns one rank out of every hand |
+| Judgement | A deep, foreboding horn. The table tears open under each card, and hands reach out of the holes and pull the points out |
+| World | A ring of light runs round the table, and its owner's matching cards light up |
+
+- **Used on a hand:** an arrow from the player to the hand, the card flies over, a light tap, then its animation. A rival's arrow is red and shows for about half a second first
+- The score counts to its new number while the effect happens, and always ends on the number from the rules
+- With effects off, the result appears at once
+
 ## Warot
 - **Picking one of your cards in play:** it lifts off the table and floats over its shadow, tilting slowly round in one smooth, even circle of about 5 degrees
 - **The arrow:** goes from your card to the card or empty lane you point at, or to the pointer while you drag. It is a line of moving dashes that arcs up off the table, thicker at the top where it is closest to you, with its shadow on the table below. When the target is straight ahead the arc bows to the side. Attacks are purple. Placing a card from your hand has a smaller teal one. The opponent's attacks show it in red for a moment first
@@ -70,15 +112,16 @@ Small hands stay quick so turns do not drag.
 ## Endings, both games
 | | Text | With it |
 |---|---|---|
-| **Round won** | large, each letter in its own colour, circling and wobbling at its own speed | confetti from both sides, short fanfare |
-| **Victory** | the largest, letters dropping in one at a time, wobbling gently | a plain gold crown drops onto the word, slow gold rays, more confetti, long fanfare |
+| **Round won** | large, letters close together and upright, each in its own colour, riding gently up and down in one wave | small stars twinkling in and out all around the words, short fanfare. No confetti |
+| **Victory** | the largest, letters close together, dropping in one at a time, wobbling gently | a plain gold crown drops onto the word, slow gold rays, confetti, long fanfare |
 | **Round lost** | red | a deep red horizontal glare behind it, a low toll |
 | **Defeat** | the largest, red, slams down | the same glare, bigger, a red flash from your side, three low tolls |
 
 - **The glare** starts as a thin line in the centre and slowly spreads to both sides, the wide dark bands following the bright middle one. About 3 seconds for a round and 4 for the game
 - **Your hand is destroyed:** the cards left in it are pulled up one at a time, turn red and burst, and their pieces fly to the discard pile. In Warot this is every lost round, because the rules discard the hand then. In Taroker it is only when you lose the game, and Tarots go too
-- Warot waits for its Next button, under the text. Taroker's text fades after a few seconds and Next is where Play was
-- Nobody wins: plain text, no confetti and no glare
+- **"Click to continue"** ("Tap to continue" on touch screens) fades in under the text after one to two seconds, pulsing slowly. The text stays up until then, and a click anywhere, Enter or Space goes on. There is no Next button in either game, and Play stays Play
+- Clicks before the words appear do nothing, so nobody skips it by accident. Working buttons such as Log still work, and closing a panel does not continue
+- Nobody wins: plain text, no stars, confetti or glare
 
 ## Computer players
 They should feel like people and give the player time to follow. This is not in the prototype.

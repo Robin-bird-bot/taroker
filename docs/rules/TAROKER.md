@@ -29,7 +29,24 @@ Do one of these:
 - **Play a hand:** one poker hand, face up. 3 per round.
 - **Discard:** you get 2 discard turns per round. Each one can discard any number of cards, face down, and uses up one turn however many that is. Others see only how many.
 
-Tarots are played as part of a hand and stay with it. A hand can have any number of them. **[?10]** Then redraw to 7.
+Then redraw to 7.
+
+**Playing Tarots.** Any number, on your turn, before you play a hand or discard. The card's own words decide how:
+- **"Play on or with a hand":** put it on any hand already on the table, yours or a rival's, or play it as part of the hand you are playing. Empress, Emperor, Hierophant, Lovers, Chariot, Strength, Hermit, Star, World. Empress and Emperor can be attacks, because number cards lose points. Hermit and World only go on a High Card.
+- **"Play on a hand":** only on a hand already on the table. Devil, Moon, Judgement, which only take points away. The Devil needs one or more face cards picked with it.
+- **The Hanged Man** is aimed at a player.
+- **Everything else** is played by itself and does not use your turn. Wheel of Fortune is the exception: skipping the turn is its effect. The three extra cards come at the start of your next turn.
+
+Details:
+- **High Priestess** looks at the draw pile.
+- **Strength** removes every other Tarot from the hand and undoes what they did, including the Devil's burned face cards. It keeps what The World gives from another hand.
+- **Hermit** doubles the card after everything else has changed it.
+- **The World** gives +5 to every other card of that rank **that the owner of that hand** has played, and to ones they play later in the round. Nobody else's cards change.
+- **The Empress and The Emperor:** number cards are 2 to 10. Aces, face cards and Jokers are not number cards.
+- **Justice and The Sun** ask for a rank, not a single card. Jokers have none.
+- One Tarot is drawn after each round, from the player's own deck of 22 less the ones they hold.
+
+A Tarot stays with the hand it is on, and a hand can have any number of them.
 
 You cannot skip a turn. If you have no hand to play and no discards left, you may discard, but it uses up one of your hands. After your third hand you are done for the round.
 
@@ -60,11 +77,12 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 
 - **Only these hands exist**, and each uses exactly the number of cards shown. No spare cards, and no five of a kind.
 - **Straights do not wrap around.** An Ace goes before a 2 or after a King, never in the middle. An older special card allowed wrapping; it has been removed.
+
 - **Jokers:** they become whatever scores the most. If the same cards could make different hands, the player may choose another. Example: 2 2 Joker Joker is Two Pair for 24, or Four of a Kind for 18.
 
 A hand scores the points of its cards plus its bonus. Example: a royal flush is 11 + 13 + 12 + 11 + 10 + 25 = 82.
 
-Order for effects (from the 2024 rulebook): add to single cards, multiply single cards, add up the hand, multiply the hand, then add the hand bonus.
+**Order for effects:** the card's own value, changed by the Constellation if it says a card is *worth* something; then everything that adds to or takes from single cards; then doubling a single card (Hermit); then add up the hand; then the hand's bonus and anything that changes the whole hand. A card or a hand never drops below 0 unless a card says it is worth a negative number.
 
 Cards left in your hand score nothing.
 
@@ -84,18 +102,17 @@ Write a test for each of these.
 - An Ace could not be played low, before a 2
 - Potions lasted one hand instead of the whole round
 - Wheel of Fortune's "skip your turn" ended the player's round
-- Libra did not make Pentagrams and Wands (then Hearts and Diamonds) negative. In Libra the score closest to 0 wins, and it is the only round where scores go below 0
 - A bot that chose an illegal hand froze the game, seen after it played The Empress
 - Relic of Foresight did not offer the free redraw of the starting 7 cards
 
 ## Open questions
 1. Settled: 2 Jokers per deck.
 2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
-3. Settled: the order for effects is still right.
-4. How many Tarots are in a player's deck, and how many 2-star and 3-star ones may it hold?
-5. Full lists of the current Constellations, Rituals and Burdens are not in the documents. They should be in the old build.
-6. In the star version, High Priestess I and II say "cards of your *hand*". Should that be your *draw pile*, as in High Priestess III?
+3. Settled: see Order for effects above.
+4. Settled for now: everyone has their own full deck of 22. Star levels and custom decks come later.
+5. Constellations settled: `source/taroker-constellation-cards-2026-12.md`. Before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive.
+6. Settled: High Priestess looks at the draw pile.
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
 8. Settled: see Ties above.
 9. Settled: 2 to 4 players, with bots filling seats.
-10. Before phase 4: Tarots are now played as part of a hand. How does that work for the ones that draw or discard cards (Fool, Magician, High Priestess, Wheel of Fortune, Justice, Hanged Man, Death, Temperance, Tower, Sun), which are most useful before choosing a hand? And can the harmful ones (Moon, Judgement, Devil) be added to an opponent's hand?
+10. Settled: see Playing Tarots above.

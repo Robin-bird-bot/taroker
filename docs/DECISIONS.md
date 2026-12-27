@@ -75,12 +75,35 @@
 | Old build | Start fresh and use the old Taroker only to look things up |
 | Tarot back design | The word Tarot over each game's sword |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
+| Taroker Tarot decks | Everyone has their own full deck of 22 for now. Customizing it, like a trading card game, comes with the shop |
+| Constellation reveal | Stars appear in a dark sky, lines join them, and the figure glows into view |
+| Table during a Constellation | The table keeps its own colour. The figure is a shadow in it with its outline in the Constellation's colour, and the stars and lines in the table's own blue. Every figure is shown whole. Only Orion, who is cut at the waist, dissolves into loose pixels at the bottom. Only the starry background glows |
+| Tarot effects | Each of the 22 has its own short animation |
+| Constellation texts | The December 2026 cards replace the April ones: `rules/source/taroker-constellation-cards-2026-12.md` |
+| Tarot attacks | A red arrow from the rival's portrait, then the Tarot lands with a light hit |
+| Who bots attack | Usually the leader, or a player their Tarot can do a lot of damage to |
+| Fool | Poofs into a Joker in multicoloured smoke |
+| Judgement | A deep, foreboding horn and music notes. The table tears open under each card, and hands like the ones in its art reach out of the holes, grab the cards and pull the points out |
+| On and with | Tarots that help a hand go "on or with". Devil, Moon and Judgement are only put on a hand already on the table |
+| Reveal by tier | Basic Constellations keep the simple reveal. Rising, Ascended, Planets and Anomalies get more powerful ones in phase 6 |
+| The World | Its +5 is only for the cards of the player who owns that hand |
+| Constellation figures | Wyatt's complete figures replace the cropped ones, on the cards, in the reveal and on the table |
+| High Priestess | A circle of blue magic with her crescent moon. Three cards take shape out of the light |
+| Empress | Flowers open on Queens. Thorned vines drag number cards down |
+| Strength | The front of a lion's head, from Wyatt's art in the card's colours, in the middle of the hand. His eyes catch fire, then he roars |
+| Temperance | One long wave of the pink and orange water from its art, curling into a whirlpool that the two cards take shape in |
+| Devil | The hand goes up in green and yellow fire, as in its art |
+| Moon | Rises far away across the table, and a wide shaft of moonlight reaches the hand |
+| Endings | "Click to continue" under the text replaces the Next button in both games. Round won bobs up and down with twinkling stars around it. Victory keeps its confetti and wobble |
+| Emperor | A crown drops on each King. Number cards only show what they lose |
+| Rounds won | The winner keeps the Constellation, shown as a tiny card by their portrait |
 | Warot opening cards | The table starts empty and both players choose their 3 cards. Clicking one puts it in the leftmost empty lane |
 | Warot 2s | Turn into a random card from 3 to Ace, for the rest of the game. The opponent does not see what |
 | Computer players' pace | In both games they pause to think before they act, so the player has time to follow and they feel human. Built in phase 3, described in `FEEL.md` |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open
-- Needed before phase 4: Taroker questions 4 to 7 and 10. Question 10 is how Tarots that draw or discard cards work now that Tarots are part of a hand, and whether harmful ones can go on an opponent's hand
+- Needed before star levels are added: Taroker question 7
 - Needed before phase 5: Warot questions 10 and 11: do the finished Tarot cards win over the 2025 document, and how does a player normally draw from the discard pile
 - Needed before phase 5: some Warot perks still name old suits. The King of Swords and King of Cups perks split Hearts and Diamonds from Spades and Clubs. Follow the new red and black groups, or the suit conversion?
+- Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive

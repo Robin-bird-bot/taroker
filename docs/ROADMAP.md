@@ -67,12 +67,14 @@ Sorting, suggesting the best hand and previewing a score are no longer planned.
 **Done when** Wyatt plays both games with sound on, on his computer and on his phone, and it feels good to score.
 
 ## Phase 4: Taroker Tarots and Constellations
+See `docs/phases/phase-4.md`.
 - [ ] Effect system with pending choices
-- [ ] Basic Constellations
-- [ ] A big animation revealing the Constellation at the start of each round
-- [ ] The 22 Tarots at 1 star
-- [ ] Deck building: choose which Tarots to bring
+- [ ] The 25 Basic Constellations, their reveal, and the table during a round
+- [ ] The 22 Tarots at 1 star, each with its own animation
+- [ ] Playing Tarots by themselves, with a hand, on a hand and at a player
 - [ ] Bots that use them sensibly
+
+**Done when** Wyatt can play a full game with all 22 Tarots and every Basic Constellation, on a computer and a phone, and 1,000 bot-only games all finish.
 
 ## Phase 5: Warot Tarots and perks
 - [ ] The 22 Tarots and their perk slots
@@ -82,7 +84,7 @@ Sorting, suggesting the best hand and previewing a score are no longer planned.
 ## Phase 6: Taroker Rituals and advanced cards
 - [ ] Bounties, Potions, Relics, Tomes, Sigils
 - [ ] Burdens
-- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options
+- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options, and more powerful reveals
 - [ ] Star levels 2 and 3, and upgrading
 
 ## Phase 7: Warot items and economy
@@ -99,6 +101,7 @@ Sorting, suggesting the best hand and previewing a score are no longer planned.
 ## Phase 9: Shop and progress
 - [ ] Coins earned by playing, one balance across both games
 - [ ] Unlock 2-star and 3-star Taroker Tarots
+- [ ] Customize your Tarot deck: choose which Tarots to bring
 - [ ] Playing card designs, card backs, frames, table themes
 - [ ] Save backup and transfer between devices
 
