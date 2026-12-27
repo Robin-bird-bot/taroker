@@ -385,7 +385,7 @@
 .wt.upright .draw-button { left: calc(1.4 * var(--u)); bottom: calc(16.2 * var(--u)); width: calc(15 * var(--u)); height: calc(4.8 * var(--u)); }
 /* You have asked for a draw, or the other player has */
 .wt .draw-button[aria-pressed='true'] { color: var(--hot); }
-.wt .draw-button.asked { color: #f2b632; }
+.wt .draw-button.offered { color: #f2b632; }
 
 .wpile {
   position: absolute;

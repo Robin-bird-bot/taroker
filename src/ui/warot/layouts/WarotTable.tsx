@@ -254,7 +254,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         Menu
       </button>
       {data.draw && (
-        <button className={`tb quiet draw-button ${data.draw.isTheirs ? 'asked' : ''}`} aria-pressed={data.draw.isMine} onClick={actions.askDraw}>
+        <button className={`tb quiet draw-button ${data.draw.isTheirs ? 'offered' : ''}`} aria-pressed={data.draw.isMine} onClick={actions.askDraw}>
           {data.draw.isMine ? 'Asked for draw' : data.draw.isTheirs ? 'Accept draw' : 'Ask for draw'}
         </button>
       )}
