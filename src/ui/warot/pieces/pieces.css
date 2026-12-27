@@ -73,6 +73,18 @@
   text-shadow: 0 calc(0.3 * var(--u)) 0 #0e1a3a;
 }
 :is(.sideways, .upright) .shield b { font-size: calc(2.6 * var(--f)); }
+/* Beside a lamb or a bomb, so that its number still shows */
+.shield:has(~ .rider) {
+  z-index: 3;
+  left: 58%;
+  top: 56%;
+  width: 40%;
+}
+.shield:has(~ .rider) b {
+  font-size: calc(2.4 * var(--f));
+  letter-spacing: 0.1em;
+}
+:is(.sideways, .upright) .shield:has(~ .rider) b { font-size: calc(1.8 * var(--f)); }
 .card-mark {
   z-index: 3;
   right: -7%;
