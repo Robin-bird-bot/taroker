@@ -30,3 +30,12 @@ export function moveTo(ids: string[], id: string, target: string): string[] {
   rest.splice(to, 0, id)
   return rest
 }
+
+/** Moves a card into the gap in front of another one, or to the end of the row if `before` is null. `last` is the card it then follows. */
+export function moveToGap(ids: string[], id: string, before: string | null, last: string): string[] {
+  if (id === before || (before === null && id === last)) return ids
+  const rest = ids.filter((other) => other !== id)
+  const place = before === null ? rest.indexOf(last) + 1 : rest.indexOf(before)
+  rest.splice(place, 0, id)
+  return rest
+}

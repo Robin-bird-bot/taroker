@@ -9,9 +9,9 @@ import { screenStyle, useScreen } from '../table/screen'
 import { TableTop } from '../table/TableTop'
 import '../taroker/taroker.css'
 
-/** The shared table and fan with any hand. Open #/check/fan/warot/8/4 for 8 playing cards and 4 special ones. */
+/** The shared table and fan with any hand. Open #/check/fan/warot/8/4 for 8 playing cards and 4 special ones, and /180 after that for a big fan. */
 export default function FanCheck() {
-  const [, , , game = 'warot', playing = '8', special = '4'] = location.hash.split('/')
+  const [, , , game = 'warot', playing = '8', special = '4', size = '100'] = location.hash.split('/')
   const [box, screen] = useScreen()
   const [fan, setFan] = useState(LOW)
   const [picked, setPicked] = useState<string[]>([])
@@ -36,6 +36,7 @@ export default function FanCheck() {
               onPick={(id) => setPicked(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id])}
               onArrange={setOrder}
               covered={false}
+              scale={+size / 100}
               specialName={game === 'warot' ? 'Items' : 'Tarots'}
             />
           </div>

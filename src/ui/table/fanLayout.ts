@@ -42,6 +42,31 @@ export const FAN: Record<Shape, FanSize> = {
   },
 }
 
+/** How big the player can make the raised fan, and the widest it then gets. At rest it keeps its normal size. */
+export const BIGGEST: Record<Shape, number> = { computer: 1.8, sideways: 1.5, upright: 1.45 }
+const WIDEST: Record<Shape, number> = { computer: 78, sideways: 55, upright: 49 }
+
+/** The fan's sizes while raised, with the player's own fan size. 1 is normal. */
+export function raisedSize(shape: Shape, scale: number): FanSize {
+  const size = FAN[shape]
+  const k = Math.max(1, Math.min(BIGGEST[shape], scale))
+  if (k === 1) return size
+  return {
+    ...size,
+    card: size.card * k,
+    raised: size.raised * k,
+    gap: size.gap * k,
+    closest: size.closest * k,
+    radius: size.radius * k,
+    widest: Math.min(WIDEST[shape], size.widest * k),
+    // The cards are larger already, so the one being looked at has less growing to do.
+    grow: 1 + (size.grow - 1) / k,
+    growTall: 1 + (size.growTall - 1) / k,
+    // Upright, the round buttons sit above the fan and move up with it.
+    button: shape === 'upright' ? { ...size.button, top: size.button.top + size.raised * (k - 1) } : size.button,
+  }
+}
+
 /** A picked card stands this much higher, as a share of its width. */
 const LIFT = 0.19
 
@@ -105,20 +130,45 @@ export function placeCard(
   return { x, down: heightOf(size, card) - topOf(size, cards, index, card, card.raised), angle, scale: 1 }
 }
 
-/** A card being dragged: under the pointer, standing straight. `x` is its middle and `y` the pointer's height. */
-export function placeHeld(size: FanSize, card: Shown, { x, y }: Point, screenWidth: number): Place {
-  const limit = (screenWidth - size.card) / 2
-  return { x: Math.max(-limit, Math.min(limit, x)), down: -Math.max(0, y - heightOf(size, card) * 0.45), angle: 0, scale: 1.1 }
+/** One way the fan is spread out: its sizes, how many cards show, and what they are. */
+export interface Fanned {
+  size: FanSize
+  cards: Spread
+  shown: Shown[]
 }
 
-/** Which place a dragged card would land in. */
-export const placeUnder = ({ count, gap }: Spread, x: number) =>
-  Math.max(0, Math.min(count - 1, Math.round(x / gap + (count - 1) / 2)))
+/** How far the cards part around the place a dragged card would go, as a share of the distance between them. */
+export const PART = 0.13
 
-/** Whether a dragged card is held past the end of the fan while more cards are hidden there: -1 left, 1 right. */
-export function pastEnd({ count, gap, before, after }: Spread, x: number): -1 | 0 | 1 {
-  const end = ((count - 1) * gap) / 2 + 0.8
-  return x > end && after > 0 ? 1 : x < -end && before > 0 ? -1 : 0
+/**
+ * The gap a dragged card would go into: 0 is before the first card showing, and `count` is after the last.
+ * Null when the pointer is well above the fan, which means the card stays where it was.
+ */
+export function gapAt({ size, cards }: Fanned, { x, y }: Point): number | null {
+  if (y > size.raised + 9) return null
+  const { count, gap } = cards
+  const end = ((count - 1) / 2) * gap
+  if (x > end + size.card * 0.1) return count
+  return Math.max(0, Math.min(count - 1, Math.round((x + size.card / 2 + end) / gap)))
+}
+
+/** The glowing line in a gap: along the left edge of the card after it, or the right edge of the last card. */
+export function placeGlow({ size, cards }: Fanned, slot: number): { x: number; down: number; angle: number; along: number; height: number } {
+  const { count, gap } = cards
+  const angle = ((Math.min(slot, count) - 0.5 - (count - 1) / 2) * gap) / size.radius
+  const height = size.card * 1.4
+  return {
+    x: Math.sin(angle) * size.radius,
+    down: height - size.raised + drop(size, angle),
+    angle,
+    along: slot === count ? size.card / 2 - gap * (0.5 - PART) : gap / 2 - size.card / 2,
+    height,
+  }
+}
+
+/** Whether a dragged card is held at an end of the fan while more cards are hidden there: -1 left, 1 right. */
+export function pastEnd({ half, before, after }: Spread, x: number): -1 | 0 | 1 {
+  return x > half - 1.5 && after > 0 ? 1 : x < 1.5 - half && before > 0 ? -1 : 0
 }
 
 export interface FanState {
@@ -134,18 +184,19 @@ export interface Point {
 }
 
 /** Where a point falls on a resting card: from its middle line, and up from its bottom edge, along its own lean. */
-function onCard(size: FanSize, cards: Spread, index: number, card: Shown, raised: boolean, { x, y }: Point) {
+function onCard({ size, cards, shown }: Fanned, index: number, raised: boolean, { x, y }: Point) {
   const angle = lean(size, cards, index)
   const right = x - Math.sin(angle) * size.radius
-  const above = y - (topOf(size, cards, index, card, raised) - heightOf(size, card))
+  const above = y - (topOf(size, cards, index, shown[index], raised) - heightOf(size, shown[index]))
   return { across: right * Math.cos(angle) - above * Math.sin(angle), along: right * Math.sin(angle) + above * Math.cos(angle) }
 }
 
 /** The card on top at a point, going by the cards' slanted edges. If there is none, the one whose place it is. */
-function nearestCard(size: FanSize, cards: Spread, shown: Shown[], raised: boolean, point: Point): number {
+function nearestCard(fan: Fanned, raised: boolean, point: Point): number {
+  const { size, cards, shown } = fan
   let nearest = -1
   for (let index = cards.count - 1; index >= 0; index--) {
-    const { across, along } = onCard(size, cards, index, shown[index], raised, point)
+    const { across, along } = onCard(fan, index, raised, point)
     if (across < -size.card / 2) continue
     if (across <= size.card / 2 && along >= 0 && along <= heightOf(size, shown[index])) return index
     if (nearest < 0) nearest = index
@@ -154,23 +205,28 @@ function nearestCard(size: FanSize, cards: Spread, shown: Shown[], raised: boole
 }
 
 /** Whether a point is between the outer edges of the first and last card, which lean outward. */
-function betweenEnds(size: FanSize, cards: Spread, shown: Shown[], raised: boolean, point: Point): boolean {
-  const last = cards.count - 1
-  const edge = size.card / 2 + 0.6
-  return onCard(size, cards, 0, shown[0], raised, point).across >= -edge && onCard(size, cards, last, shown[last], raised, point).across <= edge
+function betweenEnds(fan: Fanned, raised: boolean, point: Point): boolean {
+  const edge = fan.size.card / 2 + 0.6
+  return onCard(fan, 0, raised, point).across >= -edge && onCard(fan, fan.cards.count - 1, raised, point).across <= edge
 }
 
-/** The card resting under a point. Always the one under it once the fan is raised, so raising it does not change the answer. */
-export function cardAt(size: FanSize, cards: Spread, shown: Shown[], state: FanState, point: Point): number | null {
-  if (cards.count === 0) return null
+/**
+ * The card resting under a point, counted along the raised fan. `low` is the fan at rest and `high` is the raised one.
+ * Always the one under it once the fan is raised, so raising it does not change the answer.
+ */
+export function cardAt(low: Fanned, high: Fanned, state: FanState, point: Point): number | null {
+  if (high.cards.count === 0) return null
   // A spot that raises the fan must also keep it raised, though the lower half of a raised card is further in.
-  const caught = point.y <= size.rest + 1 && betweenEnds(size, cards, shown, false, point)
-  if (!caught && !(state.raised && betweenEnds(size, cards, shown, true, point))) return null
-  const index = nearestCard(size, cards, shown, state.raised, point)
+  const caught = point.y <= low.size.rest + 1 && betweenEnds(low, false, point)
+  if (!caught && !(state.raised && betweenEnds(high, true, point))) return null
+  if (!state.raised) {
+    const index = nearestCard(low, false, point)
+    return point.y > topOf(low.size, low.cards, index, low.shown[index], false) + 1 ? null : nearestCard(high, true, point)
+  }
   // Once raised it lets go a little later than it caught, so the edge of the fan is not jumpy.
-  const margin = !state.raised ? 1 : state.hot === null ? 1.4 : 3
-  if (point.y > topOf(size, cards, index, shown[index], state.raised) + margin) return null
-  return state.raised ? index : nearestCard(size, cards, shown, true, point)
+  const index = nearestCard(high, true, point)
+  const margin = (state.hot === null ? 1.4 : 3) * (high.size.card / low.size.card)
+  return point.y > topOf(high.size, high.cards, index, high.shown[index], true) + margin ? null : index
 }
 
 export interface FanButton {

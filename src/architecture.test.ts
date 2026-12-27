@@ -42,7 +42,8 @@ describe('pixel art look from docs/UI.md', () => {
     }
   })
   it('lets the browser shrink pixel images normally', () => {
-    for (const { path, text } of styles) expect(text, path).not.toMatch(/image-rendering|imageRendering/)
+    // The effects are drawn at a low resolution and enlarged, so there it is right.
+    for (const { path, text } of styles.filter((style) => !style.path.includes('ui/feel/'))) expect(text, path).not.toMatch(/image-rendering|imageRendering/)
   })
   it('does not load the Most Wave font itself', () => {
     for (const { path, text } of styles) expect(text, path).not.toMatch(/MostWave/i)

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { besideFan, cardAt, FAN, follow, LOW, onButton, pastEnd, placeButton, placeCard, placeHeld, placeUnder, spread, type FanButton, type FanState, type Point, type Shown } from './fanLayout'
-import { inOrder, moveTo } from './order'
+import {
+  besideFan, BIGGEST, cardAt, FAN, follow, gapAt, LOW, onButton, pastEnd, placeButton, placeCard, placeGlow, raisedSize, spread,
+  type FanButton, type Fanned, type FanSize, type FanState, type Point, type Shown,
+} from './fanLayout'
+import { inOrder, moveTo, moveToGap } from './order'
 import { screenFor, SHAPES, type Shape } from './screen'
 
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
@@ -24,11 +27,19 @@ describe('screen shapes', () => {
   })
 })
 
-describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
-  const size = FAN[shape]
+const fanned = (size: FanSize, all: Shown[], offset = 0): Fanned => {
+  const cards = spread(size, all.length, offset)
+  return { size, cards, shown: all.slice(cards.before, cards.before + cards.count) }
+}
+
+/** Every shape with the raised fan at its normal size, and as big as it goes. */
+const FANS = EVERY_SHAPE.flatMap((shape) => [1, BIGGEST[shape]].map((scale) => [shape, scale] as const))
+
+describe.each(FANS)('the fan on a %s screen, at %d times its size', (shape, scale) => {
+  const low = FAN[shape]
+  const size = raisedSize(shape, scale)
   const { width } = SHAPES[shape]
-  const at = (cards: ReturnType<typeof spread>, shown: Shown[], state: FanState, point: Point) =>
-    follow(state, cardAt(size, cards, shown, state, point), false)
+  const at = (all: Shown[], state: FanState, point: Point) => follow(state, cardAt(fanned(low, all), fanned(size, all), state, point), false)
   const points = (): Point[] => {
     const all: Point[] = []
     for (let x = -width / 2; x <= width / 2; x += 0.9) for (let y = 0; y <= size.raised + 8; y += 0.7) all.push({ x, y })
@@ -37,13 +48,12 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
 
   it('settles at once wherever the mouse is, so nothing flickers', () => {
     for (const count of [1, 2, 7, 13, 20]) {
-      const cards = spread(size, count)
-      for (const picked of [[], [0], [cards.count - 1], [0, 1, 2]]) {
-        const shown = hand(cards.count, picked)
+      for (const picked of [[], [0], [count - 1], [0, 1, 2]]) {
+        const shown = hand(count, picked)
         for (const point of points()) {
           for (const from of [LOW, { raised: true, hot: null }, { raised: true, hot: 0 }]) {
-            const once = at(cards, shown, from, point)
-            const twice = at(cards, shown, once, point)
+            const once = at(shown, from, point)
+            const twice = at(shown, once, point)
             expect(twice, `${count} cards at ${point.x}, ${point.y}`).toBe(once)
           }
         }
@@ -69,7 +79,7 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
     for (const point of points()) {
       const drawn = drawnAt(point)
       if (drawn === null) continue
-      expect(cardAt(size, cards, shown, { raised: true, hot: null }, point), `${point.x}, ${point.y}`).toBe(drawn)
+      expect(cardAt(fanned(low, shown), fanned(size, shown), { raised: true, hot: null }, point), `${point.x}, ${point.y}`).toBe(drawn)
       checked++
     }
     expect(checked).toBeGreaterThan(200)
@@ -85,7 +95,8 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
         x: next.x + across * Math.cos(next.angle) + up * Math.sin(next.angle),
         y: -next.down - across * Math.sin(next.angle) + up * Math.cos(next.angle),
       }
-      expect(cardAt(size, cards, hand(7, [i]), { raised: true, hot: null }, corner)).toBe(i + 1)
+      const shown = hand(7, [i])
+      expect(cardAt(fanned(low, shown), fanned(size, shown), { raised: true, hot: null }, corner)).toBe(i + 1)
     }
   })
 
@@ -100,7 +111,7 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
   })
 
   it('moves cards closer first, then shows part of the hand and says how many are left out', () => {
-    expect(spread(size, 5)).toMatchObject({ count: 5, before: 0, after: 0, gap: size.gap })
+    expect(spread(size, 3)).toMatchObject({ count: 3, before: 0, after: 0, gap: size.gap })
     const ten = spread(size, 10)
     expect(ten.gap).toBeLessThan(size.gap)
     const many = spread(size, 20)
@@ -132,26 +143,44 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
     }
   })
 
-  it('drops a dragged card where the pointer is, at any size of hand', () => {
-    for (const count of [1, 2, 7, 12, 25]) {
-      const cards = spread(size, count)
-      for (let i = 0; i < cards.count; i++) {
-        const { x } = placeCard(size, cards, i, { ...plain, hot: false, raised: true }, width)
-        expect(placeUnder(cards, x)).toBe(i)
+  it('glows at the edge of the card nearest the pointer, and that is where the card lands', () => {
+    const letters = Array.from({ length: 25 }, (_, i) => String.fromCharCode(97 + i))
+    for (const total of [2, 3, 7, 12, 25]) {
+      const ids = letters.slice(0, total)
+      for (const offset of [0, 4, 99]) {
+        const fan = fanned(size, hand(total), offset)
+        const { before, count } = fan.cards
+        const visible = ids.slice(before, before + count)
+        for (let x = -width / 2; x <= width / 2; x += 0.7) {
+          const slot = gapAt(fan, { x, y: 10 })!
+          expect(slot).toBeGreaterThanOrEqual(0)
+          expect(slot).toBeLessThanOrEqual(count)
+          for (const id of ids) {
+            const after = moveToGap(ids, id, visible[slot] ?? null, visible.at(-1)!)
+            expect([...after].sort()).toEqual(ids)
+            const others = (list: string[]) => list.filter((other) => other !== id)
+            expect(others(after)).toEqual(others(ids))
+            // The card that comes right after it is the one the line was in front of.
+            if (visible[slot] && visible[slot] !== id) expect(after[after.indexOf(id) + 1]).toBe(visible[slot])
+            if (!visible[slot] && visible.at(-1) !== id) expect(after[after.indexOf(id) - 1]).toBe(visible.at(-1))
+          }
+        }
+        // The line runs from left to right, once for every gap, always on the screen.
+        const lines = Array.from({ length: count + 1 }, (_, slot) => {
+          const { x, angle, along } = placeGlow(fan, slot)
+          return x + along * Math.cos(angle)
+        })
+        expect([...lines].sort((a, b) => a - b)).toEqual(lines)
+        expect(Math.max(...lines.map(Math.abs))).toBeLessThan(width / 2)
       }
-      expect([placeUnder(cards, -999), placeUnder(cards, 999)]).toEqual([0, cards.count - 1])
     }
   })
-  it('keeps a dragged card on the screen and over the pointer', () => {
-    for (const x of [-999, -10, 0, 10, 999]) {
-      const place = placeHeld(size, plain, { x, y: 20 }, width)
-      expect(Math.abs(place.x) + size.card / 2).toBeLessThanOrEqual(width / 2 + 0.001)
-      if (Math.abs(x) <= 10) expect(place.x).toBe(x)
-      expect(-place.down).toBeLessThan(20)
-      expect(-place.down + size.card * 1.4).toBeGreaterThan(20)
-    }
+  it('leaves a card where it was when it is let go of well above the fan', () => {
+    const fan = fanned(size, hand(7))
+    expect(gapAt(fan, { x: 0, y: size.raised + 10 })).toBeNull()
+    expect(gapAt(fan, { x: 0, y: size.raised })).not.toBeNull()
   })
-  it('moves a long hand along only when a card is held past an end that hides more', () => {
+  it('moves a long hand along only when a card is held at an end that hides more', () => {
     const [start, middle, end] = [0, 5, 99].map((offset) => spread(size, 25, offset))
     expect([pastEnd(start, -99), pastEnd(start, 0), pastEnd(start, 99)]).toEqual([0, 0, 1])
     expect([pastEnd(middle, -99), pastEnd(middle, 0), pastEnd(middle, 99)]).toEqual([-1, 0, 1])

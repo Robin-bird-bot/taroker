@@ -1,0 +1,9 @@
+/* Effects drawn over the table. They never take a click. */
+.fx {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  pointer-events: none;
+  image-rendering: pixelated; /* the one place this belongs: this picture is enlarged, not shrunk */
+}

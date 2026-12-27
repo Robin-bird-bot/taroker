@@ -3,10 +3,10 @@ import type { Game } from '../../data'
 import { Card } from '../cards/Card'
 import type { AnyCard } from '../cards/catalogue'
 import {
-  besideFan, cardAt, FAN, follow, LOW, onButton, pastEnd, placeButton, placeCard, placeHeld, placeUnder, spread,
-  type FanButton, type FanState, type Point,
+  besideFan, cardAt, FAN, follow, gapAt, LOW, onButton, PART, pastEnd, placeButton, placeCard, placeGlow, raisedSize, spread,
+  type FanButton, type Fanned, type FanSize, type FanState, type Point,
 } from './fanLayout'
-import { moveTo } from './order'
+import { moveTo, moveToGap } from './order'
 import type { Screen } from './screen'
 import './table.css'
 
@@ -18,6 +18,18 @@ export interface FanCard {
   picked: boolean
   /** Not a playing card: a Tarot in Taroker, an item in Warot. These sit at the right end. */
   special?: boolean
+}
+
+/** Where the pointer is on the screen, in pixels. */
+export type Pointer = { clientX: number; clientY: number }
+
+/** For cards that can be taken out over the table and put somewhere. The card stays in the fan; the table points an arrow. */
+export interface Aim {
+  can: (id: string) => boolean
+  /** The card is being aimed, and the pointer is here. Null when it is back over the fan, or the drag was called off. */
+  over: (id: string, at: Pointer | null) => void
+  /** Let go here. */
+  drop: (id: string, at: Pointer) => void
 }
 
 interface Props {
@@ -35,15 +47,20 @@ interface Props {
   covered: boolean
   /** What the round button for the special cards is called: "Tarots" or "Items". */
   specialName?: string
+  /** How big the raised fan is. 1 is normal. */
+  scale?: number
+  aim?: Aim
 }
 
 /** A press may move this many pixels and still count as a click or tap. Further, and it is a drag or a slide. */
 const WOBBLE = 10
 /** How long a finger rests on a card before it can be dragged, in milliseconds. */
 const HOLD = 300
+/** How far up a finger slides to take a card out over the table. */
+const SWIPE = 24
 /** While a dragged card is held at the end of a long hand, how often the hand moves along by one card. */
 const SCROLL = 260
-const shape = ({ picked, item }: FanCard) => ({ picked, tall: item.kind === 'tarot' })
+const outline = ({ picked, item }: FanCard) => ({ picked, tall: item.kind === 'tarot' })
 /** How far a wheel turns before the hand moves along by one card. */
 const NOTCH = 40
 
@@ -52,21 +69,29 @@ const NOTCH = 40
  * Mouse: pointing raises it, a click picks a card, dragging moves one. Touch: the first tap raises it, sliding
  * looks through the cards, a tap picks one, press and hold then drag moves one, a tap elsewhere lowers it.
  * Keyboard: Tab to it, then the arrow keys and Enter. Shift and an arrow key moves a card.
+ *
+ * A dragged card stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '' }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, aim }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const [show, setShow] = useState({ playing: true, special: true })
-  /** The card being dragged, and where to. */
-  const [held, setHeld] = useState<(Point & { id: string; end: -1 | 0 | 1 }) | null>(null)
-  const size = FAN[screen.shape]
+  /** The card being dragged, the gap it would go into, and whether it is held at an end of a long hand. */
+  const [held, setHeld] = useState<{ id: string; slot: number | null; end: -1 | 0 | 1 } | null>(null)
   const isShown = (card: FanCard) => (card.special ? show.special : show.playing)
 
   const shown = cards.filter(isShown)
-  const fan = spread(size, shown.length, offset)
+  const fanned = (from: FanSize): Fanned => {
+    const fan = spread(from, shown.length, offset)
+    return { size: from, cards: fan, shown: shown.slice(fan.before, fan.before + fan.count).map(outline) }
+  }
+  // At rest, and raised. The player can make the raised one bigger.
+  const low = fanned(FAN[screen.shape])
+  const high = fanned(raisedSize(screen.shape, scale))
+  const { size, cards: fan } = state.raised ? high : low
   const visible = shown.slice(fan.before, fan.before + fan.count)
   // The whole hand decides where the round buttons go, so they stay put when part of it is switched off.
-  const reach = spread(size, cards.length).half
+  const reach = spread(high.size, cards.length).half
 
   const kinds = [
     { id: 'playing', name: 'Playing cards', side: -1 as const, back: 'playing' as const },
@@ -88,16 +113,15 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     onState(next)
   }
 
-  type Spot = { clientX: number; clientY: number }
-  const pointAt = (spot: Spot): Point => {
+  const pointAt = (spot: Pointer): Point => {
     const { left, bottom } = box.current!.getBoundingClientRect()
     return { x: (spot.clientX - left) / screen.u - screen.width / 2, y: (bottom - spot.clientY) / screen.u }
   }
-  const reached = (event: Spot) => {
+  const reached = (event: Pointer) => {
     const point = pointAt(event)
-    if (live.current.raised && onButton(size, screen.shape, reach, buttons, point, screen.width)) return { card: null, beside: true }
-    const card = cardAt(size, fan, visible.map(shape), live.current, point)
-    return { card, beside: besideFan(size, screen.shape, reach, buttons, point, screen.width) }
+    if (live.current.raised && onButton(high.size, screen.shape, reach, buttons, point, screen.width)) return { card: null, beside: true }
+    const card = cardAt(low, high, live.current, point)
+    return { card, beside: besideFan(high.size, screen.shape, reach, buttons, point, screen.width) }
   }
   const track = (event: PointerEvent) => {
     const { card, beside } = reached(event)
@@ -110,40 +134,66 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   }
 
   /** A press that began on a card. `canPick` is false for the tap that raises the fan, and once a finger slides. */
-  const press = useRef<(Spot & { id: string; canPick: boolean }) | null>(null)
+  const press = useRef<(Pointer & { id: string; canPick: boolean }) | null>(null)
   const holding = useRef(0)
-  /** While dragging: how far the card's middle is from the pointer, so it does not jump when it is picked up. */
-  const grip = useRef<number | null>(null)
+  /** While dragging: whether the card is out over the table, and the gap it would go into. */
+  const dragging = useRef<{ isOut: boolean; slot: number | null } | null>(null)
   const swallow = useRef(false)
   const turned = useRef(0)
 
   const ids = cards.map((card) => card.id)
+  const inRaised = shown.slice(high.cards.before, high.cards.before + high.cards.count)
   const grab = useEffectEvent(() => {
     const from = press.current
-    const index = visible.findIndex((card) => card.id === from?.id)
-    if (!from || index < 0) return
-    const point = pointAt(from)
-    const { x } = placeCard(size, fan, index, { ...shape(visible[index]), hot: false, raised: true }, screen.width)
-    grip.current = x - point.x
-    setHeld({ id: from.id, x, y: point.y, end: 0 })
+    if (!from || !cards.some((card) => card.id === from.id)) return
+    dragging.current = { isOut: false, slot: null }
+    setHeld({ id: from.id, slot: null, end: 0 })
     change({ raised: true, hot: null })
   })
-  const drag = (event: PointerEvent) => {
-    const { id } = press.current!
-    const { x, y } = pointAt(event)
-    const middle = x + grip.current!
-    setHeld({ id, x: middle, y, end: pastEnd(fan, middle) })
-    const under = visible[placeUnder(fan, middle)]
-    if (under && under.id !== id) onArrange(moveTo(ids, id, under.id))
+  /** Whether a card is taken out over the table. It takes a little more to leave the fan than to stay out. */
+  const isOver = ({ y }: Point, start: Point, wasOut: boolean) =>
+    wasOut ? y > low.size.rest + 2.5 : y > high.size.raised + 1 || (y > high.size.raised - 2 && y - start.y > 6)
+  const drag = (event: Pointer) => {
+    const from = press.current!
+    const now = dragging.current!
+    const point = pointAt(event)
+    if (aim?.can(from.id)) {
+      const isOut = isOver(point, pointAt(from), now.isOut)
+      if (isOut !== now.isOut) {
+        change(isOut ? LOW : { raised: true, hot: null })
+        if (!isOut) aim.over(from.id, null)
+      }
+      now.isOut = isOut
+      if (isOut) {
+        now.slot = null
+        setHeld({ id: from.id, slot: null, end: 0 })
+        aim.over(from.id, event)
+        return
+      }
+    }
+    // There is no line where letting go would change nothing.
+    const gap = gapAt(high, point)
+    const place = inRaised.findIndex((card) => card.id === from.id)
+    now.slot = place >= 0 && (gap === place || gap === place + 1) ? null : gap
+    setHeld({ id: from.id, slot: now.slot, end: gap === null ? 0 : pastEnd(high.cards, point.x) })
   }
   /** Ends a press, and says whether it was a drag. */
   const letGo = () => {
     window.clearTimeout(holding.current)
-    const dragged = grip.current !== null
+    const dragged = dragging.current
+    if (dragged?.isOut && press.current) aim?.over(press.current.id, null)
     press.current = null
-    grip.current = null
-    setHeld(null)
-    return dragged
+    dragging.current = null
+    if (dragged) setHeld(null)
+    return dragged !== null
+  }
+  /** Lets go of a dragged card where it is: onto the table, or into a gap. */
+  const drop = (event: Pointer) => {
+    const id = press.current?.id
+    const now = dragging.current
+    if (!id || !now) return
+    if (now.isOut) aim?.drop(id, event)
+    else if (now.slot !== null) onArrange(moveToGap(ids, id, inRaised[now.slot]?.id ?? null, inRaised.at(-1)!.id))
   }
 
   const onMove = useEffectEvent((event: PointerEvent) => {
@@ -151,12 +201,23 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     // The button was let go somewhere the page could not see.
     if (press.current && !touch && event.buttons === 0) letGo()
     const from = press.current
-    if (from && grip.current === null && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) > WOBBLE) {
+    if (from && !dragging.current && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) > WOBBLE) {
       window.clearTimeout(holding.current)
       from.canPick = false
       if (!touch) grab()
+      // A finger sliding up out of the fan takes the card it is on with it. Sliding along only looks.
+      const up = from.clientY - event.clientY
+      if (touch && up > SWIPE && up > Math.abs(event.clientX - from.clientX) * 0.8) {
+        const { hot } = live.current
+        const on = hot === null ? undefined : inRaised[hot]
+        const id = on && aim?.can(on.id) ? on.id : from.id
+        if (aim?.can(id)) {
+          from.id = id
+          grab()
+        }
+      }
     }
-    if (grip.current !== null) drag(event)
+    if (dragging.current) drag(event)
     else if (!covered && (!touch || from)) track(event)
   })
   const onDown = useEffectEvent((event: PointerEvent) => {
@@ -176,6 +237,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   const onUp = useEffectEvent((event: PointerEvent) => {
     const from = press.current
     if (!from || !event.isPrimary) return
+    drop(event)
     if (!letGo() && from.canPick) onPick(from.id)
     // With the finger gone nothing is being looked at, so every number shows again.
     if (event.pointerType === 'touch') change({ ...live.current, hot: null })
@@ -187,11 +249,16 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   })
   useEffect(() => () => window.clearTimeout(holding.current), [])
 
+  /** A card held at the end of a long hand: the hand moves along under it. */
   const scrollOn = useEffectEvent((by: number) => {
-    const next = shown[shown.findIndex((card) => card.id === held?.id) + by]
-    if (!held || !next) return
-    onArrange(moveTo(ids, held.id, next.id))
-    setOffset(fan.before + by)
+    const next = Math.max(0, Math.min(high.cards.before + by, shown.length - high.cards.count))
+    if (!held || !dragging.current || next === high.cards.before) return
+    const slot = by > 0 ? high.cards.count : 0
+    // The line stays at the end, so letting go puts the card there.
+    const place = shown.findIndex((card) => card.id === held.id) - next
+    dragging.current.slot = slot === place || slot === place + 1 ? null : slot
+    setOffset(next)
+    setHeld({ ...held, slot: dragging.current.slot })
   })
   const end = held?.end ?? 0
   useEffect(() => {
@@ -201,7 +268,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   }, [end])
 
   const onLeave = useEffectEvent((event: PointerEvent) => {
-    if (event.pointerType !== 'touch' && grip.current === null) change(LOW)
+    if (event.pointerType !== 'touch' && !dragging.current) change(LOW)
   })
   /** A press on the fan must not also open a hand on the table behind it. */
   const onClick = useEffectEvent((event: MouseEvent) => {
@@ -274,16 +341,19 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   const round = (id: string): CSSProperties | undefined => {
     const button = buttons.find((other) => other.id === id)
     if (!button) return undefined
-    const { left, top } = placeButton(size, screen.shape, reach, button, screen)
+    const { left, top } = placeButton(high.size, screen.shape, reach, button, screen)
     const width = `calc(${size.button.size} * var(--u))`
     return { left: `calc(${left} * var(--u))`, top: `calc(${top} * var(--u))`, width, height: width }
   }
 
+  const slot = state.raised ? (held?.slot ?? null) : null
+  const glow = slot === null ? null : placeGlow(high, slot)
+
   return (
     <div
       ref={box}
-      className={`fan-area ${state.raised || visible.length === 0 ? 'raised' : ''} ${held ? 'dragging' : ''}`}
-      style={{ '--fan-card': size.card } as CSSProperties}
+      className={`fan-area ${state.raised || visible.length === 0 ? 'raised' : ''}`}
+      style={{ '--fan-card': high.size.card } as CSSProperties}
       onBlur={(event) => {
         if (byKeyboard.current && !event.currentTarget.contains(event.relatedTarget)) change(LOW)
       }}
@@ -297,22 +367,26 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
           .map((card, index) => ({ card, index }))
           .sort((a, b) => (a.card.id < b.card.id ? -1 : 1))
           .map(({ card, index }) => {
-            const { tall } = shape(card)
-            const hot = state.raised && state.hot === index
+            const { tall } = outline(card)
             const isHeld = held?.id === card.id
-            const place = isHeld
-              ? placeHeld(size, shape(card), held, screen.width)
-              : placeCard(size, fan, index, { picked: card.picked, tall, hot, raised: state.raised }, screen.width)
-            const transform = `translate(calc(${place.x.toFixed(3)} * var(--u)), calc(${place.down.toFixed(3)} * var(--u))) rotate(${place.angle.toFixed(4)}rad) scale(${place.scale})`
+            const hot = state.raised && state.hot === index && !held
+            const place = placeCard(size, fan, index, { picked: card.picked, tall, hot, raised: state.raised }, screen.width)
+            // The cards on either side of the line part a little. A dragged card sinks into the fan.
+            const x = place.x + (slot === null ? 0 : fan.gap * (index < slot ? -PART : PART))
+            const down = place.down - (isHeld ? size.card * 0.1 : 0)
+            // Every card is drawn at its raised size and shrunk at rest, so it only ever moves and scales.
+            const grown = place.scale * (size.card / high.size.card)
+            const transform = `translate(calc(${x.toFixed(3)} * var(--u)), calc(${down.toFixed(3)} * var(--u))) rotate(${place.angle.toFixed(4)}rad) scale(${+grown.toFixed(4)})`
             return (
               <button
                 key={card.id}
                 className={`fan-card ${tall ? 'tall' : ''} ${isHeld ? 'held' : ''}`}
                 data-place={index}
+                data-card={card.id}
                 aria-label={card.name}
                 aria-pressed={card.picked}
                 tabIndex={index === stopAt ? 0 : -1}
-                style={{ transform, zIndex: isHeld ? 100 : hot ? 99 : index }}
+                style={{ transform, zIndex: hot ? 99 : index }}
                 onClick={(event) => {
                   // Clicks from a mouse or finger were already handled by where they landed.
                   if (event.detail === 0) onPick(card.id)
@@ -329,6 +403,15 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
             )
           })}
       </div>
+      {glow && (
+        <i
+          className="fan-glow"
+          style={{
+            height: `calc(${glow.height.toFixed(3)} * var(--u))`,
+            transform: `translate(calc(${glow.x.toFixed(3)} * var(--u)), calc(${glow.down.toFixed(3)} * var(--u))) rotate(${glow.angle.toFixed(4)}rad) translateX(calc(${glow.along.toFixed(3)} * var(--u)))`,
+          }}
+        />
+      )}
       {bothKinds &&
         kinds.map(({ id, name, back }) => (
           <button key={id} className="round" style={round(id)} aria-label={name} aria-pressed={show[id]} onClick={() => toggle(id)}>
