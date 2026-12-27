@@ -8,7 +8,7 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 
 ## Shared by both games
 - **The table is only for what is in play:** the hands played in Taroker, the battlefield in Warot. Your fan, buttons, active cards, piles and the players' portraits all sit off it, on the plain dark background. A raised fan may cover the table's lower edge.
-- **Table edge:** a pixel rail with corner pieces and a thin inlaid line inside it. Taroker's is blue with gold studs, Warot's is stone blocks with purple corners. The prototype draws it from a 24 x 24 tile.
+- **Table edge:** plain and quiet. One line with notched corners, and a thinner line just inside it. No studs, stones or corner pieces.
 - **One layout per screen shape.** Everything is sized from one unit, `u`, set for each shape:
 
 | Shape | When | Size in `u` |
@@ -25,12 +25,23 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 - **Selected cards** stay raised with an outline, and stay behind the card to their right, so the next card's number is never covered.
 - Work out which card is under the mouse from the cards' resting places, not from the lifted card. Otherwise cards flicker.
 - **Too many cards:** they first move closer together. When the corners would no longer show, the fan shows part of the hand, with arrows at the ends that say how many more there are. The mouse wheel works too.
+- **The player arranges their own hand by dragging.** There is no Sort button.
+  - Mouse: press on a card and move it. The other cards slide aside to show where it will land. A press without moving is still a click, which picks the card
+  - Touch: press and hold for about a third of a second, then drag. Sliding straight away still looks through the cards
+  - Holding a card at the end of a long hand scrolls the hand along
+  - Dragging never picks or drops a card's selection
+  - The order is kept all round. New cards join after the last playing card. It is only how the hand is shown, so it is kept on the device and is not a game action
 - **Two small round buttons**, one at each end, switch parts of the hand on and off: playing cards on the left, Tarots (Taroker) or items (Warot) on the right. They are pixel circles with a small card back inside.
   - They **only show while the fan is raised**. If everything is switched off they stay visible, so there is a way back
   - Moving the mouse from the fan to a button must not drop the fan, and pressing one keeps it raised
   - They stay in the same place when part of the hand is switched off
   - Switching a part off also deselects its cards
 - **Touch:** the first tap raises the fan. Sliding a finger looks through the cards. A tap picks a card. A tap elsewhere lowers it.
+
+### Turn, log and panels
+- **Whose turn it is:** that player's portrait frame turns white and thicker, with a small diamond beside their name in Taroker.
+- **Log button:** opens a list of what has happened, newest at the bottom. In Warot it never names a card that is face down again; only cards that were lost are named.
+- **Panels** (log, hand list, discard pile and so on) open in the middle over the darkened game and close with a click outside. Nothing stays open during play.
 
 ### Portraits
 Players and opponents will later pick a tarot character as their profile, shown like the portraits in a dialogue scene. Keep the portrait frames large and square, and pass the picture in, so a character can be swapped or change expression. For now they are plain silhouettes.
@@ -42,17 +53,22 @@ Players and opponents will later pick a tarot character as their profile, shown 
 | Phone upright | 9.6 u | 11 u |
 
 ## Taroker
+- **2 to 4 players:** the columns share the width of the table, so they spread out with fewer players.
+- **Round and Constellation:** one small, quiet line of text set into the middle of the table's top line, such as "Round 1 · Hydrus". Clicking it opens the Constellation card and its text. Constellations will get a big reveal at the start of each round; that belongs to their own phase.
+- **"?" button:** opens the list of poker hands, the cards each needs and its bonus.
+- **Your piles:** how many cards are left to draw, and your discard pile with its top card showing. Clicking the discard pile shows everything in it. Never show the order or contents of the draw pile.
 - **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour: Ash orange, Vesper teal, Rook pink, you gold.
-- **Hands played** sit in a column under their player, on every screen shape, with all the columns visible at once. Each hand has a thin, quiet outline in the player's colour, with its name centred underneath and its score beside it.
+- **Hands played** sit in a column under their player, on every screen shape, with all the columns visible at once. Each hand has an outline in the player's colour that follows the edge of the cards exactly, with no space between. Its name is centred underneath with its score beside it.
 - **Played hands are slightly see-through** (80%) so they do not distract. Pointing at one makes it solid.
 - **Tarots are part of the hand they are played with.** You select them together with the playing cards, and they show at the right end of that hand, at the same height as the other cards. They are not shown anywhere else.
-- **Computer:** hands start large and shrink together as more are played, up to 3 each.
+- **Computer:** hands are the same size from the first one, small enough that three fit in a column. They only get smaller if a player has more than three.
 - **Phones:** hands are always small, and **the score is what stands out**. All the columns scroll up and down together inside the table, and the newest hand scrolls into view. Upright, the score sits on its own line under the name.
 - **Click a hand** to bring it to the middle, large, over a see-through dark background. Below it is a list: each card, anything added to it and by what (such as "9 +3 The Star"), its score, then each Tarot with its text, the bonus and the total. Clicking a card or its line turns both gold. Click outside or press Escape to close. No instructions on screen.
-- **Your controls** are at the bottom right: the name of the selected hand and any Tarots going with it, then small Play and Discard buttons, with symbols for how many of each are left. On an upright phone they sit between the table and the fan, where a raised fan does not cover them.
+- **Your controls** are at the bottom right: the name of the selected hand and any Tarots going with it, then small Play and Discard buttons, with symbols for how many of each are left. Cards can change those numbers, so draw up to five symbols, and past that show one symbol and a number. **Each discard symbol is one discard turn**, however many cards are discarded in it. On an upright phone they sit between the table and the fan, where a raised fan does not cover them.
 - **Never show the score before a hand is played.** Name only.
 - **If the cards could be more than one hand,** show every name. The highest scoring one is highlighted and is what gets played. Clicking another chooses that one instead. Changing the cards goes back to the highest.
-- **Active relics and items** come in a later phase. Opponents' go beside their portraits, yours at the bottom left, next to the Constellation. Everyone's are always visible, and pointing at one or tapping it shows the full card.
+- **Rituals** come in a later phase. They are only played at the start of a round, so they are **never in the fan**. A "Rituals" button with a count opens the ones you are holding, to read and plan around.
+- **Rituals, relics and items in play** also come later. Yours go at the bottom left. Opponents' go beside their portraits, or on the portrait's lower edge on an upright phone. Everyone's are always visible, and pointing at one or tapping it shows the full card. The ones in the prototype are plain stand-ins.
 
 ## Warot
 - **The battlefield is the focus:** each player's three cards in a row on their own side, with a gap between. There is room for the far-left and far-right lanes, which are not drawn.
@@ -65,4 +81,5 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Later
 - Phase 3: satisfying sounds and animations for playing a hand and counting up its score. Wyatt wants this to feel exciting, like Vampire Survivors. Leave room for it: score hands step by step from the breakdown, not all at once.
+- Phase 4: a big animation revealing the Constellation at the start of each round.
 - Profiles: tarot characters to choose as a portrait, for the player and for opponents.

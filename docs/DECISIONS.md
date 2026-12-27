@@ -60,6 +60,12 @@
 | 2026-12-26 | Warot: if both players lose their last card together, nobody wins the round and both discard their hands. A player with no deck left then loses the game; if neither has one, it is a draw. Otherwise a coin flip decides who goes first next |
 | 2026-12-26 | Warot: using a Joker that is your last card in play loses you the round |
 | 2026-12-26 | Warot: a player can have up to 3 Tarots active at once |
+| 2026-12-26 | Taroker: 2 discard turns per round. Each can discard any number of cards and uses one turn however many that is |
+| 2026-12-26 | Players arrange their own hand by dragging. There is no Sort button. The order is only how the hand is shown, so it is kept on the device and is not a game action |
+| 2026-12-26 | The table's edge is plain: one line with notched corners and a thinner line inside it. This replaces the pixel rail |
+| 2026-12-26 | Taroker: played hands keep one steady size, with an outline in the player's colour right against the cards |
+| 2026-12-26 | The round and the Constellation's name are one quiet line of text in the table's top line |
+| 2026-12-26 | Taroker: Rituals are only played at the start of a round, so they are never in the fan. A button opens the ones being held |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |

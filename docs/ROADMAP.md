@@ -29,6 +29,16 @@ See `docs/phases/phase-1b.md` and `docs/TABLES.md`.
 **Done when** Wyatt can play a full game on the new table on his computer and on his phone, both ways up.
 Built 26 December 2026. Waiting for Wyatt to play it.
 
+## Phase 1c: Table additions
+See `docs/phases/phase-1c.md` and `docs/TABLES.md`. No rules change.
+- [ ] Whose turn it is, and the round, shown on the table
+- [ ] "?" list of poker hands, draw and discard piles, and the log as a shared piece
+- [ ] 2, 3 and 4 players share the table's width, with symbols that work for any number of plays and discards
+- [ ] A simpler table edge, and played hands in one steady size with the outline right against the cards
+- [ ] Dragging cards to rearrange the fan, replacing the Sort button
+
+**Done when** Wyatt can play a full game with them on his computer and on his phone, both ways up.
+
 ## Phase 2: Warot basics
 See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
 - [ ] Turns, cards in play, attacking and defending, round and game end
@@ -40,14 +50,15 @@ See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early t
 ## Phase 3: Table feel
 - [ ] Card movement: deal, play, discard, attack
 - [ ] Satisfying sounds and animations for playing a hand and counting up its score. This should feel exciting, like Vampire Survivors. Score hands step by step from the breakdown, not all at once
-- [ ] Smart touches: sort hand, show the best hand, show what a play will score
-- [ ] Game log, settings, save and continue, basic sounds
+- [ ] Smart touches: show the best hand. (Sorting became dragging in Phase 1c, and a score is never shown before a hand is played)
+- [ ] Settings, save and continue, basic sounds. (The game log moved to Phase 1c)
 
 **Done when** someone who has never played can finish a game without help from Wyatt.
 
 ## Phase 4: Taroker Tarots and Constellations
 - [ ] Effect system with pending choices
 - [ ] Basic Constellations
+- [ ] A big animation revealing the Constellation at the start of each round
 - [ ] The 22 Tarots at 1 star
 - [ ] Deck building: choose which Tarots to bring
 - [ ] Bots that use them sensibly

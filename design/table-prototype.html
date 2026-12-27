@@ -16,11 +16,9 @@ button:focus-visible{outline:calc(.3*var(--u)) solid var(--ink)}button:disabled{
 .box{--b:calc(.3*var(--u));--l:var(--line);background:var(--bg);box-shadow:0 calc(-1*var(--b)) var(--l),0 var(--b) var(--l),calc(-1*var(--b)) 0 var(--l),var(--b) 0 var(--l)}
 img{display:block;-webkit-user-drag:none}
 #stage{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%)}
-/* the table: a pixel rail drawn by script, with a thin inlaid line inside it */
-.felt{position:absolute;background:var(--felt);background-clip:padding-box;border:var(--rail) solid var(--line);border-image-slice:8;border-image-repeat:round;image-rendering:pixelated}
-.felt:before{content:"";position:absolute;inset:calc(var(--rail)*.42);border:calc(.2*var(--u)) solid var(--line)}
-.felt i{position:absolute;width:calc(var(--rail)*.62);height:calc(var(--rail)*.62);background:var(--felt);border:calc(.2*var(--u)) solid var(--line)}
-.felt i:after{content:"";position:absolute;inset:30%;background:var(--gold);opacity:.75}
+/* the table: one line with notched corners and a thin line inside it */
+.felt{position:absolute;background:var(--felt);--b:calc(.4*var(--u));box-shadow:0 calc(-1*var(--b)) var(--line),0 var(--b) var(--line),calc(-1*var(--b)) 0 var(--line),var(--b) 0 var(--line)}
+.felt:after{content:"";position:absolute;inset:calc(.7*var(--u));border:calc(.15*var(--u)) solid var(--line)}
 .slot{border:calc(.22*var(--u)) dashed var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(1.35*var(--f));line-height:1.2}
 /* the fan */
 #fan{position:absolute;left:0;right:0;bottom:0;height:0;z-index:20;pointer-events:none}
@@ -38,10 +36,10 @@ img{display:block;-webkit-user-drag:none}
 .seat .n{font:calc(2.3*var(--f))/1 Alagard;color:var(--c)}.seat .s{font:calc(3.2*var(--f))/1 EditUndo;margin:calc(.7*var(--u)) 0}
 .relics{display:flex;flex-direction:column;gap:calc(.6*var(--u))}.relics i{width:calc(2.9*var(--u));height:calc(4*var(--u));border:calc(.18*var(--u)) dashed var(--line)}
 .wins{display:flex;gap:calc(.6*var(--f))}.wins i{width:calc(1*var(--f));height:calc(1*var(--f));transform:rotate(45deg);border:calc(.2*var(--f)) solid var(--gold)}.wins i.on{background:var(--gold)}
-body.land .seat .n{font-size:calc(1.7*var(--f))}body.land .seat .s{font-size:calc(2.3*var(--f));margin:calc(.4*var(--u)) 0}body.land .relics{gap:calc(.35*var(--u))}body.land .relics i{width:calc(1.8*var(--u));height:calc(2.4*var(--u))}
+body.land .seat .n{font-size:calc(1.7*var(--f))}body.land .seat .s{font-size:calc(2.3*var(--f));margin:calc(.4*var(--u)) 0}body.land .relics{gap:calc(.35*var(--u))}body.land .relics i{width:calc(1.9*var(--u));height:calc(2.5*var(--u))}body.port .relics{position:absolute;flex-direction:row;gap:calc(.3*var(--u));top:calc(6.4*var(--u))}body.port .relics i{display:none}
 body.port .seat{flex-direction:column;gap:calc(.8*var(--u))}body.port .who{text-align:center}body.port .seat .n{font-size:calc(1.6*var(--f))}body.port .seat .s{font-size:calc(2.6*var(--f));margin:calc(.4*var(--u)) 0}body.port .wins{justify-content:center}
-#cols{position:absolute;display:flex;align-items:flex-start}body.land #cols,body.port #cols{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;padding-top:calc(.3*var(--u))}.hands{flex:none;display:flex;flex-direction:column;align-items:center;gap:calc(.9*var(--u));position:relative}
-.hand{cursor:pointer;text-align:center}.hand .r{opacity:.8;transition:opacity .15s;display:flex;width:max-content;margin:0 auto;justify-content:center;padding:calc(.35*var(--u));--b:calc(.14*var(--u));box-shadow:0 calc(-1*var(--b)) var(--e),0 var(--b) var(--e),calc(-1*var(--b)) 0 var(--e),var(--b) 0 var(--e);--e:color-mix(in srgb,var(--c) 62%,var(--felt))}.hand:hover .r{--e:var(--c);opacity:1}
+#cols{position:absolute;display:flex;align-items:flex-start}body.land #cols,body.port #cols{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;padding-top:calc(.5*var(--u))}.hands{flex:none;display:flex;flex-direction:column;align-items:center;gap:calc(.9*var(--u));position:relative}
+.hand{cursor:pointer;text-align:center}.hand .r{opacity:.8;transition:opacity .15s;display:flex;width:max-content;margin:0 auto;justify-content:center;--e:color-mix(in srgb,var(--c) 80%,var(--felt));--o:calc(.3*var(--u));filter:drop-shadow(var(--o) 0 0 var(--e)) drop-shadow(calc(-1*var(--o)) 0 0 var(--e)) drop-shadow(0 var(--o) 0 var(--e)) drop-shadow(0 calc(-1*var(--o)) 0 var(--e))}.hand:hover .r{--e:var(--c);opacity:1}
 .ht{flex:none;width:calc(var(--w)*.8485*var(--u));margin-left:calc(var(--g)*var(--u))}
 .hand img{width:calc(var(--w)*var(--u));transition:width .3s}.hand img+img{margin-left:calc(var(--g)*var(--u))}
 .hand .t{margin-top:calc(.55*var(--u));font:calc(1.6*var(--f))/1.1 Alagard;color:var(--c);white-space:nowrap}.hand .t b{font:calc(1.7*var(--f))/1 EditUndo;color:var(--ink);margin-left:calc(.6*var(--f))}
@@ -68,6 +66,20 @@ body.land .hand .t{margin-top:calc(.3*var(--u));font-size:calc(1.35*var(--f))}bo
 body.port .hand .t{font-size:calc(1.25*var(--f));margin-top:calc(.4*var(--u))}body.port .hand .t b{display:block;margin:calc(.2*var(--u)) 0 0;font-size:calc(2.3*var(--f))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #kind small{flex-basis:100%;font:calc(1.3*var(--f))/1.1 DotGothic;color:var(--dim)}#veil .bt{cursor:pointer}#veil .bt.on{outline:calc(.45*var(--u)) solid var(--gold);transform:translateY(calc(-1*var(--u)))}#veil td.fx{font-family:DotGothic!important;text-align:left!important;color:var(--dim);max-width:calc(26*var(--f))}#veil tr.on td.fx{color:var(--gold)}
+/* whose turn it is */
+.seat.turn .pic,.lit{--b:calc(.65*var(--u));--l:var(--ink)!important}.seat.turn .n:after{content:"";display:inline-block;width:.42em;height:.42em;background:var(--ink);margin-left:.4em;transform:rotate(45deg)}
+/* round and Constellation, set into the table's top line */
+.legend{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:6;background:var(--bg);color:var(--dim);font:calc(1.35*var(--f))/1 Alagard;text-transform:none;padding:0 calc(1.2*var(--u));white-space:nowrap}.legend b{font-weight:400;color:var(--ink)}.legend:hover{color:var(--ink)}.legend:after{content:"";position:absolute;inset:calc(-2*var(--u)) 0}
+/* small cards and buttons around the table */
+.rit{background:var(--rc);border:calc(.18*var(--u)) solid var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;font-family:Alagard;line-height:1.05;cursor:help}
+.stack{position:absolute;background:var(--felt);font-size:calc(1.2*var(--f));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.8*var(--u));box-shadow:calc(.4*var(--u)) calc(-.4*var(--u)) 0 calc(-.1*var(--u)) var(--line),inset 0 0 0 calc(.18*var(--u)) var(--line)}.stack b{font-weight:400;font-size:calc(2.2*var(--f))}
+.heap{position:absolute;background:none;display:flex;align-items:center;gap:calc(.8*var(--u));padding:0}.heap img{height:100%}.heap b{font-weight:400;font-size:calc(1.8*var(--f))}
+.sq{position:absolute;z-index:5;background:var(--felt);box-shadow:inset 0 0 0 calc(.2*var(--u)) var(--line);font-size:calc(1.5*var(--f))}#help{font-size:calc(2.4*var(--f))}#many{position:absolute;z-index:15;font-size:calc(1.35*var(--f))}
+.pips b{font:calc(1.7*var(--f))/1 EditUndo;margin-left:calc(.3*var(--f))}
+#veil .panel{max-width:calc(100% - 4*var(--u));max-height:88%;overflow:auto;padding:calc(1.8*var(--u)) calc(2.2*var(--u));font-size:calc(1.8*var(--f));touch-action:pan-y}#stage #veil .panel{max-width:min(92vw,calc(78*var(--u)))}
+.panel.row{display:flex;gap:calc(2*var(--u));align-items:center;justify-content:center}.panel.row p{max-width:calc(30*var(--f))}.panel .rc{display:flex;flex-direction:column;align-items:center;gap:calc(1*var(--u));align-self:flex-start;flex:1}.panel .rc p{text-align:center;font-size:calc(1.5*var(--f))}.panel .card{flex:none;font:calc(2.4*var(--f)) Alagard}
+.panel.wrap{display:flex;flex-wrap:wrap;gap:calc(.8*var(--u));justify-content:center}.log{list-style:none;min-width:calc(34*var(--f));line-height:1.6}
+.fc.held{transition:none;filter:drop-shadow(0 0 0 var(--ink)) brightness(1.03)}
 
 /* ---------- TAROT CARD ----------
    The card is a 100 x 165 pixel grid. 1cqw = one of its pixels, so sizes below are in card pixels.
@@ -102,9 +114,9 @@ const by=n=>CARDS.find(c=>c.n===n);
 // ---------- screen shapes ----------
 // Every position below is in u. HH is the height of the screen in u, so HH-10 is 10 above the bottom edge.
 const MODES={
-  desk:{w:144,h:90,f:1,  fan:{W:15,up:23.6,rest:9.4,max:66,min:4.2,gap:7.4,rad:92,hot:1.2,thot:1.5},rail:2.6},
-  land:{w:108,h:50,f:1.12,fan:{W:11,up:17.4,rest:6.8,max:54,min:3.4,gap:5.8,rad:72,hot:1.25,thot:1.7},rail:1.7},
-  port:{w:52,h:86,f:1.1, fan:{W:12,up:18,rest:8.6,max:47,min:3.6,gap:6.1,rad:78,hot:1.2,thot:1.75},rail:1.7}};
+  desk:{w:144,h:90,f:1,  fan:{W:15,up:23.6,rest:9.4,max:66,min:4.2,gap:7.4,rad:92,hot:1.2,thot:1.5}},
+  land:{w:108,h:50,f:1.12,fan:{W:11,up:17.4,rest:6.8,max:54,min:3.4,gap:5.8,rad:72,hot:1.25,thot:1.7}},
+  port:{w:52,h:86,f:1.1, fan:{W:12,up:18,rest:8.6,max:47,min:3.6,gap:6.1,rad:78,hot:1.2,thot:1.75}}};
 let M,MODE,U=10,HH=90,G;
 const S=['pentagrams','cups','swords','wands'],R=[2,3,4,5,6,7,8,9,10,'J','Q','K','A'],$=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],stage=$('#stage');
 // at(left, top, width, height): a style string in u. Leave a value out with null
@@ -117,18 +129,8 @@ let later=[];const wait=(f,ms)=>later.push(setTimeout(f,ms));
 const FACE=['............','....####....','...######...','...######...','...######...','....####....','.....##.....','..########..','.##########.','############','############','############'];
 const pic=c=>`<svg viewBox="0 0 12 12" shape-rendering="crispEdges">${FACE.map((r,y)=>[...r].map((v,x)=>v==='#'?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`:'').join('')).join('')}</svg>`;
 
-// ---------- the table's rail: a 24 x 24 pixel tile, corners and edges 8 pixels each ----------
-function rail(){const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d'),t=G==='taroker',
-  [K,hi,base,lo,gem,gem2]=t?['#05070e','#5b74c4','#2a3a74','#1d2954','#f2b632','#b98a2c']:['#08070a','#77717f','#46424c','#312e36','#b98aff','#5d3f96'];
-  for(let j=0;j<24;j++)for(let i=0;i<24;i++){const a=Math.min(i,23-i),b=Math.min(j,23-j),d=Math.min(a,b),corner=a<8&&b<8;if(d>7)continue;
-    let q=d===0||d===7?K:d===1?hi:d===6?lo:base;
-    if(corner){const e=Math.max(Math.abs(a-3.5),Math.abs(b-3.5)),g=Math.abs(a-3.5)+Math.abs(b-3.5);q=a===0||b===0||a===7||b===7?K:e>2?hi:g<=2?gem:lo}
-    else{const s=(a<8?j:i)-8,g=Math.abs(s-3.5)+Math.abs(d-3.5);
-      if(t){if(g<=1)q=gem2;else if(g<=2)q=lo;else if(d>1&&d<6&&(s===0||s===7))q=lo}
-      else{if(s===0&&d>0&&d<7)q=K;else if(s===1&&d>1&&d<6)q=hi;else if(d===3&&(s===4||s===5))q=lo;else if(d===4&&s===5)q=K;else if(d===5&&s===6)q=lo}}
-    x.fillStyle=q;x.fillRect(i,j,1,1)}
-  return c.toDataURL()}
-const table=(l,t,r,b)=>`<div class="felt" style="left:calc(${l}*var(--u));right:calc(${r}*var(--u));top:calc(${t}*var(--u));bottom:calc(${b}*var(--u));border-image-source:url(${rail()})">${['left:X;top:X','right:X;top:X','left:X;bottom:X','right:X;bottom:X'].map(s=>`<i style="${s.replaceAll('X','calc(var(--rail)*.28)')}"></i>`).join('')}</div>`;
+// ---------- the table: one line with notched corners and a thin line inside it ----------
+const table=(l,t,r,b)=>`<div class="felt" style="left:calc(${l+.4}*var(--u));right:calc(${r+.4}*var(--u));top:calc(${t+.4}*var(--u));bottom:calc(${b+.4}*var(--u))"></div>`;
 
 // ---------- the fan ----------
 // Which card is under the pointer comes from the cards' resting places, not from the lifted card,
@@ -136,21 +138,26 @@ const table=(l,t,r,b)=>`<div class="felt" style="left:calc(${l}*var(--u));right:
 const fan={cards:[],up:false,hot:-1,off:0,show:{a:true,b:true}};
 // how far the full hand reaches from the middle, so the round buttons at its ends never move when one is switched off
 const reach=()=>{const F=M.fan,n=Math.min(fan.cards.length,1+Math.floor((F.max-F.W)/F.min)),g=Math.min(F.gap,(F.max-F.W)/Math.max(1,n-1));return Math.max(F.W,(n-1)*g/2+F.W/2)};
-function geo(){const F=M.fan,all=fan.cards.filter(c=>fan.show[c.kind==='x'?'b':'a']),most=1+Math.floor((F.max-F.W)/F.min);
+const shown=()=>fan.cards.filter(c=>fan.show[c.kind==='x'?'b':'a']);
+function geo(){const F=M.fan,all=shown(),most=1+Math.floor((F.max-F.W)/F.min);
   fan.off=Math.max(0,Math.min(fan.off,all.length-most));const v=all.slice(fan.off,fan.off+most),n=v.length,gap=Math.min(F.gap,(F.max-F.W)/Math.max(1,n-1));
   return{v,n,gap,half:(n-1)*gap/2+F.W/2,left:fan.off,right:Math.max(0,all.length-most-fan.off),most}}
+// The player's own order is kept. New cards join after the last playing card
+function arrange(list){const kept=fan.cards.filter(c=>list.includes(c)),fresh=list.filter(c=>!kept.includes(c)),at=kept.findLastIndex(c=>c.kind!=='x')+1;
+  kept.splice(at,0,...fresh.filter(c=>c.kind!=='x'));kept.push(...fresh.filter(c=>c.kind==='x'));fan.cards=kept}
 function drawFan(){const F=M.fan,{v,n,gap,left,right}=geo(),el=$('#fan'),keep=new Set(v);
   $$('.fc',el).forEach(e=>{if(!keep.has(e._c))e.remove()});
   v.forEach((c,i)=>{
     if(!c.el){c.el=document.createElement('div');c.el.className='fc';c.el._c=c;
       c.el.innerHTML=c.tarot!=null?tarot(by(c.tarot),{game:G,band:true},'--w:100%'):c.item?'<div class="item">Item<br>card</div>':`<img src="${src(c)}" alt="${label(c)}" style="width:100%">`;c.el.style.transform=`translate(0,${30*U}px)`}
     c.el.style.width=F.W*U+'px';c.el.style.marginLeft=-F.W/2*U+'px';if(c.el.parentNode!==el){el.append(c.el);c.el.offsetWidth}
-    const h=F.W*(c.tarot!=null?1.65:1.4),a=(i-(n-1)/2)*gap/F.rad,x=Math.sin(a)*F.rad,hot=i===fan.hot&&fan.up;
+    const h=F.W*(c.tarot!=null?1.65:1.4),a=(i-(n-1)/2)*gap/F.rad,x=Math.sin(a)*F.rad,held=c===fan.held,hot=i===fan.hot&&fan.up&&!fan.held;
     let dy=h-(fan.up?F.up:F.rest)-(c.sel?F.W*.19:0)+F.rad*(1-Math.cos(a)),sc=1,X=x;
     if(hot){sc=c.tarot!=null?F.thot:F.hot;dy=-1;const lim=M.w/2-F.W*sc/2;X=Math.max(-lim,Math.min(lim,x))}
-    c.el.style.zIndex=hot?99:i;c.el.style.transform=`translate(${X*U}px,${dy*U}px) rotate(${hot?0:a}rad) scale(${sc})`;c.el.classList.toggle('sel',!!c.sel)});
+    if(held){X=fan.hx;dy=-Math.max(0,fan.hy-h*.45);sc=1.1}c.el.classList.toggle('held',held);
+    c.el.style.zIndex=held?100:hot?99:i;c.el.style.transform=`translate(${X*U}px,${dy*U}px) rotate(${hot||held?0:a}rad) scale(${sc})`;c.el.classList.toggle('sel',!!c.sel)});
   $('#ends').classList.toggle('on',fan.up||!n);const e=reach(),z=RB[MODE],cx=M.w/2,far=MODE==='port'?M.w/2-z.d-.8:e+z.gap;
-  [['.ra',-1,0],['.rb',1,0],['.rs',-1,1],['#al',-1,2],['#ar',1,1]].forEach(([q,side,row])=>{const b=$(q);if(b)b.style.cssText=at(side<0?cx-far-z.d:cx+far,HH-(MODE==='port'&&row?7:z.y+row*(z.d+.8)),z.d,z.d)});
+  [['.ra',-1,0],['.rb',1,0],['#al',-1,1],['#ar',1,1]].forEach(([q,side,row])=>{const b=$(q);if(b)b.style.cssText=at(side<0?cx-far-z.d:cx+far,HH-(MODE==='port'&&row?7:z.y+row*(z.d+.8)),z.d,z.d)});
   [['al',left],['ar',right]].forEach(([id,k])=>{const b=$('#'+id);b.classList.toggle('off',!k);b.textContent=(id==='al'?'<':'')+k+(id==='ar'?'>':'')})}
 function slide(d){fan.off+=d;fan.hot=-1;drawFan()}
 // -2: not on the fan. -1: on the round buttons beside it, which keeps it up. 0 and more: that card
@@ -160,29 +167,40 @@ function over(e){const F=M.fan,{n,gap,half}=geo(),r=stage.getBoundingClientRect(
   if(y<=(fan.up?F.up+(fan.hot>=0?3:1.4):F.rest+1)&&Math.abs(x)<=half+.6)return Math.max(0,Math.min(n-1,Math.floor((x+F.W/2)/gap+(n-1)/2)));
   return fan.up&&beside?-1:-2}
 function move(e){if($('#veil'))return;const i=over(e),up=i>-2;if(up!==fan.up||Math.max(-1,i)!==fan.hot){fan.up=up;fan.hot=Math.max(-1,i);drawFan()}document.body.style.cursor=i>=0?'pointer':''}
-let tap=null;
-addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||tap)move(e)});
-document.documentElement.addEventListener('pointerleave',e=>{if(fan.up&&e.pointerType!=='touch'){fan.up=false;fan.hot=-1;drawFan()}});
-// Mouse: click picks a card. Touch: the first tap raises the fan, sliding looks through it, a tap picks a card, a tap elsewhere lowers it
-addEventListener('pointerdown',e=>{if($('#veil')||e.target.closest('button'))return;const was=fan.up,i=over(e);
-  if(e.pointerType==='touch'){tap=i>=0?{was,x:e.clientX,y:e.clientY}:null;move(e);return}
-  if(i>=0)pickCard(geo().v[i])});
-addEventListener('pointerup',e=>{const t=tap;tap=null;if(!t||!t.was||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)return;const i=over(e);if(i>=0)pickCard(geo().v[i])});
-addEventListener('pointercancel',()=>tap=null);
+// Mouse: click picks a card, dragging moves it. Touch: the first tap raises the fan, sliding looks through it,
+// a tap picks a card, press and hold then drag moves it, a tap elsewhere lowers the fan
+let tap=null,hold=0,edge=0;
+const spot=e=>{const r=stage.getBoundingClientRect();return[(e.clientX-r.left-r.width/2)/U,(r.bottom-e.clientY)/U]};
+function grab(c){fan.held=c;fan.up=true;fan.hot=-1;const g=geo(),i=g.v.indexOf(c);[fan.hx,fan.hy]=tap.at;fan.hd=(i-(g.n-1)/2)*g.gap-fan.hx;fan.hx+=fan.hd;document.body.style.cursor='grabbing';drawFan()}
+function drag(e){[fan.hx,fan.hy]=spot(e);fan.hx+=fan.hd;const {v,n,gap,left,right}=geo(),last=(n-1)*gap/2+.8,to=Math.max(0,Math.min(n-1,Math.round(fan.hx/gap+(n-1)/2))),from=v.indexOf(fan.held);
+  if(to!==from&&from>=0){const t=v[to];fan.cards.splice(fan.cards.indexOf(fan.held),1);fan.cards.splice(fan.cards.indexOf(t)+(to>from?1:0),0,fan.held)}
+  // held at an end of a long hand: scroll on
+  const d=fan.hx>last&&right?1:fan.hx<-last&&left?-1:0;if(d&&!edge)edge=setInterval(()=>{const all=shown(),i=all.indexOf(fan.held),t=all[i+d];if(!t)return;fan.off+=d;fan.cards.splice(fan.cards.indexOf(fan.held),1);fan.cards.splice(fan.cards.indexOf(t)+(d>0?1:0),0,fan.held);drawFan()},260);if(!d){clearInterval(edge);edge=0}
+  drawFan()}
+function drop(){clearTimeout(hold);clearInterval(edge);edge=0;tap=null;if(fan.held){fan.held=null;document.body.style.cursor='';drawFan()}}
+addEventListener('pointermove',e=>{if(fan.held)return drag(e);const far=tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;
+  if(tap&&far){if(e.pointerType==='touch')clearTimeout(hold);else{grab(tap.c);return drag(e)}}
+  if(e.pointerType!=='touch'||tap)move(e)});
+document.documentElement.addEventListener('pointerleave',e=>{if(fan.up&&!fan.held&&e.pointerType!=='touch'){fan.up=false;fan.hot=-1;drawFan()}});
+addEventListener('pointerdown',e=>{if($('#veil')||e.target.closest('button')||e.button)return;const was=fan.up,i=over(e),touch=e.pointerType==='touch';
+  tap=i>=0?{was:was||!touch,x:e.clientX,y:e.clientY,c:geo().v[i],at:spot(e)}:null;if(touch){move(e);if(tap)hold=setTimeout(()=>tap&&grab(tap.c),300)}});
+addEventListener('pointerup',e=>{const t=tap,h=fan.held;drop();if(h){move(e);return}if(!t||!t.was||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)return;const i=over(e);if(i>=0)pickCard(geo().v[i])});
+addEventListener('pointercancel',drop);addEventListener('contextmenu',e=>{if(over(e)>-2)e.preventDefault()});
 addEventListener('wheel',e=>{if(over(e)>=0)slide(Math.sign(e.deltaY||e.deltaX))},{passive:true});
 // ---------- the round buttons at the ends of the fan. They only show while the fan is up, or when no cards are showing ----------
 const RB={desk:{d:5.6,gap:1.2,y:8.4},land:{d:6.3,gap:.5,y:7},port:{d:6.2,gap:0,y:27}};
 function disc(edge,fill){const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');for(let j=0;j<20;j++)for(let i=0;i<20;i++){const d=Math.hypot(i-9.5,j-9.5);if(d<9.9){x.fillStyle=d>8.4?edge:fill;x.fillRect(i,j,1,1)}}return`url(${c.toDataURL()})`}
-function toggles(second,icon,sort){const t=G==='taroker',on=disc(t?'#f2b632':'#b98aff',t?'#0a0e1b':'#121114'),off=disc(t?'#35477f':'#514c59',t?'#0a0e1b':'#121114');
+function toggles(second,icon){const t=G==='taroker',on=disc(t?'#f2b632':'#b98aff',t?'#0a0e1b':'#121114'),off=disc(t?'#35477f':'#514c59',t?'#0a0e1b':'#121114');
   return`<div id="ends" style="--on:${on};--off:${off}">`+[['a','ra','Cards','back'],['b','rb',second,icon]].map(([k,c,l,i])=>`<button class="ring ${c}" data-k="${k}" aria-label="${l}" title="${l}" aria-pressed="${fan.show[k]}"><img src="${PLAY(G+'/'+i)}" alt=""></button>`).join('')+
-  (sort?'<button class="ring rs" id="sort" aria-pressed="false">Sort</button>':'')+`<button class="ring arr" id="al" aria-label="Earlier cards" onclick="slide(-3)"></button><button class="ring arr" id="ar" aria-label="More cards" onclick="slide(3)"></button></div>`}
+  `<button class="ring arr" id="al" aria-label="Earlier cards" onclick="slide(-3)"></button><button class="ring arr" id="ar" aria-label="More cards" onclick="slide(3)"></button></div>`}
 function bindToggles(){$$('#ends [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;fan.show[k]=!fan.show[k];b.setAttribute('aria-pressed',fan.show[k]);fan.cards.forEach(c=>{if((c.kind==='x')===(k==='b'))c.sel=false});fan.up=true;fan.hot=-1;drawFan();changed()})}
 let pickCard=()=>{},changed=()=>{};
 
 // ---------- small cards on the table ----------
 // list: tarot numbers, or 'item'. step: how far apart they sit
 const minis=(list,w,step,style,chips)=>`<div class="minis" style="${style}">${list.map((n,i)=>`<div class="mini" data-t="${n??''}" style="${at(null,null,w)}${i?`margin-left:calc(${(step-w).toFixed(2)}*var(--u))`:''}">${n==null?`<div class="slot" style="${at(null,null,null,w*(chips===0?1.4:1.65))}"></div>`:n==='item'?'<div class="item">Item</div>':tarot(by(n),{game:G,band:false},'--w:100%')}${chips?`<div class="chips">${(chips[i]||[]).map(p=>p?`<b>${p}</b>`:'<b class="no"></b>').join('')}</div>`:''}</div>`).join('')}</div>`;
-function peek(m){$('#peek')?.remove();if(!m||!m.dataset.t||m.dataset.t==='item')return;const c=by(+m.dataset.t),r=m.getBoundingClientRect(),s=stage.getBoundingClientRect(),w=MODE==='desk'?20:MODE==='land'?17:20,W=w+(MODE==='port'?24:26),H=w*1.65+2.4,d=document.createElement('div');d.id='peek';d.className='box';
+function peek(m){$('#peek')?.remove();if(m?.dataset.r&&!m.closest('#veil')){const k=RIT[m.dataset.r],q=m.getBoundingClientRect(),z=stage.getBoundingClientRect(),d=document.createElement('div'),W=30;d.id='peek';d.className='box';d.style.cssText=at(Math.max(1,Math.min(M.w-W-1,(q.left-z.left)/U-W/2)),q.top<innerHeight/2?q.bottom/U+1:q.top/U-16,W);d.innerHTML=`<p><b>${k[0]}</b><br>${k[2]}</p>`;stage.append(d);return}
+  if(!m||!m.dataset.t||m.dataset.t==='item')return;const c=by(+m.dataset.t),r=m.getBoundingClientRect(),s=stage.getBoundingClientRect(),w=MODE==='desk'?20:MODE==='land'?17:20,W=w+(MODE==='port'?24:26),H=w*1.65+2.4,d=document.createElement('div');d.id='peek';d.className='box';
   const x=Math.max(1,Math.min(M.w-W-1,(r.left+r.width/2-s.left)/U-W/2)),below=r.top<innerHeight/2,y=below?r.bottom/U+1:r.top/U-H-1;
   d.style.cssText=at(x,Math.max(1,Math.min(HH-H-1,y)),W);d.innerHTML=`<div style="flex:none">${tarot(c,{game:G,band:false},`--w:${w*U}px`)}</div><p>${plain(c[G].full)}</p>`;stage.append(d)}
 addEventListener('pointerover',e=>{if(e.pointerType!=='touch')peek(e.target.closest?.('.mini'))});
@@ -202,55 +220,76 @@ function readings(cards){const by={},real=new Set(cards.filter(c=>!c.j).map(rk))
   const c=cards[i];if(!c.j)return go(i+1,[...acc,{k:rk(c),s:c.s}]);for(const s of(cards.length===5?S:['cups']))for(let k=2;k<15;k++)go(i+1,[...acc,{k,s,w:1}])};
   if(cards.length&&cards.length<6)go(0,[]);return Object.values(by).sort((a,b)=>b.score-a.score)}
 const judge=cards=>readings(cards)[0]||null;
-let T;const PL=[['Ash','#e8843c',0],['Vesper','#43bfa6',2],['Rook','#e0689f',1],['You','#f2b632',1]];
-function taroker(){T={p:PL.map(([n,c,w],i)=>({n,c,w,hands:[],plays:3,disc:2,d:deck(i===3),h:[]})),busy:false,want:null};const me=T.p[3];
-  T.p.slice(0,3).forEach(draw7);const first=[{s:'pentagrams',r:'A'},{s:'swords',r:2},{s:'cups',r:2},{j:1},{j:2},{s:'cups',r:9},{s:'wands',r:9}];me.d=me.d.filter(c=>!first.some(f=>f.j?f.j===c.j:f.s===c.s&&f.r===c.r));me.h=first;
-  T.x=[1,8,19].map(n=>({tarot:n,kind:'x'}));fan.show={a:true,b:true};T.p.slice(0,3).forEach(bot);
+let T,COUNT=4;const ME=()=>T.p.at(-1);
+const PL=[['Ash','#e8843c',0],['Vesper','#43bfa6',2],['Rook','#e0689f',1],['You','#f2b632',1]];
+// Samples so the spaces can be judged. The real cards come with their own phases
+const CON={name:'Hydrus',text:'Sample. The real card and its text come with the Constellations.'};
+const RIT={antirank:['Sigil of Antirank','#5a1a20','Attach up to three cards of any rank to this Sigil. Whenever you draw a card of that rank, permanently discard it and draw again.'],undeath:['Relic of Undeath','#1f5a45','When drawing, you may draw from the top card in your discard pile.'],jokers:['Bounty of Jokers','#7a5a26','Draw a Tarot card for each Joker played by any player.'],thieves:['Sigil of Thieves','#3d3650','(sample)'],royal:['Sigil of Royalstart','#6b3a1c','(sample)']};
+const ritual=(k,w)=>`<div class="mini rit" data-r="${k}" style="${at(null,null,w,w*1.4)}--rc:${RIT[k][1]};font-size:${(w*U*.17).toFixed(1)}px">${w>4?RIT[k][0].replace(' of ',' of<br>'):''}</div>`;
+const note=t=>{LOG.push(t)};let LOG=[];
+function taroker(){const pl=[...PL.slice(0,COUNT-1),PL[3]];T={round:1,turn:0,out:[],most:2,p:pl.map(([n,c,w],i)=>({n,c,w,me:i===COUNT-1,act:[['thieves'],[],['royal']][i]||[],hands:[],plays:3,disc:2,d:deck(i===COUNT-1),h:[]})),busy:false,want:null};const me=ME();LOG=[`Round 1. ${CON.name}`];
+  T.p.slice(0,-1).forEach(draw7);const first=[{s:'pentagrams',r:'A'},{s:'swords',r:2},{s:'cups',r:2},{j:1},{j:2},{s:'cups',r:9},{s:'wands',r:9}];me.d=me.d.filter(c=>!first.some(f=>f.j?f.j===c.j:f.s===c.s&&f.r===c.r));me.h=first;
+  T.x=[1,8,19].map(n=>({tarot:n,kind:'x'}));fan.show={a:true,b:true};T.p.slice(0,-1).forEach(bot);
   // a sample of a Tarot at work: The Star gives Wands +3
-  const v=T.p[1];v.hands=[];v.plays=3;lay(v,[{s:'wands',r:9},{s:'swords',r:9},{s:'wands',r:4},{s:'cups',r:4}],null,[17]);const h=v.hands[0];h.add=h.cards.map(c=>c.s==='wands'?3:0);h.by='The Star';h.score+=6;showTaroker()}
-const COL={desk:[5,33.5],land:[3,25.5],port:[1.3,12.35]};
+  const v=T.p[COUNT>2?1:0];LOG=LOG.filter(x=>!x.startsWith(v.n));v.hands=[];v.plays=3;lay(v,[{s:'wands',r:9},{s:'swords',r:9},{s:'wands',r:4},{s:'cups',r:4}],null,[17]);const h=v.hands[0];h.add=h.cards.map(c=>c.s==='wands'?3:0);h.by='The Star';h.score+=6;LOG.pop();LOG.splice(COUNT>2?2:1,0,`${v.n} played Two Pair with The Star: 32`);T.turn=COUNT-1;showTaroker()}
+const COL={desk:[5,134],land:[3,102],port:[1.3,49.4]},col=()=>[COL[MODE][0],COL[MODE][1]/COUNT];
 function showTaroker(){const d=MODE==='desk',l=MODE==='land',P=MODE==='port',low=T.low=d?20:l?11.2:35.3,top=T.top=d?16.8:l?10:19.4;
   // the table holds only the hands played. Everything about your own cards sits below it
-  stage.innerHTML=(d?table(2,top,2,low):l?table(.6,top,.6,low):table(-.6,top,-.6,low))+`<div id="seats"></div><div id="cols"></div><div id="say" style="top:calc(${HH-low-(d?1.9:1.6)}*var(--u))"></div>`+
-   `<div class="p slot" style="${d?at(3,HH-17,8,13.2):l?at(2.4,HH-10.2,5.6,9.2):at(1.4,HH-20.4,6.2,10.2)}">${P||l?'Con-<br>stel-<br>lation':'Constel-<br>lation<br>(later)'}</div>`+
-   minis([null,null,null],d?5.4:l?3.4:4.8,d?5.9:l?3.8:5.2,d?at(12.4,HH-17):l?at(8.6,HH-10.2):`right:calc(1.4*var(--u));top:calc(${HH-20.4}*var(--u));`,0)+`<div class="p dim" style="${d?at(12.4,HH-8.8,17.2):l?at(8.6,HH-4.9,11):at(35.4,HH-13.2,15.2)}text-align:center;font-size:calc(1.35*var(--f))">Relics${d?' (later)':''}</div>`+
-   `<div id="fan"></div>${toggles('Tarot','tarot-back',l)}`+
-   `<div class="act" style="${d?at(117,null,24.4)+`bottom:calc(3*var(--u));grid-template-columns:1fr 1.12fr .72fr;`:l?at(88.4,null,18)+`bottom:calc(.9*var(--u));grid-template-columns:1fr 1.2fr;`:at(8.4,null,35.2)+'bottom:calc(21.2*var(--u));grid-template-columns:1.2fr 1.2fr .75fr;'}"><div id="kind" class="box"></div><button class="go b" id="play"><span>Play</span><span class="pips" id="pp"></span></button><button class="b" id="disc"><span>Discard</span><span class="pips d" id="dp"></span></button>${l?'':'<button class="b" id="sort">Sort</button>'}</div>`+
-   `<button id="swap" style="${d?at(12.4,HH-5.4,17.2,3.4):l?at(90,.8,8,3):at(18.5,HH-18.4,15,4.4)}${l?'display:none':''}">See Warot</button>`;
-  $('#kind').style.cssText=`grid-column:1/${l?3:4};min-height:calc(${d?5:l?3.6:4.8}*var(--u))${P?';margin:0 calc(-7*var(--u))':''}`;$$('.act .b').forEach(b=>b.style.height=`calc(${d?6.4:l?5.2:5.8}*var(--u))`);
-  bindToggles();$('#swap').onclick=()=>location.hash='warot';$('#sort').onclick=()=>{T.bySuit=!T.bySuit;order();refan()};$('#play').onclick=play;$('#disc').onclick=toss;
+  stage.innerHTML=(d?table(2,top,2,low):l?table(.6,top,.6,low):table(.4,top,.4,low))+`<div id="seats"></div><div id="cols"></div><div id="say" style="top:calc(${HH-low-(d?1.9:1.6)}*var(--u))"></div>`+
+   // set into the table's top line: which round it is and the Constellation that affects everyone
+   `<button class="legend" id="con" style="top:calc(${top+.2}*var(--u))">Round <span id="rn"></span> &middot; <b>${CON.name}</b></button>`+
+   // off to the left: what you have in play, the Rituals you hold, and your piles
+   `<div class="minis" id="inplay" style="${d?at(3,HH-17.4)+'gap:calc(.6*var(--u));':l?at(1.8,HH-10.2)+'gap:calc(.4*var(--u));':`right:calc(1.4*var(--u));top:calc(${HH-20.4}*var(--u));gap:calc(.4*var(--u));`}">${ritual('undeath',d?5.8:l?3.8:4.8)}${[0,1].map(()=>`<div class="slot" style="${d?at(null,null,5.8,8.12):l?at(null,null,3.8,5.3):at(null,null,4.8,6.7)}"></div>`).join('')}</div>`+
+   `<button class="stack" id="rits" style="${d?at(23.2,HH-17.4,6.4,8.12):l?at(14.8,HH-10.2,5.2,9.3):at(1.4,HH-20.4,6.4,9.6)}" aria-label="Rituals you hold">Rituals<b>3</b></button>`+
+   ['draw','out'].map((k,i)=>`<button class="heap" id="${k}" style="${d?at(3+i*9.7,HH-7.6,9.1,5):l?at(1.8+i*6.5,HH-4.4,6.1,3.5):at(8.4,HH-20.4+i*5,8.6,4.6)}" aria-label="${k==='draw'?'Cards left to draw':'Your discard pile'}"><img src="${PLAY('taroker/back')}" alt=""><b></b></button>`).join('')+
+   `<button class="sq" id="help" aria-label="Poker hands" style="${d?at(1,1.2,6,6):l?at(.6,.8,6,6):at(18,HH-20.4,7,5.8)}">?</button><button class="sq" id="logb" style="${d?at(137,1.2,6,6):l?at(101.4,.8,6,6):at(25.8,HH-20.4,7.4,5.8)}">Log</button>`+
+   `<div id="fan"></div>${toggles('Tarot','tarot-back')}`+
+   `<div class="act" style="${d?at(119,null,21.4)+`bottom:calc(3*var(--u));grid-template-columns:1fr 1fr;`:l?at(88.4,null,18)+`bottom:calc(.9*var(--u));grid-template-columns:1fr 1.2fr;`:at(8.4,null,35.2)+'bottom:calc(21.2*var(--u));grid-template-columns:1fr 1fr;'}"><div id="kind" class="box"></div><button class="go b" id="play"><span>Play</span><span class="pips" id="pp"></span></button><button class="b" id="disc"><span>Discard</span><span class="pips d" id="dp"></span></button></div>`+
+   `<button id="swap" style="${d?at(23.2,HH-7.6,6.4,5):l?at(.6,7.2,6,2.4):at(18,HH-13.8,7,3.8)}">${d?'See<br>Warot':'Warot'}</button><button id="many" style="${d?at(137,8.2,6,5):l?at(101.4,7.2,6,2.4):at(25.8,HH-13.8,7.4,3.8)}">${COUNT}P</button>`;
+  $('#many').onclick=()=>{COUNT=COUNT>3?2:COUNT+1;start()};
+  $('#con').onclick=()=>panel(`<div class="card slot" style="${at(null,null,d?18:l?14:18,d?29.7:l?23.1:29.7)}">${CON.name}</div><p>${CON.text}</p>`,'row');
+  $('#rits').onclick=()=>panel(['antirank','undeath','jokers'].map(k=>`<div class="rc">${ritual(k,d?18:l?13:12)}<p>${RIT[k][2]}</p></div>`).join(''),'row');
+  $('#out').onclick=()=>panel(T.out.length?T.out.map(c=>`<img src="${src(c)}" alt="${label(c)}" style="${at(null,null,d?9:l?8:9)}">`).join(''):'<p>Nothing discarded yet</p>','wrap');$('#draw').onclick=()=>panel(`<p>${ME().d.length} cards left to draw</p>`);
+  $('#help').onclick=()=>panel(`<table>${[['Royal Flush','10 to Ace, one suit',25],['Straight Flush','5 in a row, one suit',15],['Four of a Kind','4 of one rank',10],['Full House','3 of one rank, 2 of another',8],['Flush','5 of one suit',5],['Straight','5 in a row',0],['Three of a Kind','3 of one rank',0],['Two Pair','2 pairs',0],['Pair','2 of one rank',0],['High Card','1 card',0]].map(([n,t,b])=>`<tr><td>${n}</td><td class="fx">${t}</td><td>${b?'+'+b:''}</td></tr>`).join('')}</table>`);
+  $('#logb').onclick=showLog;
+  $('#kind').style.cssText=`grid-column:1/3;min-height:calc(${d?5:l?3.6:4.8}*var(--u))${P?';margin:0 calc(-7*var(--u))':''}`;$$('.act .b').forEach(b=>b.style.height=`calc(${d?6.4:l?5.2:5.8}*var(--u))`);
+  bindToggles();$('#swap').onclick=()=>location.hash='warot';$('#play').onclick=play;$('#disc').onclick=toss;
   $('#cols').onclick=e=>{const h=e.target.closest('.hand');if(h)zoom(T.p[h.dataset.p],T.p[h.dataset.p].hands[h.dataset.i])};
   $('#kind').onclick=e=>{const b=e.target.closest('button');if(b){T.want=b.dataset.t;status()}};
   pickCard=c=>{if(c.tarot==null)T.want=null;c.sel=!c.sel;drawFan();changed()};
   changed=status;seats();cols();refan()}
+// a box in the middle over the darkened game. Click outside it to close
+function panel(html,kind=''){const v=document.createElement('div');v.id='veil';v.innerHTML=`<div class="list box panel ${kind}">${html}</div>`;v.onclick=e=>{if(!e.target.closest('.panel'))v.remove()};stage.append(v);fan.up=false;fan.hot=-1;drawFan()}
+function showLog(){panel(`<ol class="log">${LOG.map(t=>`<li>${t}</li>`).join('')}</ol>`);const p=$('.panel');p.scrollTop=9999}
+function turn(i){T.turn=i;$$('.seat').forEach((s,k)=>s.classList.toggle('turn',k===i))}
 function draw7(p){while(p.h.length<7&&p.d.length)p.h.push(p.d.pop())}
-function order(){T.p[3].h.sort((a,b)=>T.bySuit?(a.j?1:0)-(b.j?1:0)||S.indexOf(a.s)-S.indexOf(b.s)||rk(b)-rk(a):(b.j?99:rk(b))-(a.j?99:rk(a)))}
-function refan(){fan.cards=[...T.p[3].h,...T.x];drawFan();changed()}
-const chosen=()=>T.p[3].h.filter(c=>c.sel),withT=()=>T.x.filter(c=>c.sel);
+function refan(){arrange([...ME().h,...T.x]);drawFan();changed()}
+const chosen=()=>ME().h.filter(c=>c.sel),withT=()=>T.x.filter(c=>c.sel);
 const picked=()=>{const r=readings(chosen());return r.find(x=>x.type===T.want)||r[0]};
-function status(){const me=T.p[3],s=chosen(),x=withT(),r=s.length?readings(s):[],j=picked(),over=T.p.every(p=>!p.plays);
+function status(){const me=ME(),s=chosen(),x=withT(),r=s.length?readings(s):[],j=picked(),over=T.p.every(p=>!p.plays);
   $('#kind').innerHTML=(over?'Round over':r.length>1?r.map(o=>`<button data-t="${o.type}" class="${o.type===j.type?'on':''}">${o.type}</button>`).join(''):j?j.type:s.length?'<span class="dim">Not a hand</span>':`<span class="dim">${x.length?'Add a hand':'Pick cards'}</span>`)+(x.length?`<small>with ${x.map(c=>by(c.tarot).name).join(', ')}</small>`:'');
-  $('#pp').innerHTML=[0,1,2].map(i=>`<i class="${i<me.plays?'on':''}"></i>`).join('');$('#dp').innerHTML=[0,1].map(i=>`<i class="${i<me.disc?'on':''}"></i>`).join('');
+  const sym=(n,most)=>most>5?`<i class="on"></i><b>${n}</b>`:Array.from({length:most},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');$('#pp').innerHTML=sym(me.plays,3);$('#dp').innerHTML=sym(me.disc,T.most);
+  $('#draw b').textContent=me.d.length;$('#out b').textContent=T.out.length;$('#rn').textContent=T.round;const o=T.out.at(-1);$('#out img').src=o?src(o):PLAY('taroker/back');$('#out img').style.opacity=o?1:.25;
   $('#play').firstChild.textContent=over?'Next':'Play';$('#play').disabled=T.busy||!(over||j&&me.plays);$('#disc').disabled=T.busy||over||!s.length||x.length>0||!me.disc||!me.plays}
 const total=p=>p.hands.reduce((a,h)=>a+h.score,0),winsOf=p=>`<div class="wins">${[0,1,2].map(k=>`<i class="${k<p.w?'on':''}"></i>`).join('')}</div>`;
 // Portraits are big on purpose: later each one is a tarot character the player picks
-function seats(){const d=MODE==='desk',l=MODE==='land',[x0,cw]=COL[MODE],ps=d?14:l?8.4:9.6;
-  $('#seats').innerHTML=T.p.map((p,i)=>`<div class="seat" style="--c:${p.c};${at(x0+i*cw,d?1.2:.8,cw)}"><div class="pic box" style="${at(null,null,ps,ps)}">${pic(p.c)}</div><div class="who"><div class="n">${p.n}</div><div class="s">${total(p)}</div>${winsOf(p)}</div>${MODE!=='port'&&i<3?`<div class="relics">${'<i></i>'.repeat(3)}</div>`:''}</div>`).join('')}
-// Computer: hands start large and shrink together. Phones: always small, with the score made large, and the table scrolls down
-function cols(down){const d=MODE==='desk',l=MODE==='land',r=Math.max(1,...T.p.map(p=>p.hands.length)),[x0,cw]=COL[MODE],top=T.top+(d?4.4:l?2.7:2.8),high=HH-T.low-(d?3.8:l?2.3:2.4)-top,room=cw-(d?4.6:l?3:1.3),
-  w=d?Math.min(13.5,(high/r-4.6)/1.4):l?5.6:4.7,gap=n=>n<2?0:Math.min(w*(d?.8:.62),(room-w)/(n-1));
-  const c=$('#cols');c.style.cssText=at(x0,top,cw*4,high);
+function seats(){const d=MODE==='desk',l=MODE==='land',[x0,cw]=col(),ps=d?14:l?8.4:9.6;
+  $('#seats').innerHTML=T.p.map((p,i)=>`<div class="seat ${T.turn===i?'turn':''}" style="--c:${p.c};${at(x0+i*cw,d?1.2:.8,cw)}"><div class="pic box" style="${at(null,null,ps,ps)}">${pic(p.c)}</div><div class="who"><div class="n">${p.n}</div><div class="s">${total(p)}</div>${winsOf(p)}</div>${!p.me?`<div class="relics">${p.act.map(k=>ritual(k,MODE==='desk'?2.9:MODE==='land'?1.9:2.6)).join('')}${'<i></i>'.repeat(3-p.act.length)}</div>`:''}</div>`).join('')}
+// Computer: always the size that lets three hands fit, smaller only if there are more. Phones: small, with the score made large, and the table scrolls down
+function cols(down){const d=MODE==='desk',l=MODE==='land',r=Math.max(3,...T.p.map(p=>p.hands.length)),[x0,cw]=col(),top=T.top+(d?2.8:l?2:2.1),high=HH-T.low-(d?1.6:l?1.4:1.5)-top,room=Math.min(cw,d?33.5:l?25.5:18)-(d?4.6:l?3:1.3),
+  w=d?(high/r-4.3)/1.4:l?5.6:4.7,gap=n=>n<2?0:Math.min(w*(d?.8:.62),(room-w)/(n-1));
+  const c=$('#cols');c.style.cssText=at(x0,top,cw*COUNT,high);
   c.innerHTML=T.p.map((p,i)=>`<div class="hands" style="--c:${p.c};--w:${w.toFixed(2)};${at(null,null,cw)}">${p.hands.map((h,k)=>`<div class="hand" data-p="${i}" data-i="${k}" style="--g:${(gap(h.cards.length+h.tarots.length)-w).toFixed(2)}"><div class="r">${h.cards.map(c=>`<img src="${src(c)}" alt="${label(c)}">`).join('')}${h.tarots.map(t=>`<div class="ht">${tarot(by(t),{game:'taroker',band:false},'--w:100%')}</div>`).join('')}</div><div class="t"><span>${h.type}</span><b>${h.score}</b></div></div>`).join('')}</div>`).join('');
   if(!d&&down)c.scrollTo({top:9999,behavior:'smooth'})}
-function lay(p,cards,as,tarots=[]){const o=[...cards].sort((a,b)=>(b.j?99:rk(b))-(a.j?99:rk(a))),r=readings(o),j=r.find(x=>x.type===as)||r[0];p.hands.push({cards:o,tarots,...j});p.h=p.h.filter(c=>!o.includes(c));p.plays--;draw7(p)}
+function lay(p,cards,as,tarots=[]){const o=[...cards].sort((a,b)=>(b.j?99:rk(b))-(a.j?99:rk(a))),r=readings(o),j=r.find(x=>x.type===as)||r[0];p.hands.push({cards:o,tarots,...j});p.h=p.h.filter(c=>!o.includes(c));p.plays--;draw7(p);note(`${p.n} played ${p.hands.at(-1).type==='Full House'||/^(Two|Three|Four|High)/.test(p.hands.at(-1).type)?'':'a '}${p.hands.at(-1).type}${tarots.length?' with '+tarots.map(t=>by(t).name).join(', '):''}: ${p.hands.at(-1).score}`)}
 function bot(p){if(!p.plays)return;const best=h=>{let b=null;for(let m=1;m<128;m++){const s=h.filter((_,i)=>m>>i&1),j=s.length<6&&judge(s);if(j&&(!b||j.score>b[1]))b=[s,j.score]}return b};let b=best(p.h);for(let k=0;k<2&&b[1]<28&&p.d.length>9;k++){p.h=[];draw7(p);b=best(p.h)}lay(p,b[0])}
-function others(){T.busy=true;status();T.p.slice(0,3).forEach((p,i)=>wait(()=>{bot(p);seats();cols(true);if(i===2){T.busy=false;end();status()}},650*(i+1)))}
-function end(){const me=T.p[3];while(!me.plays&&T.p.slice(0,3).some(p=>p.plays))T.p.slice(0,3).forEach(bot);seats();cols();if(!T.p.every(p=>!p.plays))return;
-  const t=T.p.map(total),m=Math.max(...t);T.p.forEach((p,i)=>{if(t[i]===m&&p.w<3)p.w++});seats();$('#say').textContent=T.p.filter((p,i)=>t[i]===m).map(p=>p.n).join(' and ')+' won the round'}
-function play(){const me=T.p[3],x=withT();fan.up=false;fan.hot=-1;
-  if(T.p.every(p=>!p.plays)){const won=T.p.some(q=>q.w>2);T.p.forEach((p,i)=>{if(won)p.w=0;Object.assign(p,{hands:[],plays:3,disc:2,d:deck(i===3),h:[]});draw7(p)});$('#say').textContent='';seats();cols();refan();return others()}
+function others(){const n=COUNT-1;T.busy=true;status();turn(0);T.p.slice(0,-1).forEach((p,i)=>wait(()=>{bot(p);T.turn=i+1;seats();cols(true);if(i===n-1){T.busy=false;end();status()}},900*(i+1)))}
+function end(){const me=ME();while(!me.plays&&T.p.slice(0,-1).some(p=>p.plays))T.p.slice(0,-1).forEach(bot);seats();cols();if(!T.p.every(p=>!p.plays))return;
+  const t=T.p.map(total),m=Math.max(...t);T.p.forEach((p,i)=>{if(t[i]===m&&p.w<3)p.w++});seats();$('#say').textContent=T.p.filter((p,i)=>t[i]===m).map(p=>p.n).join(' and ')+' won the round';note($('#say').textContent)}
+function play(){const me=ME(),x=withT();fan.up=false;fan.hot=-1;
+  if(T.p.every(p=>!p.plays)){const won=T.p.some(q=>q.w>2);T.p.forEach((p,i)=>{if(won)p.w=0;Object.assign(p,{hands:[],plays:3,disc:2,d:deck(p.me),h:[]});draw7(p)});T.out=[];T.round++;note(`Round ${T.round}. ${CON.name}`);$('#say').textContent='';seats();cols();refan();return others()}
   const s=chosen(),j=picked();s.forEach(c=>c.sel=false);T.want=null;T.x=T.x.filter(c=>!x.includes(c));lay(me,s,j.type,x.map(c=>c.tarot));seats();cols(true);refan();others()}
-function toss(){const me=T.p[3],s=chosen();me.h=me.h.filter(c=>!s.includes(c));me.disc--;draw7(me);refan();others()}
+function toss(){const me=ME(),s=chosen();me.h=me.h.filter(c=>!s.includes(c));me.disc--;T.out.push(...s);s.forEach(c=>c.sel=false);note(`You discarded ${s.length}`);draw7(me);refan();others()}
 function zoom(p,h){const v=document.createElement('div');v.id='veil';const all=h.cards.length+h.tarots.length,l=MODE==='land',per=l?(all===4?2:3):MODE==='port'&&all>5?4:all,w=Math.min(MODE==='desk'?15:l?10.5:16,(M.w-4-(per-1))/per),nm=k=>({11:'Jack',12:'Queen',13:'King',14:'Ace'})[k]||k;
   const rows=h.cards.map((c,i)=>{const a=h.add?.[i]||0;return`<tr data-i="${i}"><td>${label(c)}${h.as[i]?` as ${nm(h.as[i])}`:''}</td><td>${a?`${h.pts[i]} +${a} ${h.by}`:''}</td><td>${h.pts[i]+a}</td></tr>`}).join('')+h.tarots.map((t,k)=>`<tr data-i="${h.cards.length+k}"><td>${by(t).name}</td><td colspan="2" class="fx">${plain(by(t).taroker.text)}</td></tr>`).join('');
   v.innerHTML=`<div class="big" style="${per<all||l?`display:grid;grid-template-columns:repeat(${Math.min(per,all)},auto)`:''}">${h.cards.map((c,i)=>`<img data-i="${i}" src="${src(c)}" alt="${label(c)}" style="${at(null,null,w)}">`).join('')}${h.tarots.map((t,k)=>`<div class="bt" data-i="${h.cards.length+k}" style="${at(null,null,w*1.4/1.65)}">${tarot(by(t),{game:'taroker',band:false},'--w:100%')}</div>`).join('')}</div><div class="list box" style="--l:${p.c}"><table><caption style="color:${p.c}">${h.type}</caption>${rows}${h.bonus?`<tr><td>${h.type} bonus</td><td></td><td>+${h.bonus}</td></tr>`:''}<tr class="sum"><td>Total</td><td></td><td>${h.score}</td></tr></table></div>`;
@@ -262,7 +301,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('#veil')?.remove()});
 let Q;const red=c=>c.j?c.j===1:c.s==='swords'||c.s==='pentagrams',pw=c=>c.j?0:c.r==='A'?1:rk(c);
 function beats(a,b){const x=pw(a),y=pw(b);if(x===y)return red(a)===red(b)?0:red(a)?1:-1;if(!x||!y)return x?1:-1;if(x===1)return y>10?1:-1;if(y===1)return x>10?-1:1;return x>y?1:-1}
 function warot(){Q={s:[0,1].map(()=>({d:deck(true).slice(0,30),h:[],l:[null,null,null],lost:[]})),show:new Set(),pick:null,busy:false,over:false,items:[{item:1,kind:'x'},{item:2,kind:'x'}]};
-  const me=Q.s[0];if(!me.d.some(c=>c.j))me.d[0]={j:2};me.d.sort((a,b)=>(a.j?1:0)-(b.j?1:0));deal();fan.show={a:true,b:true};showWarot()}
+  const me=Q.s[0];if(!me.d.some(c=>c.j))me.d[0]={j:2};me.d.sort((a,b)=>(a.j?1:0)-(b.j?1:0));deal();LOG=['Round 1'];Q.round=1;fan.show={a:true,b:true};showWarot()}
 let LX,LY,LW;
 function showWarot(){const d=MODE==='desk',l=MODE==='land',P=MODE==='port',cx=M.w/2,x=(HH-M.h);
   // the table holds only the battlefield. Portraits, piles, items and Tarots sit around it
@@ -271,22 +310,22 @@ function showWarot(){const d=MODE==='desk',l=MODE==='land',P=MODE==='port',cx=M.
   LX=i=>cx-LW/2+(i-1)*pitch;LY=[end-h-(d?4.6:0),inner];const mid=(LY[1]+h+LY[0])/2;
   const yT=[[4,17],[3]],pT=[[['7','K',''],['A','','']],[['Q','']]];
   const T3=(s,w,st,style)=>minis([...yT[s],...Array(3-yT[s].length).fill(null)],w,st,style,pT[s].concat([[],[]])),I3=(s,w,st,style)=>minis([...Array(s?1:0).fill('item'),...Array(s?2:3).fill(null)],w,st,style,0);
-  stage.innerHTML=(d?table(25,top,25,low):l?table(20,top,20,low):table(-.6,top,-.6,low))+
+  stage.innerHTML=(d?table(25,top,25,low):l?table(20,top,20,low):table(.4,top,.4,low))+
    `<div class="p" style="${at(cx-(d?40:l?29:22),mid,d?80:l?58:44)}border-top:calc(.22*var(--u)) solid var(--line)"></div><div id="foe"></div><div id="field"></div>`+
    (d?T3(1,7,7.5,at(119.6,1.6))+I3(1,7,7.5,at(2.6,1.6))+T3(0,8.4,9,at(115,HH-18.4))+I3(0,7.6,8.2,at(2.6,HH-17)):
     l?T3(1,5.2,5.7,at(89.6,1))+I3(1,5,5.5,at(1.8,1))+T3(0,5.2,5.7,at(89.6,HH-12))+I3(0,5,5.5,at(1.8,HH-8.2)):
       T3(1,4.8,5.2,at(35.6,2))+I3(1,4.6,5,at(1.4,2))+T3(0,4.8,5.2,at(35.6,HH-20.6))+I3(0,4.6,5,at(1.4,HH-20.6)))+
    `<div id="piles"></div><div id="say" style="top:calc(${mid-1.05}*var(--u))"></div><div id="fan"></div>${toggles('Items','tarot-back')}`+
-   `<button id="swap" style="${d?at(2.6,HH-5.2,24,3.6):l?at(1.8,HH/2-3,16,4.6):at(1.4,HH-13.2,14.6,3.2)}">See Taroker</button>`;
+   `<button id="swap" style="${d?at(2.6,HH-5.2,24,3.6):l?at(1.8,HH/2-3,16,4.6):at(1.4,HH-13.2,14.6,3.2)}">See Taroker</button><button class="sq" id="logb" style="${d?at(2.6,14.6,7,5):l?at(1.8,HH/2-9,16,5):at(1.4,10,9,4.6)}">Log</button>`;$('#logb').onclick=showLog;
   bindToggles();$('#swap').onclick=()=>location.hash='taroker';
   pickCard=c=>{if(c.item){c.sel=!c.sel;return drawFan()}if(Q.busy||Q.over)return;const on=!c.sel;fan.cards.forEach(x=>x.sel=false);c.sel=on;Q.pick=null;drawFan();field();say()};changed=()=>{};
   $('#field').onclick=e=>{const t=e.target.closest('[data-l]');if(!t){if(e.target.closest('.use'))useJoker();return}tapLane(+t.dataset.s,+t.dataset.l)};
-  $('#piles').onclick=e=>{if(!e.target.closest('.tap')||Q.busy||Q.over||!Q.s[0].d.length)return;Q.s[0].h.push(Q.s[0].d.pop());done()};refresh();if(!Q.over)say()}
+  $('#piles').onclick=e=>{if(!e.target.closest('.tap')||Q.busy||Q.over||!Q.s[0].d.length)return;Q.s[0].h.push(Q.s[0].d.pop());note('You drew a card');done()};refresh();if(!Q.over)say()}
 function deal(){Q.s.forEach(p=>{p.h=[];p.l=[null,null,null];for(let i=0;i<7&&p.d.length;i++)p.h.push(p.d.pop());[1,0,2].forEach(i=>{if(p.h.length)p.l[i]=p.h.shift()})})}
-function refresh(){fan.cards=[...Q.s[0].h,...Q.items];drawFan();foe();field();piles()}
+function refresh(){arrange([...Q.s[0].h,...Q.items]);drawFan();foe();field();piles()}
 function foe(){const n=Q.s[1].h.length,c='#e8843c',d=MODE==='desk',l=MODE==='land',ps=d?14:l?8.4:11,bw=d?8:l?5.4:5,cx=M.w/2;
   $('#foe').innerHTML=(MODE==='port'?'':Array.from({length:Math.min(n,8)},(_,i)=>{const a=i-(Math.min(n,8)-1)/2;return`<img class="p" src="${PLAY('warot/back')}" alt="" style="${at(cx-bw/2+a*bw*.74+(a<0?-ps/2:a>0?ps/2:0),-bw*.92-Math.abs(a)*.4,bw)}transform:rotate(${-a*4}deg)">`}).join(''))+
-  `<div class="p box" style="--l:${c};${at(cx-ps/2,d?1.2:.8,ps,ps)}">${pic(c)}</div><div class="p" style="${MODE==='port'?at(cx-9,12.4,18)+'text-align:center;font-size:calc(1.35*var(--f));':at(cx+ps/2+1.6,d?11.4:6)+`font:calc(2.2*var(--f))/1 Alagard;`}color:${c}">Ash${MODE==='port'?`<br><span class="dim">${Q.s[1].d.length} left, ${n} in hand</span>`:''}</div>`}
+  `<div class="p box ${Q.busy&&!Q.over?'lit':''}" style="--l:${c};${at(cx-ps/2,d?1.2:.8,ps,ps)}">${pic(c)}</div><div class="p" style="${MODE==='port'?at(cx-9,12.4,18)+'text-align:center;font-size:calc(1.35*var(--f));':at(cx+ps/2+1.6,d?11.4:6)+`font:calc(2.2*var(--f))/1 Alagard;`}color:${c}">Ash${MODE==='port'?`<br><span class="dim">${Q.s[1].d.length} left, ${n} in hand</span>`:''}</div>`}
 function field(){const hand=Q.s[0].h.some(c=>c.sel);$('#field').innerHTML=[1,0].map(s=>Q.s[s].l.map((c,i)=>{const face=c&&(s===0||Q.show.has(c)),can=!Q.busy&&!Q.over&&(s?c&&Q.pick!=null:!c&&hand);
   return`<div class="lane ${s?'':'me'} ${!s&&Q.pick===i?'pick':''} ${can?'can':''} ${c&&Q.show.has(c)?'up':''}" data-s="${s}" data-l="${i}" style="${at(LX(i),LY[s],LW,LW*1.4)}">${c?`<img src="${face?src(c):PLAY('warot/back')}" alt="${face?label(c):'Face-down card'}">`:'<div class="slot"></div>'}</div>`}).join('')).join('')+
   (Q.pick!=null&&Q.s[0].l[Q.pick]?.j&&!Q.busy?`<button class="use" style="${at(LX(Q.pick),LY[0]+LW*1.4+(MODE==='desk'?.8:.3),LW,MODE==='desk'?4:5.6)}">Use</button>`:'')}
@@ -294,27 +333,27 @@ function piles(){const d=MODE==='desk',l=MODE==='land',w=d?8:l?4.8:5;$('#piles')
   return`<div class="pile ${s?'':'tap'}" style="${at(x,y,w)}">${p.d.length?`<img src="${PLAY('warot/back')}" alt="">`:'<div class="slot"></div>'}${l?p.d.length:p.d.length+' left'}${s||l?'':'<br><span class="gold">Draw</span>'}</div><div class="pile dim" style="${at(x+w+(d?2.6:l?2.6:2),y,w)}">${o?`<img src="${src(o)}" alt="${label(o)}" style="opacity:.6">`:'<div class="slot"></div>'}${l?p.lost.length:p.lost.length+' lost'}</div>`}).join('')}
 function say(t){$('#say').innerHTML=t||(Q.busy?'Ash is thinking':fan.cards.some(c=>c.sel&&!c.item)?(Q.s[0].l.includes(null)?'Pick an empty lane':'Your lanes are full'):Q.pick!=null?'Pick a card to attack':'Your turn')}
 function tapLane(s,i){if(Q.busy||Q.over)return;const me=Q.s[0],c=Q.s[s].l[i],h=me.h.find(x=>x.sel);
-  if(!s&&!c&&h){h.sel=false;me.h=me.h.filter(x=>x!==h);h.el=null;me.l[i]=h;return done()}
+  if(!s&&!c&&h){h.sel=false;me.h=me.h.filter(x=>x!==h);h.el=null;me.l[i]=h;note('You played a card');return done()}
   if(!s&&c){me.h.forEach(x=>x.sel=false);Q.pick=Q.pick===i?null:i;drawFan();field();return say()}
   if(s&&c&&Q.pick!=null)fight(0,Q.pick,i)}
 function done(){Q.pick=null;Q.busy=true;refresh();say();if(finish())return;wait(botTurn,1000)}
-function botTurn(){const b=Q.s[1],e=b.l.indexOf(null);if(e>=0&&b.h.length&&Math.random()<.7){b.l[e]=b.h.pop();return back()}if(b.d.length&&Math.random()<.25){b.h.push(b.d.pop());return back()}
+function botTurn(){const b=Q.s[1],e=b.l.indexOf(null);if(e>=0&&b.h.length&&Math.random()<.7){b.l[e]=b.h.pop();note('Ash played a card');return back()}if(b.d.length&&Math.random()<.25){b.h.push(b.d.pop());note('Ash drew a card');return back()}
   const a=b.l.map((c,i)=>c?i:-1).filter(i=>i>=0),m=Q.s[0].l.map((c,i)=>c?i:-1).filter(i=>i>=0),r=x=>x[Math.random()*x.length|0];fight(1,r(a),r(m))}
 function back(){Q.busy=false;Q.pick=null;refresh();if(!finish())say()}
 function fight(s,i,k){const A=Q.s[s],B=Q.s[1-s],a=A.l[i],b=B.l[k];Q.busy=true;Q.pick=null;Q.show=new Set([a,b]);field();const el=$(`[data-s="${s}"][data-l="${i}"]`);el.style.transform=`translate(${(LX(k)-LX(i))*.45*U}px,${(s?.3:-.3)*LW*U}px) scale(1.1)`;
-  const r=beats(a,b),fin=t=>{Q.show.clear();if(t===-1||t==='die'){A.l[i]=null;A.lost.push(a)}if(t===1||t==='die'){B.l[k]=null;B.lost.push(b)}refresh();if(finish())return;s?back():(say(),wait(botTurn,900))};
+  const r=beats(a,b),fin=t=>{Q.show.clear();const w=s?'Ash':'You',o=s?'you':'Ash',L=['left','middle','right'];note(`${w} attacked. `+(t==='stay'?'A tie, both stayed':t==='die'?`A tie, both died: ${label(a)}, ${label(b)}`:t===1?`${cap(o)} lost the ${label(b)}`:`${w} lost the ${label(a)}`));if(t===-1||t==='die'){A.l[i]=null;A.lost.push(a)}if(t===1||t==='die'){B.l[k]=null;B.lost.push(b)}refresh();if(finish())return;s?back():(say(),wait(botTurn,900))};
   say(r?`${label(r>0?a:b)} beats ${label(r>0?b:a)}`:'A tie');
   if(!r&&!s){$('#say').innerHTML='A tie: <button id="kp">Both stay</button><button id="kd" style="background:var(--red)">Both die</button>';$('#kp').onclick=()=>fin('stay');$('#kd').onclick=()=>fin('die');return}
   wait(()=>fin(r||(Math.random()<.5?'stay':'die')),2000)}
-function useJoker(){const me=Q.s[0],j=me.l[Q.pick];Q.busy=true;me.l[Q.pick]=null;me.lost.push(j);Q.pick=null;Q.show=new Set(Q.s[1].l.filter(Boolean));field();piles();say('Remember these');wait(()=>{Q.show.clear();refresh();if(!finish()){say();wait(botTurn,800)}},3200)}
+function useJoker(){const me=Q.s[0],j=me.l[Q.pick];Q.busy=true;me.l[Q.pick]=null;me.lost.push(j);Q.pick=null;note('You used a Joker');Q.show=new Set(Q.s[1].l.filter(Boolean));field();piles();say('Remember these');wait(()=>{Q.show.clear();refresh();if(!finish()){say();wait(botTurn,800)}},3200)}
 function finish(){const e=Q.s.map(p=>p.l.every(c=>!c));if(!e[0]&&!e[1])return false;Q.over=true;Q.busy=true;const both=e[0]&&e[1];field();
   Q.s.forEach((p,i)=>{const all=[...p.l.filter(Boolean),...p.h];all.forEach(c=>{c.sel=false;c.el=null});if(e[i])p.lost.push(...p.h);else p.d.unshift(...all)});
-  Q.end=Q.s.some((p,i)=>e[i]&&!p.d.length);$('#say').innerHTML=(both?'Nobody wins the round':e[1]?(Q.end?'You win the game':'You win the round'):(Q.end?'Ash wins the game':'Ash wins the round'))+'<button id="nx">Next</button>';
-  $('#nx').onclick=()=>{if(Q.end)return warot();Q.over=Q.busy=false;deal();refresh();say()};return true}
+  Q.end=Q.s.some((p,i)=>e[i]&&!p.d.length);$('#say').innerHTML=(both?'Nobody wins the round':e[1]?(Q.end?'You win the game':'You win the round'):(Q.end?'Ash wins the game':'Ash wins the round'))+'<button id="nx">Next</button>';note($('#say').firstChild.textContent);
+  $('#nx').onclick=()=>{if(Q.end)return warot();Q.over=Q.busy=false;note(`Round ${++Q.round}`);deal();refresh();say()};return true}
 
 // ---------- start ----------
-function size(){const w=innerWidth,h=innerHeight;MODE=w<h*.95?'port':h<560?'land':'desk';M=MODES[MODE];U=Math.min(w/M.w,h/M.h);HH=h/U;const s=document.documentElement.style;s.setProperty('--u',U+'px');s.setProperty('--f',Math.max(U*M.f,MODE==='desk'?0:6.6)+'px');s.setProperty('--rail',M.rail*U+'px');stage.style.width=M.w*U+'px';document.body.className=G+' '+MODE}
-function start(){later.forEach(clearTimeout);later=[];G=location.hash==='#warot'?'warot':'taroker';Object.assign(fan,{cards:[],hot:-1,up:false,off:0});size();G==='warot'?warot():taroker()}
+function size(){const w=innerWidth,h=innerHeight;MODE=w<h*.95?'port':h<560?'land':'desk';M=MODES[MODE];U=Math.min(w/M.w,h/M.h);HH=h/U;const s=document.documentElement.style;s.setProperty('--u',U+'px');s.setProperty('--f',Math.max(U*M.f,MODE==='desk'?0:6.6)+'px');stage.style.width=M.w*U+'px';document.body.className=G+' '+MODE}
+function start(){later.forEach(clearTimeout);later=[];G=location.hash==='#warot'?'warot':'taroker';Object.assign(fan,{cards:[],hot:-1,up:false,off:0,held:null});size();G==='warot'?warot():taroker()}
 addEventListener('resize',()=>{const m=MODE;size();const veil=$('#veil');G==='warot'?(m!==MODE||1)&&!Q.busy&&showWarot():showTaroker();if(veil&&m===MODE)stage.append(veil)});
 addEventListener('hashchange',start);start();
 </script></body></html>

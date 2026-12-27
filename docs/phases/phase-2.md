@@ -9,7 +9,7 @@ Warot with playing cards and Jokers, playable from start to finish against one b
    - Choices for a player are pending choices: placing cards, "both stay or both die", and who goes first
 3. **Card abilities:** see below.
 4. **Bot:** one opponent. It gets only what a player in its seat could see, and remembers revealed cards the way a person would, sometimes forgetting. Make how well it remembers a single number that is easy to change. Add its memory to the bot, not to the game state other players can read.
-5. **Table:** the Warot table in `docs/TABLES.md` and `design/table-prototype.html#warot`, for all three screen shapes. Reuse the fan and rail built for Taroker
+5. **Table:** the Warot table, with the shared log button from Phase 1c, in `docs/TABLES.md` and `design/table-prototype.html#warot`, for all three screen shapes. Reuse the fan and table edge built for Taroker
    - Your own cards in play are face up to you. The other player's are face down
    - During a fight or a Joker, show the revealed cards clearly, then turn them back over. Wait for a tap, so nobody misses them
    - Items, Tarots and perks come later. Leave their places empty, with no dashed boxes, and hide the round buttons at the ends of the fan

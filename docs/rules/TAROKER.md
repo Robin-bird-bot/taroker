@@ -27,7 +27,7 @@ Deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are d
 ## On your turn
 Do one of these:
 - **Play a hand:** one poker hand, face up. 3 per round.
-- **Discard:** any number of cards, face down. Others see only how many. 2 per round.
+- **Discard:** you get 2 discard turns per round. Each one can discard any number of cards, face down, and uses up one turn however many that is. Others see only how many.
 
 Tarots are played as part of a hand and stay with it. A hand can have any number of them. **[?10]** Then redraw to 7.
 
