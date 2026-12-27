@@ -231,8 +231,8 @@ describe('the state', () => {
     let kept = start(4, 77)
     let saved = kept
     for (let i = 0; i < 60 && kept.phase !== 'gameOver'; i++) {
-      const seat = taroker.toAct(kept)
-      const action = seat === null ? ({ type: 'nextRound' } as const) : chooseMove(taroker.viewFor(kept, seat))
+      const [seat] = taroker.waitingFor(kept)
+      const action = seat === undefined ? ({ type: 'nextRound' } as const) : chooseMove(taroker.viewFor(kept, seat))
       kept = act(kept, action)
       saved = act(JSON.parse(JSON.stringify(saved)), action)
     }

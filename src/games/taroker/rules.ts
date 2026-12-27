@@ -116,7 +116,7 @@ function takeTurn(state: TarokerState, action: Extract<TarokerAction, { seat: Se
   if (state.phase !== 'playing') return refused('The round is over.')
   if (action.seat !== state.turn) return refused('It is not your turn.')
   const player = state.players[action.seat]
-  const cards = takeCards(player.hand, action.cards)
+  const cards = takeCards(player.hand, action.cards, cardId)
   if (!cards) return refused('Those cards are not in your hand.')
   if (cards.taken.length === 0) return refused('Pick at least one card.')
 
@@ -246,7 +246,7 @@ function viewFor(state: TarokerState, seat: Seat): TarokerView {
 export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> = {
   applyAction: (state, action) => (action.type === 'nextRound' ? nextRound(state) : takeTurn(state, action)),
   viewFor,
-  toAct: (state) => (state.phase === 'playing' ? state.turn : null),
+  waitingFor: (state) => (state.phase === 'playing' ? [state.turn] : []),
 }
 
 export const playAction = (seat: Seat, cards: PlayingCard[], as?: HandId): TarokerAction => ({

@@ -43,8 +43,8 @@ function Playing({ state }: { state: TarokerState }) {
   // Bots wait while something covers the table, so no move is missed.
   useEffect(() => {
     if (open) return
-    const seat = taroker.toAct(state)
-    if (seat === null || seat === YOU) return
+    const [seat] = taroker.waitingFor(state)
+    if (seat === undefined || seat === YOU) return
     const timer = window.setTimeout(() => act(chooseMove(taroker.viewFor(state, seat))), BOT_PAUSE)
     return () => window.clearTimeout(timer)
   }, [state, open])

@@ -1,6 +1,5 @@
 import { isJoker, RANKS, SUITS, type PlayingCard, type Rank, type SuitedCard } from '../../engine/cards'
 import type { Seed } from '../../engine/random'
-import type { Seat } from '../../engine/turns'
 import { legalHands, rankPoints } from './hands'
 import { createGame, discardAction, playAction, taroker, type TarokerAction, type TarokerState, type TarokerView } from './rules'
 
@@ -47,8 +46,8 @@ export function playBotGame(seats: number, seed: Seed, choose: (view: TarokerVie
   let state = createGame(Array.from({ length: seats }, (_, seat) => `Bot ${seat + 1}`), seed)
   for (let step = 0; step < 5000; step++) {
     if (state.phase === 'gameOver') return state
-    const seat: Seat | null = taroker.toAct(state)
-    const action = seat === null ? { type: 'nextRound' as const } : choose(taroker.viewFor(state, seat))
+    const [seat] = taroker.waitingFor(state)
+    const action = seat === undefined ? { type: 'nextRound' as const } : choose(taroker.viewFor(state, seat))
     const result = taroker.applyAction(state, action)
     if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason}`)
     state = result.state

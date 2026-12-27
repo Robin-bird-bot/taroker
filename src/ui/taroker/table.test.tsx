@@ -30,7 +30,7 @@ const draw = (data: TableData, shape: Shape = 'computer') =>
   renderToStaticMarkup(<TarokerTable data={data} actions={actions} covered={false} screen={SCREENS[shape]} />)
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const step = (state: TarokerState) => {
-  const seat = taroker.toAct(state)!
+  const [seat] = taroker.waitingFor(state)
   const result = taroker.applyAction(state, chooseMove(taroker.viewFor(state, seat)))
   if (!result.ok) throw new Error(result.reason)
   return result.state
@@ -272,7 +272,7 @@ describe('whose turn it is', () => {
     let state = createGame(NAMES.slice(0, seats), 8)
     while (state.phase !== 'gameOver') {
       const lit = dataOf(state).players.filter((player) => player.isTurn).map((player) => player.seat)
-      expect(lit).toEqual(state.phase === 'playing' ? [taroker.toAct(state)] : [])
+      expect(lit).toEqual(taroker.waitingFor(state))
       if (state.phase === 'playing') expect(draw(dataOf(state)).match(/class="seat turn/g)).toHaveLength(1)
       const next = state.phase === 'playing' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)

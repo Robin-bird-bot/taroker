@@ -39,9 +39,9 @@ describe('piles', () => {
   })
   it('only give up cards that are there', () => {
     const hand = deck.slice(0, 3)
-    expect(takeCards(hand, [cardId(hand[1])])).toEqual({ taken: [hand[1]], rest: [hand[0], hand[2]] })
-    expect(takeCards(hand, ['wands-K'])).toBeNull()
-    expect(takeCards(hand, [cardId(hand[0]), cardId(hand[0])])).toBeNull()
+    expect(takeCards(hand, [cardId(hand[1])], cardId)).toEqual({ taken: [hand[1]], rest: [hand[0], hand[2]] })
+    expect(takeCards(hand, ['wands-K'], cardId)).toBeNull()
+    expect(takeCards(hand, [cardId(hand[0]), cardId(hand[0])], cardId)).toBeNull()
   })
 })
 

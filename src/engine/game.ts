@@ -11,6 +11,9 @@ export interface GameRules<State, Action, View> {
   applyAction(state: State, action: Action): Outcome<State>
   /** Only what this seat may see: no hands of other players, no deck order, no seed. */
   viewFor(state: State, seat: Seat): View
-  /** Whose move it is, or null when the game is between rounds or over. */
-  toAct(state: State): Seat | null
+  /**
+   * Everyone the game is waiting for: whose turn it is, or who must answer a choice. It can be more than one,
+   * as when both players place cards at once. Empty when the game is between rounds or over.
+   */
+  waitingFor(state: State): Seat[]
 }
