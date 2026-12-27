@@ -1,0 +1,140 @@
+/* The pieces both tables share: the rail, the fan and the portrait frames.
+   A table sets the colours --bg, --felt, --line and --hot. --u and --f come from screen.ts. */
+
+/* ---------- The table and its rail ---------- */
+.rail {
+  position: absolute;
+  background: var(--felt) padding-box;
+  border: var(--rail) solid var(--line);
+  border-image-slice: 64;
+  border-image-repeat: round;
+}
+.inlay {
+  position: absolute;
+  inset: calc(var(--rail) * 0.42);
+  border: calc(0.2 * var(--u)) solid var(--line);
+}
+.inlay i {
+  --out: calc(var(--rail) * -0.14 - 0.2 * var(--u));
+  position: absolute;
+  width: calc(var(--rail) * 0.62);
+  height: calc(var(--rail) * 0.62);
+  background: var(--felt);
+  border: calc(0.2 * var(--u)) solid var(--line);
+}
+.inlay i:nth-child(-n + 2) { top: var(--out); }
+.inlay i:nth-child(n + 3) { bottom: var(--out); }
+.inlay i:nth-child(odd) { left: var(--out); }
+.inlay i:nth-child(even) { right: var(--out); }
+.inlay i::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  background: var(--hot);
+  opacity: 0.75;
+}
+
+/* ---------- Portraits ---------- */
+.portrait {
+  --b: calc(0.3 * var(--u));
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  color: var(--c);
+  border: var(--b) solid var(--c);
+  clip-path: polygon(
+    var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--b), 100% var(--b),
+    100% calc(100% - var(--b)), calc(100% - var(--b)) calc(100% - var(--b)), calc(100% - var(--b)) 100%,
+    var(--b) 100%, var(--b) calc(100% - var(--b)), 0 calc(100% - var(--b)), 0 var(--b), var(--b) var(--b)
+  );
+}
+.portrait > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- The fan ---------- */
+.fan-area {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.fan-card {
+  --card-w: calc(var(--fan-card) * var(--u));
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--card-w);
+  margin-left: calc(var(--card-w) / -2);
+  transform-origin: 50% 100%;
+  transition: transform 0.17s cubic-bezier(0.2, 0.8, 0.3, 1);
+  pointer-events: auto;
+  touch-action: none; /* sliding a finger looks through the cards, and never scrolls the table behind */
+}
+/* A new card comes up from below */
+@starting-style {
+  .fan-card {
+    transform: translate(0, calc(30 * var(--u)));
+  }
+}
+/* The outline of a picked card: a gold card with the same stepped corners, just behind it */
+.fan-card[aria-pressed='true']::before {
+  --s: calc(0.4 * var(--u));
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--s));
+  background: var(--hot);
+  clip-path: polygon(
+    calc(2 * var(--s)) 0, calc(100% - 2 * var(--s)) 0, calc(100% - 2 * var(--s)) var(--s),
+    calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(2 * var(--s)), 100% calc(2 * var(--s)),
+    100% calc(100% - 2 * var(--s)), calc(100% - var(--s)) calc(100% - 2 * var(--s)),
+    calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - 2 * var(--s)) calc(100% - var(--s)),
+    calc(100% - 2 * var(--s)) 100%, calc(2 * var(--s)) 100%, calc(2 * var(--s)) calc(100% - var(--s)),
+    var(--s) calc(100% - var(--s)), var(--s) calc(100% - 2 * var(--s)), 0 calc(100% - 2 * var(--s)),
+    0 calc(2 * var(--s)), var(--s) calc(2 * var(--s)), var(--s) var(--s), calc(2 * var(--s)) var(--s)
+  );
+}
+.fan-card:focus-visible {
+  outline: calc(0.4 * var(--u)) solid var(--paper);
+  outline-offset: calc(0.5 * var(--u));
+}
+
+/* Round buttons at the ends of the fan. They only show while it is raised */
+.round {
+  position: absolute;
+  z-index: 23;
+  display: grid;
+  place-items: center;
+  font: calc(1.3 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s, visibility 0.12s;
+}
+.fan-area.raised .round {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.round > * {
+  grid-area: 1 / 1;
+}
+.round > svg {
+  width: 100%;
+  height: 100%;
+}
+.disc-edge { fill: var(--hot); }
+.disc-middle { fill: var(--bg); }
+.round .card {
+  width: auto;
+  height: 56%;
+}
+.round[aria-pressed='false'] .disc-edge { fill: var(--line); }
+.round[aria-pressed='false'] .card { opacity: 0.35; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-card,
+  .round { transition: none; }
+}
