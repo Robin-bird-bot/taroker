@@ -17,6 +17,9 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   return playAction(view.you, best.cards.map((scored) => scored.card))
 }
 
+/** How much there is to weigh up, from 0 to 1. A person would think longer about it too. */
+export const difficulty = (view: TarokerView) => Math.min(1, legalHands(view.hand).length / 60)
+
 /** The part of a hand most likely to grow into something. Jokers are always kept. */
 export function worthKeeping(hand: PlayingCard[]): PlayingCard[] {
   const jokers = hand.filter(isJoker)

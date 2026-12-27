@@ -140,7 +140,7 @@ describe('choosing between hands', () => {
     expect(played('two-pair')).toMatchObject({ hand: 'two-pair', total: 24 })
   })
   it('plays the one the player chose', () => {
-    expect(played('four-of-a-kind')).toMatchObject({ hand: 'four-of-a-kind', total: 18, bonus: 10 })
+    expect(played('four-of-a-kind')).toMatchObject({ hand: 'four-of-a-kind', total: 18 })
   })
   it('refuses a hand the cards cannot make', () => {
     const state = holding(twos)

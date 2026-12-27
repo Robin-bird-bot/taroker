@@ -22,21 +22,29 @@ export const LONE_JOKER = 10
 export const rankPoints = (rank: Rank): number =>
   rank === 'A' ? 11 : rank === 'J' ? 11 : rank === 'Q' ? 12 : rank === 'K' ? 13 : Number(rank)
 
-/** Something that changed a score, such as "The Star" adding 3. Nothing does yet: Tarots come in phase 4. */
-export interface ScoreChange {
-  by: string
-  add?: number
-  times?: number
+/** What changed a score: a Constellation or a Tarot, by its id. */
+export interface ScoreSource {
+  kind: 'constellation' | 'tarot'
+  id: string
 }
+/**
+ * How a hand's score adds up, in order. The scoring show, the opened hand and the log all read these, so adding a
+ * card that changes scores only means adding steps. The points of every step together are the total.
+ */
+export type ScoreStep =
+  /** One card's own points. */
+  | { type: 'card'; card: number; points: number }
+  /** What each card gained or lost, by its place in the hand, and what the whole hand did. */
+  | { type: 'effect'; by: ScoreSource; cards: number[]; hand: number }
+  | { type: 'bonus'; points: number }
+export const stepPoints = (step: ScoreStep) => (step.type === 'effect' ? step.cards.reduce((sum, points) => sum + points, step.hand) : step.points)
 
 export interface ScoredCard {
   card: PlayingCard
-  /** What it counts for, after any changes. */
+  /** What it is worth on its own, before anything changes it. */
   points: number
   /** Jokers only: what the hand made of it. No rank means it scores as a plain 10. */
   as?: { rank?: Rank; suit?: Suit }
-  /** What it was worth on its own, and what changed that, in order. */
-  changed?: { from: number; changes: ScoreChange[] }
 }
 
 /** A legal hand with everything needed to explain its score. */
@@ -45,10 +53,7 @@ export interface HandScore {
   name: string
   /** In reading order: matching cards together, straights and flushes from high to low. */
   cards: ScoredCard[]
-  cardTotal: number
-  /** What changed the whole hand, after the cards are added up and before the bonus. */
-  changes?: ScoreChange[]
-  bonus: number
+  steps: ScoreStep[]
   total: number
 }
 
@@ -64,9 +69,10 @@ const joker = (card: PlayingCard, as: { rank?: Rank; suit?: Suit }): ScoredCard 
 })
 
 function build(id: HandId, cards: ScoredCard[]): HandScore {
-  const cardTotal = cards.reduce((sum, card) => sum + card.points, 0)
   const { name, bonus } = HAND[id]
-  return { hand: id, name, cards, cardTotal, bonus, total: cardTotal + bonus }
+  const steps: ScoreStep[] = cards.map(({ points }, card) => ({ type: 'card', card, points }))
+  if (bonus) steps.push({ type: 'bonus', points: bonus })
+  return { hand: id, name, cards, steps, total: steps.reduce((sum, step) => sum + stepPoints(step), 0) }
 }
 
 /**

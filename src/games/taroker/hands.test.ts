@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { everyPlayingCard, isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
 import { randomBelow, shuffle } from '../../engine/random'
-import { handsFrom, HANDS, legalHands, rankPoints, scoreHand } from './hands'
+import { handsFrom, HANDS, legalHands, rankPoints, scoreHand, stepPoints } from './hands'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
 /** "Qs 9c *" is the Queen of Swords, the 9 of Cups and a Joker. */
@@ -35,7 +35,8 @@ describe('hands without Jokers', () => {
   it('explain their score card by card', () => {
     const score = scoreHand(cards('5p Ap 5c As Ac'))!
     expect(score.cards.map((card) => card.points)).toEqual([11, 11, 11, 5, 5])
-    expect([score.cardTotal, score.bonus, score.total]).toEqual([43, 8, 51])
+    expect(score.steps.map(stepPoints)).toEqual([11, 11, 11, 5, 5, 8])
+    expect(score.total).toBe(51)
   })
 })
 
@@ -120,7 +121,7 @@ describe('every hand the same cards can make', () => {
     const [pairs, four] = handsFrom(cards('2p 2c * *'))
     expect(pairs.cards.map((card) => card.points)).toEqual([2, 2, 10, 10])
     expect(four.cards.map((card) => card.points)).toEqual([2, 2, 2, 2])
-    expect(four.bonus).toBe(10)
+    expect(four.steps.at(-1)).toEqual({ type: 'bonus', points: 10 })
   })
   it('is only one without a Joker', () => {
     for (const text of ['Kp Kc 3s 3w', '5c 6c 7c 8c 9c', 'Ap Ac As 5p 5c', '9p 9c 9s 9w']) expect(choices(text)).toHaveLength(1)
