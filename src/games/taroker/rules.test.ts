@@ -81,6 +81,26 @@ describe('a turn', () => {
     expect([player.handsLeft, player.discardsLeft, player.hand.length]).toEqual([3, 1, 7])
     expect(player.hand.map(cardId).some((id) => hand.map(cardId).includes(id))).toBe(false)
   })
+  it.each([
+    [1, 1],
+    [5, 5],
+    [1, 7],
+    [7, 1],
+  ])('gives exactly 2 discard turns a round: %i cards and then %i cards use one each', (first, second) => {
+    let state = start(4)
+    const seat = state.turn
+    const others = [1, 2, 3].map((by) => (seat + by) % 4)
+    for (const [i, count] of [first, second].entries()) {
+      state = act(state, discardAction(seat, state.players[seat].hand.slice(0, count)))
+      expect(state.players[seat]).toMatchObject({ discardsLeft: 1 - i, handsLeft: 3 })
+      expect(others.map((other) => state.players[other].discardsLeft)).toEqual([2, 2, 2])
+      while (state.turn !== seat) state = playHigh(state, '3')
+    }
+    expect(state.players[seat].discards).toHaveLength(first + second)
+    expect(refusal(state, discardAction(seat, [state.players[seat].hand[0]]))).toMatch(/no discards left/)
+    const next = act(playRound(state, ['2', '2', '2', '2']), { type: 'nextRound' })
+    expect(next.players.map((player) => [player.discardsLeft, player.discards.length])).toEqual(Array(4).fill([2, 0]))
+  })
   it('cannot be a third discard', () => {
     let state = start(2)
     const seat = state.turn
@@ -230,14 +250,36 @@ describe('what a player can see', () => {
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual(['cardsInHand', 'discardsLeft', 'handsLeft', 'name', 'played', 'score', 'wins'])
+    expect([view.cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')
     expect(view.log).toEqual([{ type: 'discard', round: 1, seat: thrower, count: 3 }])
     // Changing everything hidden changes nothing the player sees.
     const other = {
       ...state,
       seed: 1,
-      players: state.players.map((player, seat) => (seat === you ? { ...player, draw: [] } : { ...player, hand: player.draw.slice(0, 7), draw: [], used: [] })),
+      players: state.players.map((player, seat) => (seat === you ? { ...player, draw: [...player.draw].reverse() } : { ...player, hand: player.draw.slice(0, 7), draw: [], discards: [] })),
     }
     expect(taroker.viewFor(other, you)).toEqual(view)
+  })
+  it('shows you your own discard pile and how many cards are left to draw, never which', () => {
+    let state = start(3)
+    const seat = state.turn
+    const thrown = state.players[seat].hand.slice(0, 5)
+    state = act(state, discardAction(seat, thrown))
+    const view = taroker.viewFor(state, seat)
+    expect(view).toMatchObject({ discards: thrown, cardsToDraw: 42 })
+    const text = JSON.stringify(view)
+    const seen = [...view.hand, ...view.discards].map((card) => JSON.stringify(card))
+    for (const card of state.players[seat].draw) {
+      expect(seen).not.toContain(JSON.stringify(card))
+      expect(text).not.toContain(JSON.stringify(card))
+    }
+    for (const other of [1, 2]) expect(taroker.viewFor(state, (seat + other) % 3).discards).toEqual([])
+  })
+  it('puts every card back for the next round, played or discarded', () => {
+    let state = start(2)
+    for (let i = 0; i < 3; i++) state = act(state, discardAction(state.turn, state.players[state.turn].hand.slice(0, 4)))
+    state = act(playRound(state, ['5', '9']), { type: 'nextRound' })
+    for (const player of state.players) expect(new Set([...player.hand, ...player.draw].map(cardId)).size).toBe(54)
   })
 })

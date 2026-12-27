@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { everyPlayingCard, isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
 import { randomBelow, shuffle } from '../../engine/random'
-import { handsFrom, HANDS, legalHands, rankPoints, scoreHand, sortCards } from './hands'
+import { handsFrom, HANDS, legalHands, rankPoints, scoreHand } from './hands'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
 /** "Qs 9c *" is the Queen of Swords, the 9 of Cups and a Joker. */
@@ -198,14 +198,5 @@ describe('finding hands', () => {
   })
   it('always finds something, because any card is a High Card', () => {
     for (const card of everyPlayingCard()) expect(legalHands([card])).toHaveLength(1)
-  })
-})
-
-describe('sorting', () => {
-  it('by rank or by suit, high to low, Jokers first, without losing cards', () => {
-    const hand = cards('5p Qs 9c * Qc 9w Ap')
-    const names = (by: 'rank' | 'suit') => sortCards(hand, by).map((card) => (isJoker(card) ? '*' : card.rank + card.suit[0])).join(' ')
-    expect(names('rank')).toBe('* Ap Qc Qs 9c 9w 5p')
-    expect(names('suit')).toBe('* Ap 5p Qc 9c Qs 9w')
   })
 })

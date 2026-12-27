@@ -1,17 +1,17 @@
-import { isJoker, RANKS, SUITS, type PlayingCard, type Rank, type Suit, type SuitedCard } from '../../engine/cards'
+import { isJoker, RANKS, type PlayingCard, type Rank, type Suit, type SuitedCard } from '../../engine/cards'
 
-/** Every hand in the game, strongest first. Each uses exactly `cards` cards. */
+/** Every hand in the game, strongest first. Each uses exactly `cards` cards. `needs` is for players to read. */
 export const HANDS = [
-  { id: 'royal-flush', name: 'Royal Flush', cards: 5, bonus: 25 },
-  { id: 'straight-flush', name: 'Straight Flush', cards: 5, bonus: 15 },
-  { id: 'four-of-a-kind', name: 'Four of a Kind', cards: 4, bonus: 10 },
-  { id: 'full-house', name: 'Full House', cards: 5, bonus: 8 },
-  { id: 'flush', name: 'Flush', cards: 5, bonus: 5 },
-  { id: 'straight', name: 'Straight', cards: 5, bonus: 0 },
-  { id: 'three-of-a-kind', name: 'Three of a Kind', cards: 3, bonus: 0 },
-  { id: 'two-pair', name: 'Two Pair', cards: 4, bonus: 0 },
-  { id: 'pair', name: 'Pair', cards: 2, bonus: 0 },
-  { id: 'high-card', name: 'High Card', cards: 1, bonus: 0 },
+  { id: 'royal-flush', name: 'Royal Flush', cards: 5, needs: '10 to Ace, one suit', bonus: 25 },
+  { id: 'straight-flush', name: 'Straight Flush', cards: 5, needs: '5 in a row, one suit', bonus: 15 },
+  { id: 'four-of-a-kind', name: 'Four of a Kind', cards: 4, needs: '4 of one rank', bonus: 10 },
+  { id: 'full-house', name: 'Full House', cards: 5, needs: '3 of one rank, 2 of another', bonus: 8 },
+  { id: 'flush', name: 'Flush', cards: 5, needs: '5 of one suit', bonus: 5 },
+  { id: 'straight', name: 'Straight', cards: 5, needs: '5 in a row', bonus: 0 },
+  { id: 'three-of-a-kind', name: 'Three of a Kind', cards: 3, needs: '3 of one rank', bonus: 0 },
+  { id: 'two-pair', name: 'Two Pair', cards: 4, needs: '2 pairs', bonus: 0 },
+  { id: 'pair', name: 'Pair', cards: 2, needs: '2 of one rank', bonus: 0 },
+  { id: 'high-card', name: 'High Card', cards: 1, needs: '1 card', bonus: 0 },
 ] as const
 export type HandId = (typeof HANDS)[number]['id']
 const HAND = Object.fromEntries(HANDS.map((hand) => [hand.id, hand])) as Record<HandId, (typeof HANDS)[number]>
@@ -190,15 +190,4 @@ export function legalHands(cards: readonly PlayingCard[]): HandScore[] {
   }
   pick(0, [])
   return found.sort((a, b) => b.total - a.total)
-}
-
-/** Sorting a hand for reading, high to low, Jokers first. */
-export function sortCards(cards: readonly PlayingCard[], by: 'rank' | 'suit'): PlayingCard[] {
-  const key = (card: PlayingCard) => {
-    if (isJoker(card)) return -100 + card.joker
-    const rank = RANKS.length - ladderPlace(card)
-    const suit = SUITS.indexOf(card.suit)
-    return by === 'rank' ? rank * SUITS.length + suit : suit * (RANKS.length + 1) + rank
-  }
-  return [...cards].sort((a, b) => key(a) - key(b))
 }

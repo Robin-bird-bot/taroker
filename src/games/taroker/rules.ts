@@ -18,10 +18,11 @@ interface Player {
   wins: number
   hand: PlayingCard[]
   draw: PlayingCard[]
-  /** Cards already played or discarded this round. */
-  used: PlayingCard[]
+  /** Cards discarded this round, newest last. Cards played this round are in `played`. */
+  discards: PlayingCard[]
   played: HandScore[]
   handsLeft: number
+  /** Discard turns left. One turn discards any number of cards. */
   discardsLeft: number
 }
 
@@ -62,7 +63,7 @@ export function createGame(names: string[], seed: Seed): TarokerState {
     wins: 0,
     hand: [],
     draw: everyPlayingCard(),
-    used: [],
+    discards: [],
     played: [],
     handsLeft: 0,
     discardsLeft: 0,
@@ -88,9 +89,9 @@ function deal(state: TarokerState): TarokerState {
   let { seed } = state
   const extra = state.tiebreak > 0
   const players = state.players.map((player, seat) => {
-    const all = [...player.draw, ...player.hand, ...player.used]
+    const all = [...player.draw, ...player.hand, ...player.discards, ...player.played.flatMap(({ cards }) => cards.map(({ card }) => card))]
     if (!state.inRound.includes(seat)) {
-      return { ...player, draw: all, hand: [], used: [], played: [], handsLeft: 0, discardsLeft: 0 }
+      return { ...player, draw: all, hand: [], discards: [], played: [], handsLeft: 0, discardsLeft: 0 }
     }
     let shuffled: PlayingCard[]
     ;[shuffled, seed] = shuffle(all, seed)
@@ -99,7 +100,7 @@ function deal(state: TarokerState): TarokerState {
       ...player,
       hand,
       draw: pile,
-      used: [],
+      discards: [],
       played: [],
       handsLeft: extra ? 1 : HANDS_PER_ROUND,
       discardsLeft: extra ? 0 : DISCARDS_PER_ROUND,
@@ -132,11 +133,11 @@ function takeTurn(state: TarokerState, action: Extract<TarokerAction, { seat: Se
     // The rules also let a player with no hand to play throw cards away in place of a hand.
     // That cannot happen yet: any single card is a High Card. Tarots may change this in phase 4.
     if (player.discardsLeft === 0) return refused('You have no discards left.')
-    after = { ...player, discardsLeft: player.discardsLeft - 1 }
+    after = { ...player, discardsLeft: player.discardsLeft - 1, discards: [...player.discards, ...cards.taken] }
     entry = { type: 'discard', round: state.round, seat: action.seat, cards: cards.taken }
   }
   const { hand, pile } = drawTo(HAND_SIZE, cards.rest, player.draw)
-  after = { ...after, hand, draw: pile, used: [...player.used, ...cards.taken] }
+  after = { ...after, hand, draw: pile }
 
   const players = state.players.map((other, seat) => (seat === action.seat ? after : other))
   const next = { ...state, players, log: [...state.log, entry] }
@@ -190,6 +191,10 @@ export type PublicLogEntry =
 export interface TarokerView {
   you: Seat
   hand: PlayingCard[]
+  /** How many cards you have left to draw. Never which ones, or their order. */
+  cardsToDraw: number
+  /** Your own discard pile, newest last. Nobody else sees it. */
+  discards: PlayingCard[]
   players: PublicPlayer[]
   dealer: Seat
   round: number
@@ -209,6 +214,8 @@ function viewFor(state: TarokerState, seat: Seat): TarokerView {
   return {
     you: seat,
     hand: state.players[seat].hand,
+    cardsToDraw: state.players[seat].draw.length,
+    discards: state.players[seat].discards,
     players: state.players.map((player) => ({
       name: player.name,
       wins: player.wins,
