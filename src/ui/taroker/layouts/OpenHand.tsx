@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react'
 import { Card } from '../../cards/Card'
 import { screenStyle, type Screen, type Shape } from '../../table/screen'
+import { Veil } from '../../table/Veil'
 import type { TableHand } from '../tableData'
-import { Veil } from '../Veil'
 import './taroker-table.css'
 
 /** The widest a card gets, in u. */

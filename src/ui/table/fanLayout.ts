@@ -105,6 +105,22 @@ export function placeCard(
   return { x, down: heightOf(size, card) - topOf(size, cards, index, card, card.raised), angle, scale: 1 }
 }
 
+/** A card being dragged: under the pointer, standing straight. `x` is its middle and `y` the pointer's height. */
+export function placeHeld(size: FanSize, card: Shown, { x, y }: Point, screenWidth: number): Place {
+  const limit = (screenWidth - size.card) / 2
+  return { x: Math.max(-limit, Math.min(limit, x)), down: -Math.max(0, y - heightOf(size, card) * 0.45), angle: 0, scale: 1.1 }
+}
+
+/** Which place a dragged card would land in. */
+export const placeUnder = ({ count, gap }: Spread, x: number) =>
+  Math.max(0, Math.min(count - 1, Math.round(x / gap + (count - 1) / 2)))
+
+/** Whether a dragged card is held past the end of the fan while more cards are hidden there: -1 left, 1 right. */
+export function pastEnd({ count, gap, before, after }: Spread, x: number): -1 | 0 | 1 {
+  const end = ((count - 1) * gap) / 2 + 0.8
+  return x > end && after > 0 ? 1 : x < -end && before > 0 ? -1 : 0
+}
+
 export interface FanState {
   raised: boolean
   /** The card being looked at, counted from the first one showing. */

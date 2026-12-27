@@ -8,17 +8,29 @@ export const opponentNames = (count: number) => NAMES.slice(1, count + 1)
 
 // Kept only while the page is open. Saving games comes in a later phase.
 let game: TarokerState | null = null
+/** How you keep your hand, as card ids. Only how it is shown, so it is not part of the game. */
+let order: string[] = []
 const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((listener) => listener())
 
 function set(next: TarokerState | null) {
+  // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet.
+  if (!next || !game || next.round !== game.round || next.tiebreak !== game.tiebreak) order = []
   game = next
-  listeners.forEach((listener) => listener())
+  tell()
 }
 
-export const newGame = (opponents: number, seed = Math.floor(Math.random() * 2 ** 32)) =>
+export const newGame = (opponents: number, seed = Math.floor(Math.random() * 2 ** 32)) => {
+  leaveGame()
   set(createGame(NAMES.slice(0, opponents + 1), seed))
+}
 
 export const leaveGame = () => set(null)
+
+export function arrangeHand(ids: string[]) {
+  order = ids
+  tell()
+}
 
 /** Every move goes through the rules, whoever makes it. A refused move changes nothing. */
 export function act(action: TarokerAction): boolean {
@@ -33,3 +45,4 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 export const useTaroker = () => useSyncExternalStore(subscribe, () => game)
+export const useHandOrder = () => useSyncExternalStore(subscribe, () => order)

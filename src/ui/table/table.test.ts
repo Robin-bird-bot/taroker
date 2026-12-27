@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { besideFan, cardAt, FAN, follow, LOW, onButton, placeButton, placeCard, spread, type FanButton, type FanState, type Point, type Shown } from './fanLayout'
+import { besideFan, cardAt, FAN, follow, LOW, onButton, pastEnd, placeButton, placeCard, placeHeld, placeUnder, spread, type FanButton, type FanState, type Point, type Shown } from './fanLayout'
+import { inOrder, moveTo } from './order'
 import { screenFor, SHAPES, type Shape } from './screen'
 
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
@@ -131,6 +132,33 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
     }
   })
 
+  it('drops a dragged card where the pointer is, at any size of hand', () => {
+    for (const count of [1, 2, 7, 12, 25]) {
+      const cards = spread(size, count)
+      for (let i = 0; i < cards.count; i++) {
+        const { x } = placeCard(size, cards, i, { ...plain, hot: false, raised: true }, width)
+        expect(placeUnder(cards, x)).toBe(i)
+      }
+      expect([placeUnder(cards, -999), placeUnder(cards, 999)]).toEqual([0, cards.count - 1])
+    }
+  })
+  it('keeps a dragged card on the screen and over the pointer', () => {
+    for (const x of [-999, -10, 0, 10, 999]) {
+      const place = placeHeld(size, plain, { x, y: 20 }, width)
+      expect(Math.abs(place.x) + size.card / 2).toBeLessThanOrEqual(width / 2 + 0.001)
+      if (Math.abs(x) <= 10) expect(place.x).toBe(x)
+      expect(-place.down).toBeLessThan(20)
+      expect(-place.down + size.card * 1.4).toBeGreaterThan(20)
+    }
+  })
+  it('moves a long hand along only when a card is held past an end that hides more', () => {
+    const [start, middle, end] = [0, 5, 99].map((offset) => spread(size, 25, offset))
+    expect([pastEnd(start, -99), pastEnd(start, 0), pastEnd(start, 99)]).toEqual([0, 0, 1])
+    expect([pastEnd(middle, -99), pastEnd(middle, 0), pastEnd(middle, 99)]).toEqual([-1, 0, 1])
+    expect([pastEnd(end, -99), pastEnd(end, 0), pastEnd(end, 99)]).toEqual([-1, 0, 0])
+    const all = spread(size, 7)
+    expect([pastEnd(all, -99), pastEnd(all, 99)]).toEqual([0, 0])
+  })
   it('stays raised while the mouse crosses to a round button', () => {
     const buttons: FanButton[] = [
       { id: 'playing', side: -1, row: 0 }, { id: 'sort', side: -1, row: 1 }, { id: 'before', side: -1, row: 2 },
@@ -149,5 +177,26 @@ describe.each(EVERY_SHAPE)('the fan on a %s screen', (shape) => {
     expect(follow(LOW, null, true)).toBe(LOW)
     // With no buttons there, the space beside the fan is just the table.
     expect(besideFan(size, shape, reach, [], { x: reach + 1, y: 2 }, width)).toBe(false)
+  })
+})
+
+describe('the order of a hand', () => {
+  const held = (names: string) => names.split(' ').filter(Boolean).map((id) => ({ id, special: id === id.toUpperCase() }))
+  const ids = (order: string, cards: string) => inOrder(order.split(' '), held(cards)).map((card) => card.id).join(' ')
+  it.each([
+    ['', 'a b c', 'a b c', 'as dealt before anything is moved'],
+    ['c a b', 'a b c', 'c a b', 'as kept'],
+    ['c a b', 'b c d e', 'c b d e', 'gone cards leave no gap and new ones join the end'],
+    ['c X a Y', 'a c d X Y Z', 'c X a d Y Z', 'new cards join after the last playing card, new Tarots after everything'],
+    ['X Y', 'a X Y', 'a X Y', 'with no playing cards left, new ones come first'],
+  ])('%s holding %s is %s: %s', (order, cards, expected) => {
+    expect(ids(order, cards)).toBe(expected)
+  })
+  it('moving a card shifts the ones in between, and never loses any', () => {
+    const list = ['a', 'b', 'c', 'd']
+    expect(moveTo(list, 'a', 'c')).toEqual(['b', 'c', 'a', 'd'])
+    expect(moveTo(list, 'd', 'b')).toEqual(['a', 'd', 'b', 'c'])
+    expect(moveTo(list, 'b', 'b')).toEqual(list)
+    expect(moveTo(list, 'z', 'b')).toEqual(list)
   })
 })

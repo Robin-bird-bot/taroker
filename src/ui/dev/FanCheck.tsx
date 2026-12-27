@@ -4,8 +4,9 @@ import { everyPlayingCard } from '../../engine/cards'
 import { asItem, cardName } from '../cards/catalogue'
 import { Fan, type FanCard } from '../table/Fan'
 import { LOW } from '../table/fanLayout'
-import { Rail } from '../table/Rail'
+import { inOrder } from '../table/order'
 import { screenStyle, useScreen } from '../table/screen'
+import { TableTop } from '../table/TableTop'
 import '../taroker/taroker.css'
 
 /** The shared table and fan with any hand. Open #/check/fan/warot/8/4 for 8 playing cards and 4 special ones. */
@@ -14,6 +15,7 @@ export default function FanCheck() {
   const [box, screen] = useScreen()
   const [fan, setFan] = useState(LOW)
   const [picked, setPicked] = useState<string[]>([])
+  const [order, setOrder] = useState<string[]>([])
   const items = [
     ...everyPlayingCard().slice(0, +playing).map((card) => ({ item: asItem(card), special: false })),
     ...TAROTS[game as Game].slice(0, +special).map((tarot) => ({ item: { kind: 'tarot' as const, id: tarot.id, tarot }, special: true })),
@@ -24,14 +26,15 @@ export default function FanCheck() {
       <div ref={box} className="table-room">
         {screen && (
           <div className={`tt ${screen.shape}`} style={screenStyle(screen)}>
-            <Rail game={game as Game} />
+            <TableTop />
             <Fan
               game={game as Game}
               screen={screen}
-              cards={cards}
+              cards={inOrder(order, cards)}
               state={fan}
               onState={setFan}
               onPick={(id) => setPicked(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id])}
+              onArrange={setOrder}
               covered={false}
               specialName={game === 'warot' ? 'Items' : 'Tarots'}
             />

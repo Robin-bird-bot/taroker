@@ -1,5 +1,5 @@
-/* Taroker's colours, frames and buttons, shared by the table, its panels and the screen before a game.
-   Where things go on the table is in layouts/. */
+/* Taroker's colours, symbols and panels. Frames and buttons are in ../table/table.css, and where things go
+   on the table is in layouts/. */
 .taroker-table,
 .taroker-setup {
   --bg: #0a0e1b;
@@ -22,75 +22,11 @@
 .tt {
   touch-action: none;
 }
-.dim {
-  color: var(--dim);
-}
-
-/* A flat frame with the corner pixels missing */
-.box {
-  --b: calc(0.3 * var(--u));
-  background: var(--bg);
-  border: var(--b) solid var(--edge, var(--line));
-  clip-path: polygon(
-    var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--b), 100% var(--b),
-    100% calc(100% - var(--b)), calc(100% - var(--b)) calc(100% - var(--b)), calc(100% - var(--b)) 100%,
-    var(--b) 100%, var(--b) calc(100% - var(--b)), 0 calc(100% - var(--b)), 0 var(--b), var(--b) var(--b)
-  );
-}
-
-/* A button on the table */
-.tb {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(0.7 * var(--u));
-  position: relative;
-  padding: 0 calc(1.6 * var(--u));
-  background: var(--line);
-  color: var(--paper);
-  font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
-  text-transform: uppercase;
-}
-.tb.go {
-  background: var(--red);
-}
-.tb:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-@media (hover: hover) {
-  .tb:enabled:hover { background: #4a5f9f; }
-  .tb.go:enabled:hover { background: #e0251a; }
-}
-.tb:enabled:active {
-  background: var(--paper);
-  color: var(--bg);
-}
-.tb:focus-visible,
-.choices button:focus-visible {
-  outline: calc(0.3 * var(--u)) solid var(--paper);
-  outline-offset: calc(0.2 * var(--u));
-}
-/* Buttons that are drawn small can still be tapped anywhere in 44 x 44 pixels */
-.tb::after,
-.choices button::after,
-.round::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - 44px) / 2));
-}
-/* These sit close together, so each one's area stops halfway to the next */
-.choices button::after {
-  inset: calc(-0.3 * var(--u));
-}
-.choices button:first-child::after {
-  top: -12px;
-}
-
 .pips {
   display: flex;
+  align-items: center;
   gap: calc(0.45 * var(--f));
+  height: calc(1.6 * var(--f));
 }
 .pips i {
   width: calc(1.05 * var(--f));
@@ -99,6 +35,9 @@
 }
 .pips i.on {
   background: currentColor;
+}
+.pips b {
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
 }
 .pips.crosses i {
   width: calc(1.3 * var(--f));
@@ -113,75 +52,47 @@
   opacity: 1;
 }
 
-/* ---------- Something over the table ---------- */
-.veil {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow: hidden auto;
-  display: grid;
-  place-items: safe center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: rgb(8 6 14 / 62%);
-}
-.veil:focus-visible {
-  outline: none;
-}
-.veil-inside {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(1.6 * var(--u));
-}
-
-.menu-panel > .box {
-  display: flex;
-  align-items: center;
-  gap: calc(4 * var(--f));
-  max-width: 100%;
-  padding: calc(2 * var(--u));
-}
-.menu-panel.upright > .box {
-  flex-direction: column;
-  align-items: stretch;
-  gap: calc(2 * var(--f));
-}
-.menu-buttons {
+/* ---------- Panels ---------- */
+.menu-panel {
   display: grid;
   gap: calc(1 * var(--u));
-  width: calc(26 * var(--f));
+  width: calc(34 * var(--f));
 }
-.upright .menu-buttons {
-  width: auto;
-}
-.menu-buttons .lettering {
+.menu-panel .lettering {
   --h: calc(4 * var(--f));
 }
-.menu-buttons .tb {
+.menu-panel .tb {
   min-height: 44px;
   height: calc(5 * var(--u));
 }
-.menu-buttons p {
+.menu-panel p {
   font-size: calc(1.5 * var(--f));
 }
-.menu-panel table {
-  border-spacing: 0;
+.hand-list table {
+  border-collapse: collapse;
 }
-.menu-panel :is(th, td) {
-  padding: calc(0.45 * var(--f)) calc(1.2 * var(--f));
-  font: calc(1.7 * var(--f)) / 1 Alagard, DotGothic, serif;
+.hand-list :is(th, td) {
+  padding: calc(0.4 * var(--f)) calc(0.9 * var(--f));
   text-align: left;
+  font-weight: 400;
 }
-.menu-panel td,
-.menu-panel thead th + th {
-  text-align: right;
-}
-.menu-panel td {
-  font-family: EditUndo, DotGothic, monospace;
-}
-.menu-panel thead th {
+.hand-list td {
   color: var(--dim);
+}
+.hand-list td:last-child {
+  text-align: right;
+  color: var(--paper);
+  font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.pile-panel {
+  --card-w: calc(9 * var(--u));
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.8 * var(--u));
+  justify-content: safe center;
+}
+.sideways .pile-panel {
+  --card-w: calc(8 * var(--u));
 }
 
 /* ---------- Before the game ---------- */

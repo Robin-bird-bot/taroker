@@ -8,9 +8,10 @@ import { useScreen } from '../table/screen'
 import { OpenHand } from './layouts/OpenHand'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { TarokerTable as Table } from './layouts/TarokerTable'
-import { MenuPanel } from './MenuPanel'
+import { TablePanel } from './Panels'
 import { Setup } from './Setup'
 import { act, leaveGame, newGame, useTaroker, YOU } from './store'
+import type { PanelName } from './tableData'
 import { useTable } from './useTable'
 import './taroker.css'
 
@@ -34,8 +35,8 @@ export function TarokerGame() {
 
 function Playing({ state }: { state: TarokerState }) {
   const [box, screen] = useScreen()
-  /** What is over the table: the menu, or a played hand by its id. */
-  const [open, setOpen] = useState<{ menu: true } | { hand: string } | null>(null)
+  /** What is over the table: a panel, or a played hand by its id. */
+  const [open, setOpen] = useState<{ panel: PanelName } | { hand: string } | null>(null)
   const [endPauseOver, setEndPauseOver] = useState(false)
   const { phase } = state
 
@@ -66,7 +67,7 @@ function Playing({ state }: { state: TarokerState }) {
       leaveGame()
       go({ screen: 'menu' }, { replace: true })
     },
-    openMenu: () => setOpen({ menu: true }),
+    openPanel: (panel) => setOpen({ panel }),
     openHand: (hand) => setOpen({ hand }),
   })
   const owner = open && 'hand' in open ? data.players.find(({ hands }) => hands.some(({ id }) => id === open.hand)) : undefined
@@ -79,8 +80,15 @@ function Playing({ state }: { state: TarokerState }) {
         {screen && <Table data={data} actions={actions} covered={open !== null} screen={screen} />}
       </div>
       {screen && owner && hand && <OpenHand hand={hand} color={owner.color} screen={screen} onClose={close} />}
-      {screen && open && 'menu' in open && (
-        <MenuPanel screen={screen} onClose={close} onNewGame={leaveGame} onLeave={() => goBack({ screen: 'menu' })} />
+      {screen && open && 'panel' in open && (
+        <TablePanel
+          panel={open.panel}
+          data={data}
+          screen={screen}
+          onClose={close}
+          onNewGame={leaveGame}
+          onLeave={() => goBack({ screen: 'menu' })}
+        />
       )}
     </main>
   )

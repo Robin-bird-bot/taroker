@@ -4,13 +4,14 @@ import { Lettering } from '../../Lettering'
 import { LOW } from '../../table/fanLayout'
 import { Fan } from '../../table/Fan'
 import { Portrait } from '../../table/Portrait'
-import { Rail } from '../../table/Rail'
 import { screenStyle } from '../../table/screen'
+import { TableTop } from '../../table/TableTop'
 import { Pips, Wins } from '../pieces'
-import type { TableHand, TablePlayer, TableProps } from '../tableData'
+import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { AREA, columnsFor, type Columns } from './columns'
 import './taroker-table.css'
 
+const CARD_BACK = { kind: 'back', id: 'back', of: 'playing' } as const
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
 
 /** Players along the top, their hands in columns on the table, your fan and buttons below. See docs/TABLES.md. */
@@ -21,6 +22,10 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   // Who won goes between the table and the fan. Upright there is no room there, so it goes above the buttons.
   const upright = screen.shape === 'upright'
   const heading = data.heading && <Lettering as="h2" className="winner" {...data.heading} />
+  const open = (panel: PanelName) => {
+    setFan(LOW)
+    actions.openPanel(panel)
+  }
   const place = { left: u(columns.left), width: u(columns.width * players.length) }
 
   const table = useRef<HTMLDivElement>(null)
@@ -35,7 +40,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
 
   return (
     <div className={`tt ${screen.shape}`} style={screenStyle(screen)} inert={covered}>
-      <Rail game="taroker" />
+      <TableTop />
       <ul className="seats" style={place}>
         {players.map((player) => (
           <Seat key={player.seat} player={player} />
@@ -60,14 +65,30 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         ))}
       </div>
 
+      {/* The Constellation's name joins this line in phase 4, and a click on it opens the card. */}
+      <p className="legend">{data.round}</p>
       {data.message && <p className="message">{data.message}</p>}
       {!upright && heading}
       <p className="sr-only" aria-live="polite">
         {data.spoken}
       </p>
 
-      <button className="tb menu-button" onClick={actions.openMenu}>
+      <button className="tb quiet help-button" aria-label="Poker hands" onClick={() => open('hands')}>
+        ?
+      </button>
+      <button className="tb quiet log-button" onClick={() => open('log')}>
+        Log
+      </button>
+      <button className="tb quiet menu-button" onClick={() => open('menu')}>
         Menu
+      </button>
+      <button className="pile draw-pile" aria-label={`Cards left to draw: ${data.drawCount}`} onClick={() => open('draw')}>
+        <Card item={CARD_BACK} game="taroker" decorative />
+        <b>{data.drawCount}</b>
+      </button>
+      <button className="pile discard-pile" aria-label={`Your discard pile: ${data.discards.length}`} onClick={() => open('discards')}>
+        <Card item={data.discards.at(-1)?.item ?? CARD_BACK} game="taroker" decorative />
+        <b>{data.discards.length}</b>
       </button>
       <Fan
         game="taroker"
@@ -76,9 +97,9 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         state={fan}
         onState={setFan}
         onPick={actions.pick}
+        onArrange={actions.arrange}
         covered={covered}
         specialName="Tarots"
-        sort={screen.shape === 'sideways' ? actions.sort : undefined}
       />
 
       <div className="controls">
@@ -108,7 +129,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
               {end.next}
             </button>
             {end.isGameOver && (
-              <button className="tb rest" onClick={actions.leave}>
+              <button className="tb" onClick={actions.leave}>
                 Main menu
               </button>
             )}
@@ -130,11 +151,6 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
               Discard
               <Pips {...data.discardsLeft} shape="crosses" label="discards" />
             </button>
-            {screen.shape !== 'sideways' && (
-              <button className="tb" onClick={actions.sort}>
-                Sort
-              </button>
-            )}
           </>
         )}
       </div>
@@ -142,12 +158,12 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   )
 }
 
-/* Later phases: an opponent's active relics and items go in the free space to the right of `who`.
-   Yours go at the bottom left of the table, next to the Constellation. */
+/* Later phases: an opponent's Rituals, relics and items go in the free space to the right of `who`, or on the
+   portrait's lower edge on an upright phone. Yours, and the button for the Rituals you hold, go at the bottom left. */
 function Seat({ player }: { player: TablePlayer }) {
-  const { name, color, score, wins, isMarked, isOut } = player
+  const { name, color, score, wins, isTurn, isWinner, isOut } = player
   return (
-    <li className={`seat ${isMarked ? 'marked' : ''} ${isOut ? 'out' : ''}`} style={{ '--c': color } as CSSProperties}>
+    <li className={`seat ${isTurn ? 'turn' : ''} ${isWinner ? 'winner-seat' : ''} ${isOut ? 'out' : ''}`} style={{ '--c': color } as CSSProperties}>
       <Portrait />
       <div className="who">
         <h2>{name}</h2>
