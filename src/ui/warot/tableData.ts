@@ -284,7 +284,7 @@ const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed }
 function inLane(player: SeenPlayer, held: SeenCard | null, up: Shown | undefined, shield: number | undefined, isYours: boolean): TableCard | null {
   const marks: Partial<CardLook> = held ? { ...seenLook(held, isYours), ...(shield !== undefined && { shield }) } : {}
   if (up?.card) return faceUp(player, up.card, up.numbers ?? held?.numbers ?? null, { ...marks, ...(up.hidden && { isHidden: true }) }, held ?? {})
-  if (up) return faceDown({ shield: marks.shield ?? 0, isHidden: true })
+  if (up) return faceDown({ shield: marks.shield ?? 0, isHidden: up.hidden ?? false })
   if (!held) return null
   return held.card ? faceUp(player, held.card, held.numbers, marks, held) : faceDown({ shield: marks.shield ?? 0 })
 }

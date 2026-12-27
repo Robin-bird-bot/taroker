@@ -69,7 +69,7 @@ async function clash(t: Telling, { seat, lane, target }: Meeting & { lane: LaneP
   const isYou = seat === to.you
   const [side, other]: Side[] = isYou ? ['you', 'them'] : ['them', 'you']
   // Justice's card was put out while its target was picked, and one from the hand is out already.
-  t.change({ say: '', actions: [], pending: typeof lane === 'number' ? null : look(shown.slice(0, 1)) })
+  t.change({ say: '', actions: [], pending: typeof lane === 'number' ? null : look([lane === 'hand' ? unturned(t, shown[0]) : shown[0]]) })
   const mover = laneOf(side, lane)
   const hit = laneOf(other, target)
   if (isAgain(t, seat, lane) && shown[0]?.card) {
@@ -113,6 +113,8 @@ function isAgain({ from }: Telling, seat: number, lane: From) {
   return last?.type === 'fight' && last.how === 'attack' && last.sides[0].seat === seat && last.sides[0].lane === lane
 }
 
+/** A card before it is turned up: only its owner can see it. */
+const unturned = ({ to }: Telling, { seat, lane, card, lost }: Shown): Shown => ({ seat, lane, card: seat === to.you ? card : null, lost })
 /** Ranged: the card leaps up from the hand, and fights from there. */
 async function leapOut(t: Telling, seat: number, shown: Shown[]) {
   const side = t.sideOf(seat)
@@ -123,7 +125,7 @@ async function leapOut(t: Telling, seat: number, shown: Shown[]) {
   const from = side === 'you' ? mine && find(`[data-card="${CSS.escape(mine.key)}"]`) : null
   const [x, y] = from ? middle(from) : [theirHand().x, theirHand().y]
   const { left, top } = stage.element!.getBoundingClientRect()
-  t.change({ handSpot: { x: (x - left) / stage.u, y: (y - top) / stage.u }, pending: look(shown.slice(0, 1)) })
+  t.change({ handSpot: { x: (x - left) / stage.u, y: (y - top) / stage.u }, pending: look([unturned(t, shown[0])]) })
   sound.whoosh()
 }
 
@@ -146,6 +148,11 @@ async function strikeBack(t: Telling, { seat, target }: Meeting, shown: Shown[],
   const [x, y] = grave ? middle(grave) : tableMiddle()
   const [bx, by] = middle(hit)
   t.change({ say: '', actions: [], pending: null })
+  const roll = rollOf(shown[0])
+  if (roll !== null && grave) {
+    light(t.sideOf(seat), 'fool')
+    await rollDice(grave, roll)
+  }
   sound.omen()
   burst([x, y], { n: 26, colors: ['#b06cff', '#f0dcff', '#48185c'], speed: 2, up: 1.2, g: -0.02, life: 36, spread: hit.offsetWidth })
   if (level()) {
