@@ -73,7 +73,7 @@
   {
     "id": "empress",
     "short": "Queens +2 strength. Kings −2.",
-    "full": "Queens gain +2 strength, Kings lose -2 strength.",
+    "full": "Queens gain +2 strength, Kings lose 2 strength.",
     "perkSlots": [
       "wands",
       "cups"
@@ -96,7 +96,7 @@
   {
     "id": "emperor",
     "short": "Kings +2 strength. Everything else −1.",
-    "full": "Kings gain +2 strength, all others lose -1 strength.",
+    "full": "Kings gain +2 strength, all others lose 1 strength.",
     "perkSlots": [
       "swords",
       "swords"
