@@ -293,6 +293,11 @@ describe('Lamb', () => {
     const never = warot.viewFor(seen(act({ ...lamb, players: [{ ...lamb.players[0], lanes: start.players[0].lanes }, lamb.players[1]] }, attack(0, 1, 1))), 1).log
     expect(skipped).toEqual(never)
   })
+  it('is offered while the fight is still being shown, and only its owner is told what would kill the card', () => {
+    const [mine, theirs] = [0, 1].map((seat) => warot.viewFor(asking, seat).pending)
+    expect(mine).toMatchObject({ type: 'choice', what: 'lamb', during: { by: 'fight', from: { seat: 1, lane: 0, target: 1 } } })
+    expect(theirs).toMatchObject({ type: 'choice', what: null, about: null, options: [], during: null })
+  })
   it('does not die for itself or for another lamb', () => {
     expect(act(lamb, attack(2, 0, 1)).pending?.type).toBe('look')
   })
@@ -330,6 +335,14 @@ describe('Aces', () => {
     }
     expect(lost(at('7S'))).toEqual([[], ['cups-A']])
     expect(lost(act(table({ lanes: ['AC'], perks: ['cautious A'] }, { lanes: ['9C'] }), attack(0, 0)))).toEqual([['cups-A'], []])
+  })
+  it('says why nobody died, unless a Hidden card was in the fight', () => {
+    const spared = (marks: Side['marks'], seat: number) => {
+      const { pending } = warot.viewFor(act(table({ lanes: ['9C'] }, { lanes: ['AC'], perks: ['cautious A'], marks }), attack(0, 0)), seat)
+      return pending?.type === 'look' ? pending.spared : null
+    }
+    expect([spared([], 0), spared([], 1)]).toEqual(['cautious', 'cautious'])
+    expect([spared([{ hidden: true }], 0), spared([{ hidden: true }], 1)]).toEqual([undefined, 'cautious'])
   })
   it('Subterfuge swaps an Ace in the hand with a 2 to 6 in play, for free', () => {
     const start = table({ lanes: ['6S', '7S', '9P'], marks: [{ shield: 3 }], hand: ['AW'], perks: ['subterfuge A', 'strong 6'] }, { lanes: ['KC'] })

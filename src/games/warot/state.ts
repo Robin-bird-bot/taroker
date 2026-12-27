@@ -171,7 +171,7 @@ export type Task =
   | { do: 'bodyguard' | 'demoralizing'; seat: Seat; key: string; perk: Perk }
   /** What an attack may be followed by. `first` is the card it was aimed at. */
   | { do: 'relentless'; seat: Seat; key: string; perk: Perk }
-  | { do: 'commander'; seat: Seat; first: string; perk: Perk; sent?: Lane }
+  | { do: 'commander'; seat: Seat; jack: string; first: string; perk: Perk; sent?: Lane }
   /** What a card in play is used for. */
   | { do: 'shapeshifter' | 'devouring'; seat: Seat; lane: Lane; perk: Perk }
   | { do: 'organize'; seat: Seat; cards: { lane: Lane; key: string }[] }
@@ -183,11 +183,14 @@ export type Task =
   | { do: 'firstTurn' | 'endTurn' | 'checkRound' }
 
 /** Something the game is waiting for during a turn. Bots answer the same way people do. */
+/** Why nobody won a fight: the attack missed, a Cautious Ace cannot be killed by this card, or a tie. */
+export type Spared = 'missed' | 'cautious' | 'tie'
+
 export type Pending =
   /** Equal numbers and colour: the attacker picks whether both cards stay or both die. Both can see them meanwhile. */
   | { type: 'tie'; seat: Seat; fight: Fight; chance: Chance; shown: Shown[] }
   /** Cards are being shown. They turn back over once everyone in `seats` has seen them. */
-  | { type: 'look'; seats: Seat[]; why: 'fight' | 'joker' | 'intel'; shown: Shown[] }
+  | { type: 'look'; seats: Seat[]; why: 'fight' | 'joker' | 'intel'; shown: Shown[]; spared?: Spared }
   /**
    * A perk asks its owner to pick a card, or none if it may be skipped. That can also be during the other
    * player's turn. `about` is the lane of their card that it is about: the one that would die, the one that

@@ -304,7 +304,8 @@ function finishFight(state: WarotState, move: Fight, chance: Chance, dooms: Doom
   const shown = faces(state, move, sides).map((face) => ({ ...face, ...killed.lost.find((dead) => dead.seat === face.seat && dead.lane === face.lane) }))
   // A Lamb that nobody saw before is shown as it dies.
   shown.push(...killed.lost.filter(({ instead }) => instead !== undefined))
-  next = { ...next, pending: { type: 'look', seats: [0, 1], why: 'fight', shown } }
+  const spared = why === 'missed' || why === 'cautious' ? why : tie === 'stay' ? 'tie' : undefined
+  next = { ...next, pending: { type: 'look', seats: [0, 1], why: 'fight', shown, ...(spared && { spared }) } }
   if (winner === 'attacker' && diesD && !move.ordered && hasEffect(state, seat, 'shuffles')) next = atTheEnd(next, { do: 'chariot', seat })
   return first(followed(next, move, mine, theirs, diesD && !diesA), ...killed.wills)
 }
@@ -316,7 +317,7 @@ function followed(state: WarotState, move: Fight, mine: Held, theirs: Held, hasK
   const tasks = perksOf(state.players[seat], mine.card).flatMap((perk): Task[] => {
     const { follows } = PERKS[perk.id]
     if (follows === 'relentless') return hasKilled ? [{ do: 'relentless', seat, key: mine.key, perk }] : []
-    return follows ? [{ do: 'commander', seat, first: theirs.key, perk }] : []
+    return follows ? [{ do: 'commander', seat, jack: mine.key, first: theirs.key, perk }] : []
   })
   return first(state, ...tasks)
 }

@@ -178,7 +178,10 @@ const commander: TaskRule<Of<'commander'>> = {
   chosen(state, task, at) {
     if (!at) return state
     if (task.sent === undefined) return first(state, { ...task, sent: laneOf(at) })
-    return sent(pay(state, task.seat, COMMAND_COST), { seat: task.seat, lane: task.sent, target: laneOf(at) })
+    const { hand, lanes: row, lost, deck } = state.players[task.seat]
+    const jack = [...row, ...lost, ...hand, ...deck].find((held) => held?.key === task.jack) ?? null
+    const told = note(pay(state, task.seat, COMMAND_COST), perkEntry(task.seat, task.perk, jack, { lane: task.sent, cards: [namedOf(row[task.sent]!)] }))
+    return sent(told, { seat: task.seat, lane: task.sent, target: laneOf(at) })
   },
 }
 const chariot: TaskRule<Of<'chariot'>> = {

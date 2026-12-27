@@ -9,7 +9,7 @@ import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
 import { findPerk, isDecided, JUDGED, ranksKept, replaced } from './picks'
 import type { WarotAction } from './rules'
-import { other, type Lane, type Mana, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
+import { other, type Cause, type From, type Lane, type Mana, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
 import { costOf } from './tasks'
 import { USES, useProblem, type Aim } from './uses'
 
@@ -42,7 +42,19 @@ export interface HeldCard extends SeenCard {
 }
 
 /** What the game waits for. While someone else has to pick something, only that they do. */
-export type SeenPending = Exclude<Pending, { type: 'choice' }> | { type: 'choice'; seat: Seat; what: PerkId | null; on: 'mine' | 'theirs' | 'hand'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[] }
+export type SeenPending = Exclude<Pending, { type: 'choice' }> | SeenChoice
+export interface SeenChoice {
+  type: 'choice'
+  seat: Seat
+  what: PerkId | null
+  on: 'mine' | 'theirs' | 'hand'
+  about: Lane | null
+  options: Aim[]
+  canSkip: boolean
+  shown: Shown[]
+  /** What would kill the card that a Lamb can die for. It has not happened yet. Only its owner is told. */
+  during: { by: Cause['by']; from: { seat: Seat; lane: From; target: Lane } | null } | null
+}
 
 /** What one player has to do between rounds, with everything they need to see for it. */
 export type SeenStep =
@@ -159,14 +171,24 @@ function handUse(state: WarotState, seat: Seat, held: Held): HeldCard['use'] {
   return { id: perk.id, cost: costOf(perk.id), side, lanes: lanes(state, seat), reason: handProblem(state, seat, held) }
 }
 
+function duringOf(cause: Cause): NonNullable<SeenChoice['during']> {
+  const from = cause.by === 'fight' ? cause.move : cause.by === 'lash-out' ? cause : null
+  return { by: cause.by, from: from && { seat: from.seat, lane: from.lane, target: from.target } }
+}
+
 /** Someone else's choice says nothing about what it is: a Lamb is a secret. */
 function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[]) => Shown[]): SeenPending | null {
   if (pending?.type === 'choice') {
-    const { seat, what, on, about, options, canSkip, shown } = pending
-    if (seat !== you) return { type: 'choice', seat, what: null, on: 'mine', about: null, options: [], canSkip: false, shown: showing(shown) }
-    return { type: 'choice', seat, what, on, about, options, canSkip, shown: showing(shown) }
+    const { seat, what, on, about, options, canSkip, shown, task } = pending
+    if (seat !== you) return { type: 'choice', seat, what: null, on: 'mine', about: null, options: [], canSkip: false, shown: showing(shown), during: null }
+    return { type: 'choice', seat, what, on, about, options, canSkip, shown: showing(shown), during: task.do === 'die' ? duringOf(task.cause) : null }
   }
-  return pending && 'shown' in pending ? { ...pending, shown: showing(pending.shown) } : pending
+  if (!pending || !('shown' in pending)) return pending
+  const shown = showing(pending.shown)
+  if (pending.type !== 'look' || !pending.spared || shown.every(({ card }) => card)) return { ...pending, shown }
+  // With a Hidden card in the fight, nobody but its owner can tell why it did not die.
+  const { spared: _, ...rest } = pending
+  return { ...rest, shown }
 }
 
 /** Everything one player can see, and nothing else. */
