@@ -1,8 +1,11 @@
-import type { CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { GAME_INFO, GAMES, TAROTS, type Game } from '../data'
 import { Card } from './cards/Card'
 import { Lettering } from './Lettering'
 import { go } from './router'
+import { forgetDropped, useDroppedSaves } from './saves'
+import * as taroker from './taroker/store'
+import * as warot from './warot/store'
 
 const FANS: Record<Game, string[]> = {
   taroker: ['high-priestess', 'magician', 'fool'],
@@ -36,6 +39,15 @@ function Fan({ game }: { game: Game }) {
 }
 
 export function MainMenu() {
+  const canContinue = { taroker: taroker.useCanContinue(), warot: warot.useCanContinue() }
+  const dropped = useDroppedSaves()
+  // The message has been read once this screen is left.
+  useEffect(() => () => forgetDropped(), [])
+  const play = (game: Game, isNew: boolean) => {
+    // Taroker asks how many opponents first, and Warot deals at once.
+    if (isNew) (game === 'taroker' ? taroker : warot).leaveGame()
+    go({ screen: 'play', game })
+  }
   return (
     <main className="menu">
       <h1 className="sr-only">Taroker and Warot</h1>
@@ -46,12 +58,25 @@ export function MainMenu() {
             <p className="half-subtitle">{GAME_INFO[game].subtitle}</p>
             <p className="half-line">{GAME_INFO[game].line}</p>
             <Fan game={game} />
-            <button className="btn btn-main half-play" onClick={() => go({ screen: 'play', game })}>
-              Play<span className="sr-only"> {GAME_INFO[game].name}</span>
-            </button>
+            <div className="half-play">
+              <button className="btn btn-main" onClick={() => play(game, false)}>
+                {canContinue[game] ? 'Continue' : 'Play'}
+                <span className="sr-only"> {GAME_INFO[game].name}</span>
+              </button>
+              {canContinue[game] && (
+                <button className="btn" onClick={() => play(game, true)}>
+                  New game<span className="sr-only"> of {GAME_INFO[game].name}</span>
+                </button>
+              )}
+            </div>
           </section>
         ))}
       </div>
+      {dropped.length > 0 && (
+        <p className="menu-note" role="status">
+          Your saved game of {dropped.map((game) => GAME_INFO[game].name).join(' and ')} was from an older version and could not be kept.
+        </p>
+      )}
       <nav className="menu-bar">
         <button className="btn" onClick={() => go({ screen: 'cards', game: 'taroker', set: 'tarots' })}>
           Cards

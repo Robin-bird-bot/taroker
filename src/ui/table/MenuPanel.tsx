@@ -1,4 +1,5 @@
 import { Lettering } from '../Lettering'
+import { SettingsList } from '../SettingsList'
 import { Panel } from './Panel'
 import type { Screen } from './screen'
 
@@ -14,16 +15,17 @@ export function MenuPanel({ screen, onClose, onNewGame, onLeave }: Props) {
   return (
     <Panel label="Menu" screen={screen} onClose={onClose} className="menu-panel">
       <Lettering as="h2" parts={['ui/menu']} label="Menu" />
-      <button className="tb go" onClick={onClose}>
+      <button className="tb go named gems" onClick={onClose}>
         Keep playing
       </button>
-      <button className="tb" onClick={onNewGame}>
+      <button className="tb named" onClick={onNewGame}>
         New game
       </button>
-      <button className="tb" onClick={onLeave}>
+      <button className="tb named" onClick={onLeave}>
         Main menu
       </button>
-      <p className="dim">New game ends this one. If you go to the main menu, this one waits here until you close the page.</p>
+      <p className="dim">New game ends this one. Your game is saved after every move, so you can leave at any time and continue later.</p>
+      <SettingsList />
     </Panel>
   )
 }

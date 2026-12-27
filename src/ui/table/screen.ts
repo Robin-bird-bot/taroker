@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 
 /*
  * Every table has one layout per screen shape, sized from one unit, `u`.
@@ -32,6 +32,14 @@ export function screenFor(width: number, height: number): Screen {
   const u = Math.min(width / size.width, height / size.height)
   return { shape, u, f: Math.max(u * size.text, SMALLEST_TEXT), width: size.width, height: height / u }
 }
+
+const onResize = (listener: () => void) => {
+  window.addEventListener('resize', listener)
+  return () => window.removeEventListener('resize', listener)
+}
+/** The shape of the whole window, for screens that are not a table. */
+export const useScreenShape = (): Shape =>
+  useSyncExternalStore(onResize, () => screenFor(window.innerWidth, window.innerHeight).shape, () => 'computer')
 
 /** Measures the element it is given, again whenever that changes, such as when a phone is turned. */
 export function useScreen(): [RefObject<HTMLDivElement | null>, Screen | null] {

@@ -1,42 +1,48 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { skipDone, STOPPED } from '../feel/run'
 
 /**
  * Plays what happened between two views of a game. The rules have already finished the move: `to` is how things
  * now stand. `set` puts something else on the table on the way there, such as two cards turned face up.
+ * It may give back a view to leave on the table instead of `to`, until the next thing happens.
  */
-export type Play<View> = (from: View, to: View, set: (view: View) => void) => Promise<void>
+export type Play<View> = (from: View, to: View, set: (view: View) => void) => Promise<View | void>
 
 /**
  * What the table shows, which can lag a little behind the game while something is being played out.
  * `busy` is true until the table has caught up. A show that is cut short simply ends on the newest view.
+ * With `opening`, the table starts from there instead, so that the first deal can be watched.
  */
-export function useShow<View>(latest: View, play: Play<View>): { view: View; busy: boolean } {
-  const [shown, setShown] = useState(latest)
+export function useShow<View>(latest: View, play: Play<View>, opening?: View): { view: View; busy: boolean } {
+  /** What is on the table, and the newest view it has caught up with. */
+  const [shown, setShown] = useState(() => ({ view: opening ?? latest, upTo: opening ?? latest }))
   const queue = useRef<View[]>([])
-  const last = useRef(latest)
+  const last = useRef(opening ?? latest)
   const running = useRef(false)
   const alive = useRef(true)
 
-  const show = useCallback((view: View) => {
-    if (alive.current) flushSync(() => setShown(view))
+  const show = useCallback((view: View, upTo?: View) => {
+    if (alive.current) flushSync(() => setShown((now) => ({ view, upTo: upTo ?? now.upTo })))
   }, [])
   const run = useEffectEvent(async () => {
     if (running.current) return
     running.current = true
-    let from = shown
+    let from = shown.view
     // React must finish drawing before anything here can put a new view on the table.
     await Promise.resolve()
     while (queue.current.length > 0) {
       const to = queue.current.shift()!
+      let rest: View | void = undefined
       try {
-        await play(from, to, show)
+        rest = await play(from, to, show)
       } catch (error) {
         // Cut short, by leaving or by a new game.
         if (error !== STOPPED) console.error(error)
       }
-      show(to)
-      from = to
+      skipDone()
+      from = rest ?? to
+      show(from, to)
     }
     running.current = false
   })
@@ -54,8 +60,5 @@ export function useShow<View>(latest: View, play: Play<View>): { view: View; bus
     }
   }, [])
 
-  return { view: shown, busy: shown !== latest }
+  return { view: shown.view, busy: shown.upTo !== latest }
 }
-
-/** What a wait throws when its show has been stopped. */
-export const STOPPED = Symbol('stopped')

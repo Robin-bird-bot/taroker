@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSP
 import type { Game } from '../../data'
 import { Card } from '../cards/Card'
 import type { AnyCard } from '../cards/catalogue'
+import { sound } from '../feel/sound'
 import {
   besideFan, cardAt, FAN, follow, gapAt, LOW, onButton, PART, pastEnd, placeButton, placeCard, placeGlow, raisedSize, spread,
   type FanButton, type Fanned, type FanSize, type FanState, type Point,
@@ -49,6 +50,8 @@ interface Props {
   specialName?: string
   /** How big the raised fan is. 1 is normal. */
   scale?: number
+  /** A big fan drops as soon as a card is picked, so that the table behind it can be reached. */
+  lowersOnPick?: boolean
   aim?: Aim
 }
 
@@ -61,6 +64,9 @@ const SWIPE = 24
 /** While a dragged card is held at the end of a long hand, how often the hand moves along by one card. */
 const SCROLL = 260
 const outline = ({ picked, item }: FanCard) => ({ picked, tall: item.kind === 'tarot' })
+/** From this size on, a raised fan covers the table. After a pick it then stays down for a moment. */
+const BIG = 1.15
+const QUIET = 350
 /** How far a wheel turns before the hand moves along by one card. */
 const NOTCH = 40
 
@@ -72,7 +78,7 @@ const NOTCH = 40
  *
  * A dragged card stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, aim }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', scale = 1, lowersOnPick = false, aim }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const [show, setShow] = useState({ playing: true, special: true })
@@ -109,6 +115,8 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   useLayoutEffect(() => void (live.current = state), [state])
   const change = (next: FanState) => {
     if (next === live.current) return
+    // Running across the cards sounds like fanning a deck.
+    if (next.raised && next.hot !== null && next.hot !== live.current.hot) sound.riffle(next.hot)
     live.current = next
     onState(next)
   }
@@ -123,10 +131,19 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const card = cardAt(low, high, live.current, point)
     return { card, beside: besideFan(high.size, screen.shape, reach, buttons, point, screen.width) }
   }
+  const quietUntil = useRef(0)
   const track = (event: PointerEvent) => {
+    if (performance.now() < quietUntil.current) return null
     const { card, beside } = reached(event)
     change(follow(live.current, card, beside))
     return card
+  }
+  const pick = (id: string) => {
+    const isPicking = !cards.find((card) => card.id === id)?.picked
+    onPick(id)
+    if (!lowersOnPick || !isPicking || scale <= BIG) return
+    quietUntil.current = performance.now() + QUIET
+    change(LOW)
   }
   const slide = (by: number) => {
     setOffset(Math.max(0, Math.min(fan.before + by, shown.length - fan.count)))
@@ -243,7 +260,8 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const from = press.current
     if (!from || !event.isPrimary) return
     drop(event)
-    if (!letGo() && from.canPick) onPick(from.id)
+    if (!letGo() && from.canPick) pick(from.id)
+    if (performance.now() < quietUntil.current) return
     // With the finger gone nothing is being looked at, so every number shows again.
     if (event.pointerType === 'touch') change({ ...live.current, hot: null })
     else track(event)
@@ -394,7 +412,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
                 style={{ transform, zIndex: hot ? 99 : index }}
                 onClick={(event) => {
                   // Clicks from a mouse or finger were already handled by where they landed.
-                  if (event.detail === 0) onPick(card.id)
+                  if (event.detail === 0) pick(card.id)
                 }}
                 onKeyDown={(event) => onKey(event, index)}
                 onFocus={(event) => {

@@ -309,7 +309,13 @@ button {
   grid-area: play;
   align-self: center;
   justify-self: start;
-  min-width: 96px;
+  display: grid;
+  gap: 8px;
+}
+.half-play .btn { min-width: 96px; padding-inline: 10px; }
+.menu-note {
+  padding: 8px var(--in-right) 0 var(--in-left);
+  text-align: center;
 }
 /* A computer: everything in one column */
 @media (min-height: 600px) and (orientation: landscape) {
@@ -323,7 +329,9 @@ button {
   .half-subtitle { font-size: 32px; margin-top: -12px; }
   .half-line { justify-self: center; max-width: 24em; line-height: 1.4; }
   .fan { --card-w: min(calc(100cqw / 2.8), calc((100cqh - 384px) / 1.8)); }
-  .half-play { justify-self: center; min-width: 200px; min-height: 60px; }
+  .half-play { justify-self: center; grid-auto-flow: column; }
+  .half-play .btn { min-width: 160px; min-height: 60px; }
+  .half-play .btn:only-child { min-width: 200px; }
 }
 
 /* A phone held upright: one game above the other, with the same stairs running across */
@@ -574,6 +582,41 @@ button {
   gap: 12px;
   max-width: 640px;
 }
+/* One setting with a few choices beside its name */
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 44px;
+}
+.setting-choices {
+  display: flex;
+  background: var(--stone);
+  font: var(--label) / 1 EditUndo, DotGothic, monospace;
+}
+.setting-choices button {
+  min-height: 44px;
+  padding: 2px 12px 0;
+}
+.setting-choices button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--night);
+}
+.setting .fan-size {
+  flex: 1;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 44px;
+  font: 24px / 1 Alagard, DotGothic, serif;
+}
+.setting .fan-size input {
+  --thumb: 16px;
+  --tall: 32px;
+  --f: 14px;
+  flex: 0 1 280px;
+}
 .settings-cards {
   --card-w: min(calc((100dvh - 100px) * 100 / 165), 20vw);
   display: flex;
@@ -618,7 +661,8 @@ button {
 }
 
 @media (min-width: 1000px) and (min-height: 600px) {
-  .switch-label { font-size: 32px; }
+  .switch-label,
+  .setting .fan-size { font-size: 32px; }
 }
 
 /* ---------- Development only ---------- */

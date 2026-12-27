@@ -1,0 +1,75 @@
+/* A pile: a stack of cards in 3D, tilted back, with the cards' edges along the bottom. --pw is its width in u. */
+.pile-box {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--pw) * var(--u));
+  height: calc(var(--pw) * 1.22 * var(--u));
+}
+.pile-3d {
+  --card-w: 100%;
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--pw) * -0.06 * var(--u));
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transform: perspective(calc(60 * var(--u))) rotateX(40deg); /* the same 40 is in feel/moves.ts */
+}
+.pile-3d > i {
+  --up: calc(var(--z) * var(--pw) * var(--u));
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.pile-3d .card {
+  width: 100%;
+  height: 100%;
+}
+.pile-layer {
+  background: #d9cfbc;
+  border: calc(0.1 * var(--u)) solid #3b3428;
+  transform: translateZ(var(--up));
+}
+.pile-layer .card { margin: calc(-0.1 * var(--u)); width: calc(100% + 0.2 * var(--u)); height: calc(100% + 0.2 * var(--u)); }
+.pile-top {
+  transform: translateZ(var(--up));
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* Under the top card once it lifts */
+.pile-shade {
+  background: #000;
+  opacity: 0;
+  transform: translateZ(calc(var(--up) + 0.02 * var(--u)));
+  transition: opacity 0.22s;
+}
+.pile-corners {
+  pointer-events: none;
+  transform: translateZ(var(--up));
+}
+.pile-corner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.pile-corner:nth-child(2n) { left: 100%; }
+.pile-corner:nth-child(n + 3) { top: 100%; }
+.pile-empty {
+  border: calc(0.22 * var(--u)) dashed var(--line);
+  opacity: 0.8;
+}
+@media (hover: hover) {
+  .has-pile:hover .pile-top { transform: translateZ(calc(var(--up) + 2.6 * var(--u))) rotateX(-13deg); }
+  .has-pile:hover .pile-top > * { animation: pile-bob 1.9s ease-in-out 0.2s infinite alternate; }
+  .has-pile:hover .pile-shade { opacity: 0.45; }
+}
+.has-pile:active .pile-top { transform: translateZ(calc(var(--up) + 1.8 * var(--u))) rotateX(-13deg); }
+@keyframes pile-bob {
+  to { transform: translateY(calc(-0.5 * var(--u))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile-top, .pile-shade { transition: none; }
+  .has-pile:hover .pile-top > * { animation: none; }
+}

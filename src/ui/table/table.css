@@ -4,6 +4,7 @@
 /* ---------- The table ---------- */
 /* The table keeps clear of the notch and the home bar. The fan runs on past it to the screen's edge. */
 .table-room {
+  isolation: isolate; /* nothing on the table comes in front of what is open over it */
   position: absolute;
   inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -48,42 +49,96 @@
   color: var(--dim);
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons: carved plates with stepped corners, a lit top edge, and a dark lip that sinks when pressed ----------
+   The plate is drawn behind the button, not around it, so a small button can still be tapped beyond its edge.
+   --c is its colour and --q is the size of one of its pixels. */
 .tb {
+  --c: var(--line);
+  --q: calc(0.42 * var(--u) + 0.5px);
+  --rim: #07060c;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: calc(0.7 * var(--u));
-  position: relative;
-  padding: 0 calc(1.6 * var(--u));
-  background: var(--line);
+  padding: 0 calc(1.6 * var(--u)) calc(0.8 * var(--q));
   color: var(--paper);
   font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
   text-transform: uppercase;
+  text-shadow: 0 calc(0.16 * var(--f)) 0 rgb(0 0 0 / 45%);
 }
-.tb.go {
-  background: var(--red);
+:is(.sideways, .upright) .tb { --q: calc(0.24 * var(--u) + 0.5px); }
+.tb::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: var(--q) solid var(--rim);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--c) 88%, #fff) 0 20%,
+      color-mix(in srgb, var(--c) 94%, #fff) 20% 46%,
+      color-mix(in srgb, var(--c) 84%, #000) 46% 100%
+    ) padding-box var(--rim);
+  box-shadow:
+    inset 0 calc(-1.6 * var(--q)) 0 0 color-mix(in srgb, var(--c) 45%, #000),
+    inset 0 calc(0.8 * var(--q)) 0 0 color-mix(in srgb, var(--c) 55%, #fff),
+    inset 0 0 0 calc(0.8 * var(--q)) color-mix(in srgb, var(--c) 72%, #fff);
+  clip-path: polygon(
+    0 calc(2 * var(--q)), var(--q) calc(2 * var(--q)), var(--q) var(--q), calc(2 * var(--q)) var(--q), calc(2 * var(--q)) 0,
+    calc(100% - 2 * var(--q)) 0, calc(100% - 2 * var(--q)) var(--q), calc(100% - var(--q)) var(--q), calc(100% - var(--q)) calc(2 * var(--q)), 100% calc(2 * var(--q)),
+    100% calc(100% - 2 * var(--q)), calc(100% - var(--q)) calc(100% - 2 * var(--q)), calc(100% - var(--q)) calc(100% - var(--q)), calc(100% - 2 * var(--q)) calc(100% - var(--q)), calc(100% - 2 * var(--q)) 100%,
+    calc(2 * var(--q)) 100%, calc(2 * var(--q)) calc(100% - var(--q)), var(--q) calc(100% - var(--q)), var(--q) calc(100% - 2 * var(--q)), 0 calc(100% - 2 * var(--q))
+  );
+}
+/* The main ones have a small gem at each end */
+.tb.gems::before {
+  --gem: color-mix(in srgb, var(--c) 40%, #ffe9b0);
+  --deep: color-mix(in srgb, var(--c) 60%, #000);
+  --in: calc(2.2 * var(--q));
+  --at: calc(var(--gem-at, 50%) + 0px);
+  background:
+    linear-gradient(var(--deep) 0 100%) calc(var(--in) + 1.4 * var(--q)) var(--at) / var(--q) var(--q) no-repeat,
+    linear-gradient(var(--gem) 0 100%) var(--in) var(--at) / calc(3 * var(--q)) var(--q) no-repeat,
+    linear-gradient(var(--gem) 0 100%) calc(var(--in) + var(--q)) var(--at) / var(--q) calc(3 * var(--q)) no-repeat,
+    linear-gradient(var(--deep) 0 100%) calc(100% - var(--in) - 0.6 * var(--q)) var(--at) / var(--q) var(--q) no-repeat,
+    linear-gradient(var(--gem) 0 100%) calc(100% - var(--in)) var(--at) / calc(3 * var(--q)) var(--q) no-repeat,
+    linear-gradient(var(--gem) 0 100%) calc(100% - var(--in) - var(--q)) var(--at) / var(--q) calc(3 * var(--q)) no-repeat,
+    linear-gradient(
+      color-mix(in srgb, var(--c) 88%, #fff) 0 20%,
+      color-mix(in srgb, var(--c) 94%, #fff) 20% 46%,
+      color-mix(in srgb, var(--c) 84%, #000) 46% 100%
+    ) padding-box var(--rim);
 }
 .tb:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.tb.quiet {
-  background: var(--felt);
-  border: calc(0.2 * var(--u)) solid var(--line);
-}
 @media (hover: hover) {
-  .tb:enabled:hover { background: #4a5f9f; }
-  .tb.go:enabled:hover { background: #e0251a; }
+  .tb:enabled:hover::before { filter: brightness(1.16); }
 }
-.tb:enabled:active {
-  background: var(--paper);
-  color: var(--bg);
+.tb:enabled:active { translate: 0 calc(0.6 * var(--q)); }
+.tb:enabled:active::before {
+  filter: brightness(0.92);
+  box-shadow: inset 0 calc(1.4 * var(--q)) 0 0 color-mix(in srgb, var(--c) 50%, #000);
 }
 .tb:focus-visible {
-  outline: calc(0.3 * var(--u)) solid var(--paper);
-  outline-offset: calc(0.2 * var(--u));
+  --rim: var(--paper);
+  outline: none;
+}
+.tb.named {
+  font-family: Alagard, DotGothic, serif;
+  text-transform: none;
+}
+.tb.go { --c: #b3150b; }
+.tb.blue { --c: #3d53a0; }
+.tb.quiet { --c: var(--felt); }
+.tb.gold {
+  --c: var(--hot);
+  color: #14101a;
+  text-shadow: none;
 }
 /* Buttons that are drawn small can still be tapped anywhere in 44 x 44 pixels */
 .tb::after,
@@ -218,6 +273,48 @@
 .round[aria-pressed='false'] .disc-edge { fill: var(--line); }
 .round[aria-pressed='false'] .card { opacity: 0.35; }
 
+/* How big the raised fan is */
+.fan-size {
+  display: flex;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  white-space: nowrap;
+  cursor: pointer;
+}
+.table .fan-size {
+  position: absolute;
+  z-index: 22;
+  color: var(--dim);
+  font: calc(1.25 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+}
+.fan-size input {
+  --thumb: calc(1.1 * var(--f, 10px));
+  --tall: calc(1.8 * var(--f, 10px));
+  flex: 1;
+  min-width: 0;
+  height: var(--tall);
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--line, #57505f) 0 100%) 50% / 100% calc(0.4 * var(--f, 10px)) no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+.fan-size input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--tall);
+  background: var(--hot, #f2b632);
+  border: 0;
+}
+.fan-size input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--tall);
+  background: var(--hot, #f2b632);
+  border: 0;
+  border-radius: 0;
+}
+
 /* ---------- Something over the table ---------- */
 .veil {
   position: fixed;
@@ -298,7 +395,6 @@
 .sideways .pile-panel {
   --card-w: calc(8 * var(--u));
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   .fan-card,

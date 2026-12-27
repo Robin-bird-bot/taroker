@@ -1,0 +1,230 @@
+/* How a round or a game ended, as in docs/FEEL.md. --s is the size of the letters and --y how far down they are, in u.
+   --rush makes everything here faster or slower with the Speed setting. */
+.ending {
+  position: absolute;
+  inset: 0 -50vw;
+  z-index: 46;
+  pointer-events: none;
+  /* The table behind goes darker in steps */
+  background: linear-gradient(
+    transparent 0 calc((var(--y) - var(--s) * 1.6) * var(--u)),
+    rgb(8 6 14 / 22%) calc((var(--y) - var(--s) * 1.6) * var(--u)) calc((var(--y) - var(--s) * 1.25) * var(--u)),
+    rgb(8 6 14 / 44%) calc((var(--y) - var(--s) * 1.25) * var(--u)) calc((var(--y) - var(--s) * 0.9) * var(--u)),
+    rgb(8 6 14 / 64%) calc((var(--y) - var(--s) * 0.9) * var(--u)) calc((var(--y) + var(--s) * 1.1) * var(--u)),
+    rgb(8 6 14 / 44%) calc((var(--y) + var(--s) * 1.1) * var(--u)) calc((var(--y) + var(--s) * 1.5) * var(--u)),
+    rgb(8 6 14 / 22%) calc((var(--y) + var(--s) * 1.5) * var(--u)) calc((var(--y) + var(--s) * 1.9) * var(--u)),
+    transparent calc((var(--y) + var(--s) * 1.9) * var(--u)) 100%
+  );
+}
+.ending-word {
+  --o: calc(var(--s) * 0.035 * var(--u));
+  position: absolute;
+  left: 50%;
+  top: calc(var(--y) * var(--u));
+  display: flex;
+  margin: 0;
+  translate: -50% -50%;
+  white-space: nowrap;
+  font: calc(var(--s) * var(--u)) / 1 Alagard, DotGothic, serif;
+  text-shadow: var(--o) 0 0 #0a0810, calc(-1 * var(--o)) 0 0 #0a0810, 0 var(--o) 0 #0a0810, 0 calc(-1 * var(--o)) 0 #0a0810, 0 calc(3 * var(--o)) 0 #0a0810;
+}
+.ending-word > span { display: block; }
+.ending-word b {
+  display: block;
+  font-weight: 400;
+  transform-origin: 50% 55%;
+}
+
+/* Won: each letter in its own colour. A round's letters ride up and down in one wave, a victory's wobble */
+.ending.win .ending-word > span {
+  margin: 0 -0.01em;
+  animation:
+    ending-party 1.8s steps(1) calc(var(--i) * -0.15s) infinite,
+    ending-drop calc(0.26s * var(--rush)) ease-in calc(var(--i) * var(--gap) * var(--rush)) backwards;
+}
+.ending.win b { animation: ending-wave 1.5s steps(12) calc(var(--i) * 0.13s - 3s) infinite; }
+.ending.win { --gap: 0.04s; }
+.ending.win.big { --gap: 0.075s; }
+.ending.win.big .ending-word > span { margin: 0 -0.05em; }
+.ending.win.big b { --a: 4deg; animation: ending-wobble var(--d) linear var(--w) infinite var(--v); }
+@keyframes ending-party {
+  0% { color: #f2b632; }
+  16% { color: #ff7f32; }
+  33% { color: #ff4f9a; }
+  50% { color: #b98aff; }
+  66% { color: #6aa7ff; }
+  83% { color: #7fd6c2; }
+}
+@keyframes ending-drop {
+  from { transform: translateY(-0.9em) scale(1.7, 0.6); opacity: 0; }
+  60% { transform: translateY(0) scale(0.86, 1.16); opacity: 1; }
+  to { transform: none; }
+}
+@keyframes ending-wave {
+  0%, 100% { transform: translateY(0.055em); animation-timing-function: ease-in-out; }
+  50% { transform: translateY(-0.055em); animation-timing-function: ease-in-out; }
+}
+@keyframes ending-wobble {
+  0% { transform: translate(0.055em,0.000em) rotate(calc(var(--a)*0.644)); }
+  5% { transform: translate(0.052em,0.023em) rotate(calc(var(--a)*0.849)); }
+  10% { transform: translate(0.044em,0.044em) rotate(calc(var(--a)*0.971)); }
+  15% { transform: translate(0.032em,0.061em) rotate(calc(var(--a)*0.997)); }
+  20% { transform: translate(0.017em,0.071em) rotate(calc(var(--a)*0.926)); }
+  25% { transform: translate(0.000em,0.075em) rotate(calc(var(--a)*0.765)); }
+  30% { transform: translate(-0.017em,0.071em) rotate(calc(var(--a)*0.528)); }
+  35% { transform: translate(-0.032em,0.061em) rotate(calc(var(--a)*0.240)); }
+  40% { transform: translate(-0.044em,0.044em) rotate(calc(var(--a)*-0.072)); }
+  45% { transform: translate(-0.052em,0.023em) rotate(calc(var(--a)*-0.376)); }
+  50% { transform: translate(-0.055em,0.000em) rotate(calc(var(--a)*-0.644)); }
+  55% { transform: translate(-0.052em,-0.023em) rotate(calc(var(--a)*-0.849)); }
+  60% { transform: translate(-0.044em,-0.044em) rotate(calc(var(--a)*-0.971)); }
+  65% { transform: translate(-0.032em,-0.061em) rotate(calc(var(--a)*-0.997)); }
+  70% { transform: translate(-0.017em,-0.071em) rotate(calc(var(--a)*-0.926)); }
+  75% { transform: translate(-0.000em,-0.075em) rotate(calc(var(--a)*-0.765)); }
+  80% { transform: translate(0.017em,-0.071em) rotate(calc(var(--a)*-0.528)); }
+  85% { transform: translate(0.032em,-0.061em) rotate(calc(var(--a)*-0.240)); }
+  90% { transform: translate(0.044em,-0.044em) rotate(calc(var(--a)*0.072)); }
+  95% { transform: translate(0.052em,-0.023em) rotate(calc(var(--a)*0.376)); }
+  100% { transform: translate(0.055em,-0.000em) rotate(calc(var(--a)*0.644)); }
+}
+
+/* Lost, or nobody won: it lands all at once */
+.ending:not(.win) .ending-word { animation: ending-slam calc(0.26s * var(--rush)) cubic-bezier(0.7, 0, 1, 0.6) backwards; }
+.ending.loss.big .ending-word { animation-duration: calc(0.42s * var(--rush)); }
+@keyframes ending-slam {
+  from { transform: scale(1.9); opacity: 0; }
+}
+.ending.loss .ending-word {
+  --o: calc(var(--s) * 0.05 * var(--u));
+  color: #ff3021;
+}
+
+/* The glare behind a defeat: hard-edged bands that spread from a thin line, the wide dark ones following the bright one */
+.glare {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--y) * var(--u));
+}
+.glare i {
+  --gt: calc(2.2s * var(--rush));
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--h) * var(--s) * -0.5 * var(--u));
+  height: calc(var(--h) * var(--s) * var(--u));
+  background: linear-gradient(
+    90deg,
+    transparent 0 var(--e),
+    color-mix(in srgb, var(--k) 35%, transparent) var(--e) calc(var(--e) + 3%),
+    color-mix(in srgb, var(--k) 70%, transparent) calc(var(--e) + 3%) calc(var(--e) + 6%),
+    var(--k) calc(var(--e) + 6%) calc(94% - var(--e)),
+    color-mix(in srgb, var(--k) 70%, transparent) calc(94% - var(--e)) calc(97% - var(--e)),
+    color-mix(in srgb, var(--k) 35%, transparent) calc(97% - var(--e)) calc(100% - var(--e)),
+    transparent calc(100% - var(--e)) 100%
+  );
+  animation:
+    glare var(--gt) cubic-bezier(0.45, 0.15, 0.35, 1) calc(var(--gd) * var(--rush)) backwards,
+    glare-breathe 2.6s ease-in-out calc(var(--gt) + var(--gd) * var(--rush)) infinite alternate;
+}
+.big .glare i { --gt: calc(3.4s * var(--rush)); }
+.glare i:nth-child(1) { --h: 1.25; --k: #2c0506; --e: 8%; --gd: 0.5s; }
+.glare i:nth-child(2) { --h: 0.8; --k: #4f0709; --e: 4%; --gd: 0.32s; }
+.glare i:nth-child(3) { --h: 0.36; --k: #8a0b0b; --e: 1%; --gd: 0.14s; }
+.glare i:nth-child(4) { --h: 0.07; --k: #d81c10; --e: -6%; --gd: 0s; }
+@keyframes glare {
+  from { transform: scale(0, 0.25); }
+}
+@keyframes glare-breathe {
+  to { transform: scale(1, 0.84); }
+}
+
+/* Victory: a gold crown on the word, and slow rays behind it that thin out in two steps */
+.halo {
+  --r: calc(var(--s) * 2.2 * var(--u));
+  position: absolute;
+  left: 50%;
+  top: calc((var(--y) - var(--s) * 0.95) * var(--u));
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r));
+  background: repeating-conic-gradient(#f2b632 0 7.5deg, transparent 7.5deg 22.5deg);
+  mask: radial-gradient(#000 0 28%, #000a 28% 42%, #0006 42% 56%, #0003 56% 68%, #0000 68% 100%);
+  opacity: 0.2;
+  animation: halo 16s steps(160) infinite, halo-in calc(0.5s * var(--rush)) calc(1s * var(--rush)) backwards;
+}
+@keyframes halo {
+  to { rotate: 360deg; }
+}
+@keyframes halo-in {
+  from { opacity: 0; }
+}
+.ending-crown {
+  position: absolute;
+  left: 50%;
+  top: calc((var(--y) - var(--s) * 1.52) * var(--u));
+  width: calc(var(--s) * 1.55 * var(--u));
+  translate: -50% 0;
+  animation: crown-fall calc(0.62s * var(--rush)) calc(var(--crown) * var(--rush)) backwards;
+}
+@keyframes crown-fall {
+  from { transform: translateY(calc(-60 * var(--u))) rotate(-16deg); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
+  55% { transform: scale(1.12, 0.84); }
+  75% { transform: translateY(calc(-2.6 * var(--u))) rotate(3deg); }
+}
+
+/* Under the word */
+.ending-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((var(--y) + var(--s) * 0.62) * var(--u));
+  display: grid;
+  justify-items: center;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #0a0810;
+}
+.ending-foot p {
+  margin: 0;
+  min-height: calc(0.6 * var(--f));
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.ending-foot p:not(:empty) { margin-bottom: calc(1.2 * var(--f)); }
+.ending-next {
+  min-height: 44px;
+  padding: 0 calc(2 * var(--f));
+  font: calc(2.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-shadow: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.ending.loss .ending-next { color: #ffc9bd; }
+.ending.ready .ending-next {
+  opacity: 0.95;
+  pointer-events: auto;
+  animation: ending-next 1.7s steps(7) infinite alternate;
+}
+.ending-next:focus-visible {
+  outline: none;
+  color: var(--hot);
+}
+@keyframes ending-next {
+  to { opacity: 0.42; }
+}
+
+/* An upright phone has room for one short word on a line */
+.upright .ending.win:not(.big) .ending-word {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: calc(48 * var(--u));
+  line-height: 0.86;
+}
+.upright .ending.win:not(.big) .ending-word em { flex-basis: 100%; }
+.upright .ending.win:not(.big) .ending-foot { margin-top: calc(2.4 * var(--f)); }
+
+/* Calm effects move less. With effects off nothing moves */
+.ending.calm .ending-word > span { animation-duration: 4.2s, calc(0.26s * var(--rush)); }
+.ending.calm b { animation-duration: 3s; }
+.ending.calm.big b { animation-duration: calc(var(--d) * 2.2); }
+.ending.calm :is(.halo, .glare i, .ending-next),
+.ending.plain *, .ending.plain .ending-word { animation: none; }
+.ending.plain.win .ending-word { color: #f2b632; }
