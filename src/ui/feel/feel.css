@@ -1,9 +1,105 @@
-/* Effects drawn over the table. They never take a click. */
+/* Things that are only on screen for an effect. They never take a click.
+   The canvas is the one place where pixelated scaling belongs: it is a small picture, enlarged. */
 .fx {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 70;
   pointer-events: none;
-  image-rendering: pixelated; /* the one place this belongs: this picture is enlarged, not shrunk */
+  image-rendering: pixelated;
+}
+.fly,
+.float,
+.ripple,
+.red {
+  position: fixed;
+  pointer-events: none;
+}
+.fly { z-index: 75; }
+.fly > * { width: 100%; }
+
+/* A number that floats up */
+.float {
+  z-index: 80;
+  white-space: nowrap;
+  font-family: EditUndo, DotGothic, monospace;
+  line-height: 1;
+  color: #fbf1de;
+  --o: 0.1em;
+  text-shadow: var(--o) 0 0 #0a0e1b, calc(-1 * var(--o)) 0 0 #0a0e1b, 0 var(--o) 0 #0a0e1b, 0 calc(-1 * var(--o)) 0 #0a0e1b;
+}
+.float.fx-gain { color: #d9a7ff; }
+.float.bad { color: #ff6a58; }
+
+/* Rectangles spreading out from under a card */
+.ripple { z-index: 1; }
+.ripple i {
+  position: absolute;
+  inset: 0;
+  border: calc(0.45 * var(--u, 6px)) solid currentColor;
+}
+
+/* The side of the screen that lost a card. One fade, in steps, never a blink */
+.red {
+  left: 0;
+  right: 0;
+  z-index: 65;
+  opacity: 0;
+  animation: red-side 0.55s steps(6);
+}
+.red.top {
+  top: 0;
+  background: linear-gradient(#ff2414 0 14%, #ff2414cc 14% 30%, #ff241488 30% 52%, #ff241444 52% 76%, #ff241420 76% 100%);
+}
+.red.low {
+  bottom: 0;
+  background: linear-gradient(0deg, #ff2414 0 14%, #ff2414cc 14% 30%, #ff241488 30% 52%, #ff241444 52% 76%, #ff241420 76% 100%);
+}
+@keyframes red-side {
+  0%, 30% { opacity: var(--a); }
+  100% { opacity: 0; }
+}
+
+/* A card turning over in the air has a picture on each side */
+.one-sided { backface-visibility: hidden; }
+.reverse {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+/* The last cards of a hand, on their way out */
+.fan-area.burn { z-index: 48; }
+.fan-card.burning { transition: none; }
+
+/* A card in play that is picked floats over its shadow, and tilts slowly round in one even circle */
+@keyframes hover {
+  0% { transform: translateY(-6.00%) rotateX(0.00deg) rotateY(5.60deg) rotateZ(0.25deg) scale(1.05); }
+  8.33% { transform: translateY(-6.95%) rotateX(2.10deg) rotateY(4.85deg) rotateZ(0.41deg) scale(1.05); }
+  16.67% { transform: translateY(-6.95%) rotateX(3.64deg) rotateY(2.80deg) rotateZ(0.45deg) scale(1.05); }
+  25% { transform: translateY(-6.00%) rotateX(4.20deg) rotateY(0.00deg) rotateZ(0.37deg) scale(1.05); }
+  33.33% { transform: translateY(-5.05%) rotateX(3.64deg) rotateY(-2.80deg) rotateZ(0.19deg) scale(1.05); }
+  41.67% { transform: translateY(-5.05%) rotateX(2.10deg) rotateY(-4.85deg) rotateZ(-0.03deg) scale(1.05); }
+  50% { transform: translateY(-6.00%) rotateX(0.00deg) rotateY(-5.60deg) rotateZ(-0.25deg) scale(1.05); }
+  58.33% { transform: translateY(-6.95%) rotateX(-2.10deg) rotateY(-4.85deg) rotateZ(-0.41deg) scale(1.05); }
+  66.67% { transform: translateY(-6.95%) rotateX(-3.64deg) rotateY(-2.80deg) rotateZ(-0.45deg) scale(1.05); }
+  75% { transform: translateY(-6.00%) rotateX(-4.20deg) rotateY(-0.00deg) rotateZ(-0.37deg) scale(1.05); }
+  83.33% { transform: translateY(-5.05%) rotateX(-3.64deg) rotateY(2.80deg) rotateZ(-0.19deg) scale(1.05); }
+  91.67% { transform: translateY(-5.05%) rotateX(-2.10deg) rotateY(4.85deg) rotateZ(0.03deg) scale(1.05); }
+  100% { transform: translateY(-6.00%) rotateX(-0.00deg) rotateY(5.60deg) rotateZ(0.25deg) scale(1.05); }
+}
+@keyframes hover-shade {
+  0% { transform: translate(-1.20%,0.00%) scale(0.950); }
+  8.33% { transform: translate(-1.04%,0.52%) scale(0.941); }
+  16.67% { transform: translate(-0.60%,0.52%) scale(0.941); }
+  25% { transform: translate(-0.00%,0.00%) scale(0.950); }
+  33.33% { transform: translate(0.60%,-0.52%) scale(0.959); }
+  41.67% { transform: translate(1.04%,-0.52%) scale(0.959); }
+  50% { transform: translate(1.20%,-0.00%) scale(0.950); }
+  58.33% { transform: translate(1.04%,0.52%) scale(0.941); }
+  66.67% { transform: translate(0.60%,0.52%) scale(0.941); }
+  75% { transform: translate(0.00%,0.00%) scale(0.950); }
+  83.33% { transform: translate(-0.60%,-0.52%) scale(0.959); }
+  91.67% { transform: translate(-1.04%,-0.52%) scale(0.959); }
+  100% { transform: translate(-1.20%,-0.00%) scale(0.950); }
 }

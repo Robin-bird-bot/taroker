@@ -1,5 +1,6 @@
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Screen, Shape } from '../table/screen'
+import { onStop, settle, stopShows } from './run'
 
 /*
  * Effects are drawn over whichever table is on screen. This is the little they need to know about it.
@@ -13,14 +14,28 @@ export const stage = {
   shape: 'computer' as Shape,
 }
 
-/** For the element that holds the whole table. */
+onStop(() => settle(stage.element))
+
+/** A browser's own bars sliding away change the size this little. It is not worth ending a show for. */
+const NUDGE = 0.03
+
+/** For the element that holds the whole table. Turning the phone or leaving ends every effect. */
 export function useStage(table: RefObject<HTMLElement | null>, { u, shape }: Screen) {
+  const last = useRef({ u, shape })
   useLayoutEffect(() => {
-    Object.assign(stage, { element: table.current, u, shape })
-    return () => {
-      stage.element = null
+    if (shape !== last.current.shape || Math.abs(u / last.current.u - 1) > NUDGE) {
+      last.current = { u, shape }
+      stopShows()
     }
+    Object.assign(stage, { element: table.current, u, shape })
   }, [table, u, shape])
+  useLayoutEffect(
+    () => () => {
+      stage.element = null
+      stopShows()
+    },
+    [],
+  )
 }
 
 export type Spot = [x: number, y: number]
@@ -30,4 +45,5 @@ export function middle(element: Element): Spot {
   return [left + width / 2, top + height / 2]
 }
 
-export const wantsStillness = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Finds something on the table. */
+export const find = (selector: string) => stage.element?.querySelector<HTMLElement>(selector) ?? null

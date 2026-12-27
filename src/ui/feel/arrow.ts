@@ -1,5 +1,6 @@
 import { fitCanvas, paint, pixel } from './canvas'
-import { middle, wantsStillness, type Spot } from './stage'
+import { onStop, wantsStillness } from './run'
+import { middle, type Spot } from './stage'
 
 /*
  * The aiming arrow: a line of moving dashes that arcs up off the table, thicker where it is nearest to you,
@@ -33,11 +34,16 @@ export function aimAt(from: Element, to: Element, color: string) {
   aimTo(middle(from), middle(to), color)
 }
 
+/** The arrow that was up last: how long for, and when it went. */
+let last = { long: 0, at: 0 }
 export function aimOff() {
+  const now = performance.now()
+  if (arrow) last = { long: now - arrow.since, at: now }
   arrow = null
 }
-/** How long the arrow has been up, in milliseconds. */
-export const aimedFor = () => (arrow ? performance.now() - arrow.since : 0)
+onStop(aimOff)
+/** How long the arrow has been up, in milliseconds. One that went a moment ago still counts. */
+export const aimedFor = () => (arrow ? performance.now() - arrow.since : performance.now() - last.at < 120 ? last.long : 0)
 
 function draw(cx: CanvasRenderingContext2D, now: number): boolean {
   if (!arrow) return false

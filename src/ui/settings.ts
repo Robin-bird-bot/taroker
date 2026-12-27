@@ -1,13 +1,28 @@
 import { useSyncExternalStore } from 'react'
 
+/** The choices for each setting that has a few to pick from. */
+export const CHOICES = {
+  sound: ['off', 'low', 'normal', 'loud'],
+  effects: ['full', 'calm', 'off'],
+  speed: ['slow', 'normal', 'fast'],
+} as const
+
 export interface Settings {
   showCardText: boolean
+  sound: (typeof CHOICES.sound)[number]
+  /** full: everything. calm: fewer particles, no shaking, flashes or rays. off: results appear at once. */
+  effects: (typeof CHOICES.effects)[number]
+  speed: (typeof CHOICES.speed)[number]
+  /** How big the raised fan is. 1 is normal. Each screen shape has its own limit. */
+  fanSize: number
   /** Which look is used. Only one of each exists so far, so there is no screen for these yet. */
   tarotStyle: string
   deckTheme: string
 }
 
-export const DEFAULTS: Settings = { showCardText: true, tarotStyle: 'pixel', deckTheme: 'pixel' }
+export const DEFAULTS: Settings = {
+  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
+}
 const KEY = 'taroker.settings'
 
 /** Reads saved settings, ignoring anything missing or damaged. */
@@ -15,10 +30,11 @@ export function parseSettings(saved: string | null): Settings {
   try {
     const data: unknown = JSON.parse(saved ?? '{}')
     const from = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
-    const keep = Object.entries(DEFAULTS).map(([key, value]) => [
-      key,
-      typeof from[key] === typeof value ? from[key] : value,
-    ])
+    const keep = Object.entries(DEFAULTS).map(([key, value]) => {
+      const choices: readonly unknown[] | undefined = CHOICES[key as keyof typeof CHOICES]
+      const fits = choices ? choices.includes(from[key]) : typeof from[key] === typeof value
+      return [key, fits ? from[key] : value]
+    })
     return Object.fromEntries(keep) as Settings
   } catch {
     return DEFAULTS
@@ -35,6 +51,8 @@ function read(): string | null {
 }
 
 let current = parseSettings(read())
+/** For code that is not a component. */
+export const settings = () => current
 const listeners = new Set<() => void>()
 
 export function updateSettings(change: Partial<Settings>) {
