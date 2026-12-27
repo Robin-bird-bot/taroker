@@ -1,0 +1,614 @@
+/* Gothic pixel art: flat colours, stepped corners, dark backgrounds.
+   No border-radius, blur, soft shadow or gradient anywhere. A test checks this. */
+
+@font-face {
+  font-family: Alagard;
+  src: url('/fonts/Alagard.ttf');
+}
+@font-face {
+  font-family: EditUndo;
+  src: url('/fonts/EditUndo.ttf');
+}
+@font-face {
+  font-family: DotGothic;
+  src: url('/fonts/DotGothic16.woff2');
+}
+
+:root {
+  --night: #17131c;
+  --stone: #2f2838;
+  --stone-light: #4a4058;
+  --paper: #fbf1de;
+  --gold: #fea007;
+  --blue: #1053b2;
+  --blue-dark: #0b3a7d;
+  --red: #c51108;
+  --red-dark: #8a0c06;
+
+  /* Safe distance from the notch and home bar */
+  --in-left: max(12px, env(safe-area-inset-left));
+  --in-right: max(12px, env(safe-area-inset-right));
+  --in-top: max(8px, env(safe-area-inset-top));
+  --in-bottom: max(8px, env(safe-area-inset-bottom));
+
+  --text: 16px;
+  --label: 16px;
+}
+/* Pixel fonts are sharpest at multiples of 16 px, or 8 px on today's sharper screens. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  :root {
+    --in-left: 24px;
+    --in-right: 24px;
+    --in-top: 16px;
+    --in-bottom: 16px;
+    --text: 24px;
+    --label: 24px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  background: var(--night);
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%; /* stops iPhones enlarging text when turned sideways */
+}
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--paper);
+  font: var(--text) / 1.4 DotGothic, monospace;
+}
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+p {
+  text-wrap: pretty; /* no single word left alone on the last line */
+}
+h3 {
+  font: 400 var(--text) / 1 Alagard, DotGothic, serif;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Stepped corners ---------- */
+.btn,
+.switch-box,
+.hover-preview,
+.hover-preview::before {
+  --s: 3px; /* one step */
+  clip-path: polygon(
+    calc(2 * var(--s)) 0, calc(100% - 2 * var(--s)) 0, calc(100% - 2 * var(--s)) var(--s),
+    calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(2 * var(--s)), 100% calc(2 * var(--s)),
+    100% calc(100% - 2 * var(--s)), calc(100% - var(--s)) calc(100% - 2 * var(--s)),
+    calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - 2 * var(--s)) calc(100% - var(--s)),
+    calc(100% - 2 * var(--s)) 100%, calc(2 * var(--s)) 100%, calc(2 * var(--s)) calc(100% - var(--s)),
+    var(--s) calc(100% - var(--s)), var(--s) calc(100% - 2 * var(--s)), 0 calc(100% - 2 * var(--s)),
+    0 calc(2 * var(--s)), var(--s) calc(2 * var(--s)), var(--s) var(--s), calc(2 * var(--s)) var(--s)
+  );
+}
+
+/* ---------- Buttons ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 16px 0;
+  font: var(--label) / 1 EditUndo, DotGothic, monospace;
+  white-space: nowrap;
+  background: var(--stone);
+  border-bottom: 4px solid #1f1a26;
+}
+.btn-main,
+.btn[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: #c9b896;
+  color: var(--night);
+}
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--stone-light);
+  }
+  .btn-main:hover,
+  .btn[aria-pressed='true']:hover {
+    background: #ffffff;
+  }
+}
+.btn:active {
+  border-bottom-width: 0;
+  border-top: 4px solid transparent;
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.btn:focus-visible {
+  outline-offset: -8px;
+}
+.preview:focus-visible {
+  outline: none;
+}
+
+/* ---------- Most Wave lettering ---------- */
+.lettering {
+  --h: 32px;
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.lettering-line {
+  --u: min(calc(var(--h) / var(--rows)), calc(100cqw / var(--total))); /* one lettering pixel */
+  display: flex;
+  gap: calc(var(--gap) * var(--u));
+}
+.lettering-line i {
+  flex: none;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--rows) * var(--u));
+  background: currentColor;
+  mask-size: 100% 100%;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  display: block;
+  flex: none;
+  width: var(--card-w);
+  aspect-ratio: 5 / 7;
+}
+.card-tall {
+  aspect-ratio: 100 / 165;
+}
+
+/* ---------- Screens ---------- */
+.screen,
+.gallery {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: var(--in-top) var(--in-right) 8px var(--in-left);
+}
+.header .lettering {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+/* ---------- Main menu ---------- */
+.menu {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.halves {
+  --stair: clamp(4px, 0.6vw, 9px);
+  --overlap: calc(var(--stair) * 6);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.half {
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  background: var(--blue);
+}
+/* Both halves reach under the seam, so their contents keep clear of it */
+.half.taroker {
+  margin-right: calc(var(--overlap) * -1);
+  padding: var(--in-top) calc(var(--overlap) * 2 + 8px) 12px var(--in-left);
+}
+.half.warot {
+  margin-left: calc(var(--overlap) * -1);
+  padding: var(--in-top) var(--in-right) 12px calc(var(--overlap) * 2 + 16px);
+  background: none;
+}
+/* The stepped seam: a dark line, then red, both cut by the same staircase */
+.half.warot::before,
+.half.warot::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--night);
+  clip-path: var(--stairs);
+}
+.half.warot::after {
+  left: var(--stair);
+  background: var(--red);
+}
+.half-line {
+  text-wrap: balance;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+}
+.fan .card {
+  transform-origin: 50% 130%;
+}
+.fan .card:nth-child(1) {
+  transform: rotate(-9deg);
+}
+.fan .card:nth-child(2) {
+  z-index: 1;
+}
+.fan .card:nth-child(3) {
+  transform: rotate(9deg);
+}
+.fan .card + .card {
+  margin-left: calc(var(--card-w) * -0.45);
+}
+.menu-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px var(--in-right) var(--in-bottom) var(--in-left);
+  border-top: 4px solid #0c0a0f;
+}
+/* A phone: words across the top, then the fan beside the button.
+   With the tilt, a fan is 2.8 cards wide and 1.8 card-widths tall. */
+.half {
+  grid-template: 'name name' auto 'line line' auto 'fan play' auto / auto minmax(0, 1fr);
+  gap: 8px 16px;
+}
+.half-name { grid-area: name; --h: 40px; }
+.half-line { grid-area: line; line-height: 1.25; }
+.fan {
+  --card-w: min(calc((100cqw - 112px) / 2.8), calc((100cqh - 116px) / 1.8));
+  grid-area: fan;
+  padding: calc(var(--card-w) * 0.08) calc(var(--card-w) * 0.35);
+}
+.half-play {
+  grid-area: play;
+  align-self: center;
+  justify-self: start;
+  min-width: 96px;
+}
+/* A computer: everything in one column */
+@media (min-height: 600px) {
+  .half {
+    grid-template: 'name' auto 'line' auto 'fan' auto 'play' auto / minmax(0, 1fr);
+    gap: 24px;
+    text-align: center;
+  }
+  .half-name { --h: 96px; }
+  .half-name .lettering-line { justify-content: center; }
+  .half-line { justify-self: center; max-width: 24em; line-height: 1.4; }
+  .fan { --card-w: min(calc(100cqw / 2.8), calc((100cqh - 340px) / 1.8)); }
+  .half-play { justify-self: center; min-width: 200px; min-height: 60px; }
+}
+
+/* ---------- Gallery ---------- */
+.gallery {
+  flex: 1;
+  min-height: 0;
+}
+.strip {
+  --rows: 1;
+  --gap: 10px;
+  --shape: calc(100 / 165);
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+  scrollbar-color: var(--stone-light) var(--night);
+}
+.strip.playing {
+  --rows: 2;
+  --shape: calc(5 / 7);
+}
+.strip-cards {
+  /* 8px above, 8px below, and a gap between rows */
+  --card-w: calc((100cqh - 16px - (var(--rows) - 1) * var(--gap)) / var(--rows) * var(--shape));
+  width: max-content;
+  height: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), auto);
+  align-content: center;
+  gap: var(--gap);
+  padding: 8px var(--in-right) 8px var(--in-left);
+}
+.strip.playing li {
+  grid-area: var(--row2) / var(--col2);
+}
+@media (min-height: 600px) {
+  .strip {
+    --rows: 2;
+    --gap: 16px;
+  }
+  .strip.playing {
+    --rows: 4;
+  }
+  .strip.playing li {
+    grid-area: var(--row4) / var(--col4);
+  }
+}
+.pick {
+  display: block;
+  touch-action: pan-x;
+}
+@media (hover: hover) {
+  .pick:hover {
+    outline: 3px solid var(--paper);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Preview ---------- */
+.preview {
+  --card-h: calc(100dvh - var(--in-top) - var(--in-bottom));
+  --card-w: min(calc(var(--card-h) * 100 / 165), 42vw);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  gap: 24px;
+  padding: var(--in-top) var(--in-right) var(--in-bottom) var(--in-left);
+  background: var(--night);
+  touch-action: pan-y;
+}
+.preview-card {
+  display: grid;
+  place-items: center;
+}
+.preview-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.preview-text {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  display: grid;
+  align-content: safe center;
+}
+.place {
+  min-width: 5em;
+  text-align: center;
+  font: var(--label) / 1 EditUndo, DotGothic, monospace;
+}
+.preview-close {
+  margin-left: auto;
+}
+.details {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.details .lettering {
+  --h: 48px;
+}
+.details .suit {
+  width: 68px;
+  height: 68px;
+  background: currentColor;
+  mask-size: 100% 100%;
+}
+.perks {
+  display: grid;
+  gap: 8px;
+}
+.perks ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.perks .perk-slot {
+  width: 34px;
+  height: 34px;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .preview {
+    gap: 64px;
+    --in-top: 40px;
+    --in-bottom: 40px;
+    --in-left: 64px;
+    --in-right: 64px;
+  }
+  .preview .details {
+    gap: 28px;
+    font-size: 32px;
+  }
+  .preview .details .lettering { --h: 96px; }
+  .preview .details .suit { width: 136px; height: 136px; }
+  .preview h3 { font-size: 32px; }
+  .preview .perks { gap: 16px; }
+  .preview .perk-slot { width: 68px; height: 68px; }
+}
+
+/* Mouse only: appears on the side away from the card, and never catches the pointer */
+.hover-preview {
+  --card-w: min(38%, calc((100dvh - 140px) * 100 / 165));
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(50% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  background: var(--paper);
+  pointer-events: none;
+}
+.hover-preview::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px;
+  background: var(--night);
+}
+.hover-preview.left { left: 16px; }
+.hover-preview.right { right: 16px; }
+.hover-preview .details { flex: 1; }
+
+/* ---------- Settings ---------- */
+.settings {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 8px var(--in-right) var(--in-bottom) var(--in-left);
+}
+.settings-list {
+  flex: 1;
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.settings-cards {
+  --card-w: min(calc((100dvh - 100px) * 100 / 165), 20vw);
+  display: flex;
+  gap: 16px;
+  margin-inline: auto;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  text-align: left;
+}
+.switch-label {
+  font: 24px / 1 Alagard, DotGothic, serif;
+}
+.switch-box {
+  display: flex;
+  background: var(--stone);
+  font: var(--label) / 1 EditUndo, DotGothic, monospace;
+}
+.switch-box span {
+  min-width: 56px;
+  padding: 14px 8px;
+  text-align: center;
+}
+.switch[aria-checked='false'] .switch-box span:nth-child(1),
+.switch[aria-checked='true'] .switch-box span:nth-child(2) {
+  background: var(--paper);
+  color: var(--night);
+}
+
+/* ---------- Coming soon ---------- */
+.soon {
+  --card-w: min(calc((100dvh - 48px) * 100 / 165), 26vw);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 0 var(--in-right) 0 var(--in-left);
+  background: var(--blue-dark);
+}
+.soon.warot {
+  background: var(--red-dark);
+}
+.soon-text {
+  flex: 0 1 520px;
+  display: grid;
+  gap: 16px;
+}
+.soon .lettering {
+  --h: 64px;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .soon { gap: 64px; }
+  .soon .lettering { --h: 96px; }
+  .soon-text { gap: 28px; }
+  .switch-label { font-size: 32px; }
+}
+
+/* ---------- Phone held upright ---------- */
+.rotate {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .app {
+    visibility: hidden; /* keeps its place, so turning the phone back changes nothing */
+  }
+  .rotate {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 24px;
+    padding: 24px;
+    text-align: center;
+  }
+  .rotate svg { width: 136px; color: var(--gold); }
+  .rotate > div { width: min(80vw, 320px); }
+  .rotate p { text-wrap: balance; }
+  .rotate .lettering { --h: 48px; }
+  .rotate .lettering-line { justify-content: center; }
+}
+
+/* ---------- Development only ---------- */
+.check {
+  height: 100%;
+  overflow: auto;
+}
+.check section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}

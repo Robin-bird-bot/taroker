@@ -3,13 +3,14 @@
   pip install numpy opencv-python pillow fonttools
   python tools/lettering.py                      every card name and both game names
   python tools/lettering.py "You win" public/art/lettering/you-win.svg
+  python tools/lettering.py --headings           every heading in HEADINGS below
 
 Every SVG is ROWS pixels tall with the same baseline. src/data/lettering.json holds each one's width in
 pixels. On tarot cards two lettering pixels equal one card pixel. Use them as CSS masks to colour them.
 """
 import json, os, sys
 import numpy as np
-from pixel_cards import ras, c, A, ROOT
+from pixel_cards import ras, c, A, ROOT, REDRAWN
 UP, DOWN, SPACE, GAP = 25, 7, 5, 1          # rows above and below the baseline, then widths
 ROWS = UP + DOWN
 # Most Wave's own D reads as a V and its L as a 2, so these two are redrawn.
@@ -61,6 +62,15 @@ CUSTOM = {"D": A("""
 ..#######.##.
 ....#......#.""")}
 
+# 4, 7 and K are redrawn on the playing cards. Headings use the same ones.
+CUSTOM.update(REDRAWN)
+# Screen headings, and the words that playing card names are put together from ("7" + "of Cups").
+HEADINGS = {"ui/cards": "Cards", "ui/settings": "Settings", "ui/coming-soon": "Coming soon",
+            "ui/turn-your-phone": "Turn your phone", "ui/sideways": "sideways",
+            "playing/card-back": "Card back", "playing/tarot-back": "Tarot back", "playing/joker": "Joker",
+            **{f"playing/{r}": w for r, w in zip("A 2 3 4 5 6 7 8 9 10 J Q K".split(), "Ace 2 3 4 5 6 7 8 9 10 Jack Queen King".split())},
+            **{f"playing/{s}": f"of {s.capitalize()}" for s in ("pentagrams", "cups", "swords", "wands")}}
+
 def bitmap(text):
     parts = []
     for ch in text:
@@ -85,13 +95,22 @@ def lettering(text, dest):
     return m.shape[1]
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3: print("width in pixels:", lettering(sys.argv[1], sys.argv[2])); sys.exit()
-    P = os.path.join(ROOT, "public/art/lettering"); W = {"_rows": ROWS}
+    P = os.path.join(ROOT, "public/art/lettering"); WIDTHS = os.path.join(ROOT, "src/data/lettering.json")
+    W = json.load(open(WIDTHS)); W["_rows"] = ROWS                         # keep the widths already there
+    save = lambda: json.dump(W, open(WIDTHS, "w"), indent=1)
+    if len(sys.argv) == 3:
+        w = lettering(sys.argv[1], sys.argv[2]); print("width in pixels:", w)
+        key = os.path.relpath(os.path.abspath(sys.argv[2]), P).replace(os.sep, "/")
+        if not key.startswith(".."): W[key[:-4]] = w; save()
+        sys.exit()
+    if "--headings" in sys.argv:
+        for key, text in HEADINGS.items(): W[key] = lettering(text, f"{P}/{key}.svg")
+        save(); sys.exit()
     for m in json.load(open(os.path.join(ROOT, "src/data/majors.json"), encoding="utf-8")):
         warot = m["name"] if m["name"] == "The Lovers" else m["name"].replace("The ", "")   # as on Wyatt's cards
         W["taroker/" + m["id"]] = lettering(m["name"], f"{P}/taroker/{m['id']}.svg")
         W["warot/" + m["id"]] = lettering(warot, f"{P}/warot/{m['id']}.svg")
     W["taroker/_game"] = lettering("Taroker", f"{P}/taroker/_game.svg"); W["warot/_game"] = lettering("Warot", f"{P}/warot/_game.svg")
-    json.dump(W, open(os.path.join(ROOT, "src/data/lettering.json"), "w"), indent=1)
+    save()
     print(sorted(((v, k) for k, v in W.items()), reverse=True)[:6])
     for ch in "gpyJQj": g, up = ras(c[ord(ch)]); print(ch, "above", up, "below", g.shape[0] - up)

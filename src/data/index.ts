@@ -1,0 +1,74 @@
+import type { Suit } from '../engine/cards'
+import lettering from './lettering.json'
+import majors from './majors.json'
+import tarokerTarots from './taroker-tarots.json'
+import warotTarots from './warot-tarots.json'
+
+export const GAMES = ['taroker', 'warot'] as const
+export type Game = (typeof GAMES)[number]
+
+export interface Tarot {
+  id: string
+  number: number
+  name: string
+  art: string
+  /** Shown on the card, 70 characters at most. */
+  short: string
+  /** The exact rule, shown in the preview. */
+  full: string
+  colors: { panel: string; line: string; ink: string }
+  /** Warot only: one suit per slot, in the order printed on the card. */
+  perkSlots: Suit[]
+}
+
+const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))
+const tarokerText = byId(tarokerTarots)
+const warotText = byId(warotTarots)
+
+/** The 22 tarots as one game sees them, in number order. */
+export const TAROTS: Record<Game, Tarot[]> = {
+  taroker: majors.map((card) => {
+    const text = tarokerText.get(card.id)!
+    const { panel, line, ink } = card.colors
+    return {
+      id: card.id,
+      number: card.number,
+      name: card.name,
+      art: card.pixelArt,
+      short: text.short,
+      full: text.full,
+      colors: { panel, line, ink },
+      perkSlots: [],
+    }
+  }),
+  warot: majors.map((card) => {
+    const text = warotText.get(card.id)!
+    return {
+      id: card.id,
+      number: card.number,
+      name: card.name,
+      art: card.pixelArt,
+      short: text.short,
+      full: text.full,
+      colors: { panel: text.colors.panel, line: text.colors.frame, ink: '#ffffff' },
+      perkSlots: text.perkSlots as Suit[],
+    }
+  }),
+}
+
+export const GAME_INFO: Record<Game, { name: string; line: string; aceNote: string }> = {
+  taroker: {
+    name: 'Taroker',
+    line: 'Play poker hands, bend the scoring with tarot cards, win three rounds.',
+    aceNote: 'Worth 11. Plays before a 2 or after a King.',
+  },
+  warot: {
+    name: 'Warot',
+    line: 'Attack and defend with cards in play, upgraded by perks.',
+    aceNote: 'Beats Jacks, Queens and Kings. Loses to every number card.',
+  },
+}
+
+/** Width in pixels of each piece of Most Wave lettering. All are `rows` tall. */
+export const LETTERING_WIDTHS: Record<string, number> = lettering
+export const LETTERING_ROWS = lettering._rows

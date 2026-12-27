@@ -1,0 +1,76 @@
+/* The card is a 100 x 165 pixel grid. 1cqw = one of its pixels, so every size below is in card pixels.
+   Rows 0-149 picture, row 150 line, rows 151-164 title. Copied from design/card-lab.html. */
+.pixel-tarot {
+  width: 100%;
+  aspect-ratio: 100 / 165;
+  container-type: inline-size;
+  position: relative;
+}
+.pt-face {
+  position: absolute;
+  inset: 0;
+  background: var(--panel);
+  clip-path: polygon(
+    4cqw 0, 96cqw 0, 96cqw 1cqw, 98cqw 1cqw, 98cqw 2cqw, 99cqw 2cqw, 99cqw 4cqw, 100cqw 4cqw,
+    100cqw 161cqw, 99cqw 161cqw, 99cqw 163cqw, 98cqw 163cqw, 98cqw 164cqw, 96cqw 164cqw, 96cqw 165cqw,
+    4cqw 165cqw, 4cqw 164cqw, 2cqw 164cqw, 2cqw 163cqw, 1cqw 163cqw, 1cqw 161cqw, 0 161cqw,
+    0 4cqw, 1cqw 4cqw, 1cqw 2cqw, 2cqw 2cqw, 2cqw 1cqw, 4cqw 1cqw
+  );
+}
+.pt-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100cqw;
+  height: 150cqw;
+  display: block;
+}
+.pt-rule {
+  position: absolute;
+  left: 0;
+  top: 150cqw;
+  width: 100cqw;
+  height: 1cqw;
+  background: var(--line);
+}
+.pt-name {
+  position: absolute;
+  left: 50%;
+  top: 151.4cqw;
+  height: calc(32cqw * var(--k));
+  width: calc(var(--tw) * var(--k) * 1cqw);
+  transform: translateX(-50%);
+  background: var(--ink);
+  mask-position: 0 0;
+  mask-size: 100% 100%;
+}
+.pt-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 21cqw;
+  background: var(--panel);
+  color: var(--ink);
+  border-block: 1cqw solid var(--line);
+  padding: 2cqw 3cqw 2.6cqw;
+  text-align: center;
+  font: 8cqw / 7.4cqw Alagard, DotGothic, serif;
+  text-wrap: balance;
+}
+.pixel-tarot.warot .pt-band {
+  bottom: 33cqw;
+}
+.pt-slots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 15cqw;
+  display: flex;
+  justify-content: center;
+  gap: 1cqw;
+}
+.pt-slots .perk-slot {
+  width: 17cqw;
+  height: 17cqw;
+  display: block;
+}

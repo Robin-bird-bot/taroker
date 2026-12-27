@@ -1,0 +1,42 @@
+import { TAROTS, type Game, type Tarot } from '../../data'
+import { cardId, everyPlayingCard, isJoker, type PlayingCard, type Rank } from '../../engine/cards'
+import type { CardSet } from '../router'
+
+/** Anything the gallery can show. */
+export type AnyCard =
+  | { kind: 'tarot'; id: string; tarot: Tarot }
+  | { kind: 'playing'; id: string; card: PlayingCard }
+  | { kind: 'back'; id: 'back'; of: CardSet }
+
+const RANK_NAMES: Partial<Record<Rank, string>> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+
+export const playingCardName = (card: PlayingCard) =>
+  isJoker(card)
+    ? `${card.joker === 1 ? 'Red' : 'Black'} Joker`
+    : `${RANK_NAMES[card.rank] ?? card.rank} of ${capital(card.suit)}`
+
+export const suitName = capital
+
+export function cardName(item: AnyCard): string {
+  if (item.kind === 'tarot') return item.tarot.name
+  if (item.kind === 'playing') return playingCardName(item.card)
+  return item.of === 'tarots' ? 'Tarot back' : 'Card back'
+}
+
+/** Which lettering files spell a card's name. */
+export function nameLettering(item: AnyCard, game: Game): string[] {
+  if (item.kind === 'tarot') return [`${game}/${item.id}`]
+  if (item.kind === 'back') return [item.of === 'tarots' ? 'playing/tarot-back' : 'playing/card-back']
+  if (isJoker(item.card)) return ['playing/joker']
+  return [`playing/${item.card.rank}`, `playing/${item.card.suit}`]
+}
+
+/** Every card in one part of the gallery, in order, with its back at the end. */
+export function catalogue(game: Game, set: CardSet): AnyCard[] {
+  const cards: AnyCard[] =
+    set === 'tarots'
+      ? TAROTS[game].map((tarot) => ({ kind: 'tarot', id: tarot.id, tarot }))
+      : everyPlayingCard().map((card) => ({ kind: 'playing', id: cardId(card), card }))
+  return [...cards, { kind: 'back', id: 'back', of: set }]
+}
