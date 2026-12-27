@@ -67,6 +67,15 @@ To swap: write a new component in `layouts/` that takes `TableProps`, then chang
 
 Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/WarotTable.tsx`, and every position on it is in `layouts/places.ts`.
 
+### Sound and movement
+`src/ui/feel/` holds everything that is only for show, shared by both games: `sound.ts`, `particles.ts`, `moves.ts` (cards flying, piles, shaking), `blasts.ts` and `arrow.ts`. It knows no rules.
+- What a move looks like is in each game's `shows.ts`, and Taroker's scoring show is in `scoring.ts`. Each gets the table from before the move and after it. The rules have already finished
+- `run.ts` is the clock. `stopShows()` ends everything at once and leaves nothing behind. Turning the phone, leaving and a new game all call it
+- Effects read the table by its `data-` names, such as `data-pile="draw"` and `data-hand="0-1"`. A new layout has to keep those
+
+### Saving
+`src/ui/saves.ts` keeps each game on the device after every move. **If the saved state of a game changes shape, raise `SAVE_VERSION` in its `store.ts`.** Older saves are then dropped with a message instead of being misread.
+
 ## Mouse and touch
 Phones have no hover, so nothing may depend on it.
 

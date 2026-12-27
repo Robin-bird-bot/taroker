@@ -572,10 +572,12 @@ button {
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
   gap: 32px;
+  overflow: hidden auto;
   padding: 8px var(--in-right) var(--in-bottom) var(--in-left);
 }
+/* In the middle if there is room, and never cut off at the top */
+.settings > * { margin-block: auto; }
 .settings-list {
   flex: 1;
   display: grid;
@@ -597,6 +599,7 @@ button {
   font: var(--label) / 1 EditUndo, DotGothic, monospace;
 }
 .setting-choices button {
+  min-width: 48px;
   min-height: 44px;
   padding: 2px 12px 0;
 }
@@ -653,9 +656,11 @@ button {
 @media (orientation: portrait) {
   .settings {
     flex-direction: column;
-    justify-content: safe center;
-    overflow: hidden auto;
+    align-items: center;
   }
+  .settings > * { margin-block: 0; }
+  .settings > :first-child { margin-top: auto; }
+  .settings > :last-child { margin-bottom: auto; }
   .settings-list { flex: none; width: 100%; }
   .settings-cards { --card-w: min(38vw, calc(45dvh * 100 / 165)); }
 }

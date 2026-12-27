@@ -55,14 +55,14 @@ Built 27 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 3: Table feel
 See `docs/phases/phase-3.md` and `docs/FEEL.md`. No rules change.
-- [ ] Sound and particles for both games, as shared pieces
-- [ ] The Taroker scoring show, played step by step from the breakdown
-- [ ] Warot's floating cards, clashes, explosions, 2s and Jokers
-- [ ] 3D piles, endings and new buttons in both games
-- [ ] Dragging in the fan shows a glowing line where the card will go
-- [ ] Computer players that take time to think
-- [ ] Settings for sound, effects, speed and fan size
-- [ ] Save and continue
+- [x] Sound and particles for both games, as shared pieces
+- [x] The Taroker scoring show, played step by step from the breakdown
+- [x] Warot's floating cards, clashes, explosions, 2s and Jokers
+- [x] 3D piles, endings and new buttons in both games
+- [x] Dragging in the fan shows a glowing line where the card will go
+- [x] Computer players that take time to think
+- [x] Settings for sound, effects, speed and fan size
+- [x] Save and continue
 
 Sorting, suggesting the best hand and previewing a score are no longer planned.
 

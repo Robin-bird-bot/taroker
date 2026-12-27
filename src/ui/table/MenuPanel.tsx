@@ -14,18 +14,22 @@ interface Props {
 export function MenuPanel({ screen, onClose, onNewGame, onLeave }: Props) {
   return (
     <Panel label="Menu" screen={screen} onClose={onClose} className="menu-panel">
-      <Lettering as="h2" parts={['ui/menu']} label="Menu" />
-      <button className="tb go named gems" onClick={onClose}>
-        Keep playing
-      </button>
-      <button className="tb named" onClick={onNewGame}>
-        New game
-      </button>
-      <button className="tb named" onClick={onLeave}>
-        Main menu
-      </button>
-      <p className="dim">New game ends this one. Your game is saved after every move, so you can leave at any time and continue later.</p>
-      <SettingsList />
+      <div>
+        <Lettering as="h2" parts={['ui/menu']} label="Menu" />
+        <button className="tb go named gems" onClick={onClose}>
+          Keep playing
+        </button>
+        <button className="tb named" onClick={onNewGame}>
+          New game
+        </button>
+        <button className="tb named" onClick={onLeave}>
+          Main menu
+        </button>
+        <p className="dim">New game ends this one. Your game is saved after every move, so you can leave at any time and continue later.</p>
+      </div>
+      <div>
+        <SettingsList />
+      </div>
     </Panel>
   )
 }
