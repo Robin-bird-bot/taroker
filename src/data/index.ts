@@ -30,14 +30,14 @@ export interface PerkText {
   id: string
   name: string
   suit: Suit
-  /** The card numbers it can be made for: "4-10". One perk changes one, two or three of them. */
+  /** The cards it can be made for: "4-10", and one perk then changes one, two or three of those. Or only one rank, such as "Q". */
   ranks: string
   /** Shown on the card, 70 characters at most. */
   short: string
   /** The exact rule. */
   full: string
-  /** What using it costs, if it is one you use. */
-  cost?: { red?: number; blue?: number }
+  /** What using it costs, if it is one you use. `orAny` is how many of any colour pay for it as well. */
+  cost?: { red?: number; blue?: number; white?: number; orAny?: number }
 }
 
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))

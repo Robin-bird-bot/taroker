@@ -2,30 +2,26 @@ import { isJoker, type PlayingCard } from '../../engine/cards'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { PERKS as PERK_TEXTS } from '../../data'
-import { AFTER_TWO, isHidden, leaveTable, mark, type Held } from './cards'
-import { lashOut } from './fights'
-import { namedOf } from './log'
+import { addEffect, AFTER_TWO, isHidden, leaveTable, mark, reveal, type Held, type Marks } from './cards'
+import { arrive } from './entering'
+import { lashOut, originOf } from './fights'
+import { namedOf, perkEntry } from './log'
 import { canPay, pay, type Cost } from './mana'
-import { effectOf, numbers, perkOf } from './numbers'
+import { numbers, perksOf, perkWith } from './numbers'
 import { PERKS } from './perks'
-import { note, other, withLane, withPlayer, type Lane, type Player, type WarotState } from './state'
+import { filled, first, note, other, withLane, withPlayer, type Lane, type Perk, type Player, type WarotState } from './state'
 
 /*
  * Cards that can be used while they are in play. Adding one means adding an entry to ABILITIES, and naming it
  * in perks.ts if it comes from a perk. The turn code, the bots and the table pick it up from there.
  */
 
-/** What has to be picked before an ability can be used. */
-export type TargetKind = 'mine' | 'theirs' | 'emptyLane' | 'hand'
-export type Target =
-  | { kind: 'mine' | 'theirs' | 'emptyLane'; lane: Lane }
-  | { kind: 'hand'; key: string }
-
 export interface Use {
   seat: Seat
-  /** Where the used card is. */
+  /** Where the used card is, the card, and the perk that lets it do this. */
   lane: Lane
-  targets: Target[]
+  held: Held
+  perk: Perk | null
 }
 
 export interface Ability {
@@ -33,12 +29,14 @@ export interface Ability {
   name: string
   text: string
   cost?: Cost
-  /** Does using it take the whole turn? If not, it works once per turn. */
-  endsTurn: boolean
+  /** Does using it take the whole turn? */
+  takesTurn: boolean
+  /** It works once per turn. */
+  once?: true
+  /** It asks for something first, and is only paid for once that is picked. */
+  asks?: true
   /** Why it cannot be used right now, apart from its cost. */
-  problem?: (state: WarotState, seat: Seat, lane: Lane) => string | null
-  /** What to pick first, in order. */
-  targets?: TargetKind[]
+  problem?: (state: WarotState, use: Use) => string | null
   /** What happens. It can also leave cards to be looked at, or something else to be answered. */
   resolve: (state: WarotState, use: Use) => WarotState
 }
@@ -48,103 +46,129 @@ function fromPerk(id: string, rest: Omit<Ability, 'name' | 'text' | 'cost'>): Ab
   const { full, cost } = PERK_TEXTS.find((perk) => perk.id === id)!
   return { name: 'Use', text: full, ...(cost && { cost }), ...rest }
 }
+/** Turns the card up and gives it something for the round: a Taunt or a Time Bomb. */
+const showing = (id: 'taunt' | 'time-bomb', marked: (perk: Perk) => Marks) =>
+  fromPerk(id, {
+    takesTurn: true,
+    problem: (_, { held }) => (isHidden(held) ? 'A Hidden card cannot be revealed.' : held.marks?.[id === 'taunt' ? 'taunting' : 'bomb'] ? 'It does that already.' : null),
+    resolve(state, { seat, lane, held, perk }) {
+      const shown = reveal(mark(held, marked(perk!)))
+      const next = id === 'taunt' ? addEffect(shown, { perk: perk!, attack: 0, defense: 7 }) : shown
+      return note(withLane(state, seat, lane, next), perkEntry(seat, perk!, held, { lane, cards: [namedOf(held)] }))
+    },
+  })
+/** How many cards in the hand have the suit of this card. */
+const ofItsSuit = ({ hand }: Player, { card }: Held) => hand.filter((held) => !isJoker(held.card) && !isJoker(card) && held.card.suit === card.suit).length
 
 export const ABILITIES: Record<string, Ability> = {
   joker: {
     name: 'Use',
     text: 'Reveal all of the opponent’s cards in play, then discard this Joker.',
-    endsTurn: true,
-    resolve(state, { seat, lane }) {
+    takesTurn: true,
+    resolve(state, { seat, lane, held }) {
       const them = other(seat)
-      const joker = state.players[seat].lanes[lane]!
-      const shown = state.players[them].lanes.flatMap((held, at) => (held && !isHidden(held) ? [{ seat: them, lane: at, card: held.card, lost: false, numbers: numbers(state.players, them, held, at) }] : []))
-      const gone = withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, leaveTable(joker)] })
-      return { ...note(gone, { type: 'ability', seat, lane, ability: 'joker', card: joker.card }), pending: { type: 'look', seats: [seat], joker: true, shown, next: 'endTurn' } }
+      const shown = state.players[them].lanes.flatMap((theirs, at) => (theirs && !isHidden(theirs) ? [{ seat: them, lane: at, card: theirs.card, lost: false, numbers: numbers(state.players, them, theirs, at) }] : []))
+      const gone = withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, leaveTable(held)] })
+      return { ...note(gone, { type: 'ability', seat, lane, ability: 'joker', card: held.card }), pending: { type: 'look', seats: [seat], why: 'joker', shown } }
     },
   },
   two: {
     name: 'Use',
     text: 'Turn this 2 into a random card from 3 to Ace, for the rest of the game.',
-    endsTurn: true,
-    resolve(state, { seat, lane }) {
+    takesTurn: true,
+    resolve(state, { seat, lane, held }) {
       const [pick, seed] = randomBelow(AFTER_TWO.length, state.seed)
-      const held = state.players[seat].lanes[lane]!
-      const next = withLane({ ...state, seed }, seat, lane, { ...held, card: AFTER_TWO[pick] })
-      return note(next, { type: 'ability', seat, lane, ability: 'two', card: held.card, became: AFTER_TWO[pick] })
+      const card = AFTER_TWO[pick]
+      const perk = perkWith(state.players[seat], held.card, 'changes') ?? perkWith(state.players[seat], held.card, 'changesFree')
+      // It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of.
+      const next = note(withLane({ ...state, seed }, seat, lane, { ...held, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
+      return perksOf(state.players[seat], held.card).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
     },
   },
   mine: fromPerk('mine', {
-    endsTurn: false,
-    problem: (state, seat, lane) => (state.players[seat].lanes[lane]!.marks?.armed ? 'It is armed already.' : null),
-    resolve(state, { seat, lane }) {
-      const held = state.players[seat].lanes[lane]!
-      return note(withLane(state, seat, lane, mark(held, { armed: true })), { type: 'armed', seat, lane, card: held.card })
-    },
+    takesTurn: false,
+    once: true,
+    problem: (_, { held }) => (held.marks?.armed ? 'It is armed already.' : null),
+    resolve: (state, { seat, lane, held }) => note(withLane(state, seat, lane, mark(held, { armed: true })), { type: 'armed', seat, lane, card: held.card }),
   }),
-  'lash-out': fromPerk('lash-out', {
-    endsTurn: true,
-    resolve: (state, { seat, lane }) => lashOut(state, seat, lane, perkOf(state.players[seat], state.players[seat].lanes[lane]!.card)!),
-  }),
+  'lash-out': fromPerk('lash-out', { takesTurn: true, resolve: (state, { seat, lane }) => lashOut(state, seat, lane) }),
   necromancer: fromPerk('necromancer', {
-    endsTurn: true,
-    problem: (state, seat) => (state.players[seat].lost.length === 0 ? 'Your discard pile is empty.' : null),
-    resolve(state, { seat, lane }) {
-      const { lanes, lost } = state.players[seat]
-      const [out, back] = [lanes[lane]!, lost.at(-1)!]
-      const next = withPlayer(state, seat, { lost: [...lost.slice(0, -1), leaveTable(out)] })
-      return note(withLane(next, seat, lane, entering(state.players[seat], back)), { type: 'swap', seat, lane, out: namedOf(out), in: namedOf(back) })
+    takesTurn: true,
+    problem: (state, { seat }) => (state.players[seat].lost.length === 0 ? 'Your discard pile is empty.' : null),
+    resolve(state, { seat, lane, held }) {
+      const { lost } = state.players[seat]
+      const back = lost.at(-1)!
+      const next = withPlayer(state, seat, { lost: [...lost.slice(0, -1), leaveTable(held)] })
+      return arrive(note(withLane(next, seat, lane, back), { type: 'swap', seat, lane, out: namedOf(held), in: namedOf(back) }), seat, lane)
     },
   }),
+  shapeshifter: fromPerk('shapeshifter', {
+    takesTurn: true,
+    asks: true,
+    problem: (state, { seat, held }) =>
+      held.marks?.was ? 'It is a copy already.' : state.players[seat].hand.every(({ card }) => isJoker(card)) ? 'You have no card to copy.' : null,
+    resolve: (state, { seat, lane, perk }) => first(state, { do: 'shapeshifter', seat, lane, perk: perk! }),
+  }),
+  devouring: fromPerk('devouring', {
+    takesTurn: false,
+    once: true,
+    asks: true,
+    problem: (state, { seat }) => (state.players[seat].hand.length === 0 ? 'You have no cards in your hand.' : null),
+    resolve: (state, { seat, lane, perk }) => first(state, { do: 'devouring', seat, lane, perk: perk! }),
+  }),
+  lamb: fromPerk('lamb', {
+    takesTurn: true,
+    problem: (state, { seat, held }) => (held.marks?.lamb ? 'It is a lamb already.' : filled(state.players[seat]).length < 2 ? 'You have no other card in play.' : null),
+    resolve: (state, { seat, lane, held, perk }) => note(withLane(state, seat, lane, mark(held, { lamb: true })), perkEntry(seat, perk!, held, { lane, cards: [namedOf(held)] })),
+  }),
+  mighty: fromPerk('mighty', {
+    takesTurn: false,
+    problem: (state, { seat, held }) => (ofItsSuit(state.players[seat], held) === 0 ? 'You have no card of its suit in your hand.' : null),
+    resolve(state, { seat, lane, held, perk }) {
+      const amount = ofItsSuit(state.players[seat], held)
+      const next = withLane(state, seat, lane, addEffect(held, { ...originOf(perk!, held, seat), attack: amount, defense: 0, turns: 1 }))
+      return note(next, perkEntry(seat, perk!, held, { lane, cards: [namedOf(held)], amount }))
+    },
+  }),
+  organize: fromPerk('organize', {
+    takesTurn: true,
+    problem: (state, { seat }) => (filled(state.players[seat]).some((lane) => state.players[other(seat)].lanes[lane]) ? null : 'None of your cards has one across from it.'),
+    resolve(state, { seat, held, perk }) {
+      const { lanes } = state.players[seat]
+      const cards = filled(state.players[seat]).map((lane) => ({ lane, key: lanes[lane]!.key }))
+      return first(note(state, perkEntry(seat, perk!, held)), { do: 'organize', seat, cards })
+    },
+  }),
+  'time-bomb': showing('time-bomb', (perk) => ({ bomb: perk })),
+  taunt: showing('taunt', () => ({ taunting: true })),
 }
-
-/** A card that is put in play, with whatever its perk does at that moment. */
-export const entering = (player: Player, held: Held): Held => effectOf(player, held.card)?.enters?.(held) ?? held
 
 const rankAbility = (card: PlayingCard) => (isJoker(card) ? 'joker' : card.rank === '2' ? 'two' : null)
-/** What a card can be used for: because of its rank, and because of its perk. */
-export function abilitiesOf(player: Player, card: PlayingCard): string[] {
-  const perk = perkOf(player, card)
-  return [rankAbility(card), perk && PERKS[perk.id].ability].filter((id) => typeof id === 'string')
+/** What a card can be used for: because of its rank, and because of its perks. */
+export function abilitiesOf(player: Pick<Player, 'tarots'>, card: PlayingCard): string[] {
+  return [rankAbility(card), ...perksOf(player, card).map(({ id }) => PERKS[id].ability)].filter((id) => typeof id === 'string')
 }
+const useOf = (state: WarotState, seat: Seat, lane: Lane, id: string): Use => {
+  const held = state.players[seat].lanes[lane]!
+  return { seat, lane, held, perk: perksOf(state.players[seat], held.card).find((perk) => PERKS[perk.id].ability === id) ?? null }
+}
+
+/** Changing a 2 with Swift Shift is the only thing whose cost in turns depends on the card. */
+export const takesTurn = (state: WarotState, seat: Seat, lane: Lane, id: string) =>
+  ABILITIES[id].takesTurn && !(id === 'two' && perkWith(state.players[seat], state.players[seat].lanes[lane]!.card, 'changesFree'))
 
 /** Why a card in play cannot be used for this right now, or null when it can. */
 export function abilityProblem(state: WarotState, seat: Seat, lane: Lane, id: string): string | null {
-  const { cost, endsTurn, problem } = ABILITIES[id]
-  if (!endsTurn && state.players[seat].used.includes(id)) return 'It works once per turn.'
+  const { cost, once, problem } = ABILITIES[id]
+  if (once && state.players[seat].used.includes(id)) return 'It works once per turn.'
   if (cost && !canPay(state.players[seat].mana, cost)) return 'You need more mana.'
-  return problem?.(state, seat, lane) ?? null
+  return problem?.(state, useOf(state, seat, lane, id)) ?? null
 }
 /** Pays for an ability and does it. */
-export function resolveAbility(state: WarotState, id: string, use: Use): WarotState {
-  const { cost, endsTurn, resolve } = ABILITIES[id]
-  const paid = cost ? pay(state, use.seat, cost) : state
-  return resolve(endsTurn ? paid : withPlayer(paid, use.seat, { used: [...paid.players[use.seat].used, id] }), use)
+export function resolveAbility(state: WarotState, seat: Seat, lane: Lane, id: string): WarotState {
+  const { cost, once, asks, resolve } = ABILITIES[id]
+  const paid = cost && !asks ? pay(state, seat, cost) : state
+  const next = once && !asks ? withPlayer(paid, seat, { used: [...paid.players[seat].used, id] }) : paid
+  const done = resolve(next, useOf(state, seat, lane, id))
+  return takesTurn(state, seat, lane, id) ? { ...done, tasks: [...done.tasks, { do: 'endTurn' }] } : done
 }
-
-/** Everything that could be picked for one kind of target. */
-function candidates(state: WarotState, seat: Seat, used: Lane, kind: TargetKind): Target[] {
-  const { hand, lanes } = state.players[seat]
-  if (kind === 'hand') return hand.map(({ key }) => ({ kind, key }))
-  const list = kind === 'theirs' ? state.players[other(seat)].lanes : lanes
-  return list.flatMap((held, lane): Target[] => {
-    if (kind === 'emptyLane') return held ? [] : [{ kind, lane }]
-    return held && !(kind === 'mine' && lane === used) ? [{ kind, lane }] : []
-  })
-}
-
-/** Every way to pick an ability's targets, never the same one twice. One empty way if it needs none. */
-export function targetChoices(state: WarotState, seat: Seat, lane: Lane, kinds: TargetKind[] = []): Target[][] {
-  return kinds.reduce<Target[][]>(
-    (ways, kind) =>
-      ways.flatMap((way) =>
-        candidates(state, seat, lane, kind)
-          .filter((target) => !way.some((picked) => sameTarget(picked, target)))
-          .map((target) => [...way, target]),
-      ),
-    [[]],
-  )
-}
-
-const sameTarget = (a: Target, b: Target) =>
-  a.kind === 'hand' || b.kind === 'hand' ? a.kind === b.kind && 'key' in a && 'key' in b && a.key === b.key : a.kind === b.kind && a.lane === b.lane
-export const sameTargets = (a: Target[], b: Target[]) => a.length === b.length && a.every((target, i) => sameTarget(target, b[i]))

@@ -1,7 +1,7 @@
 import { isJoker, type PlayingCard, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { isOpen, strength, type Held } from './cards'
-import { PERKS } from './perks'
+import { PERKS, type PerkEffect } from './perks'
 import { other, type Lane, type Perk, type Player, type TarotId } from './state'
 import { TAROTS } from './tarots'
 
@@ -14,8 +14,10 @@ export interface Change {
   from: Source
   attack: number
   defense: number
-  /** It comes from the card next to it. */
-  nextTo?: true
+  /** Where the card with the perk is, if it is not the card itself: next to it, elsewhere in play, or in the hand. */
+  where?: 'next' | 'play' | 'hand'
+  /** It only counts in this fight, because of the card it fights. */
+  against?: true
   /** This player may not know what it comes from. Their view leaves it out. */
   unseenBy?: Seat
 }
@@ -27,8 +29,8 @@ export interface Numbers {
   changes: Change[]
 }
 
-/** What there is to know about a player to work out their cards. All of it can be seen by both players, apart from the cards. */
-export type Owner = Pick<Player, 'tarots' | 'lanes' | 'mana' | 'tower' | 'rally'>
+/** What there is to know about a player to work out their cards. */
+export type Owner = Pick<Player, 'tarots' | 'lanes' | 'hand' | 'mana' | 'tower' | 'rally' | 'sore'>
 
 /** A card while its numbers are being worked out. */
 export interface Subject {
@@ -42,64 +44,97 @@ export interface Subject {
   defense: number
 }
 
-/** The perk that changes a card, wherever it is. A card never has more than one. */
-export const perkOf = ({ tarots }: Pick<Player, 'tarots'>, card: PlayingCard): Perk | null =>
-  isJoker(card) ? null : tarots.flatMap(({ perks }) => perks).find((perk) => perk?.ranks.includes(card.rank)) ?? null
-/** What a card's perk does, if it has one. */
-export const effectOf = (player: Pick<Player, 'tarots'>, card: PlayingCard) => {
-  const perk = perkOf(player, card)
-  return perk ? PERKS[perk.id] : null
+type HasTarots = Pick<Player, 'tarots'>
+/** The perks that change a card, wherever it is. Only a Queen can have more than one, on The Lovers. */
+export const perksOf = ({ tarots }: HasTarots, card: PlayingCard): Perk[] =>
+  isJoker(card) ? [] : tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null && perk.ranks.includes(card.rank)) as Perk[])
+/** The perk of a card that does something, if it has one. */
+export const perkWith = (player: HasTarots, card: PlayingCard, does: keyof PerkEffect): Perk | null => perksOf(player, card).find(({ id }) => PERKS[id][does]) ?? null
+/** What that perk does. */
+export const effectWith = <Does extends keyof PerkEffect>(player: HasTarots, card: PlayingCard, does: Does): PerkEffect[Does] | undefined => {
+  const perk = perkWith(player, card, does)
+  return perk ? PERKS[perk.id][does] : undefined
 }
+/** Lets every perk of a card change it at some moment, such as when its owner's turn begins. */
+export const changedBy = (player: HasTarots, held: Held, moment: 'enters' | 'turnInPlay' | 'turnInHand' | 'friendDied' | 'killed'): Held =>
+  perksOf(player, held.card).reduce((now, { id }) => PERKS[id][moment]?.(now) ?? now, held)
 
 /**
  * The one place that works out attack and defense. The numbers on the cards, the fights, the windows and the
  * log all come from here. A Joker has no numbers.
  *
- * In this order: the Lovers, the other Tarots, the card's own perk, the cards next to it, what happened this
- * round. Then nothing is below 0, and Glass Cannon comes last.
+ * In this order: the Lovers, the other Tarots, the card's own perks, the cards next to it, Queens in the hand,
+ * the other cards in play, what happened this round, and Linked. Then nothing is below 0, and Glass Cannon
+ * comes last. What only counts against one other card is added by the fight.
  */
-export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane: Lane | null): Numbers | null {
+export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane: Lane | null, isLinked = true): Numbers | null {
   const { card, marks } = held
   if (isJoker(card)) return null
   const owner = players[seat]
   const start = strength(card.rank)
   const result: Numbers = { start, attack: start, defense: start, changes: [] }
-  const add = (from: Source, delta: Delta | null | undefined, more?: Pick<Change, 'nextTo' | 'unseenBy'>) => {
+  const add = (from: Source, delta: Delta | null | undefined, more?: Pick<Change, 'where' | 'unseenBy'>) => {
     if (!delta || (delta[0] === 0 && delta[1] === 0)) return
     result.attack += delta[0]
     result.defense += delta[1]
     result.changes.push({ from, attack: delta[0], defense: delta[1], ...more })
   }
   const subject = (): Subject => ({ held, rank: card.rank, owner, lane, attack: result.attack, defense: result.defense })
+  /** The other player may not know about a perk while the card that has it lies face down. */
+  const secret = (near: Held, whose: Seat) => (isOpen(near) ? {} : { unseenBy: other(whose) })
 
   const tarots = owner.tarots.map(({ id }) => id).sort((a, b) => (TAROTS[a].order ?? 0) - (TAROTS[b].order ?? 0))
   for (const id of tarots) add({ by: 'tarot', id }, TAROTS[id].numbers?.(subject()))
 
-  const perk = perkOf(owner, card)
-  if (perk) add({ by: 'perk', perk }, PERKS[perk.id].numbers?.(subject()))
+  const own = perksOf(owner, card)
+  for (const perk of own) add({ by: 'perk', perk }, PERKS[perk.id].numbers?.(subject()))
   if (lane !== null) {
     for (const side of [-1, 1] as const) {
       const near = owner.lanes[lane + side]
-      const nearPerk = near && perkOf(owner, near.card)
       // Seen from the card with the perk, this one is on the other side.
-      if (nearPerk) {
-        const hidden = isOpen(near) ? {} : { unseenBy: other(seat) }
-        add({ by: 'perk', perk: nearPerk }, PERKS[nearPerk.id].nextToIt?.(side === -1 ? 'right' : 'left'), { nextTo: true, ...hidden })
-      }
+      if (near) for (const perk of perksOf(owner, near.card)) add({ by: 'perk', perk }, PERKS[perk.id].nextToIt?.(side === -1 ? 'right' : 'left'), { where: 'next', ...secret(near, seat) })
     }
+    for (const id of ['inspiring', 'beloved'] as const) {
+      // Several Queens do not add up, but each gives the bonus to her own suit.
+      const queens = owner.hand.flatMap((queen) => (isJoker(queen.card) ? [] : perksOf(owner, queen.card).filter((perk) => perk.id === id).map((perk) => ({ perk, suit: isJoker(queen.card) ? null : queen.card.suit }))))
+      if (queens.length > 0) add({ by: 'perk', perk: queens[0].perk }, PERKS[id].inHand!(queens.some(({ suit }) => suit === card.suit)), { where: 'hand', unseenBy: other(seat) })
+    }
+    players.forEach(({ lanes, tarots: theirs }, whose) =>
+      lanes.forEach((giver, at) => {
+        if (!giver || isJoker(giver.card) || (whose === seat && at === lane)) return
+        const { suit } = giver.card
+        for (const perk of perksOf({ tarots: theirs }, giver.card)) {
+          add({ by: 'perk', perk }, PERKS[perk.id].toOthers?.({ isMine: whose === seat, isSameSuit: suit === card.suit }), { where: 'play', ...secret(giver, whose) })
+        }
+      }),
+    )
   }
   if (owner.rally?.now) add({ by: 'perk', perk: owner.rally.perk }, [4, 0], owner.rally.unseenBy === undefined ? {} : { unseenBy: owner.rally.unseenBy })
-  for (const { perk: curse, unseenBy } of marks?.curses ?? []) add({ by: 'perk', perk: curse }, [-4, 0], unseenBy === undefined ? {} : { unseenBy })
+  for (const { perk, attack, defense, unseenBy } of marks?.effects ?? []) add({ by: 'perk', perk }, [attack, defense], unseenBy === undefined ? {} : { unseenBy })
+  const link = isLinked && lane !== null && own.find(({ id }) => PERKS[id].linked)
+  if (link) {
+    const near = [lane - 1, lane + 1].flatMap((at) => (owner.lanes[at] ? (numbers(players, seat, owner.lanes[at], at, false)?.defense ?? []) : []))
+    if (near.length > 0) add({ by: 'perk', perk: link }, [0, Math.min(...near) - result.defense])
+  }
 
   add({ by: 'floor' }, [Math.max(0, -result.attack), Math.max(0, -result.defense)])
-  if (perk) add({ by: 'perk', perk }, PERKS[perk.id].last?.(subject()))
+  for (const perk of own) add({ by: 'perk', perk }, PERKS[perk.id].last?.(subject()))
   return result
 }
 
-/** The Fool's luck, added when the attack happens. */
-export function withRoll(before: Numbers, roll: number): Numbers {
-  const changes: Change[] = [...before.changes, { from: { by: 'tarot', id: 'fool' }, attack: roll, defense: 0 }]
-  const attack = before.attack + roll
-  if (attack < 0) changes.push({ from: { by: 'floor' }, attack: -attack, defense: 0 })
-  return { ...before, attack: Math.max(0, attack), changes }
+const total = (start: number, changes: Change[], which: 'attack' | 'defense') => changes.reduce((sum, change) => sum + change[which], start)
+/** These numbers with other changes. Nothing goes below 0. */
+function rebuilt({ start }: Numbers, changes: Change[]): Numbers {
+  const [attack, defense] = [total(start, changes, 'attack'), total(start, changes, 'defense')]
+  const floor: Change[] = attack < 0 || defense < 0 ? [{ from: { by: 'floor' }, attack: Math.max(0, -attack), defense: Math.max(0, -defense) }] : []
+  return { start, attack: Math.max(0, attack), defense: Math.max(0, defense), changes: [...changes, ...floor] }
 }
+/** Adds something that only counts in one fight. */
+export const plus = (before: Numbers, change: Change): Numbers => rebuilt(before, [...before.changes, change])
+/** The same card, without what only counts against the card it fights. */
+export const alone = (numbers: Numbers): Numbers =>
+  numbers.changes.some(({ against }) => against) ? rebuilt(numbers, numbers.changes.filter(({ against }) => !against)) : numbers
+
+/** Has a perk of its own, or is changed by the perk of another card. */
+export const isChanged = (owner: HasTarots, card: PlayingCard, now: Numbers | null) =>
+  perksOf(owner, card).length > 0 || now?.changes.some(({ from }) => from.by === 'perk') === true

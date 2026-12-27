@@ -1,62 +1,79 @@
-import { isJoker } from '../../engine/cards'
+import { isJoker, type PlayingCard } from '../../engine/cards'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { fight, isHidden, isOpen, leaveTable, mark, type Held } from './cards'
-import { namedOf, type FightEntry, type ManaGain, type Shown, type Side } from './log'
+import { fight, isHidden, isOpen, leaveTable, mark, type Held, type Why, type Winner } from './cards'
+import { namedOf, openness, type FightEntry, type ManaGain, type Shown, type Side } from './log'
 import { gain } from './mana'
-import { effectOf, numbers, perkOf, withRoll } from './numbers'
+import { changedBy, effectWith, isChanged, numbers, perksOf, perkWith, plus, type Numbers } from './numbers'
 import { PERKS } from './perks'
-import { eachInPlay, inPlay, note, other, withLane, withPlayer, type Color, type Fight, type Lane, type Perk, type WarotState } from './state'
+import {
+  eachInPlay, filled, first, inPlay, laneWith, note, other, withHeld, withLane, withPlayer,
+  type Cause, type Chance, type Color, type Doom, type Fight, type Lane, type Perk, type Task, type WarotState,
+} from './state'
 import { TAROTS } from './tarots'
 
-/** The attack of a Lash Out. */
+/** The attack of a Lash Out, and of a Time Bomb. */
 export const LASH_OUT = 10
 /** The Fool changes an attack by this much at most, up or down. */
 const LUCK = 3
+/** What a card loses while it attacks from the hand. */
+const FROM_HAND = -2
 
 const hasEffect = (state: WarotState, seat: Seat, effect: 'luck' | 'deathMana' | 'shuffles') => state.players[seat].tarots.some(({ id }) => TAROTS[id][effect])
 
 // ---- cards that die
 
-interface Dying {
-  seat: Seat
-  lane: Lane
-  /** The mana the Hanged Man gives for it: red while attacking, blue while defending, white any other way. */
-  color: Color
-  killer?: { seat: Seat; lane: Lane }
-}
+/** Everything that kills goes through here. First a Lamb may take a card's place, then `finish` goes on. */
+export const doom = (state: WarotState, dooms: Doom[], cause: Cause): WarotState => first(state, { do: 'die', dooms, cause })
 
-/** Cards die together. First everything that sets off, while they are all still in play. Then they leave. */
-export function kill(state: WarotState, dying: Dying[]): { state: WarotState; lost: Shown[]; mana: ManaGain[] } {
+/** Is this card one of those that die? A card that a Lamb saved is not. */
+const dies = (dooms: Doom[], seat: Seat, lane: Fight['lane']) => dooms.some((one) => one.seat === seat && one.lane === lane)
+/** Something killed it, even if a Lamb saved it. */
+const isHit = (dooms: Doom[], seat: Seat, lane: Fight['lane']) => dies(dooms, seat, lane) || dooms.some((one) => one.seat === seat && one.instead === lane)
+
+/**
+ * Cards die together. First everything that sets off, while they are all still in play. Then they leave, and what
+ * they may still do comes next.
+ */
+function kill(state: WarotState, dooms: Doom[]): { state: WarotState; lost: Shown[]; mana: ManaGain[]; wills: Task[] } {
   const mana: ManaGain[] = []
+  const wills: Task[] = []
   let next = state
-  for (const { seat, lane, color, killer } of dying) {
+  for (const { seat, lane, color, killer } of dooms) {
+    const owner = state.players[seat]
     const held = next.players[seat].lanes[lane]!
-    next = eachInPlay(next, seat, (friend, at) => (at === lane ? friend : (effectOf(state.players[seat], friend.card)?.friendDied?.(friend) ?? friend)))
+    next = eachInPlay(next, seat, (friend, at) => (at === lane ? friend : changedBy(owner, friend, 'friendDied')))
     if (hasEffect(state, seat, 'deathMana')) {
       next = gain(next, seat, color)
       mana.push({ seat, color, tarot: 'hanged-man' })
     }
-    const perk = perkOf(state.players[seat], held.card)
-    const origin = perk && { perk, ...(isHidden(held) && { unseenBy: other(seat) }) }
-    if (perk && origin) next = PERKS[perk.id].died?.(next, { seat, lane, origin, ...(killer && { killer }) }) ?? next
+    const ghost = { held, numbers: numbers(state.players, seat, held, lane) }
+    for (const perk of perksOf(owner, held.card)) {
+      next = PERKS[perk.id].died?.(next, { seat, lane, origin: originOf(perk, held, seat), ...(killer && { killer }) }) ?? next
+      const { will } = PERKS[perk.id]
+      if (will === 'counter') wills.push({ do: 'counter', seat, lane, perk, ghost })
+      if (will === 'backup') wills.push({ do: 'backup', seat, lane, perk })
+      if (will === 'knight') wills.push({ do: 'knight', seat, perk })
+    }
   }
-  const lost = dying.map(({ seat, lane }): Shown => {
+  const lost = dooms.map(({ seat, lane, instead }): Shown => {
     const held = next.players[seat].lanes[lane]!
     const [after, back] = bury(next, seat, lane)
     next = after
-    return { seat, lane, ...namedOf(held), lost: true, ...(back && { back }) }
+    return { seat, lane, ...namedOf(held), lost: true, ...(back && { back }), ...(instead !== undefined && { instead }) }
   })
-  return { state: next, lost, mana }
+  return { state: { ...next, quiet: dooms.length > 0 ? -1 : next.quiet }, lost, mana, wills }
 }
+/** A perk, and who may not know that this card has it. */
+export const originOf = (perk: Perk, held: Held, seat: Seat) => ({ perk, ...(isHidden(held) && { unseenBy: other(seat) }) })
 
 /** A dead card goes on top of the discard pile. An Infinite one goes back to the hand while it has anything left. */
 function bury(state: WarotState, seat: Seat, lane: Lane): [state: WarotState, back: boolean] {
   const held = state.players[seat].lanes[lane]!
   const without = withLane(state, seat, lane, null)
   const { hand, lost } = without.players[seat]
-  if (effectOf(without.players[seat], held.card)?.comesBack) {
+  if (effectWith(without.players[seat], held.card, 'comesBack')) {
     const again = mark(leaveTable(held), { deaths: (held.marks?.deaths ?? 0) + 1 })
     const left = numbers(without.players, seat, again, null)
     if (left && left.attack > 0 && left.defense > 0) return [withPlayer(without, seat, { hand: [...hand, again] }), true]
@@ -66,139 +83,298 @@ function bury(state: WarotState, seat: Seat, lane: Lane): [state: WarotState, ba
 
 // ---- attacks
 
-/** The attacking card: one in play, or the top of the discard pile when Justice sends it. */
-const attackerOf = (state: WarotState, { seat, lane }: Fight): Held | null | undefined =>
-  lane === 'lost' ? state.players[seat].lost.at(-1) : state.players[seat].lanes[lane]
+/** The attacking card: one in play, the top of the discard pile when Justice sends it, one in the hand, or a dead one. */
+const attackerOf = (state: WarotState, { seat, lane, key, ghost }: Fight): Held | null | undefined => {
+  const { lost, hand, lanes } = state.players[seat]
+  if (lane === 'dead') return ghost?.held
+  return lane === 'lost' ? lost.at(-1) : lane === 'hand' ? hand.find((held) => held.key === key) : lanes[lane]
+}
 const defenderOf = (state: WarotState, { seat, target }: Fight) => state.players[other(seat)].lanes[target]
 const isShielded = (state: WarotState, move: Fight) =>
-  (defenderOf(state, move)!.marks?.shield ?? 0) > 0 && !effectOf(state.players[move.seat], attackerOf(state, move)!.card)?.pierces
+  (defenderOf(state, move)!.marks?.shield ?? 0) > 0 && !effectWith(state.players[move.seat], attackerOf(state, move)!.card, 'pierces')
 
-/** Both cards with their numbers. The one behind a shield stays face down. */
-function sidesOf(state: WarotState, move: Fight, roll: number | null): [Side, Side] {
+/** What the attacker has before it meets the other card. */
+function ownNumbers(state: WarotState, move: Fight, mine: Held): Numbers | null {
+  if (move.lane === 'dead') return move.ghost!.numbers
+  const now = numbers(state.players, move.seat, mine, typeof move.lane === 'number' ? move.lane : null)
+  const ranged = move.lane === 'hand' && perkWith(state.players[move.seat], mine.card, 'handUse')
+  return now && ranged ? plus(now, { from: { by: 'perk', perk: ranged }, attack: FROM_HAND, defense: 0 }) : now
+}
+
+/**
+ * Both cards with the numbers they have against each other. What only counts in this fight comes last: a borrowed
+ * number, then perks against certain cards, then the Fool's luck. The card behind a shield stays face down.
+ */
+function sidesOf(state: WarotState, move: Fight, { roll, near }: Chance): [Side, Side] {
+  const them = other(move.seat)
+  const [me, rival] = [state.players[move.seat], state.players[them]]
   const [mine, theirs] = [attackerOf(state, move)!, defenderOf(state, move)!]
-  const attack = numbers(state.players, move.seat, mine, move.lane === 'lost' ? null : move.lane)
-  const covered = isHidden(theirs) || (isShielded(state, move) && !isOpen(theirs))
+  const isCovered = isShielded(state, move)
+  let attack = ownNumbers(state, move, mine)
+  let defense = numbers(state.players, them, theirs, move.target)
+  const against = (before: Numbers, perk: Perk, attack: number, defense: number) =>
+    attack === 0 && defense === 0 ? before : plus(before, { from: { by: 'perk', perk }, attack, defense, against: true })
+
+  const borrower = perkWith(me, mine.card, 'borrows')
+  const lender = near !== null && rival.lanes[near] ? numbers(state.players, them, rival.lanes[near], near) : null
+  if (borrower && lender) {
+    if (PERKS[borrower.id].borrows === 'attack' && attack) attack = against(attack, borrower, lender.attack - attack.attack, 0)
+    if (PERKS[borrower.id].borrows === 'defense' && defense && !isCovered) defense = against(defense, borrower, 0, lender.defense - defense.defense)
+  }
+  if (!isJoker(mine.card) && !isJoker(theirs.card) && attack && defense && !isCovered) {
+    const target = { rank: theirs.card.rank, isChanged: isChanged(rival, theirs.card, numbers(state.players, them, theirs, move.target)) }
+    for (const perk of perksOf(me, mine.card)) attack = against(attack, perk, PERKS[perk.id].attacking?.(target) ?? 0, 0)
+    for (const perk of perksOf(rival, theirs.card)) defense = against(defense, perk, 0, PERKS[perk.id].defending?.(mine.card.rank) ?? 0)
+  }
+  if (attack && roll !== null) attack = plus(attack, { from: { by: 'tarot', id: 'fool' }, attack: roll, defense: 0 })
+
+  // Everyone knows the top of a discard pile, and a card that just died.
+  const isKnown = typeof move.lane !== 'number' && move.lane !== 'hand'
+  const covered = isHidden(theirs) || (isCovered && !isOpen(theirs))
   return [
-    { seat: move.seat, lane: move.lane, card: mine.card, perk: perkOf(state.players[move.seat], mine.card), numbers: attack && roll !== null ? withRoll(attack, roll) : attack, ...(isHidden(mine) && { unseen: true }) },
-    { seat: other(move.seat), lane: move.target, card: theirs.card, perk: perkOf(state.players[other(move.seat)], theirs.card), numbers: numbers(state.players, other(move.seat), theirs, move.target), ...(covered && { unseen: true }) },
+    { seat: move.seat, lane: move.lane, card: mine.card, perks: perksOf(me, mine.card), numbers: attack, ...(isHidden(mine) && { unseen: true }), ...(isKnown ? { open: true } : openness(mine)) },
+    { seat: them, lane: move.target, card: theirs.card, perks: perksOf(rival, theirs.card), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
   ]
 }
-const outcome = ([attacker, defender]: [Side, Side]) => fight(attacker.card!, attacker.numbers?.attack ?? 0, defender.card!, defender.numbers?.defense ?? 0)
+
+/** Who wins, unless the card that is attacked cannot be killed by this one. */
+function verdict(state: WarotState, { seat }: Fight, [attacker, defender]: [Side, Side]): { winner: Winner | null; why: Why | 'cautious' } {
+  const [a, d] = [attacker.card!, defender.card!]
+  const result = fight(a, attacker.numbers?.attack ?? 0, d, defender.numbers?.defense ?? 0)
+  const isSafe = !isJoker(a) && effectWith(state.players[other(seat)], d, 'safeFrom')?.includes(a.rank)
+  return isSafe && result.winner !== 'defender' ? { winner: null, why: 'cautious' } : result
+}
+/** The two cards as both players see them while they fight. */
 const faces = (state: WarotState, move: Fight, [mine, theirs]: [Side, Side]): Shown[] => [
   { seat: move.seat, lane: move.lane, ...namedOf(attackerOf(state, move)!), lost: false, numbers: mine.numbers },
   { seat: other(move.seat), lane: move.target, ...namedOf(defenderOf(state, move)!), lost: false, numbers: theirs.numbers },
 ]
+/** The two cards of a fight that is waiting for someone to answer. */
+export const facesOf = (state: WarotState, move: Fight, chance: Chance) => faces(state, move, sidesOf(state, move, chance))
 
-export function attack(state: WarotState, move: Fight): Outcome<WarotState> {
-  const mine = attackerOf(state, move)
-  if (!mine) return refused('You have no card in that lane.')
-  if (!defenderOf(state, move)) return refused('There is no card in that lane to attack.')
-  let next = state
-  let roll: number | null = null
+/** Everything about a fight that is up to chance. */
+function chanceOf(state: WarotState, move: Fight, mine: Held): [Chance, WarotState] {
+  const them = state.players[other(move.seat)]
+  const chance: Chance = { roll: null, near: null, missed: false }
+  let { seed } = state
+  let pick: number
   if (!isJoker(mine.card) && hasEffect(state, move.seat, 'luck')) {
-    const [pick, seed] = randomBelow(2 * LUCK + 1, state.seed)
-    roll = pick - LUCK
-    next = { ...state, seed }
+    ;[pick, seed] = randomBelow(2 * LUCK + 1, seed)
+    chance.roll = pick - LUCK
   }
-  if (isShielded(next, move)) return allowed(hitShield(next, move, roll))
-  const sides = sidesOf(next, move, roll)
-  if (outcome(sides).winner === 'tie') return allowed({ ...next, pending: { type: 'tie', seat: move.seat, fight: move, roll, shown: faces(next, move, sides) } })
-  return allowed(settle(next, move, roll))
+  if (effectWith(state.players[move.seat], mine.card, 'borrows')) {
+    const beside = [move.target - 1, move.target + 1].filter((lane) => them.lanes[lane] && !isJoker(them.lanes[lane].card))
+    if (beside.length > 0) {
+      ;[pick, seed] = randomBelow(beside.length, seed)
+      chance.near = beside[pick]
+    }
+  }
+  if (!isShielded(state, move) && effectWith(them, defenderOf(state, move)!.card, 'dodges')) {
+    ;[pick, seed] = randomBelow(2, seed)
+    chance.missed = pick === 0
+  }
+  return [chance, { ...state, seed }]
 }
 
-const howOf = (move: Fight): FightEntry['how'] => (move.lane === 'lost' ? 'justice' : 'attack')
+export function attack(before: WarotState, move: Fight): Outcome<WarotState> {
+  const mine = attackerOf(before, move)
+  if (!mine) return refused('You have no card in that lane.')
+  if (!defenderOf(before, move)) return refused('There is no card in that lane to attack.')
+  const [chance, state] = chanceOf(before, move, mine)
+  if (isShielded(state, move)) return allowed(hitShield(state, move, chance))
+  const sides = sidesOf(state, move, chance)
+  if (chance.missed) return allowed(finishFight(state, move, chance, []))
+  if (verdict(state, move, sides).winner !== 'tie') return allowed(settle(state, move, chance))
+  // A card that attacks from the hand cannot die, and a tie does nothing.
+  if (move.lane === 'hand') return allowed(settle(state, move, chance, 'stay'))
+  return allowed({ ...state, pending: { type: 'tie', seat: move.seat, fight: move, chance, shown: faces(state, move, sides) } })
+}
+
+const HOW: Record<string, FightEntry['how']> = { lost: 'justice', hand: 'ranged', dead: 'counter' }
+const howOf = (move: Fight): Pick<FightEntry, 'how'> => ({ how: HOW[move.lane] ?? 'attack' })
+/** Red for attacking and blue for being attacked, win or lose. Nothing for a Counter, and no red for a Ranged attack. */
+function fightMana(state: WarotState, move: Fight, theirs: Held | null): ManaGain[] {
+  const colorOf = (seat: Seat, held: Held, color: Color): Color => (effectWith(state.players[seat], held.card, 'whiteMana') ? 'white' : color)
+  if (move.lane === 'dead') return []
+  const them = other(move.seat)
+  return [
+    ...(move.lane === 'hand' ? [] : [{ seat: move.seat, color: colorOf(move.seat, attackerOf(state, move)!, 'red') }]),
+    { seat: them, color: theirs ? colorOf(them, theirs, 'blue') : 'blue' },
+  ]
+}
+const gainAll = (state: WarotState, mana: ManaGain[]) => mana.reduce((now, { seat, color }) => gain(now, seat, color), state)
+
+/** What a card in play does to itself by attacking or being attacked, if it is still there. */
+const touched = (state: WarotState, seat: Seat, held: Held, moment: 'attacked' | 'wasAttacked') => {
+  const change = effectWith(state.players[seat], held.card, moment)
+  return change && laneWith(state, seat, held.key) !== null ? withHeld(state, seat, held.key, change) : state
+}
 
 /** A shield takes the whole attack. One at least as strong as the shield breaks it. */
-function hitShield(state: WarotState, move: Fight, roll: number | null): WarotState {
-  const sides = sidesOf(state, move, roll)
+function hitShield(state: WarotState, move: Fight, chance: Chance): WarotState {
+  const sides = sidesOf(state, move, chance)
   const them = other(move.seat)
-  const theirs = defenderOf(state, move)!
+  const [mine, theirs] = [attackerOf(state, move)!, defenderOf(state, move)!]
   const value = theirs.marks!.shield!
   const broke = (sides[0].numbers?.attack ?? 0) >= value
   // The mana says nothing about the card behind the shield, so it is always blue.
-  const mana: ManaGain[] = [{ seat: move.seat, color: fightMana(state, move.seat, attackerOf(state, move)!, 'red') }, { seat: them, color: 'blue' }]
-  let next = mana.reduce((now, { seat, color }) => gain(now, seat, color), state)
+  const mana = fightMana(state, move, null)
+  let next = gainAll(state, mana)
   if (broke) next = withLane(next, them, move.target, mark(theirs, { shield: undefined, shieldFrom: undefined }))
-  next = note(next, { type: 'fight', how: howOf(move), sides, shield: { value, broke }, winner: null, why: 'shield', lost: [], mana })
-  return { ...next, pending: { type: 'look', seats: [0, 1], fight: move, shown: faces(state, move, sides).slice(0, 1), next: 'endTurn' } }
+  next = touched(next, move.seat, mine, 'attacked')
+  next = note(next, { type: 'fight', ...howOf(move), sides, shield: { value, broke }, winner: null, why: 'shield', lost: [], mana })
+  next = { ...next, pending: { type: 'look', seats: [0, 1], why: 'fight', shown: faces(state, move, sides).slice(0, 1) } }
+  return followed(next, move, mine, theirs, false)
 }
 
-const fightMana = (state: WarotState, seat: Seat, held: Held, color: Color): Color => (effectOf(state.players[seat], held.card)?.whiteMana ? 'white' : color)
-
-/** Ends a fight: mana for both, whoever lost dies, and both cards are shown before a survivor turns back over. */
-export function settle(state: WarotState, move: Fight, roll: number | null, tie?: 'stay' | 'die'): WarotState {
+/** The numbers have decided. Whoever lost is about to die. */
+export function settle(state: WarotState, move: Fight, chance: Chance, tie?: 'stay' | 'die'): WarotState {
   const { seat, lane, target } = move
   const them = other(seat)
   const [mine, theirs] = [attackerOf(state, move)!, defenderOf(state, move)!]
-  const sides = sidesOf(state, move, roll)
-  const { winner, why } = outcome(sides)
-  const loses = winner === 'defender' || tie === 'die'
-  const kills = winner === 'attacker' || tie === 'die'
-  const survives = effectOf(state.players[seat], mine.card)?.survivesAttacking === true
-
-  const mana: ManaGain[] = [
-    { seat, color: fightMana(state, seat, mine, 'red') },
-    { seat: them, color: fightMana(state, them, theirs, 'blue') },
-  ]
-  let next = mana.reduce((now, gained) => gain(now, gained.seat, gained.color), state)
-  const dying: Dying[] = []
-  let exploded = false
-  // The card Justice sends is dead already. Whatever happens, it stays where it is.
-  if (lane !== 'lost') {
-    if (loses && survives) next = withLane(next, seat, lane, mark(mine, { losses: (mine.marks?.losses ?? 0) + 1 }))
-    exploded = kills && !loses && !survives && theirs.marks?.armed === true
-    if (loses && !survives) dying.push({ seat, lane, color: 'red', killer: { seat: them, lane: target } })
+  const { winner } = verdict(state, move, sidesOf(state, move, chance))
+  const inLane = typeof lane === 'number'
+  const dooms: Doom[] = []
+  // Cards from the discard pile and dead ones cannot die again, and a card in the hand is safe.
+  if ((winner === 'defender' || tie === 'die') && inLane && !effectWith(state.players[seat], mine.card, 'survivesAttacking')) {
+    dooms.push({ seat, lane, color: 'red', killer: { seat: them, key: theirs.key } })
   }
-  if (kills) dying.push({ seat: them, lane: target, color: 'blue', ...(lane !== 'lost' && { killer: { seat, lane } }) })
-  if (exploded && lane !== 'lost') dying.push({ seat, lane, color: 'red' })
+  if (winner === 'attacker' || tie === 'die') {
+    dooms.push({ seat: them, lane: target, color: 'blue', ...((inLane || lane === 'hand') && { killer: { seat, key: mine.key } }) })
+  }
+  return dooms.length > 0 ? doom(state, dooms, { by: 'fight', move, chance, ...(tie && { tie }) }) : finishFight(state, move, chance, [], tie)
+}
 
-  const killed = kill(next, dying)
+/** Once it is certain who dies in a fight: whoever that takes along, or null. A Lamb may still die for them too. */
+export function chainOf(state: WarotState, dooms: Doom[], cause: Cause): Doom | null {
+  if (cause.by !== 'fight' || typeof cause.move.lane !== 'number') return null
+  const { seat, lane, target } = cause.move
+  const them = other(seat)
+  const [mine, theirs] = [attackerOf(state, cause.move)!, defenderOf(state, cause.move)!]
+  // An armed card that is killed blows up its killer, unless that cannot die attacking.
+  if (theirs.marks?.armed && dies(dooms, them, target) && !isHit(dooms, seat, lane) && !effectWith(state.players[seat], mine.card, 'survivesAttacking')) return { seat, lane, color: 'red' }
+  if (effectWith(state.players[seat], mine.card, 'takesAlong') && dies(dooms, seat, lane) && !isHit(dooms, them, target)) return { seat: them, lane: target, color: 'blue' }
+  return null
+}
+
+/** Everyone has said what they wanted. Now the cards die, and what comes of that is next. */
+export function finish(state: WarotState, dooms: Doom[], cause: Cause): WarotState {
+  switch (cause.by) {
+    case 'fight':
+      return finishFight(state, cause.move, cause.chance, dooms, cause.tie)
+    case 'lash-out':
+      return finishLashOut(state, cause.seat, cause.lane, cause.target, dooms)
+    case 'death': {
+      const { state: next, lost, mana, wills } = kill(state, dooms)
+      return first({ ...note(next, { type: 'reaped', seat: cause.seat, lane: cause.lane, lost, mana }), pending: { type: 'look', seats: [0, 1], why: 'fight', shown: lost } }, ...wills)
+    }
+    case 'bomb': {
+      const { state: next, lost, mana, wills } = kill(state, dooms)
+      return first({ ...note(next, { type: 'blast', seat: cause.seat, perk: cause.perk, lost, mana }), pending: { type: 'look', seats: [0, 1], why: 'fight', shown: lost } }, ...wills)
+    }
+  }
+}
+
+/** Ends a fight: mana for both, whoever lost dies, and both cards are shown before a survivor turns back over. */
+function finishFight(state: WarotState, move: Fight, chance: Chance, dooms: Doom[], tie?: 'stay' | 'die'): WarotState {
+  const { seat, lane, target } = move
+  const them = other(seat)
+  const [mine, theirs] = [attackerOf(state, move)!, defenderOf(state, move)!]
+  const sides = sidesOf(state, move, chance)
+  const { winner, why } = chance.missed ? { winner: null, why: 'missed' as const } : verdict(state, move, sides)
+  const [diesA, diesD] = [dies(dooms, seat, lane), dies(dooms, them, target)]
+  const gotAway = winner === 'defender' || tie === 'die' ? typeof lane === 'number' && effectWith(state.players[seat], mine.card, 'survivesAttacking') === true : false
+
+  const mana = fightMana(state, move, theirs)
+  let next = gainAll(state, mana)
+  if (gotAway) next = withHeld(next, seat, mine.key, (held) => mark(held, { losses: (held.marks?.losses ?? 0) + 1 }))
+  const killed = kill(next, dooms)
+  next = killed.state
+  if (diesD && !diesA) next = withHeld(next, seat, mine.key, (held) => changedBy(state.players[seat], held, 'killed'))
+  if (diesA && !diesD) next = withHeld(next, them, theirs.key, (held) => changedBy(state.players[them], held, 'killed'))
+  next = touched(touched(next, seat, mine, 'attacked'), them, theirs, 'wasAttacked')
+  const by = perksOf(state.players[seat], mine.card)[0]
   const entry: FightEntry = {
-    type: 'fight', how: howOf(move), sides, winner, why, lost: killed.lost, mana: [...mana, ...killed.mana],
-    ...(tie && { tie }), ...(exploded && { mine: true }), ...(loses && survives && lane !== 'lost' && { scout: true }),
+    type: 'fight', ...howOf(move), sides, winner, why, lost: killed.lost, mana: [...mana, ...killed.mana],
+    ...((lane === 'hand' || lane === 'dead') && by && { perk: by }),
+    ...(tie && { tie }), ...(gotAway && { scout: true }),
+    ...(winner === 'attacker' && isHit(dooms, seat, lane) && { mine: true }), ...(winner === 'defender' && isHit(dooms, them, target) && { kamikaze: true }),
   }
-  next = note(killed.state, entry)
-  const mayShuffle = winner === 'attacker' && hasEffect(state, seat, 'shuffles') && inPlay(next.players[seat]).length > 1 && inPlay(next.players[them]).length > 0
+  next = note(next, entry)
   const shown = faces(state, move, sides).map((face) => ({ ...face, ...killed.lost.find((dead) => dead.seat === face.seat && dead.lane === face.lane) }))
-  return { ...next, pending: { type: 'look', seats: [0, 1], fight: move, shown, next: mayShuffle ? 'shuffle' : 'endTurn' } }
+  // A Lamb that nobody saw before is shown as it dies.
+  shown.push(...killed.lost.filter(({ instead }) => instead !== undefined))
+  next = { ...next, pending: { type: 'look', seats: [0, 1], why: 'fight', shown } }
+  if (winner === 'attacker' && diesD && !move.ordered && hasEffect(state, seat, 'shuffles')) next = atTheEnd(next, { do: 'chariot', seat })
+  return first(followed(next, move, mine, theirs, diesD && !diesA), ...killed.wills)
+}
+
+/** The Jacks: one that killed may attack again, and another sends a number card. Not while everyone attacks together. */
+function followed(state: WarotState, move: Fight, mine: Held, theirs: Held, hasKilled: boolean): WarotState {
+  const { seat, lane, ordered } = move
+  if (typeof lane !== 'number' || ordered) return state
+  const tasks = perksOf(state.players[seat], mine.card).flatMap((perk): Task[] => {
+    const { follows } = PERKS[perk.id]
+    if (follows === 'relentless') return hasKilled ? [{ do: 'relentless', seat, key: mine.key, perk }] : []
+    return follows ? [{ do: 'commander', seat, first: theirs.key, perk }] : []
+  })
+  return first(state, ...tasks)
+}
+/** Does this once, right before the turn ends. */
+function atTheEnd(state: WarotState, task: Extract<Task, { do: 'chariot' }>): WarotState {
+  if (state.tasks.some((old) => old.do === task.do && old.seat === task.seat)) return state
+  const end = state.tasks.findIndex((old) => old.do === 'endTurn' || old.do === 'checkRound')
+  return { ...state, tasks: end < 0 ? [...state.tasks, task] : [...state.tasks.slice(0, end), task, ...state.tasks.slice(end)] }
+}
+
+// ---- hits that are not attacks
+
+/** 10 attack against a card, from a Lash Out or a Time Bomb. A shield in front of it takes it instead. */
+export function strikeTen(state: WarotState, seat: Seat, lane: Lane): { state: WarotState; shield?: { value: number; broke: boolean }; defense: Numbers | null; dies: boolean } {
+  const held = state.players[seat].lanes[lane]!
+  const defense = numbers(state.players, seat, held, lane)
+  const value = held.marks?.shield ?? 0
+  if (value === 0) return { state, defense, dies: !defense || LASH_OUT > defense.defense }
+  const broke = LASH_OUT >= value
+  return { state: broke ? withLane(state, seat, lane, mark(held, { shield: undefined, shieldFrom: undefined })) : state, shield: { value, broke }, defense, dies: false }
 }
 
 /** A bolt at a random card of the other player. The card that throws it is not in danger, and nobody earns mana. */
-export function lashOut(state: WarotState, seat: Seat, lane: Lane, perk: Perk): WarotState {
-  const them = other(seat)
-  const targets = state.players[them].lanes.flatMap((held, at) => (held ? [at] : []))
+export function lashOut(state: WarotState, seat: Seat, lane: Lane): WarotState {
+  const targets = filled(state.players[other(seat)])
   const [pick, seed] = randomBelow(targets.length, state.seed)
   const target = targets[pick]
-  const theirs = state.players[them].lanes[target]!
-  const value = theirs.marks?.shield ?? 0
-  const covered = isHidden(theirs) || (value > 0 && !isOpen(theirs))
-  const defense = numbers(state.players, them, theirs, target)
-  const sides: FightEntry['sides'] = [
-    { seat, lane, card: state.players[seat].lanes[lane]!.card, perk, numbers: null, ...(!isOpen(state.players[seat].lanes[lane]!) && { unseen: true }) },
-    { seat: them, lane: target, card: theirs.card, perk: perkOf(state.players[them], theirs.card), numbers: defense, ...(covered && { unseen: true }) },
-  ]
-  const before = { ...state, seed }
-  if (value > 0) {
-    const broke = LASH_OUT >= value
-    const next = broke ? withLane(before, them, target, mark(theirs, { shield: undefined, shieldFrom: undefined })) : before
-    const hit = note(next, { type: 'fight', how: 'lash-out', perk, sides, shield: { value, broke }, winner: null, why: 'shield', lost: [], mana: [] })
-    return { ...hit, pending: { type: 'look', seats: [0, 1], shown: [], next: 'endTurn' } }
-  }
-  const dies = !defense || LASH_OUT > defense.defense
-  const { state: after, lost, mana } = kill(before, dies ? [{ seat: them, lane: target, color: 'blue' }] : [])
+  const { dies: isDead } = strikeTen(state, other(seat), target)
+  const next = { ...state, seed }
+  return isDead ? doom(next, [{ seat: other(seat), lane: target, color: 'blue' }], { by: 'lash-out', seat, lane, target }) : finishLashOut(next, seat, lane, target, [])
+}
+const isPerkOf = (state: WarotState, seat: Seat, card: PlayingCard, id: string) => perksOf(state.players[seat], card).find((perk) => perk.id === id)
+export function lashOutFaces(state: WarotState, seat: Seat, target: Lane): Shown[] {
+  const theirs = state.players[other(seat)].lanes[target]!
+  return [{ seat: other(seat), lane: target, ...namedOf(theirs), lost: false, numbers: numbers(state.players, other(seat), theirs, target) }]
+}
+function finishLashOut(state: WarotState, seat: Seat, lane: Lane, target: Lane, dooms: Doom[]): WarotState {
+  const them = other(seat)
+  const [thrower, theirs] = [state.players[seat].lanes[lane]!, state.players[them].lanes[target]!]
+  const { state: hit, shield, defense, dies: isBeaten } = strikeTen(state, them, target)
+  const covered = isHidden(theirs) || (shield !== undefined && !isOpen(theirs))
+  const { state: after, lost, mana, wills } = kill(hit, dooms)
   const next = note(after, {
-    type: 'fight', how: 'lash-out', perk, sides, winner: dies ? 'attacker' : 'defender', why: defense ? 'numbers' : 'joker', lost, mana,
+    type: 'fight', how: 'lash-out', perk: isPerkOf(state, seat, thrower.card, 'lash-out')!,
+    sides: [
+      { seat, lane, card: thrower.card, perks: perksOf(state.players[seat], thrower.card), numbers: null, ...(!isOpen(thrower) && { unseen: true }), ...openness(thrower) },
+      { seat: them, lane: target, card: theirs.card, perks: perksOf(state.players[them], theirs.card), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
+    ],
+    ...(shield ? { shield, winner: null, why: 'shield' } : { winner: isBeaten ? 'attacker' : 'defender', why: defense ? 'numbers' : 'joker' }),
+    lost, mana,
   })
-  const shown: Shown[] = [{ ...(lost[0] ?? { seat: them, lane: target, ...namedOf(theirs), lost: false }), numbers: defense }]
-  return { ...next, pending: { type: 'look', seats: [0, 1], shown, next: 'endTurn' } }
+  const shown = shield ? [] : lashOutFaces(state, seat, target).map((face) => ({ ...face, ...lost.find((dead) => dead.lane === face.lane) }))
+  shown.push(...lost.filter(({ instead }) => instead !== undefined))
+  return first({ ...next, pending: { type: 'look', seats: [0, 1], why: 'fight', shown } }, ...wills)
 }
 
 /** Death takes a card of yours and the one across from it, straight through any shield. */
-export function reap(state: WarotState, seat: Seat, lane: Lane): WarotState {
-  const { state: after, lost, mana } = kill(state, [
-    { seat, lane, color: 'white' },
-    { seat: other(seat), lane, color: 'white' },
-  ])
-  const next = note(after, { type: 'reaped', seat, lane, lost, mana })
-  return { ...next, pending: { type: 'look', seats: [0, 1], shown: lost, next: 'endTurn' } }
-}
+export const reap = (state: WarotState, seat: Seat, lane: Lane): WarotState =>
+  doom(state, [{ seat, lane, color: 'white' }, { seat: other(seat), lane, color: 'white' }], { by: 'death', seat, lane })
+
+export const mayShuffle = (state: WarotState, seat: Seat) => inPlay(state.players[seat]).length > 1 && inPlay(state.players[other(seat)]).length > 0

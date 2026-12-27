@@ -1,26 +1,35 @@
 import type { PlayingCard } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
-import { ABILITIES, abilitiesOf, abilityProblem } from './abilities'
+import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
+import { HAND_USES, handPerk, handProblem, type HandUse } from './hand'
 import { logFor, numbersFor, shownFor, type LogEntry, type Shown } from './log'
 import type { Cost } from './mana'
-import { numbers, perkOf, type Numbers } from './numbers'
+import { numbers, perksOf, type Numbers } from './numbers'
+import { PERKS } from './perks'
 import { findPerk, isDecided, JUDGED, ranksKept, replaced } from './picks'
 import type { WarotAction } from './rules'
-import { other, type Lane, type Mana, type OwnedTarot, type Pending, type Perk, type Step, type TarotId, type WarotState } from './state'
-import { USES, useProblem } from './uses'
+import { other, type Lane, type Mana, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
+import { costOf } from './tasks'
+import { USES, useProblem, type Aim } from './uses'
 
 /** A card as one player sees it. Everything that says what it is, is null while it is face down to them. */
 export interface SeenCard {
   card: PlayingCard | null
   numbers: Numbers | null
-  /** The perk that changes it. */
-  perk: Perk | null
-  /** Glowing: its owner's rival always sees it. */
+  /** The perks for its rank. Only a Queen can have more than one. */
+  perks: Perk[]
+  /** Its owner's rival can see it: it is Glowing, or something turned it up for the round. */
   open: boolean
-  /** Only its owner knows these two. */
+  glowing: boolean
+  /** Everyone sees these two. */
+  taunting: boolean
+  bomb: boolean
+  /** Only its owner knows these three, and which card a copy really is. */
   hidden: boolean
   armed: boolean
+  lamb: boolean
+  was: PlayingCard | null
   /** The shield in front of it, which everyone sees, and the perk of another card that gave it, if you may know. */
   shield: number
   shieldFrom: Perk | null
@@ -28,7 +37,12 @@ export interface SeenCard {
 export interface HeldCard extends SeenCard {
   key: string
   card: PlayingCard
+  /** What its perk can be used for from the hand, on which lanes, and why not right now. */
+  use: { id: PerkId; cost: Cost; side: HandUse['side']; lanes: Lane[]; reason: string | null } | null
 }
+
+/** What the game waits for. While someone else has to pick something, only that they do. */
+export type SeenPending = Exclude<Pending, { type: 'choice' }> | { type: 'choice'; seat: Seat; what: PerkId | null; on: 'mine' | 'theirs' | 'hand'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[] }
 
 /** What one player has to do between rounds, with everything they need to see for it. */
 export type SeenStep =
@@ -60,13 +74,15 @@ export interface SeenPlayer {
   spare: Perk[]
   mana: Mana
   tower: Lane | null
+  sore: boolean
+  asksDraw: boolean
 }
 
 export interface WarotView {
   you: Seat
   hand: HeldCard[]
   /** What each of your cards in play can be used for, by lane, and why not right now. */
-  abilities: { id: string; name: string; text: string; cost: Cost; endsTurn: boolean; reason: string | null }[][]
+  abilities: { id: string; name: string; text: string; cost: Cost; takesTurn: boolean; reason: string | null }[][]
   /** Your Tarots with a Use button, and why you cannot use them right now. */
   uses: { id: TarotId; cost: Cost; reason: string | null }[]
   players: SeenPlayer[]
@@ -75,12 +91,14 @@ export interface WarotView {
   opening: number[]
   turn: Seat
   turns: number
+  /** Turns in a row without a card dying, once nobody has cards left to draw or play. */
+  quiet: number
   /** Who the game is waiting for between rounds. */
   busy: Seat[]
   /** What you have to do between rounds. Null when it is not your moment, or there is nothing left to do. */
   step: SeenStep | null
   /** What the game is waiting for during a turn. `shown` is empty for a player who may not see those cards. */
-  pending: Pending | null
+  pending: SeenPending | null
   winner: Seat | null
   champion: Seat | null
   /** What you may do now. */
@@ -94,17 +112,23 @@ const nameable = (origin: Origin | undefined, you: Seat) => (origin && origin.un
 function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you: Seat): SeenCard {
   const { marks, card } = held
   const isMine = seat === you
-  const base = { shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you) }
-  if (!isMine && !isOpen(held)) return { card: null, numbers: null, perk: null, open: false, hidden: false, armed: false, ...base }
+  const base = {
+    shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
+    taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null,
+  }
+  if (!isMine && !isOpen(held)) return { card: null, numbers: null, perks: [], ...base }
   const now = numbers(state.players, seat, held, lane)
   return {
     card,
     numbers: now && numbersFor(now, you),
-    perk: perkOf(state.players[seat], card),
+    perks: perksOf(state.players[seat], card),
+    ...base,
     open: isOpen(held),
+    glowing: marks?.glowing === true,
     hidden: isMine && isHidden(held),
     armed: isMine && marks?.armed === true,
-    ...base,
+    lamb: isMine && marks?.lamb === true,
+    was: isMine ? (marks?.was ?? null) : null,
   }
 }
 
@@ -128,28 +152,45 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
   return { type: 'arrange', attaching: { perk, tarot, slot, ask, destroys: isDecided(attaching) ? replaced(player, attaching) : null } }
 }
 
+function handUse(state: WarotState, seat: Seat, held: Held): HeldCard['use'] {
+  const perk = handPerk(state, seat, held)
+  if (!perk) return null
+  const { side, lanes } = HAND_USES[PERKS[perk.id].handUse!]
+  return { id: perk.id, cost: costOf(perk.id), side, lanes: lanes(state, seat), reason: handProblem(state, seat, held) }
+}
+
+/** Someone else's choice says nothing about what it is: a Lamb is a secret. */
+function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[]) => Shown[]): SeenPending | null {
+  if (pending?.type === 'choice') {
+    const { seat, what, on, about, options, canSkip, shown } = pending
+    if (seat !== you) return { type: 'choice', seat, what: null, on: 'mine', about: null, options: [], canSkip: false, shown: showing(shown) }
+    return { type: 'choice', seat, what, on, about, options, canSkip, shown: showing(shown) }
+  }
+  return pending && 'shown' in pending ? { ...pending, shown: showing(pending.shown) } : pending
+}
+
 /** Everything one player can see, and nothing else. */
 export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): WarotView {
-  const { round, phase, opening, turn, turns, pending, winner, champion, log } = state
+  const { round, phase, opening, turn, turns, quiet, pending, winner, champion, log } = state
   const me = state.players[you]
   // Once a player has seen the cards, they are gone from their view, even while the other is still looking.
-  const maySee = pending?.type === 'tie' || (pending?.type === 'look' && pending.seats.includes(you))
+  const maySee = pending?.type !== 'look' || pending.seats.includes(you)
   const showing = (shown: Shown[]) => (maySee ? shown.map((card) => shownFor(card, you)) : [])
   const busy = state.players.flatMap(({ todo }, seat) => (todo.length > 0 ? [seat] : []))
   const isMyMoment = phase === 'between' && actions.length > 0
   return {
     you,
-    hand: me.hand.map((held) => ({ key: held.key, ...seen(state, you, held, null, you), card: held.card })),
+    hand: me.hand.map((held) => ({ key: held.key, ...seen(state, you, held, null, you), card: held.card, use: handUse(state, you, held) })),
     abilities: me.lanes.map((held, lane) =>
       held
         ? abilitiesOf(me, held.card).map((id) => {
-            const { name, text, cost = {}, endsTurn } = ABILITIES[id]
-            return { id, name, text, cost, endsTurn, reason: abilityProblem(state, you, lane, id) }
+            const { name, text, cost = {} } = ABILITIES[id]
+            return { id, name, text, cost, takesTurn: takesTurn(state, you, lane, id), reason: abilityProblem(state, you, lane, id) }
           })
         : [],
     ),
     uses: me.tarots.flatMap(({ id }) => (USES[id] ? [{ id, cost: USES[id].cost ?? {}, reason: useProblem(state, you, id) }] : [])),
-    players: state.players.map(({ name, deck, hand, lanes, lost, tarots, spare, mana, tower }, seat) => ({
+    players: state.players.map(({ name, deck, hand, lanes, lost, tarots, spare, mana, tower, sore, asksDraw }, seat) => ({
       name,
       cardsInDeck: deck.length,
       cardsInHand: hand.length,
@@ -159,15 +200,18 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
       spare,
       mana,
       tower,
+      sore,
+      asksDraw,
     })),
     round,
     phase,
     opening,
     turn,
     turns,
+    quiet: Math.max(0, quiet),
     busy,
     step: isMyMoment ? seenStep(state, you) : null,
-    pending: pending && 'shown' in pending ? { ...pending, shown: showing(pending.shown) } : pending,
+    pending: seenPending(pending, you, showing),
     winner,
     champion,
     actions,

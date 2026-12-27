@@ -33,21 +33,24 @@ describe.each(GAMES)('%s tarots', (game) => {
 })
 
 describe('Warot’s perks', () => {
-  it('are 22 different ones, some of every suit', () => {
-    expect(new Set(PERKS.map(({ id }) => id)).size).toBe(22)
-    expect(new Set(PERKS.map(({ suit }) => suit))).toEqual(new Set(SUITS))
+  it('are 62 different ones: one of every suit for each rank from Ace to 3 and Jack to King, and the rest for 4 to 10', () => {
+    expect(new Set(PERKS.map(({ id }) => id)).size).toBe(62)
+    // Thaw and Shrug Off wait for spells. With them every suit has 10.
+    const wild = SUITS.map((suit) => PERKS.filter((perk) => perk.ranks === '4-10' && perk.suit === suit).length)
+    expect(wild).toEqual(SUITS.map((suit) => (suit === 'swords' || suit === 'wands' ? 9 : 10)))
+    for (const rank of ['A', '2', '3', 'J', 'Q', 'K']) expect(PERKS.filter(({ ranks }) => ranks === rank).map(({ suit }) => suit).sort()).toEqual([...SUITS].sort())
   })
   it.each(PERKS.map((perk) => [perk.name, perk] as const))('%s has text that fits its card, and numbers it can be made for', (_, perk) => {
     expect(perk.short.length).toBeGreaterThan(0)
     expect(perk.short.length).toBeLessThanOrEqual(70)
     expect(perk.full.length).toBeGreaterThan(0)
-    expect(perk.ranks).toMatch(/^[2-9]0?-(\d|10)$/)
+    expect(perk.ranks).toMatch(/^(4-10|[A23JQK])$/)
   })
   it('have all their pictures', () => {
     const names = [
       ...SUITS.flatMap((suit) => [`perk-${suit}`, `slot-${suit}`, `slot-${suit}-on`, `suit-${suit}`]),
       ...['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].map((rank) => `rank-${rank}`),
-      ...['perk-back', 'slot-any', 'mana-r', 'mana-b', 'mana-w', 'mana-none', 'shield', 'shield-cracked', 'm-mine', 'm-moon', 'i-atk', 'i-def'],
+      ...['perk-back', 'slot-any', 'mana-r', 'mana-b', 'mana-w', 'mana-none', 'shield', 'shield-cracked', 'm-mine', 'm-moon', 'm-eye', 'm-taunt', 'lamb', 'bomb', 'i-atk', 'i-def'],
     ]
     for (const name of names) expect(existsSync(file(`art/warot/${name}.png`)), name).toBe(true)
   })

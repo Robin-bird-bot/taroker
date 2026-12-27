@@ -3,7 +3,7 @@ import type { PlayingCard } from '../../engine/cards'
 import { chooseMove, newMemory, watch, type Memory } from './bots'
 import { warot } from './rules'
 import type { WarotState } from './state'
-import { act, attack, table, type Side } from './testing'
+import { act, attack, choose, perk, seen, table, use, type Side } from './testing'
 
 const remembering = (state: WarotState, known: Memory['known']): Memory => ({ ...newMemory(1), known, read: warot.viewFor(state, 0).log.length })
 /** What the bot in seat 0 does, for 30 different moods. */
@@ -23,19 +23,22 @@ describe('a bot', () => {
     const view = warot.viewFor(fought, 0)
     expect(watch(remembering(state, {}), view).known).toEqual({ 0: king })
 
-    const later = { ...view, pending: null, log: [...view.log, { type: 'draw' as const, seat: 0, cards: [null] }] }
+    const later = { ...view, pending: null, log: [...view.log, { type: 'turn' as const, seat: 1 }] }
     const kept = (recall: number) =>
-      Array.from({ length: 400 }, (_, seed) => watch({ seed, known: { 0: king }, read: view.log.length }, later, recall)).filter(({ known }) => known[0]).length
+      Array.from({ length: 400 }, (_, seed) => watch({ seed, known: { 0: king }, top: null, read: view.log.length }, later, recall)).filter(({ known }) => known[0]).length
     expect([kept(1), kept(0)]).toEqual([400, 0])
     expect(kept(0.85)).toBeGreaterThan(300)
     expect(kept(0.85)).toBeLessThan(380)
   })
   it('forgets a card that was used or shuffled, because it is something else now', () => {
     const view = warot.viewFor(state, 0)
-    const after = (entry: (typeof view.log)[number]) => watch(remembering(state, { 0: king }), { ...view, log: [...view.log, entry] }).known
+    const after = (entry: (typeof view.log)[number]) => watch({ ...remembering(state, { 0: king }), top: { suit: 'cups', rank: '3' } }, { ...view, log: [...view.log, entry] }).known
     expect(after({ type: 'ability', seat: 1, lane: 0, ability: 'two', card: king, became: null })).toEqual({})
     expect(after({ type: 'shuffled', seat: 1 })).toEqual({})
-    expect(after({ type: 'swap', seat: 1, lane: 0, out: { card: king }, in: { card: { suit: 'cups', rank: '3' } } })).toEqual({ 0: { suit: 'cups', rank: '3' } })
+    expect(after({ type: 'perk', seat: 1, perk: perk('shapeshifter 9'), lane: 0, cards: [{ card: null }, { card: null }] })).toEqual({})
+    expect(after({ type: 'perk', seat: 1, perk: perk('taunt 3'), lane: 0, cards: [{ card: null }] })).toEqual({ 0: king })
+    // Everyone saw what was on top of the discard pile. The view does not say that it is this card now.
+    expect(after({ type: 'swap', seat: 1, lane: 0, out: { card: king }, in: { card: null } })).toEqual({ 0: { suit: 'cups', rank: '3' } })
   })
   it('is only ever given its own view', () => {
     expect(JSON.stringify(warot.viewFor(state, 0))).not.toContain('"K"')
@@ -62,6 +65,37 @@ describe('a bot', () => {
   it('arms a Mine when it can pay for it', () => {
     const mine = table({ lanes: ['7S', '9S'], perks: ['mine 7'], mana: { red: 2 } }, { lanes: ['KC', '3C'] })
     expect(share(choices(mine), (action) => action.type === 'useAbility' && action.ability === 'mine')).toBeGreaterThan(0.9)
+  })
+  it('keeps a Lamb for a better card', () => {
+    const start = (name: string) => act({ ...table({ lanes: [name, '7P'], marks: [{}, { lamb: true }], perks: ['lamb 7'] }, { lanes: ['KC'] }), turn: 1 }, attack(0, 0, 1))
+    expect(share(choices(start('QS')), (action) => action.at?.lane === 1)).toBe(1)
+    expect(share(choices(start('4S')), (action) => action.at === null)).toBe(1)
+  })
+  it('attacks from the hand with a strong Ranged card, not with a weak one', () => {
+    const start = (name: string) => table({ lanes: ['3S', '3P'], hand: [name], perks: ['ranged 5 10'], mana: { red: 1 } }, { lanes: ['8C', '7C'], marks: [{ glowing: true }, { glowing: true }] })
+    expect(share(choices(start('10S')), (action) => action.type === 'useHand')).toBe(1)
+    expect(share(choices(start('5S')), (action) => action.type === 'useHand')).toBe(0)
+  })
+  it('uses Organize when at least two lanes meet and it is worth it', () => {
+    const start = (them: (string | null)[]) => table({ lanes: ['KW', 'QS', '9S'], perks: ['organize K'], mana: { blue: 2 } }, { lanes: them, marks: [{ glowing: true }, { glowing: true }, { glowing: true }] })
+    expect(share(choices(start(['8C', '7C', '3C'])), (action) => action.ability === 'organize')).toBe(1)
+    expect(share(choices(start(['8C', null, null])), (action) => action.ability === 'organize')).toBe(0)
+  })
+  it('uses the Devil with a face card when it needs much mana, and any Relentless kill it can get', () => {
+    const devil = table({ lanes: ['9S'], hand: ['JC', '9C'], tarots: ['devil', 'justice'], deck: [] }, { lanes: ['8C'] })
+    expect(choices(act(devil, { type: 'useTarot', seat: 0, tarot: 'devil' }))[0]).toMatchObject({ at: { card: '0-1' } })
+    const jack = seen(act(table({ lanes: ['JS'], perks: ['relentless J'] }, { lanes: ['3C', '4C', 'KC'], marks: [{}, { glowing: true }, { glowing: true }] }), attack(0, 0)))
+    expect(share(choices(jack), (action) => action.at?.lane === 1)).toBe(1)
+    expect(share(choices(act(jack, choose(1)).pending ? seen(act(jack, choose(1))) : jack), (action) => action.at === null)).toBe(1)
+  })
+  it('answers what its own perks ask', () => {
+    const shape = act(table({ lanes: ['7W', '3P'], hand: ['KS', '4C'], perks: ['shapeshifter 7'], mana: { white: 2 } }, { lanes: ['QC'] }), use(0, 'shapeshifter'))
+    expect(share(choices(shape), (action) => action.at?.card === '0-2')).toBe(1)
+  })
+  it('asks for a draw when it is far behind, and agrees when the round goes nowhere', () => {
+    const behind = table({ lanes: ['4S'], hand: [] }, { lanes: ['KC', 'QC', 'JC'], hand: ['KS', '9C'] })
+    expect(share(choices(behind), (action) => action.type === 'askDraw' && action.on)).toBe(1)
+    expect(share(choices(table({ lanes: ['4S', 'KS'], hand: ['5S'] }, { lanes: ['KC', 'QC'] })), (action) => action.type === 'askDraw')).toBe(0)
   })
   it('puts a perk on a Tarot where it fits, then goes on', () => {
     const between: WarotState = { ...table({ tarots: ['justice'] }, {}), phase: 'between' }

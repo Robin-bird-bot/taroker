@@ -1,12 +1,12 @@
 import { drawTo } from '../../engine/piles'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { mark, plain, type Held } from './cards'
+import { mark, plain, turnBack, type Held } from './cards'
 import { NO_MANA } from './mana'
-import { effectOf } from './numbers'
+import { changedBy } from './numbers'
 import { firstTarots, LOSER_PICKS_FROM, offers, WINNER_PICKS_FROM } from './picks'
 import {
-  eachInPlay, HAND_SIZE, inPlay, LANES, MAX_TAROTS, note, OPENING_CARDS, other, STEPS, TAROT_IDS, withPlayer,
+  eachInPlay, first, HAND_SIZE, inPlay, LANES, MAX_TAROTS, note, OPENING_CARDS, other, QUIET_TURNS, STEPS, TAROT_IDS, withPlayer,
   type Player, type Step, type TarotId, type WarotState,
 } from './state'
 import { TAROTS, type TarotEffect } from './tarots'
@@ -25,12 +25,12 @@ export function deal(state: WarotState): WarotState {
     const { hand, pile } = drawTo(HAND_SIZE, [], player.deck.map(plain))
     return {
       ...player, hand, deck: pile, lost: player.lost.map(plain), lanes: Array.from({ length: lanesFor(player) }, () => null),
-      mana: NO_MANA, tower: null, used: [], begun: false, rally: null, todo: [],
+      mana: NO_MANA, tower: null, used: [], begun: false, rally: null, asksDraw: false, todo: [],
     }
   })
   const round = state.round + 1
   const next = note(
-    { ...state, players, round, phase: 'placing', opening: players.map(({ hand }) => Math.min(OPENING_CARDS, hand.length)), pending: null, winner: null },
+    { ...state, players, round, phase: 'placing', opening: players.map(({ hand }) => Math.min(OPENING_CARDS, hand.length)), pending: null, tasks: [], quiet: 0, winner: null },
     { type: 'round', round, first: state.turn },
   )
   return [0, 1].reduce((now, seat) => eachTarot(now, seat, 'roundStarts'), next)
@@ -40,29 +40,60 @@ export function deal(state: WarotState): WarotState {
 export function startTurn(state: WarotState, seat: Seat): WarotState {
   const player = state.players[seat]
   const { hand, begun, rally } = player
-  const waited = (held: Held) => (begun ? (effectOf(player, held.card)?.turnInHand?.(held) ?? held) : held)
+  const waited = (held: Held) => (begun ? changedBy(player, held, 'turnInHand') : held)
   let next = note({ ...state, turn: seat }, { type: 'turn', seat })
   next = withPlayer(next, seat, { used: [], begun: true, hand: hand.map(waited), rally: rally && { ...rally, now: true } })
-  next = eachInPlay(next, seat, (held) => effectOf(player, held.card)?.turnInPlay?.(held) ?? held)
-  return eachTarot(next, seat, 'turnStarts')
+  next = eachTarot(eachInPlay(next, seat, (held) => changedBy(player, held, 'turnInPlay')), seat, 'turnStarts')
+  // Time Bombs go off before anything else. That can end the round.
+  const bombs = inPlay(next.players[seat]).filter(({ marks }) => marks?.bomb)
+  return bombs.length > 0 ? first(next, ...bombs.map(({ key }) => ({ do: 'time-bomb' as const, seat, key })), { do: 'checkRound' }) : next
+}
+
+/** Whatever lasts for a number of this player's turns has one less to go. */
+function wearOff(state: WarotState, seat: Seat): WarotState {
+  let next = state
+  const worn = (held: Held, lane: number | null): Held => {
+    const { effects, copyFor } = held.marks ?? {}
+    const now = effects?.some(({ turns }) => turns)
+      ? mark(held, { effects: effects.flatMap((effect) => (effect.turns === undefined ? [effect] : effect.turns > 1 ? [{ ...effect, turns: effect.turns - 1 }] : [])) })
+      : held
+    if (copyFor === undefined) return now
+    if (copyFor > 1) return mark(now, { copyFor: copyFor - 1 })
+    const real = turnBack(now)
+    next = note(next, { type: 'turnedBack', seat, lane, from: held.card, into: real.card })
+    return real
+  }
+  const { lanes, hand } = state.players[seat]
+  const change = { lanes: lanes.map((held, lane) => held && worn(held, lane)), hand: hand.map((held) => worn(held, null)) }
+  return withPlayer(next, seat, change)
 }
 
 /** The turn is over. So is the round, if someone has no cards left in play. */
 export function endTurn(state: WarotState): WarotState {
-  const empty = state.players.map((player) => inPlay(player).length === 0)
-  let next: WarotState = { ...state, pending: null, turns: state.turns + 1 }
+  let next: WarotState = wearOff({ ...state, pending: null, tasks: [], turns: state.turns + 1 }, state.turn)
   // A Rallying Cry works for one turn. One that began during this turn is still to come.
   if (next.players[state.turn].rally?.now) next = withPlayer(next, state.turn, { rally: null })
-  if (empty[0] && empty[1]) return endRound(next, null)
-  if (empty[0] || empty[1]) return endRound(next, empty[0] ? 1 : 0)
-  return startTurn(next, other(state.turn))
+  const over = checkRound(next)
+  if (over) return over
+  // With no cards left to draw or play, a round could go on for ever.
+  const isStuck = next.players.every(({ deck, hand }) => deck.length + hand.length === 0)
+  next = { ...next, quiet: isStuck ? next.quiet + 1 : 0 }
+  return next.quiet >= QUIET_TURNS ? endRound(next, null, 'quiet') : startTurn(next, other(state.turn))
 }
 
-function endRound(state: WarotState, winner: Seat | null): WarotState {
+/** The end of the round, if someone has no cards left in play. */
+export function checkRound(state: WarotState): WarotState | null {
+  const empty = state.players.map((player) => inPlay(player).length === 0)
+  if (empty[0] && empty[1]) return endRound(state, null)
+  return empty[0] || empty[1] ? endRound(state, empty[0] ? 1 : 0) : null
+}
+
+/** A round nobody wins is lost for both. If they agreed on that, their cards in play are lost as well. */
+export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' | 'quiet'): WarotState {
   const players = state.players.map((player, seat): Player => {
-    const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null }
+    const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null, asksDraw: false, sore: winner !== null && seat !== winner }
     if (seat === winner) return { ...after, deck: [...player.deck, ...[...inPlay(player), ...player.hand].map(plain)] }
-    return { ...after, lost: [...player.lost, ...player.hand] }
+    return { ...after, lost: [...player.lost, ...inPlay(player), ...player.hand] }
   })
   // What was Hidden stays hidden until the next round begins. Everything else on the cards is over.
   const settled = players.map((player) => ({ ...player, lost: player.lost.map((held) => mark(plain(held), { hidden: held.marks?.hidden })) }))
@@ -70,8 +101,8 @@ function endRound(state: WarotState, winner: Seat | null): WarotState {
   const out = settled.map((player, seat) => seat !== winner && player.deck.length === 0)
   const isOver = out[0] || out[1]
   return note(
-    { ...state, players: settled, winner, phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null },
-    { type: 'roundEnd', round: state.round, winner },
+    { ...state, players: settled, winner, pending: null, tasks: [], phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null },
+    { type: 'roundEnd', round: state.round, winner, ...(draw && { draw }) },
   )
 }
 

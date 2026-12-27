@@ -8,17 +8,35 @@ export interface Origin {
   unseenBy?: Seat
 }
 
+/** Something a perk does to a card's numbers from outside, for the round or for some of its owner's turns. */
+export interface Effect extends Origin {
+  attack: number
+  defense: number
+  /** How many ends of its owner's turns are left. Without it, it lasts for the round. */
+  turns?: number
+}
+
 /** What has happened to a card this round. All of it is gone when the round ends. */
 export interface Marks {
   /** The Sun: always face up in play. */
   glowing?: true
   /** The Moon: the other player never sees it. */
   hidden?: true
+  /** A perk turned it face up for the round. */
+  revealed?: true
   /** What stands in front of it, and the perk of another card that put it there. */
   shield?: number
   shieldFrom?: Origin
   /** A Mine that is ready. Only its owner knows. */
   armed?: true
+  /** It can die in place of another card. Only its owner knows. */
+  lamb?: true
+  /** Attacks can only go for a card that taunts. */
+  taunting?: true
+  /** A Time Bomb goes off at the start of its owner's next turn. This is the perk that made it one. */
+  bomb?: Perk
+  /** An Ambush made its first attack, or a Trap was attacked. */
+  sprung?: true
   /** Which way Overcharge goes. It starts at 1. */
   charge?: 1 | -1
   /** How many of its owner's cards died next to an Avenger. */
@@ -29,8 +47,14 @@ export interface Marks {
   losses?: number
   /** How many times an Infinite came back. */
   deaths?: number
-  /** The Curses of the cards it killed. */
-  curses?: Origin[]
+  /** How many cards a Sanguine killed. */
+  kills?: number
+  /** What other cards and used perks did to its numbers. */
+  effects?: Effect[]
+  /** The real card, while it is a copy of another one or a Knight's Queen. */
+  was?: PlayingCard
+  /** How many ends of its owner's turns until it turns back. Without it, it does so at the end of the round. */
+  copyFor?: number
 }
 
 /**
@@ -44,19 +68,27 @@ export interface Held {
 }
 
 /** Changes a card's marks. Whatever is set to undefined is taken off. */
-export function mark(held: Held, change: Marks): Held {
-  const marks = Object.fromEntries(Object.entries({ ...held.marks, ...change }).filter(([, value]) => value !== undefined)) as Marks
-  return { ...plain(held), ...(Object.keys(marks).length > 0 && { marks }) }
+export function mark({ key, card, marks: old }: Held, change: Marks): Held {
+  const marks = Object.fromEntries(Object.entries({ ...old, ...change }).filter(([, value]) => value !== undefined)) as Marks
+  return { key, card, ...(Object.keys(marks).length > 0 && { marks }) }
 }
-/** The card without anything that happened to it. */
-export const plain = ({ key, card }: Held): Held => ({ key, card })
+/** The real card, without anything that happened to it. */
+export const plain = ({ key, card, marks }: Held): Held => ({ key, card: marks?.was ?? card })
+/** A copy, or a Knight's Queen, is itself again. Whatever else was done to it stays. */
+export const turnBack = (held: Held): Held => ({ ...mark(held, { was: undefined, copyFor: undefined }), card: held.marks?.was ?? held.card })
 /** What stays on a card when it leaves the table. */
 export const leaveTable = (held: Held): Held =>
   held.marks ? mark(plain(held), { glowing: held.marks.glowing, hidden: held.marks.hidden, deaths: held.marks.deaths }) : held
+export const addEffect = (held: Held, effect: Effect): Held => mark(held, { effects: [...(held.marks?.effects ?? []), effect] })
+/** A shield in front of a card. A lower one never replaces a higher one. */
+export const giveShield = (held: Held, shield: number, shieldFrom?: Origin): Held =>
+  (held.marks?.shield ?? 0) >= shield ? held : mark(held, { shield, shieldFrom })
 
 export const isHidden = (held: Held) => held.marks?.hidden === true
 /** Can the other player see it while it lies in a lane? A Hidden card always stays face down. */
-export const isOpen = (held: Held) => held.marks?.glowing === true && !isHidden(held)
+export const isOpen = (held: Held) => (held.marks?.glowing === true || held.marks?.revealed === true) && !isHidden(held)
+/** Turns a card up for the round, unless nothing can reveal it. */
+export const reveal = (held: Held): Held => (isHidden(held) ? held : mark(held, { revealed: true }))
 
 export const isRed = (card: PlayingCard) =>
   isJoker(card) ? card.joker === 1 : card.suit === 'swords' || card.suit === 'pentagrams'
@@ -67,7 +99,7 @@ export const isFace = (rank: Rank) => rank === 'J' || rank === 'Q' || rank === '
 export const strength = (rank: Rank) => RANKS.indexOf(rank) + 1
 
 export type Winner = 'attacker' | 'defender' | 'tie'
-/** Why a fight ended as it did. `red`: equal numbers, and red beats black. `ace`: an Ace beats a face card. */
+/** Why two cards end as they do. `red`: equal numbers, and red beats black. `ace`: an Ace beats a face card. */
 export type Why = 'joker' | 'ace' | 'numbers' | 'red' | 'tie'
 
 /** Who wins when this attack meets this defense. A tie is up to the attacker. */

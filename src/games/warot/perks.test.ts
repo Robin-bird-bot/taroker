@@ -170,7 +170,8 @@ describe('Shield', () => {
     const view = warot.viewFor(state, 0)
     expect(view.pending).toMatchObject({ shown: [{ seat: 0 }] })
     expect(view.log.at(-1)).toMatchObject({ sides: [{ card: card('KS') }, { card: null, numbers: null }] })
-    expect(warot.viewFor(state, 1).log.at(-1)).toMatchObject({ sides: [{ card: card('KS') }, { card: card('2C') }] })
+    // The King lived and turned back over, so the other player's log does not name it any more.
+    expect(warot.viewFor(state, 1).log.at(-1)).toMatchObject({ sides: [{ card: null, numbers: null, again: true }, { card: card('2C') }] })
   })
 })
 

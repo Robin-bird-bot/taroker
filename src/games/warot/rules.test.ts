@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cardId, isJoker } from '../../engine/cards'
-import { ABILITIES, targetChoices } from './abilities'
+import { ABILITIES } from './abilities'
 import { AFTER_TWO, fight, isNumber, strength } from './cards'
 import { PERKS } from './perks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
@@ -279,9 +279,10 @@ describe('hidden information', () => {
     state = seen(act(state, attack(0, 0)))
     expect(state.players[0].lost).toHaveLength(1)
     const { log, ...view } = warot.viewFor(state, 0)
-    // The log keeps what both saw in the fight, and nothing else.
+    // The Queen lived and turned back over, so not even the log names her.
     expect(secret(view)).toEqual([])
-    expect(secret(log)).toEqual(['"Q"'])
+    expect(secret(log)).toEqual([])
+    expect(log.findLast(({ type }) => type === 'fight')).toMatchObject({ winner: 'defender', why: null, sides: [{ card: card('9S') }, { card: null, numbers: null, perks: [], again: true }] })
     expect(JSON.stringify(view)).not.toContain('seed')
   })
 })
@@ -289,32 +290,28 @@ describe('hidden information', () => {
 describe('abilities as a general system', () => {
   const { bolster } = PERKS
   afterEach(() => {
-    delete ABILITIES.swap
+    delete ABILITIES.rest
     PERKS.bolster = bolster
   })
-  it('can come from a perk, need a target and keep the card in play', () => {
-    // Only in this test, not in the game. It needs two targets picked first.
-    ABILITIES.swap = {
-      name: 'Swap',
-      text: 'Pick one of their cards and a card in your hand.',
-      endsTurn: true,
-      problem: (state, seat) => (state.players[seat].hand.length > 0 ? null : 'You need a card in your hand.'),
-      targets: ['theirs', 'hand'],
+  it('can come from a perk and keep the card in play', () => {
+    // Only in this test, not in the game.
+    ABILITIES.rest = {
+      name: 'Rest',
+      text: 'Do nothing for a turn.',
+      takesTurn: true,
+      problem: (state, { seat }) => (state.players[seat].hand.length > 0 ? null : 'You need a card in your hand.'),
       resolve: (state) => state,
     }
-    PERKS.bolster = { ability: 'swap' }
+    PERKS.bolster = { ability: 'rest' }
     const perks = ['bolster 9']
     const state = table({ lanes: ['9S'], hand: ['3C', '4C'], perks }, { lanes: ['QC', '5C'] })
-    const uses = legalActions(state, 0).filter((action) => action.type === 'useAbility')
-    expect(uses).toHaveLength(4)
-    expect(targetChoices(state, 0, 0, ['theirs', 'theirs'])).toHaveLength(2)
-    expect(refuse(state, use(0, 'swap'))).toBe('Pick something it can be used on.')
-    const after = act(state, uses[0])
+    expect(legalActions(state, 0).filter((action) => action.type === 'useAbility')).toEqual([use(0, 'rest')])
+    const after = act(state, use(0, 'rest'))
     expect(after.players[0].lanes[0]).not.toBeNull()
     expect(after.turn).toBe(1)
     const noHand = table({ lanes: ['9S'], perks }, { lanes: ['QC'] })
-    expect(refuse(noHand, uses[0])).toBe('You need a card in your hand.')
-    expect(warot.viewFor(noHand, 0).abilities[0]).toMatchObject([{ id: 'swap', reason: 'You need a card in your hand.' }])
+    expect(refuse(noHand, use(0, 'rest'))).toBe('You need a card in your hand.')
+    expect(warot.viewFor(noHand, 0).abilities[0]).toMatchObject([{ id: 'rest', reason: 'You need a card in your hand.' }])
   })
   it('are refused for a card that does not have them', () => {
     const state = table({ lanes: ['9S'] }, { lanes: ['QC'] })

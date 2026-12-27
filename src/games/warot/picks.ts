@@ -30,7 +30,12 @@ export const ranksFor = (id: PerkId): Rank[] => {
 }
 const byRank = (a: Rank, b: Rank) => RANKS.indexOf(a) - RANKS.indexOf(b)
 
-export const fits = (id: PerkId, slot: Slot) => slot === 'any' || slot === suitOf(id)
+const isForQueens = (id: PerkId) => ranksFor(id).includes('Q')
+/** Does a perk fit in this slot of a Tarot? The Lovers can hold any perk for Queens, next to their own suit. */
+export const fits = (id: PerkId, tarot: TarotId, slot: number) => {
+  const suit = slotsOf(tarot)[slot]
+  return suit === 'any' || suit === suitOf(id) || (tarot === 'lovers' && isForQueens(id))
+}
 export const newTarot = (id: TarotId): OwnedTarot => ({ id, perks: slotsOf(id).map(() => null) })
 
 // ---- cards to pick from
@@ -66,7 +71,7 @@ export function firstTarots(state: WarotState, seat: Seat): [Offer[], WarotState
  */
 export function offers(state: WarotState, seat: Seat, count: number): [Offer[], WarotState] {
   const player = state.players[seat]
-  const free = player.tarots.flatMap(({ id, perks }) => slotsOf(id).filter((_, i) => !perks[i]))
+  const hasRoom = (id: PerkId) => player.tarots.some((tarot) => tarot.perks.some((old, slot) => !old && fits(id, tarot.id, slot)))
   const list: Offer[] = []
   let next = state
   for (let i = 0; i < count; i++) {
@@ -79,7 +84,7 @@ export function offers(state: WarotState, seat: Seat, count: number): [Offer[], 
       continue
     }
     const unused = PERK_IDS.filter((id) => !list.some((offer) => 'perk' in offer && offer.perk.id === id))
-    const fitting = unused.filter((id) => free.some((slot) => fits(id, slot)))
+    const fitting = unused.filter(hasRoom)
     const [perk, made] = newPerk(next, i === 0 && fitting.length > 0 ? fitting : unused, state.round)
     next = made
     list.push({ perk })
@@ -105,8 +110,10 @@ export function startAttaching(player: Player, key: string, tarot: TarotId, slot
   const perk = player.spare.find((spare) => spare.key === key)
   const on = player.tarots.find(({ id }) => id === tarot)
   if (!perk || !on || !(slot in on.perks)) return 'You do not have that.'
-  if (!fits(perk.id, slotsOf(tarot)[slot])) return 'That perk does not fit there.'
-  const others = attachedPerks(player).filter((old) => old !== on.perks[slot])
+  if (!fits(perk.id, tarot, slot)) return 'That perk does not fit there.'
+  // On The Lovers several perks for Queens work together. Anywhere else a rank has one perk at most.
+  const together = tarot === 'lovers' ? on.perks : []
+  const others = attachedPerks(player).filter((old) => old !== on.perks[slot] && !(isForQueens(perk.id) && isForQueens(old.id) && together.includes(old)))
   const asks = perk.ranks.flatMap((rank) => others.filter((old) => old.ranks.includes(rank)).map((old) => ({ rank, old: old.key })))
   return { perk: key, tarot, slot, asks, answers: [] }
 }

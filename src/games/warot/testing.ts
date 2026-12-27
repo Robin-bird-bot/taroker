@@ -67,7 +67,14 @@ export function table(you: Side, them: Side, seed = 5): WarotState {
 }
 
 export const attack = (lane: Lane, target: Lane, seat = 0): WarotAction => ({ type: 'attack', seat, lane, target })
-export const use = (lane: Lane, ability: string, seat = 0): WarotAction => ({ type: 'useAbility', seat, lane, ability, targets: [] })
+export const use = (lane: Lane, ability: string, seat = 0): WarotAction => ({ type: 'useAbility', seat, lane, ability })
+/** Answers a perk that asks for a lane or a card in the hand. Null skips it. */
+export const choose = (at: Lane | string | null, seat = 0): WarotAction => ({ type: 'choose', seat, at: at === null ? null : typeof at === 'number' ? { lane: at } : { card: at } })
+/** Uses the perk of a card in the hand on a lane. */
+export const useHand = (card: string, lane: Lane, seat = 0): WarotAction => ({ type: 'useHand', seat, card, lane })
+export const playCard = (card: string, lane: Lane, seat = 0): WarotAction => ({ type: 'play', seat, card, lane })
+/** What the game asks, as its owner and the other player see it. */
+export const asked = (state: WarotState) => (state.pending?.type === 'choice' ? [state.pending.seat, state.pending.what, state.pending.options.map((at) => ('lane' in at ? at.lane : at.card))] : null)
 /** Uses a Tarot on a lane or a card. */
 export const useTarot = (state: WarotState, tarot: TarotId, at: Lane | string, seat = 0): WarotState =>
   act(state, { type: 'useTarot', seat, tarot }, { type: 'aim', seat, at: typeof at === 'number' ? { lane: at } : { card: at } })

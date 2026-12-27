@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { offers, slotsOf, suitOf } from './picks'
+import { offers, ranksFor, slotsOf, suitOf } from './picks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
 import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Perk, type TarotId, type WarotState } from './state'
 import { act, attack, perk, refuse, seen, table } from './testing'
@@ -67,10 +67,12 @@ describe('the cards after a round', () => {
       expect(cards.some((offer) => 'perk' in offer && suitOf(offer.perk.id) === 'wands')).toBe(true)
     }
   })
-  it('have perks for 4 to 10, with more numbers as the game goes on', () => {
+  it('have perks for 4 to 10, with more numbers as the game goes on, and perks for one other card', () => {
     const shares = [1, 2, 3, 4, 9].map((round) => {
-      const perks = perksIn(many([['fool', null, null, null]], round))
-      for (const { ranks } of perks) for (const rank of ranks) expect(['4', '5', '6', '7', '8', '9', '10']).toContain(rank)
+      const all = perksIn(many([['fool', null, null, null]], round))
+      for (const { id, ranks } of all) for (const rank of ranks) expect(ranksFor(id)).toContain(rank)
+      const perks = all.filter(({ id }) => ranksFor(id).length > 1)
+      for (const { ranks } of all.filter((one) => !perks.includes(one))) expect(ranks).toHaveLength(1)
       return [2, 3].map((count) => Math.round((perks.filter(({ ranks }) => ranks.length === count).length / perks.length) * 100))
     })
     const expected = [[10, 0], [25, 3], [35, 8], [42, 15], [42, 15]]
@@ -106,6 +108,25 @@ describe('putting a perk on a Tarot', () => {
   it('is not possible during a round', () => {
     const state = act(arranging([['justice', null]], ['strong 9']), { type: 'ready', seat: 0 }, { type: 'ready', seat: 1 }, { type: 'first', seat: 1, first: 0 })
     expect(refuse(state, attach('strong 9', 'justice'))).not.toBe('allowed')
+  })
+})
+
+describe('The Lovers', () => {
+  const lovers = (...perks: (string | null)[]) => arranging([['lovers', ...perks], ['fool', null, null, null]], ['inspiring Q', 'knight Q', 'strong 9'])
+  it('hold any perk for Queens in any slot, but nothing else that is not Cups', () => {
+    const state = act(lovers(), attach('inspiring Q', 'lovers', 0), attach('knight Q', 'lovers', 2))
+    expect(on(state)[0]).toEqual(['inspiring Q', null, 'knight Q'])
+    expect(refuse(state, attach('strong 9', 'lovers', 1))).toBe('That perk does not fit there.')
+  })
+  it('only let them work together there: anywhere else, one has to go', () => {
+    const elsewhere = act(lovers('beloved Q'), attach('knight Q', 'fool', 0))
+    expect(warot.viewFor(elsewhere, 0).step).toMatchObject({ attaching: { ask: { rank: 'Q', old: { id: 'beloved' }, oldIsLast: true, newIsLast: true } } })
+    const onFool = act(arranging([['lovers'], ['fool', 'beloved Q', null, null]], ['knight Q']), attach('knight Q', 'lovers', 0))
+    expect(on(act(onFool, keep('new')))).toEqual([['knight Q', null, null], [null, null, null]])
+  })
+  it('still destroy the one in the slot', () => {
+    const state = act(lovers('beloved Q'), attach('knight Q', 'lovers', 0))
+    expect(warot.viewFor(state, 0).step).toMatchObject({ attaching: { ask: null, destroys: { id: 'beloved' } } })
   })
 })
 

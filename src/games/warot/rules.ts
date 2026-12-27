@@ -3,18 +3,22 @@ import { allowed, refused, type GameRules, type Outcome } from '../../engine/gam
 import { drawTo, takeCards } from '../../engine/piles'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { ABILITIES, abilitiesOf, abilityProblem, entering, resolveAbility, sameTargets, targetChoices, type Target } from './abilities'
+import { abilitiesOf, abilityProblem, resolveAbility } from './abilities'
 import { isOpen, plain } from './cards'
+import { arrivals, arrive } from './entering'
 import { attack, settle } from './fights'
+import { HAND_USES, handPerk, handProblem, resolveHandUse } from './hand'
 import { namedOf } from './log'
 import { NO_MANA } from './mana'
 import { attach, deletePerk, deleteTarot, fits, isDecided, JUDGED, mustConfirm, slotsOf, startAttaching, take } from './picks'
-import { beforeTheGame, betweenRounds, busyBetween, endTurn, startTurn, stepDone } from './rounds'
+import { PERKS } from './perks'
+import { beforeTheGame, betweenRounds, busyBetween, endRound, stepDone } from './rounds'
 import {
-  DECK_SIZE, inPlay, MAX_TAROTS, note, other, withLane, withPlayer,
+  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
 } from './state'
 import { TAROTS } from './tarots'
+import { answerChoice, goOn } from './tasks'
 import { resolveUse, sameAim, USES, useProblem, type Aim } from './uses'
 import { viewFor, type WarotView } from './view'
 
@@ -23,7 +27,13 @@ export type WarotAction =
   | { type: 'play'; seat: Seat; card: string; lane: Lane }
   | { type: 'draw'; seat: Seat }
   | { type: 'attack'; seat: Seat; lane: Lane; target: Lane }
-  | { type: 'useAbility'; seat: Seat; lane: Lane; ability: string; targets: Target[] }
+  | { type: 'useAbility'; seat: Seat; lane: Lane; ability: string }
+  /** Uses the perk of a card in the hand on a lane. */
+  | { type: 'useHand'; seat: Seat; card: string; lane: Lane }
+  /** Answers a perk that asked for something. Null skips it. */
+  | { type: 'choose'; seat: Seat; at: Aim | null }
+  /** Asks for a draw, or stops asking. It takes no turn, and can be done during the other player's. */
+  | { type: 'askDraw'; seat: Seat; on: boolean }
   /** Begins to use a Tarot. Then `aim` says on what, or `cancel` stops it. */
   | { type: 'useTarot'; seat: Seat; tarot: TarotId }
   | { type: 'aim'; seat: Seat; at: Aim }
@@ -58,12 +68,12 @@ export function createGame(names: [string, string], seed: Seed): WarotState {
     ;[cards, seed] = shuffle(everyPlayingCard(), seed)
     return {
       name, deck: cards.slice(0, DECK_SIZE).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
-      tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, todo: [],
+      tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, sore: false, asksDraw: false, todo: [],
     }
   })
   const [first, next] = randomBelow(2, seed)
   return beforeTheGame({
-    seed: next, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, winner: null, champion: null, log: [],
+    seed: next, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, tasks: [], quiet: 0, winner: null, champion: null, log: [],
   })
 }
 
@@ -77,18 +87,24 @@ function waitingFor(state: WarotState): Seat[] {
 }
 
 type Move<Type extends WarotAction['type']> = Extract<WarotAction, { type: Type }>
-/** The turn goes on if something still has to be answered. */
-const endUnlessPending = (state: WarotState) => (state.pending ? state : endTurn(state))
+/** Does whatever still has to happen first, and then the turn is over. */
+const thenEndTurn = (state: WarotState): WarotState => ({ ...state, tasks: [...state.tasks, { do: 'endTurn' }] })
 
-function useAbility(state: WarotState, { seat, lane, ability: id, targets }: Move<'useAbility'>): Outcome<WarotState> {
+function useAbility(state: WarotState, { seat, lane, ability: id }: Move<'useAbility'>): Outcome<WarotState> {
   const held = state.players[seat].lanes[lane]
   if (!held) return refused('You have no card in that lane.')
-  if (!(id in ABILITIES) || !abilitiesOf(state.players[seat], held.card).includes(id)) return refused('That card cannot do that.')
+  if (!abilitiesOf(state.players[seat], held.card).includes(id)) return refused('That card cannot do that.')
   const problem = abilityProblem(state, seat, lane, id)
+  return problem ? refused(problem) : allowed(resolveAbility(state, seat, lane, id))
+}
+
+function useHand(state: WarotState, { seat, card: key, lane }: Move<'useHand'>): Outcome<WarotState> {
+  const held = state.players[seat].hand.find((card) => card.key === key)
+  if (!held) return refused('That card is not in your hand.')
+  const problem = handProblem(state, seat, held)
   if (problem) return refused(problem)
-  if (!targetChoices(state, seat, lane, ABILITIES[id].targets).some((way) => sameTargets(way, targets))) return refused('Pick something it can be used on.')
-  const next = resolveAbility(state, id, { seat, lane, targets })
-  return allowed(ABILITIES[id].endsTurn ? endUnlessPending(next) : next)
+  const { lanes } = HAND_USES[PERKS[handPerk(state, seat, held)!.id].handUse!]
+  return lanes(state, seat).includes(lane) ? allowed(resolveHandUse(state, seat, held, lane)) : refused('It cannot be used on that.')
 }
 
 function play(state: WarotState, { seat, card: key, lane }: Move<'play'>): Outcome<WarotState> {
@@ -96,13 +112,17 @@ function play(state: WarotState, { seat, card: key, lane }: Move<'play'>): Outco
   const cards = takeCards(player.hand, [key], (card) => card.key)
   if (!cards) return refused('That card is not in your hand.')
   if (player.lanes[lane] !== null) return refused('That lane is not empty.')
-  const held = entering(player, cards.taken[0])
+  const [held] = cards.taken
+  const isOpening = state.phase === 'placing'
   const down = note(withLane(withPlayer(state, seat, { hand: cards.rest }), seat, lane, held), {
-    type: 'play', seat, lane, card: held.card, ...(state.phase === 'placing' && { opening: true }), ...(isOpen(held) && { open: true }),
+    type: 'play', seat, lane, card: held.card, ...(isOpening && { opening: true }), ...(isOpen(held) && { open: true }),
   })
-  if (state.phase === 'playing') return allowed(endTurn(down))
-  // Turns begin once both sides have put down their opening cards.
-  return allowed(waitingFor(down).length > 0 ? down : startTurn({ ...down, phase: 'playing' }, down.turn))
+  const next = arrive(down, seat, lane, isOpening)
+  if (!isOpening) return allowed(thenEndTurn(next))
+  if (waitingFor(next).length > 0) return allowed(next)
+  // Turns begin once both sides have put down their opening cards, and those have done what they do then.
+  const arriving = [state.turn, other(state.turn)].flatMap((whose) => filled(next.players[whose]).flatMap((at) => arrivals(next, whose, at)))
+  return allowed({ ...next, phase: 'playing', tasks: [...arriving, { do: 'firstTurn' }] })
 }
 
 function draw(state: WarotState, seat: Seat): Outcome<WarotState> {
@@ -111,28 +131,30 @@ function draw(state: WarotState, seat: Seat): Outcome<WarotState> {
   const count = Math.max(1, ...player.tarots.map(({ id }) => TAROTS[id].draws?.(player) ?? 1))
   const { hand, pile } = drawTo(player.hand.length + count, player.hand, player.deck)
   const cards = hand.slice(player.hand.length).map(({ card }) => card)
-  return allowed(endTurn(note(withPlayer(state, seat, { hand, deck: pile }), { type: 'draw', seat, cards })))
+  return allowed(thenEndTurn(note(withPlayer(state, seat, { hand, deck: pile }), { type: 'draw', seat, cards })))
 }
 
 /** Answers what the game asked during a turn. */
 function answer(state: WarotState, pending: Pending, action: Exclude<WarotAction, { type: 'nextRound' }>): Outcome<WarotState> {
   const { seat } = action
   const answered: WarotState = { ...state, pending: null }
-  if (pending.type === 'tie' && action.type === 'tie') return allowed(settle(answered, pending.fight, pending.roll, action.choice))
+  if (pending.type === 'tie' && action.type === 'tie') return allowed(settle(answered, pending.fight, pending.chance, action.choice))
   if (pending.type === 'look' && action.type === 'seen') {
     const seats = pending.seats.filter((waiting) => waiting !== seat)
-    if (seats.length > 0) return allowed({ ...state, pending: { ...pending, seats } })
-    if (pending.next === 'shuffle') return allowed({ ...state, pending: { type: 'shuffle', seat: state.turn } })
-    return allowed(pending.next === 'goOn' ? answered : endTurn(answered))
+    return allowed(seats.length > 0 ? { ...state, pending: { ...pending, seats } } : answered)
   }
-  if (pending.type === 'shuffle' && action.type === 'shuffle') return allowed(endTurn(action.yes ? shuffleLanes(answered, seat) : answered))
+  if (pending.type === 'shuffle' && action.type === 'shuffle') return allowed(action.yes ? shuffleLanes(answered, seat) : answered)
+  if (pending.type === 'choice' && action.type === 'choose') {
+    const { at } = action
+    if (at === null ? !pending.canSkip : !pending.options.some((option) => sameAim(option, at))) return refused('Pick one of those.')
+    return allowed(answerChoice(state, pending, at))
+  }
   if (pending.type === 'aim') {
     if (action.type === 'cancel') return allowed(answered)
     if (action.type === 'aim') {
       const use = USES[pending.tarot]!
       if (!use.targets(state, seat).some((target) => sameAim(target, action.at))) return refused('It cannot be used on that.')
-      const next = resolveUse(answered, seat, pending.tarot, action.at)
-      return allowed(use.endsTurn ? endUnlessPending(next) : next)
+      return allowed(resolveUse(answered, seat, pending.tarot, action.at))
     }
   }
   return refused('Something else has to be answered first.')
@@ -206,9 +228,23 @@ function arrange(state: WarotState, attaching: Attaching | null, action: Exclude
 }
 
 function applyAction(state: WarotState, action: WarotAction): Outcome<WarotState> {
+  const result = act(state, action)
+  if (!result.ok) return result
+  const next = goOn(result.state)
+  // Both want it to be a draw. If something is being shown or answered, that comes first.
+  const isDraw = next.phase === 'playing' && !next.pending && next.players.every(({ asksDraw }) => asksDraw)
+  return allowed(isDraw ? endRound(next, null, 'asked') : next)
+}
+
+function act(state: WarotState, action: WarotAction): Outcome<WarotState> {
   if (action.type === 'nextRound') return state.phase === 'roundEnd' ? allowed(betweenRounds(state)) : refused('The round is not over.')
   const { seat } = action
   if (state.phase === 'roundEnd' || state.phase === 'gameOver') return refused('The round is over.')
+  if (action.type === 'askDraw') {
+    if (state.phase !== 'playing') return refused('Not before the round has begun.')
+    if (state.players[seat].asksDraw === action.on) return refused('Nothing would change.')
+    return allowed(note(withPlayer(state, seat, { asksDraw: action.on }), { type: 'askedDraw', seat, on: action.on }))
+  }
   if (!waitingFor(state).includes(seat)) return refused(state.phase === 'playing' ? 'It is not your turn.' : 'The other player is not ready yet.')
   if (state.pending) return answer(state, state.pending, action)
   if (state.phase === 'between') return between(state, state.players[seat].todo[0], action)
@@ -217,8 +253,14 @@ function applyAction(state: WarotState, action: WarotAction): Outcome<WarotState
   switch (action.type) {
     case 'draw':
       return draw(state, seat)
-    case 'attack':
-      return attack(state, { seat, lane: action.lane, target: action.target })
+    case 'attack': {
+      const rival = state.players[other(seat)]
+      if (rival.lanes[action.target] && !openLanes(rival).includes(action.target)) return refused('Only the card that taunts can be attacked.')
+      const fought = attack(state, { seat, lane: action.lane, target: action.target })
+      return fought.ok ? allowed(thenEndTurn(fought.state)) : fought
+    }
+    case 'useHand':
+      return useHand(state, action)
     case 'useAbility':
       return useAbility(state, action)
     case 'useTarot': {
@@ -241,6 +283,8 @@ export function legalActions(state: WarotState, seat: Seat): WarotAction[] {
         return (['stay', 'die'] as const).map((choice) => ({ type: 'tie', seat, choice }))
       case 'shuffle':
         return [true, false].map((yes) => ({ type: 'shuffle', seat, yes }))
+      case 'choice':
+        return [...pending.options, ...(pending.canSkip ? [null] : [])].map((at) => ({ type: 'choose', seat, at }))
       case 'aim':
         return [...USES[pending.tarot]!.targets(state, seat).map((at): WarotAction => ({ type: 'aim', seat, at })), { type: 'cancel', seat }]
       default:
@@ -252,7 +296,7 @@ export function legalActions(state: WarotState, seat: Seat): WarotAction[] {
   const { hand, lanes, deck } = player
   const plays = lanes.flatMap((held, lane) => (held ? [] : hand.map(({ key }): WarotAction => ({ type: 'play', seat, card: key, lane }))))
   if (state.phase === 'placing') return plays
-  const targets = state.players[other(seat)].lanes.flatMap((held, lane) => (held ? [lane] : []))
+  const targets = openLanes(state.players[other(seat)])
   const mine = lanes.flatMap((held, lane) => (held ? [{ held, lane }] : []))
   return [
     ...(deck.length > 0 ? [{ type: 'draw' as const, seat }] : []),
@@ -261,11 +305,13 @@ export function legalActions(state: WarotState, seat: Seat): WarotAction[] {
     ...mine.flatMap(({ held, lane }) =>
       abilitiesOf(player, held.card)
         .filter((ability) => abilityProblem(state, seat, lane, ability) === null)
-        .flatMap((ability) =>
-          targetChoices(state, seat, lane, ABILITIES[ability].targets).map((chosen): WarotAction => ({ type: 'useAbility', seat, lane, ability, targets: chosen })),
-        ),
+        .map((ability): WarotAction => ({ type: 'useAbility', seat, lane, ability })),
     ),
+    ...hand
+      .filter((held) => handProblem(state, seat, held) === null)
+      .flatMap((held) => HAND_USES[PERKS[handPerk(state, seat, held)!.id].handUse!].lanes(state, seat).map((lane): WarotAction => ({ type: 'useHand', seat, card: held.key, lane }))),
     ...player.tarots.filter(({ id }) => useProblem(state, seat, id) === null).map(({ id }): WarotAction => ({ type: 'useTarot', seat, tarot: id })),
+    { type: 'askDraw', seat, on: !player.asksDraw },
   ]
 }
 
@@ -289,7 +335,7 @@ function stepActions(state: WarotState, seat: Seat, step: Step): WarotAction[] {
       return [
         ...player.spare.flatMap((perk) =>
           player.tarots.flatMap(({ id }) =>
-            slotsOf(id).flatMap((slot, i): WarotAction[] => (fits(perk.id, slot) ? [{ type: 'attach', seat, perk: perk.key, tarot: id, slot: i }] : [])),
+            slotsOf(id).flatMap((_, i): WarotAction[] => (fits(perk.id, id, i) ? [{ type: 'attach', seat, perk: perk.key, tarot: id, slot: i }] : [])),
           ),
         ),
         ...perks.map(({ key }): WarotAction => ({ type: 'deletePerk', seat, perk: key })),
