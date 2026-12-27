@@ -1,9 +1,9 @@
-import type { PlayingCard, Rank, Suit } from '../../../engine/cards'
+import { isJoker, type PlayingCard, type Rank, type Suit } from '../../../engine/cards'
 import { PERKS } from '../../../data'
 import type { WarotAction } from '../../../games/warot/rules'
 import { betweenRounds, deal } from '../../../games/warot/rounds'
-import { effectOf } from '../../../games/warot/numbers'
-import { newTarot } from '../../../games/warot/picks'
+import { changedBy } from '../../../games/warot/numbers'
+import { newTarot, ranksFor } from '../../../games/warot/picks'
 import { withPlayer, type Perk, type PerkId, type Player, type TarotId, type WarotState } from '../../../games/warot/state'
 import { RIVAL, YOU } from '../store'
 
@@ -87,25 +87,78 @@ export const tryTarot = (id: TarotId): Try => {
   return { before: (state) => before(giveTarot(yourTurn({ ...state, players: state.players.map((player) => ({ ...player, lanes: player.lanes.slice(0, 3) })) }), id)), moves }
 }
 
-const NUMBERS: Rank[] = ['4', '5', '6', '7', '8', '9', '10']
-/** A perk on a number you have in play, on a Tarot it fits. Your mana is full, so that it can be used. */
+/** What makes a perk do something: the card across from it, cards for your hand, and where the card with the perk is. */
+interface Setup {
+  theirs?: PlayingCard
+  mine?: PlayingCard
+  hand?: PlayingCard[]
+  /** The card with the perk is in your hand, with a free lane to put it in. */
+  inHand?: true
+  /** Ash attacks it at once. */
+  isHit?: true
+  more?: (state: WarotState) => WarotState
+}
+const [LOW, NINE, QUEEN] = [card('4', 'wands'), card('9', 'cups'), card('Q', 'swords')]
+const NEAR = (state: WarotState) => lay(state, YOU, [card('7', 'swords'), , card('8', 'wands')] as never)
+const WEAK = (state: WarotState) => lay(state, RIVAL, [card('5', 'cups'), , card('6', 'pentagrams')] as never)
+const SETUPS: Partial<Record<PerkId, Setup>> = {
+  ranged: { inHand: true, theirs: LOW },
+  bodyguard: { inHand: true },
+  'warm-up': { inHand: true },
+  subterfuge: { inHand: true, mine: LOW },
+  inspiring: { inHand: true },
+  beloved: { inHand: true },
+  demoralizing: { inHand: true },
+  'shield-pack': { inHand: true },
+  curse: { theirs: KING },
+  counter: { theirs: KING },
+  backup: { theirs: KING },
+  infinite: { theirs: KING },
+  scout: { theirs: KING },
+  revolutionary: { theirs: QUEEN },
+  unyielding: { theirs: card('J', 'cups'), isHit: true },
+  trap: { theirs: NINE, isHit: true },
+  cautious: { theirs: NINE, isHit: true },
+  slippery: { theirs: NINE, isHit: true },
+  'armor-piercing': { theirs: LOW, more: (state) => withPlayer(state, RIVAL, { lanes: state.players[RIVAL].lanes.map((each) => each && { ...each, marks: { ...each.marks, shield: 9 } }) }) },
+  'sore-loser': { more: (state) => you(state, () => ({ sore: true })) },
+  shapeshifter: { hand: [KING] },
+  kamikaze: { theirs: NINE },
+  poisoner: { theirs: LOW },
+  relentless: { theirs: LOW, more: WEAK },
+  commander: { theirs: LOW, more: (state) => WEAK(NEAR(state)) },
+  sanguine: { theirs: LOW },
+  knight: { theirs: KING, hand: [NINE] },
+  organize: { theirs: LOW, more: (state) => WEAK(NEAR(state)) },
+  mighty: { hand: [card('4', 'cups'), card('6', 'cups')], mine: card('K', 'cups') },
+}
+/** A perk on a card in play or in your hand, on a Tarot it fits. Your mana is full, so that it can be used. */
 export function tryPerk(id: PerkId): Try {
   const { suit } = PERKS.find((perk) => perk.id === id)!
+  const { theirs, mine, hand = [], inHand, isHit, more = (state: WarotState) => state } = SETUPS[id] ?? {}
   return {
     before: (state) => {
       let next = fullMana(yourTurn(state))
-      const mine = next.players[YOU].lanes[1]!.card
-      const rank = 'rank' in mine && NUMBERS.includes(mine.rank) ? mine.rank : '7'
-      if (!('rank' in mine) || mine.rank !== rank) next = lay(next, YOU, [next.players[YOU].lanes[0]!.card, card(rank, suit)])
+      const old = next.players[YOU].lanes[1]!.card
+      const able = ranksFor(id)
+      const has = mine ?? old
+      const isFine = !inHand && !isJoker(has) && able.includes(has.rank)
+      const rank = isFine ? has.rank : able[Math.floor(able.length / 2)]
+      const picked = isFine ? has : card(rank, suit)
+      next = lay(next, YOU, [inHand ? null : next.players[YOU].lanes[0]!.card, inHand ? has : picked])
+      next = give(next, ...(inHand ? [picked] : []), ...hand)
+      if (theirs) next = lay(next, RIVAL, [next.players[RIVAL].lanes[0]!.card, theirs])
       const perk: Perk = { key: `test-${++made}`, id, ranks: [rank] }
-      const free = giveTarot(next, 'fool').players[YOU].tarots.map((tarot) => ({ ...tarot, perks: tarot.perks.map((old) => (old?.ranks.includes(rank) ? null : old)) }))
+      const free = giveTarot(next, 'fool').players[YOU].tarots.map((tarot) => ({ ...tarot, perks: tarot.perks.map((each) => (each?.ranks.includes(rank) ? null : each)) }))
       const at = free.findIndex((tarot) => tarot.id === 'fool')
       const slot = Math.max(0, free[at].perks.indexOf(null))
-      free[at] = { ...free[at], perks: free[at].perks.map((old, i) => (i === slot ? perk : old)) }
+      free[at] = { ...free[at], perks: free[at].perks.map((each, i) => (i === slot ? perk : each)) }
       next = you(next, ({ lost }) => ({ tarots: free, lost: lost.length > 0 ? lost : [held(KING)] }))
       // As if the card had been put in play with the perk.
-      return you(next, (player) => ({ lanes: player.lanes.map((each, lane) => (each && lane === 1 ? (effectOf(player, each.card)?.enters?.(each) ?? each) : each)) }))
+      next = you(next, (player) => ({ lanes: player.lanes.map((each, lane) => (each && lane === 1 ? changedBy(player, each, 'enters') : each)) }))
+      return { ...more(next), turn: isHit ? RIVAL : YOU }
     },
+    ...(isHit && { moves: () => [{ type: 'attack', seat: RIVAL, lane: 1, target: 1 }] }),
   }
 }
 
@@ -118,7 +171,7 @@ export const tryFight = (mine: PlayingCard, theirs: PlayingCard): Try => ({
 })
 const useCard = (mine: PlayingCard, ability: string): Try => ({
   before: tryFight(mine, KING).before,
-  moves: () => [{ type: 'useAbility', seat: YOU, lane: 1, ability, targets: [] }],
+  moves: () => [{ type: 'useAbility', seat: YOU, lane: 1, ability }],
 })
 export const tryJoker = useCard(JOKER, 'joker')
 export const tryTwo = useCard(card('2', 'cups'), 'two')

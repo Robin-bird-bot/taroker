@@ -41,7 +41,7 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
           <button key={id} onClick={() => (sound.magic(), go(tryTarot(id)))}>{tarotName(id)}</button>
         ))}
       </div>
-      <p>Get a perk, on a card you have in play</p>
+      <p>Get a perk, on a card in play or in your hand</p>
       <div>
         {PERK_IDS.map((id) => (
           <button key={id} onClick={() => (sound.magic(), go(tryPerk(id)))}>{PERKS.find((perk) => perk.id === id)!.name}</button>
