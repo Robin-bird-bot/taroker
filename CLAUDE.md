@@ -39,7 +39,7 @@ src/engine/          shared, no UI: random numbers, decks, piles, turns, action 
 src/games/taroker/   Taroker rules, card effects, bots
 src/games/warot/     Warot rules, card effects, bots
 src/ui/              shared pieces: Card, Hand, Preview, menus
-src/ui/table/        shared by both tables: the rail, the fan, portraits, screen shapes
+src/ui/table/        shared by both tables: the edge, the fan, portraits, panels, the log, screen shapes
 src/ui/taroker/      Taroker table
 src/ui/warot/        Warot table
 src/data/            card text and numbers

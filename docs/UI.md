@@ -53,12 +53,14 @@ Design every screen for a computer, a phone held sideways and a phone held uprig
 ## Changing a table's layout
 What the tables look like is in `docs/TABLES.md`. Pieces that both tables use are in `src/ui/table/`:
 - `screen.ts`: which of the three shapes the screen is, and how big `u` is
-- `Rail.tsx`, `Portrait.tsx`: the table's edge, and a player's picture
-- `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at
+- `TableTop.tsx`, `Portrait.tsx`: the table and its edge, and a player's picture
+- `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at. `order.ts` keeps the player's own order as cards come and go
+- `Panel.tsx`: a box in the middle of the darkened game that scrolls when it is too long, and `LogPanel`, the log. Each game writes its own log lines
 
 The Taroker table is split in two so its layout can be swapped without touching the game:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
 - `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, and column sizes in `columns.ts`. They only draw. A test fails if a layout imports rules or makes moves itself
+- `src/ui/taroker/Panels.tsx` holds what opens over the table: the menu, the hand list, the log and the piles
 
 To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. Build Warot's table the same way.
 
@@ -67,11 +69,12 @@ Phones have no hover, so nothing may depend on it.
 
 | | Mouse | Touch |
 |---|---|---|
-| Preview a card | hover, after a short delay | press and hold, or tap a card you cannot play |
+| Preview a card | hover, after a short delay | slide a finger across your hand. Elsewhere, press and hold, or tap a card you cannot play |
 | Select a card | click | tap (it lifts and shows its preview) |
 | Play or discard | button | button |
+| Move a card in your hand | press and drag | press and hold, then drag |
 
-Dragging can be added later as an extra, never as the only way.
+From the keyboard, Shift and an arrow key moves a card. Dragging only ever rearranges the hand. It is never the only way to do anything in the game.
 
 ## Clear for everyone
 - Suits and effects are never shown by colour alone.

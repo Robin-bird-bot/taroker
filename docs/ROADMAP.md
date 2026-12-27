@@ -31,11 +31,13 @@ Built 26 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 1c: Table additions
 See `docs/phases/phase-1c.md` and `docs/TABLES.md`. No rules change.
-- [ ] Whose turn it is, and the round, shown on the table
-- [ ] "?" list of poker hands, draw and discard piles, and the log as a shared piece
-- [ ] 2, 3 and 4 players share the table's width, with symbols that work for any number of plays and discards
-- [ ] A simpler table edge, and played hands in one steady size with the outline right against the cards
-- [ ] Dragging cards to rearrange the fan, replacing the Sort button
+- [x] Whose turn it is, and the round, shown on the table
+- [x] "?" list of poker hands, draw and discard piles, and the log as a shared piece
+- [x] 2, 3 and 4 players share the table's width, with symbols that work for any number of plays and discards
+- [x] A simpler table edge, and played hands in one steady size with the outline right against the cards
+- [x] Dragging cards to rearrange the fan, replacing the Sort button
+
+Built 26 December 2026. Waiting for Wyatt to play it.
 
 **Done when** Wyatt can play a full game with them on his computer and on his phone, both ways up.
 
