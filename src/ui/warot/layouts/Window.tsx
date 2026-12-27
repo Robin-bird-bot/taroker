@@ -21,28 +21,35 @@ export function Window({ told, screen, onUse }: { told: Told; screen: Screen; on
 
   // It goes beside what it is about, wherever there is room for it.
   useLayoutEffect(() => {
-    const table = box.current!.offsetParent!.getBoundingClientRect()
-    const at = told.beside.getBoundingClientRect()
-    const height = box.current!.offsetHeight / u
-    const [left, right, top, bottom] = [at.left - table.left, at.right - table.left, at.top - table.top, at.bottom - table.top].map((value) => value / u)
-    const [x, y] = [(left + right) / 2 - width / 2, (top + bottom) / 2 - height / 2]
-    const spots = {
-      right: { x: right + GAP, y, fits: right + GAP + width < across - 1 },
-      left: { x: left - GAP - width, y, fits: left - GAP - width > 1 },
-      above: { x, y: top - GAP - height, fits: top - GAP - height > 0.5 },
-      below: { x, y: bottom + GAP, fits: bottom + GAP + height < tall - 0.5 },
+    const place = () => {
+      if (!box.current) return
+      const table = box.current.offsetParent!.getBoundingClientRect()
+      const at = told.beside.getBoundingClientRect()
+      const height = box.current.offsetHeight / u
+      const [left, right, top, bottom] = [at.left - table.left, at.right - table.left, at.top - table.top, at.bottom - table.top].map((value) => value / u)
+      const [x, y] = [(left + right) / 2 - width / 2, (top + bottom) / 2 - height / 2]
+      const spots = {
+        right: { x: right + GAP, y, fits: right + GAP + width < across - 1 },
+        left: { x: left - GAP - width, y, fits: left - GAP - width > 1 },
+        above: { x, y: top - GAP - height, fits: top - GAP - height > 0.5 },
+        below: { x, y: bottom + GAP, fits: bottom + GAP + height < tall - 0.5 },
+      }
+      const isLow = top > tall / 2 - 4
+      const order: (keyof typeof spots)[] = told.isInHand
+        ? ['above', 'right', 'left', 'below']
+        : shape === 'upright'
+          ? isLow ? ['above', 'below'] : ['below', 'above']
+          : told.tarot
+            ? ['left', 'right', 'above', 'below']
+            : isLow ? ['below', 'right', 'left', 'above'] : ['above', 'right', 'left', 'below']
+      const best = spots[order.find((side) => spots[side].fits) ?? order[0]]
+      box.current.style.left = `${Math.max(1, Math.min(across - width - 1, best.x)) * u}px`
+      box.current.style.top = `${Math.max(0.6, Math.min(tall - height - 0.6, best.y)) * u}px`
     }
-    const isLow = top > tall / 2 - 4
-    const order: (keyof typeof spots)[] = told.isInHand
-      ? ['above', 'right', 'left', 'below']
-      : shape === 'upright'
-        ? isLow ? ['above', 'below'] : ['below', 'above']
-        : told.tarot
-          ? ['left', 'right', 'above', 'below']
-          : isLow ? ['below', 'right', 'left', 'above'] : ['above', 'right', 'left', 'below']
-    const best = spots[order.find((side) => spots[side].fits) ?? order[0]]
-    box.current!.style.left = `${Math.max(1, Math.min(across - width - 1, best.x)) * u}px`
-    box.current!.style.top = `${Math.max(0.6, Math.min(tall - height - 0.6, best.y)) * u}px`
+    place()
+    // A card in the hand may still be rising.
+    const moving = told.beside.getAnimations()
+    if (moving.length > 0) void Promise.allSettled(moving.map(({ finished }) => finished)).then(place)
   }, [told, width, u, shape, across, tall])
 
   const { tarot, card } = told

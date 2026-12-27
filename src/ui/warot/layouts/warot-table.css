@@ -375,7 +375,7 @@
 .wt.sideways .log-button { left: calc(1.8 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
 .wt.sideways .menu-button { left: calc(1.8 * var(--u)); top: calc(50% + 0.4 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }
 .wt.upright .log-button { left: calc(1.4 * var(--u)); top: calc(10 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
-.wt.upright .menu-button { right: calc(1.4 * var(--u)); top: calc(10 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
+.wt.upright .menu-button { left: calc(1.4 * var(--u)); bottom: calc(21.8 * var(--u)); width: calc(9 * var(--u)); height: calc(4.8 * var(--u)); }
 
 .wpile {
   position: absolute;

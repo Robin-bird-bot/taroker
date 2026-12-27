@@ -64,7 +64,9 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
   }
 
   const look = useEffectEvent(() => {
-    const isBusy = isOff || !!find('.fan-card.held') || !!data.step
+    // A finger that holds a card without moving wants to read about it. Once it moves, it is dragging.
+    const isDragging = !pinned.current && !!find('.fan-card.held')
+    const isBusy = isOff || isDragging || !!data.step
     const at = isBusy ? null : (pinned.current ?? (mouse.current && under(mouse.current.x, mouse.current.y)))
     const found = at && describe(at)
     if (!found) pinned.current = null
@@ -105,7 +107,9 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
     const up = () => window.clearTimeout(press.timer)
     const move = (event: PointerEvent) => {
       mouse.current = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY }
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > WOBBLE) up()
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= WOBBLE) return
+      up()
+      if (event.pointerType === 'touch' && find('.fan-card.held')) pin(null)
     }
     const leave = () => void (mouse.current = null)
     window.addEventListener('pointerdown', down, true)

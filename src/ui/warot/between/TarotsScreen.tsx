@@ -134,7 +134,7 @@ export function TarotsScreen({ title, player, screen, arranging, onArrange, uses
         else onClose?.()
       }}
     >
-      <h2>{mustDelete ? 'Delete a Tarot' : title}</h2>
+      <h2 className={mustDelete ? 'asks' : undefined}>{mustDelete ? 'Delete a Tarot' : title}</h2>
       <div ref={box} className="all-tarots">
         <OwnTarots tarots={tarots} spare={spare} shape={screen.shape} chosen={chosen} trying={question ? null : arranging ? loose : null} onChoose={choose} />
       </div>

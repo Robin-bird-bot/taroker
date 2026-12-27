@@ -78,6 +78,8 @@
   row-gap: calc(0.4 * var(--wide) * var(--u));
   padding-bottom: calc(0.36 * var(--wide) * var(--u));
 }
+/* A picked card rises, and must not touch the title */
+.sideways .options { margin-top: calc(1 * var(--u)); }
 .option {
   width: calc(var(--wide) * var(--u));
   transition: translate 0.12s, scale 0.12s;
@@ -205,7 +207,8 @@
   padding: calc(0.8 * var(--u));
 }
 .overlay.sideways h2 { font-size: calc(2.6 * var(--f)); }
-.overlay.sideways.tarots-screen h2 { display: none; }
+/* No room for a title that only names the screen */
+.overlay.sideways.tarots-screen h2:not(.asks) { display: none; }
 .overlay.sideways .options { gap: calc(1.2 * var(--u)); }
 .overlay.sideways .caption {
   min-height: calc(4 * var(--f));
