@@ -29,7 +29,7 @@ Do one of these:
 - **Play a hand:** one poker hand, face up. 3 per round.
 - **Discard:** any number of cards, face down. Others see only how many. 2 per round.
 
-You may also play any number of Tarots during your turn. Then redraw to 7.
+Tarots are played as part of a hand and stay with it. A hand can have any number of them. **[?10]** Then redraw to 7.
 
 You cannot skip a turn. If you have no hand to play and no discards left, you may discard, but it uses up one of your hands. After your third hand you are done for the round.
 
@@ -42,7 +42,7 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 | 2 to 10 | face value |
 | Jack, Queen, King | 11, 12, 13 |
 | Ace | 11, whether used high or low in a straight |
-| Joker | the card it stands for; 10 if no rank is implied: in a flush, as a high card, or as a pair of Jokers, also inside a full house |
+| Joker | the card it stands for; 10 if nothing says which rank it is: in a flush, as a high card, or when Jokers pair only with each other, also inside a full house |
 
 ## Hands
 | Hand | Cards | Bonus |
@@ -60,6 +60,7 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 
 - **Only these hands exist**, and each uses exactly the number of cards shown. No spare cards, and no five of a kind.
 - **Straights do not wrap around.** An Ace goes before a 2 or after a King, never in the middle. An older special card allowed wrapping; it has been removed.
+- **Jokers:** they become whatever scores the most. If the same cards could make different hands, the player may choose another. Example: 2 2 Joker Joker is Two Pair for 24, or Four of a Kind for 18.
 
 A hand scores the points of its cards plus its bonus. Example: a royal flush is 11 + 13 + 12 + 11 + 10 + 25 = 82.
 
@@ -68,7 +69,7 @@ Order for effects (from the 2024 rulebook): add to single cards, multiply single
 Cards left in your hand score nothing.
 
 ## Special cards
-- **Tarots:** played on your turn, on yourself or others. The current text is **Section I** of `source/taroker-tarot-abilities-2026.md`: each Tarot has three star levels. Ignore Section II. Players unlock stronger levels over time, but a deck can hold only a few of them. **[?4]**
+- **Tarots:** played on your turn, as part of a hand. The current text is **Section I** of `source/taroker-tarot-abilities-2026.md`: each Tarot has three star levels. Ignore Section II. Players unlock stronger levels over time, but a deck can hold only a few of them. **[?4]**
 - **Constellations:** Basic, Rising, Ascended, Planets, Anomalies, with several ways to set how often each appears. See `source/taroker-constellations-2026.md`. **[?5]**
 - **Rituals:** five types. **[?5]**
   - *Bounties*: new ways to draw Tarots
@@ -97,3 +98,4 @@ Write a test for each of these.
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
 8. Settled: see Ties above.
 9. Settled: 2 to 4 players, with bots filling seats.
+10. Before phase 4: Tarots are now played as part of a hand. How does that work for the ones that draw or discard cards (Fool, Magician, High Priestess, Wheel of Fortune, Justice, Hanged Man, Death, Temperance, Tower, Sun), which are most useful before choosing a hand? And can the harmful ones (Moon, Judgement, Devil) be added to an opponent's hand?

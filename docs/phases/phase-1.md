@@ -12,7 +12,7 @@ Taroker with playing cards only, playable from start to finish against bots. No 
    - After every player's third hand, the highest total wins the round. Tied players all win it
    - First to 3 rounds wins the game. If several reach 3 together, those players shuffle, draw 7 and play one hand each. The highest wins; repeat if still tied
 4. **Bots:** 1 to 3 opponents, chosen before the game. One simple style: play the best hand if it is good, otherwise discard toward something better. They see only what a player in their seat could see. Pause briefly so each move can be followed.
-5. **Table:** match `design/table-taroker.png` and `design/table-sketches.html#taroker`, or the layout noted in `docs/DECISIONS.md` if a different one has been chosen. **The layout will change**, so keep it in its own component and stylesheet, and pass it ready-made data and actions. Swapping it must not touch game code
+5. **Table:** a plain first layout. (Replaced in phase 1b by the one in `docs/TABLES.md`.) **The layout will change**, so keep it in its own component and stylesheet, and pass it ready-made data and actions. Swapping it must not touch game code
    - Left: every player's round score, rounds won, and hands and discards left. The current player is highlighted
    - Middle: the last hand played with its score, and your hand
    - Right: the name and score of the cards you have selected, updated as you tap, then Play, Discard, Sort and Menu

@@ -1,0 +1,68 @@
+# The game tables
+
+**Open `design/table-prototype.html` and use it.** It is a clickable sketch of both tables for a computer, a phone held sideways and a phone held upright. Resize the window to switch. Pictures are in `design/tables/`.
+
+Copy its layout, sizes and behaviour. Do **not** copy its rules or bots; those are stand-ins. The real rules come from `src/games/`.
+
+Keep each table in its own components and stylesheet. It receives ready-made data and actions, so the layout can change without touching game code.
+
+## Shared by both games
+- **The table is only for what is in play:** the hands played in Taroker, the battlefield in Warot. Your fan, buttons, active cards, piles and the players' portraits all sit off it, on the plain dark background. A raised fan may cover the table's lower edge.
+- **Table edge:** a pixel rail with corner pieces and a thin inlaid line inside it. Taroker's is blue with gold studs, Warot's is stone blocks with purple corners. The prototype draws it from a 24 x 24 tile.
+- **One layout per screen shape.** Everything is sized from one unit, `u`, set for each shape:
+
+| Shape | When | Size in `u` |
+|---|---|---|
+| Computer | wider than tall, 560 px or taller | 144 x 90 |
+| Phone sideways | wider than tall, under 560 px | 108 x 50 |
+| Phone upright | taller than wide | 52 x 86 or more |
+
+- Changing shape in the middle of a game keeps the game and the selected cards.
+
+### The fan
+- Your hand is a curved fan at the bottom centre, overlapped so each card's corner and left side show.
+- **At rest it sits low.** It rises when the mouse reaches it and drops when the mouse leaves. The card under the mouse lifts, straightens and grows.
+- **Selected cards** stay raised with an outline, and stay behind the card to their right, so the next card's number is never covered.
+- Work out which card is under the mouse from the cards' resting places, not from the lifted card. Otherwise cards flicker.
+- **Too many cards:** they first move closer together. When the corners would no longer show, the fan shows part of the hand, with arrows at the ends that say how many more there are. The mouse wheel works too.
+- **Two small round buttons**, one at each end, switch parts of the hand on and off: playing cards on the left, Tarots (Taroker) or items (Warot) on the right. They are pixel circles with a small card back inside.
+  - They **only show while the fan is raised**. If everything is switched off they stay visible, so there is a way back
+  - Moving the mouse from the fan to a button must not drop the fan, and pressing one keeps it raised
+  - They stay in the same place when part of the hand is switched off
+  - Switching a part off also deselects its cards
+- **Touch:** the first tap raises the fan. Sliding a finger looks through the cards. A tap picks a card. A tap elsewhere lowers it.
+
+### Portraits
+Players and opponents will later pick a tarot character as their profile, shown like the portraits in a dialogue scene. Keep the portrait frames large and square, and pass the picture in, so a character can be swapped or change expression. For now they are plain silhouettes.
+
+| Shape | Taroker | Warot opponent |
+|---|---|---|
+| Computer | 14 u | 14 u |
+| Phone sideways | 8.4 u | 8.4 u |
+| Phone upright | 9.6 u | 11 u |
+
+## Taroker
+- **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour: Ash orange, Vesper teal, Rook pink, you gold.
+- **Hands played** sit in a column under their player, on every screen shape, with all the columns visible at once. Each hand has a thin, quiet outline in the player's colour, with its name centred underneath and its score beside it.
+- **Played hands are slightly see-through** (80%) so they do not distract. Pointing at one makes it solid.
+- **Tarots are part of the hand they are played with.** You select them together with the playing cards, and they show at the right end of that hand, at the same height as the other cards. They are not shown anywhere else.
+- **Computer:** hands start large and shrink together as more are played, up to 3 each.
+- **Phones:** hands are always small, and **the score is what stands out**. All the columns scroll up and down together inside the table, and the newest hand scrolls into view. Upright, the score sits on its own line under the name.
+- **Click a hand** to bring it to the middle, large, over a see-through dark background. Below it is a list: each card, anything added to it and by what (such as "9 +3 The Star"), its score, then each Tarot with its text, the bonus and the total. Clicking a card or its line turns both gold. Click outside or press Escape to close. No instructions on screen.
+- **Your controls** are at the bottom right: the name of the selected hand and any Tarots going with it, then small Play and Discard buttons, with symbols for how many of each are left. On an upright phone they sit between the table and the fan, where a raised fan does not cover them.
+- **Never show the score before a hand is played.** Name only.
+- **If the cards could be more than one hand,** show every name. The highest scoring one is highlighted and is what gets played. Clicking another chooses that one instead. Changing the cards goes back to the highest.
+- **Active relics and items** come in a later phase. Opponents' go beside their portraits, yours at the bottom left, next to the Constellation. Everyone's are always visible, and pointing at one or tapping it shows the full card.
+
+## Warot
+- **The battlefield is the focus:** each player's three cards in a row on their own side, with a gap between. There is room for the far-left and far-right lanes, which are not drawn.
+- **The opponent's portrait** is at the top centre, with their hand face down behind it.
+- **To attack:** click your card, then the card to hit. There is no Attack button. Cards that can be hit get a dashed outline.
+- **Use** appears under a selected card that has an ability.
+- **To play a card:** pick it in the fan, then click an empty lane. **To draw:** click your deck.
+- **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one or tapping it shows the full card.
+- **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
+
+## Later
+- Phase 3: satisfying sounds and animations for playing a hand and counting up its score. Wyatt wants this to feel exciting, like Vampire Survivors. Leave room for it: score hands step by step from the breakdown, not all at once.
+- Profiles: tarot characters to choose as a portrait, for the player and for opponents.

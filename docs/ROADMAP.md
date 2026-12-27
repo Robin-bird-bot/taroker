@@ -18,8 +18,18 @@ Built 26 December 2026. Waiting for Wyatt to play a full game on his phone.
 
 **Done when** a full game against bots works on a phone, and 1,000 bot-only games all finish.
 
+## Phase 1b: New Taroker table
+See `docs/phases/phase-1b.md` and `docs/TABLES.md`.
+- [ ] The rail and the fan as shared pieces, ready for Warot
+- [ ] The Taroker table for a computer, a phone held sideways and a phone held upright
+- [ ] Choosing between hands when Jokers could make more than one
+- [ ] Opening a played hand to see its score card by card
+- [ ] Every screen works on an upright phone
+
+**Done when** Wyatt can play a full game on the new table on his computer and on his phone, both ways up.
+
 ## Phase 2: Warot basics
-Settle the open questions in `docs/rules/WAROT.md` first. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
+See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
 - [ ] Turns, cards in play, attacking and defending, round and game end
 - [ ] One simple bot
 - [ ] Table at all three screen sizes
@@ -27,7 +37,8 @@ Settle the open questions in `docs/rules/WAROT.md` first. This phase comes this 
 **Done when** a full game against a bot works on a phone.
 
 ## Phase 3: Table feel
-- [ ] Card movement: deal, play, discard, attack, score count-up
+- [ ] Card movement: deal, play, discard, attack
+- [ ] Satisfying sounds and animations for playing a hand and counting up its score. This should feel exciting, like Vampire Survivors. Score hands step by step from the breakdown, not all at once
 - [ ] Smart touches: sort hand, show the best hand, show what a play will score
 - [ ] Game log, settings, save and continue, basic sounds
 
@@ -57,6 +68,7 @@ Settle the open questions in `docs/rules/WAROT.md` first. This phase comes this 
 
 ## Phase 8: Full visual design
 - [ ] Final look for menus, tables, preview, win and loss screens
+- [ ] Profiles: tarot characters to choose as a portrait, for the player and for opponents
 - [ ] Tutorials for both games
 - [ ] Music and sound
 - [ ] Can be installed to a phone's home screen

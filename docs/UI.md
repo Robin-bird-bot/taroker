@@ -33,25 +33,29 @@ See `docs/PLAYING_CARDS.md`.
 Every image is saved 8 times larger than its pixel grid. Let the browser shrink it normally. Do not use `image-rendering: pixelated`: at uneven sizes it makes some pixels wider than others.
 
 ## Screens
-Design every screen for a computer and a phone held sideways **at the same time**. Never finish the computer version first.
+The game tables are described in `docs/TABLES.md`.
+
+Design every screen for a computer, a phone held sideways and a phone held upright **at the same time**. Never finish the computer version first.
 
 | Check at | Stands for |
 |---|---|
 | 1440 x 900 | laptop |
 | 844 x 390 | recent iPhone, sideways, full screen |
-| 667 x 331 | small phone, sideways, with the browser bar showing. The tightest case |
+| 667 x 331 | small phone, sideways, with the browser bar showing |
+| 390 x 720 | recent iPhone, upright |
+| 375 x 640 | small phone, upright |
 
-- Height is what runs out. On a phone, put opponents, piles and buttons at the sides, not in extra rows above and below.
+- Sideways, height is what runs out. There, put opponents, piles and buttons at the sides, not in extra rows above and below.
 - Keep the whole table on one screen. No page scrolling during a game.
 - Touch targets at least 44 x 44 px. Nothing important under the notch or home bar (use `env(safe-area-inset-*)`).
-- Held upright, show a "turn your phone sideways" message. iPhone Safari does not let a web page force rotation.
+- Every screen works held upright too. There is no "turn your phone sideways" message.
 
 ## Changing a table's layout
 The table is split in two so its layout can be swapped without touching the game:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
 - `src/ui/taroker/layouts/` holds the layouts. Each is one component and one stylesheet that only draws. A test fails if a layout imports rules or makes moves itself
 
-To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. `SidePanels` is option A in `design/layouts-taroker.png`. Build Warot's table the same way.
+To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. Build Warot's table the same way.
 
 ## Mouse and touch
 Phones have no hover, so nothing may depend on it.

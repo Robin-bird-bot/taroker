@@ -3,7 +3,7 @@
 ## Settled
 | Date | Decision |
 |---|---|
-| 2026-12-26 | Both games playable on a computer or a phone held sideways |
+| 2026-12-26 | Both games playable on a computer or a phone, held sideways or upright. This replaces "sideways only" |
 | 2026-12-26 | Cards are redesigned around the art, with text drawn by the game |
 | 2026-12-26 | Built in phases: basic mechanics first, advanced mechanics in their own stages, then interface, shop, multiplayer and a separate campaign for each game |
 | 2026-12-26 | Claude Code never needs a plan approved. Questions come at the very start or very end of a phase; only urgent ones interrupt |
@@ -51,6 +51,15 @@
 | 2026-12-26 | Warot: in a fight a Joker loses to every other card. Two Jokers are an ordinary tie |
 | 2026-12-26 | Warot: remembering seen cards is part of the game. Nothing on screen may show or hint at a card once it is face down again: no "Seen" labels, and no ranks in the log |
 | 2026-12-26 | The table layouts will change. Each table is its own component and stylesheet, given ready-made data and actions, so swapping it never touches game code |
+| 2026-12-26 | The tables follow `docs/TABLES.md` and `design/table-prototype.html`. The earlier layouts A, B and C are dropped |
+| 2026-12-26 | Taroker: a Joker makes the highest scoring hand by default, but the player can choose another hand the same cards make. 2 2 Joker Joker is Two Pair (24), or Four of a Kind (18) if chosen |
+| 2026-12-26 | Taroker: the score is never shown before a hand is played, only the name of the hand |
+| 2026-12-26 | Taroker: Tarots are played as part of a hand and stay with it. A hand can have any number of them |
+| 2026-12-26 | A picked card stays behind the card to its right, so that card's number is never hidden |
+| 2026-12-26 | Portraits are large and square, because players and opponents will later pick a tarot character as their picture |
+| 2026-12-26 | Warot: if both players lose their last card together, nobody wins the round and both discard their hands. A player with no deck left then loses the game; if neither has one, it is a draw. Otherwise a coin flip decides who goes first next |
+| 2026-12-26 | Warot: using a Joker that is your last card in play loses you the round |
+| 2026-12-26 | Warot: a player can have up to 3 Tarots active at once |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -59,13 +68,9 @@
 | Old build | Start fresh and use the old Taroker only to look things up |
 | Tarot back design | The word Tarot over each game's sword |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
-| Joker picks the highest score | The rule is followed to the letter, so it sometimes makes a weaker-sounding hand. 2 2 Joker Joker is Two Pair (24), not four 2s (18). 2 3 4 5 Joker uses an Ace (25), not a 6 (20) |
-| Picked cards | A lifted card stays behind the card to its right, so that card's number is never hidden. The sketch draws it in front |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
 ## Open
-- Table layout: A (side panels), B (around a table) or C (big cards) in `design/layouts-taroker.png` and `design/layouts-warot.png`. Not chosen yet, so Taroker uses A
-- Needed before phase 2: Warot questions 1 and 2 in `rules/WAROT.md`: who loses the round when "both die" empties both sides, and whether using a Joker as your last card in play loses the round
-- Needed before phase 4: Taroker questions 4 to 7
+- Needed before phase 4: Taroker questions 4 to 7 and 10. Question 10 is how Tarots that draw or discard cards work now that Tarots are part of a hand, and whether harmful ones can go on an opponent's hand
 - Needed before phase 5: Warot questions 10 and 11: do the finished Tarot cards win over the 2025 document, and how does a player normally draw from the discard pile
 - Needed before phase 5: some Warot perks still name old suits. The King of Swords and King of Cups perks split Hearts and Diamonds from Spades and Clubs. Follow the new red and black groups, or the suit conversion?

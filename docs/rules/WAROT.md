@@ -13,6 +13,7 @@ Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards 
 2. Each player puts 3 cards face down on the battlefield: one in the left lane, one in the middle, one in the right. They keep the other 4 and do not draw back up. There is no hand limit.
 3. Players take turns until one has no cards left in play. That player loses the round.
 4. The loser discards the cards left in their hand. The winner puts their cards from play and from hand on the bottom of their deck.
+   If both players lose their last card at the same moment, nobody wins the round and both discard their hands. A player with no deck left then loses the game; if neither has one, the game is a draw. Otherwise a coin flip decides who goes first next.
 5. If the loser has no cards left in their deck, they lose the game. Otherwise start the next round. The loser picks who goes first.
 
 The first round's first turn is a coin flip. A player whose deck runs out in the middle of a round keeps playing until the round ends. A player who starts a round with fewer than 7 cards plays with what they have.
@@ -45,6 +46,8 @@ Some cards have an ability that works only while they are in play. Using it take
 
 **Joker:** reveal all of the opponent's cards in play, then discard the Joker. The revealed cards turn face down again. Their hand is not revealed.
 
+Using a Joker that is your last card in play loses you the round.
+
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
 ## Memory
@@ -54,17 +57,14 @@ Remembering which cards have been seen is part of the game. Nothing on screen ma
 Swords and Pentagrams are red. Cups and Wands are black. Colour matters because red wins ties.
 
 ## Tarots and perks (phase 5)
+A player can have up to 3 Tarots active at once.
+
 22 Tarots with 1 to 4 perk slots, and 56 perks: one for each rank, Ace to King plus Joker, in each of Swords, Cups, Wands and Pentagrams.
 
 - **Tarot text and slots:** `source/warot-tarot-cards.md`, read from Wyatt's finished cards. Each slot takes one suit of perk. **[?10]**
 - **Perk text:** `source/warot-planning-2025.md`. Ignore the Tarot list in that file, which is older.
 
 ## Open questions
-Before phase 2:
-
-1. If the attacker chooses "both die" and those were the last cards in play on both sides, who loses the round? Suggested: nobody. Both discard their hands and a new round starts, with a coin flip for who goes first. A player with no deck left loses the game; if neither has one, the game is a draw.
-2. If a player uses a Joker that was their last card in play, do they lose the round? Under the rules as written, yes.
-
 Before phase 5:
 
 10. The finished cards differ from the 2025 document. Confirm that the cards win. Changed abilities: Magician, High Priestess, Hierophant, Lovers, Chariot, Strength, Death, Temperance, Devil, Moon. Changed slot counts: Lovers now 3, Tower now 2.

@@ -1,6 +1,6 @@
 # Phase 2: Warot basics
 
-Warot with playing cards and Jokers, playable from start to finish against one bot. No Tarots, perks or items. This brief is the approval: ask any questions first, all together, then build. Rules are in `docs/rules/WAROT.md`. Settle its "Before phase 2" questions at the start.
+Warot with playing cards and Jokers, playable from start to finish against one bot. No Tarots, perks or items. This brief is the approval: ask any questions first, all together, then build. Rules are in `docs/rules/WAROT.md`.
 
 ## Build
 1. **Shared engine:** use what Taroker uses. If something there turns out to be Taroker-only, move it out of `src/engine/` instead of working around it. List what changed in the end report.
@@ -9,11 +9,10 @@ Warot with playing cards and Jokers, playable from start to finish against one b
    - Choices for a player are pending choices: placing cards, "both stay or both die", and who goes first
 3. **Card abilities:** see below.
 4. **Bot:** one opponent. It gets only what a player in its seat could see, and remembers revealed cards the way a person would, sometimes forgetting. Make how well it remembers a single number that is easy to change. Add its memory to the bot, not to the game state other players can read.
-5. **Table:** use `design/table-warot.png` for what must be on screen, and the layout noted in `docs/DECISIONS.md` if one has been chosen
+5. **Table:** the Warot table in `docs/TABLES.md` and `design/table-prototype.html#warot`, for all three screen shapes. Reuse the fan and rail built for Taroker
    - Your own cards in play are face up to you. The other player's are face down
-   - Tap one of your cards in play to select it. The buttons it can use appear: Attack, and Use if it has an ability
    - During a fight or a Joker, show the revealed cards clearly, then turn them back over. Wait for a tap, so nobody misses them
-   - Leave room for the far-left and far-right lanes, but do not show them
+   - Items, Tarots and perks come later. Leave their places empty, with no dashed boxes, and hide the round buttons at the ends of the fan
 6. **Main menu:** Warot's Play button now opens the game.
 
 ## Card abilities
@@ -45,7 +44,8 @@ Tarots, perks, item cards, abilities for 2s or other ranks, far lanes, coins, so
 - The winner's cards from play and hand go to the bottom of their deck. The loser's hand is discarded
 - An empty deck in the middle of a round does not end the game. A loser with an empty deck does
 - 1,000 bot-only games finish. Report the average number of rounds and turns
-- The table at 1440x900, 844x390 and 667x331, with up to 10 cards in hand
+- Both players' last cards dying together, and a Joker used as the last card in play
+- The table at every size in `docs/UI.md`, with 4 and with 20 cards in hand
 
 ## Done when
 Wyatt can play a full game of Warot against a bot on his computer and on his phone.

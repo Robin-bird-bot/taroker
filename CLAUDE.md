@@ -22,9 +22,11 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - `docs/rules/TAROKER.md`, `docs/rules/WAROT.md`: the rules to build from
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
+- `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
 - `docs/FONTS.md`: which font goes where. Read before adding any heading
 - `docs/PLAYING_CARDS.md`: the playing cards, card backs and suit colours
 - `design/card-lab.html`: working prototype of the cards. Match it
+- `design/table-prototype.html`: working sketch of both tables. Match its layout, sizes and behaviour, not its rules or bots
 - `src/data/`: the 22 tarot cards: shared details, Taroker text, Warot text
 - `reference/old-taroker/` (if present, not in git): the earlier single-file Taroker. Look things up in it; do not copy its structure
 
@@ -64,4 +66,4 @@ Card text lives in `src/data/`, never in images. Each card has, per game:
 ## Testing
 - Every rule and every card effect gets a Vitest test. Use worked examples from the rules files where they exist.
 - Before calling a rules change done, run full bot-against-bot games with many seeds and check that every game ends.
-- Before calling interface work done, look at it at 1440x900, 844x390 and 667x331.
+- Before calling interface work done, look at it at 1440x900, 844x390, 667x331, 390x720 and 375x640. Phones work both sideways and upright.
