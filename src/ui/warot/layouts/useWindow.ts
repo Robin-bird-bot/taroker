@@ -103,10 +103,14 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
   useEffect(() => {
     const press = { timer: 0, x: 0, y: 0 }
     const timer = window.setInterval(() => look(), LOOK)
-    const down = (event: PointerEvent) => onDown(event, press)
+    const follow = (event: PointerEvent) => void (mouse.current = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY })
+    const down = (event: PointerEvent) => {
+      follow(event)
+      onDown(event, press)
+    }
     const up = () => window.clearTimeout(press.timer)
     const move = (event: PointerEvent) => {
-      mouse.current = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY }
+      follow(event)
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= WOBBLE) return
       up()
       if (event.pointerType === 'touch' && find('.fan-card.held')) pin(null)

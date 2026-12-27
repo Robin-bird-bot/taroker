@@ -96,6 +96,7 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Mana** is a row of 4 orbs beside each player's Tarots.
 - **A card changed by a perk:** its attack and defense are on small tags at its bottom corners, only when they are not simply its rank. Pointing at it opens a window with the perk and what it does. On touch, hold the card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
+- **Menu** is beside Log on a computer and under it on a sideways phone. On an upright phone it is at the bottom left, clear of the opponent's mana. Items from phase 7 go beside it.
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.

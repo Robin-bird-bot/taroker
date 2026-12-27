@@ -124,7 +124,37 @@
 | Computer players' pace | In both games they pause to think before they act, so the player has time to follow and they feel human. Built in phase 3, described in `FEEL.md` |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
 
+### Warot: picked while building phase 5
+Small gaps in the rules, filled with the simplest option. Each is easy to change.
+
+**Tarots**
+- Every number stops at 0. When it does, the log says so on its own line
+- The Lovers count before Strength, the Hermit, the Sun and the perks. The Hermit goes up to +5 while you have 1 card in play
+- The Star draws 2 cards while you have exactly 1 card in play
+- The Chariot asks only after an attack you won, with 2 or more of your cards in play and the round still going
+- Death and the Devil: the card you give up was not killed, so it earns nothing. Death's victims do count for the Hanged Man
+- Death, the Devil and Justice can be cancelled until you have chosen. The mana is paid when you choose
+- Justice's attack earns 1 red mana like any attack. Its card gets your Tarots and the perk of its number
+- The Moon and the Sun never pick a Joker, or the same card. A Hidden card stays hidden in the discard until the next round is dealt
+- Temperance is not optional. Judgement is skipped when the other deck has 1 card left
+- Both players can have the same Tarot. With a 4th, you must delete one before going on
+
+**Perks**
+- Shields do not add up: the higher one counts. The Shield perk works when the card is put in play, also by a Necromancer
+- Curse also hits a defender that killed the card, but not after Lash Out, Death, a Mine or Justice
+- Infinite is lost for good when the number it had would be 0
+- Rallying Cry is +4 once, on your next turn only, however many of them died
+- Overcharge starts at +3 and switches at the start of each of your turns. Warm Up counts the turns after the first
+- Lash Out at exactly 10 defense: the card survives
+- When the other side arms a Mine you see their mana drop by 2, but not which card it is
+
+**Mana and picks**
+- Coloured mana is spent before white. White mana that does not fit turns one of your coloured ones white
+- What Ash picks, and the perks not yet on a Tarot, can be seen by both
+- Between rounds: Temperance, Judgement, the picks, placing perks, the loser says who goes first, then the cards are dealt
+
 ## Open
+- Warot: if both decks are empty and nobody can get through the other's shields, a round could go on forever. What should happen then?
 - Needed before star levels are added: Taroker question 7
 - Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive
 - Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn

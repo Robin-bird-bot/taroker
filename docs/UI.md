@@ -32,6 +32,8 @@ See `docs/PLAYING_CARDS.md`.
 ## Pixel images in the browser
 Every image is saved 8 times larger than its pixel grid. Let the browser shrink it normally. Do not use `image-rendering: pixelated`: at uneven sizes it makes some pixels wider than others.
 
+The small Warot pictures in `public/art/warot/` (mana, slots, shields, numbers) are the exception: they are saved at their own size. Give them the class `px`, which keeps them sharp.
+
 ## Screens
 The game tables are described in `docs/TABLES.md`.
 
@@ -65,7 +67,7 @@ Each game's table is split in two so its layout can be swapped without touching 
 
 To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`.
 
-Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/WarotTable.tsx`, and every position on it is in `layouts/places.ts`.
+Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/WarotTable.tsx`, and every position on it is in `layouts/places.ts`. The screens between rounds are in `between/`, the animations in `shows/`, and the Test panel, only on Wyatt's computer, in `dev/`.
 
 ### Sound and movement
 `src/ui/feel/` holds everything that is only for show, shared by both games: `sound.ts`, `particles.ts`, `moves.ts` (cards flying, piles, shaking), `blasts.ts` and `arrow.ts`. It knows no rules.
