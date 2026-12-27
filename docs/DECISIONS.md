@@ -27,6 +27,7 @@
 | 2026-12-26 | Warot face cards are side-on figures split by a slanted sash. Its Aces show only a broken crown |
 | 2026-12-26 | Each game has its own playing card back, a pixel pattern and border with an empty middle |
 | 2026-12-26 | Tarots have their own backs with the word Tarot on them |
+| 2026-12-26 | The GitHub repo stays public |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
