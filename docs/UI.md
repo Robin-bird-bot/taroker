@@ -46,6 +46,13 @@ Design every screen for a computer and a phone held sideways **at the same time*
 - Touch targets at least 44 x 44 px. Nothing important under the notch or home bar (use `env(safe-area-inset-*)`).
 - Held upright, show a "turn your phone sideways" message. iPhone Safari does not let a web page force rotation.
 
+## Changing a table's layout
+The table is split in two so its layout can be swapped without touching the game:
+- `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
+- `src/ui/taroker/layouts/` holds the layouts. Each is one component and one stylesheet that only draws. A test fails if a layout imports rules or makes moves itself
+
+To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. `SidePanels` is option A in `design/layouts-taroker.png`. Build Warot's table the same way.
+
 ## Mouse and touch
 Phones have no hover, so nothing may depend on it.
 
