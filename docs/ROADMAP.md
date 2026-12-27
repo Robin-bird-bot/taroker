@@ -1,0 +1,75 @@
+# Roadmap
+
+Each phase ends with something playable or visible. Finish one before starting the next. Order can change; the architecture rules in `CLAUDE.md` cannot.
+
+## Phase 0: Foundation
+See `docs/phases/phase-0.md`.
+
+## Phase 1: Taroker basics
+Playing cards only: no Tarots, Constellations or Rituals. The 2024 rulebook recommends this as the first game for new players too.
+- [ ] Shared engine: seeded shuffling, piles, turns, action log
+- [ ] Finds every legal hand, including Jokers and low Aces
+- [ ] Turns, 3 hands and 2 discards, scoring with a breakdown, first to 3 rounds
+- [ ] One simple bot opponent, then up to three
+- [ ] Plain but usable table at all three screen sizes
+
+**Done when** a full game against bots works on a phone, and 1,000 bot-only games all finish.
+
+## Phase 2: Warot basics
+Settle the open questions in `docs/rules/WAROT.md` first. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.
+- [ ] Turns, cards in play, attacking and defending, round and game end
+- [ ] One simple bot
+- [ ] Table at all three screen sizes
+
+**Done when** a full game against a bot works on a phone.
+
+## Phase 3: Table feel
+- [ ] Card movement: deal, play, discard, attack, score count-up
+- [ ] Smart touches: sort hand, show the best hand, show what a play will score
+- [ ] Game log, settings, save and continue, basic sounds
+
+**Done when** someone who has never played can finish a game without help from Wyatt.
+
+## Phase 4: Taroker Tarots and Constellations
+- [ ] Effect system with pending choices
+- [ ] Basic Constellations
+- [ ] The 22 Tarots at 1 star
+- [ ] Deck building: choose which Tarots to bring
+- [ ] Bots that use them sensibly
+
+## Phase 5: Warot Tarots and perks
+- [ ] The 22 Tarots and their perk slots
+- [ ] The 56 perks, one suit at a time
+- [ ] Bots that use them
+
+## Phase 6: Taroker Rituals and advanced cards
+- [ ] Bounties, Potions, Relics, Tomes, Sigils
+- [ ] Burdens
+- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options
+- [ ] Star levels 2 and 3, and upgrading
+
+## Phase 7: Warot items and economy
+- [ ] Item cards, currency and the auction
+- [ ] Balance tool for both games: thousands of bot games, reporting which cards win too often or too rarely
+
+## Phase 8: Full visual design
+- [ ] Final look for menus, tables, preview, win and loss screens
+- [ ] Tutorials for both games
+- [ ] Music and sound
+- [ ] Can be installed to a phone's home screen
+
+## Phase 9: Shop and progress
+- [ ] Coins earned by playing, one balance across both games
+- [ ] Unlock 2-star and 3-star Taroker Tarots
+- [ ] Playing card designs, card backs, frames, table themes
+- [ ] Save backup and transfer between devices
+
+## Phase 10: Multiplayer
+- [ ] Friends join a private room by code
+- [ ] Rejoin after losing connection; a bot fills in for anyone who leaves
+- [ ] Needs a small online service. Compare options and costs with Wyatt first
+- [ ] Matching with strangers only if wanted later. It needs a server that holds the hidden cards, so nobody can peek
+
+## Phase 11: Taroker campaign
+## Phase 12: Warot campaign
+Designed with Wyatt when they get close. One idea to start from: the Fool's journey, with each of the 22 tarots as an opponent who bends the rules in their own way.

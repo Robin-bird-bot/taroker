@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+.env
+# the old single-file build is for looking things up only (its HTML is over 80 MB)
+reference/old-taroker/
+# title font: the app uses lettering made from it, not the font itself
+reference/fonts/

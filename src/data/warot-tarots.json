@@ -1,0 +1,508 @@
+[
+  {
+    "id": "fool",
+    "short": "Only The Fool can hold Joker perks.",
+    "full": "Joker perks may only attach to this Tarot card.",
+    "perkSlots": [
+      "swords",
+      "cups",
+      "wands",
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#fe7c18",
+        "#fc7b19",
+        "#704442"
+      ],
+      "motif": [
+        "#fe3d1f",
+        "#fa3d20",
+        "#484468"
+      ],
+      "frame": "#277adc",
+      "panel": "#ce6414"
+    }
+  },
+  {
+    "id": "magician",
+    "short": "Spend a turn to shuffle all your cards in play.",
+    "full": "May spend a turn shuffling all cards in play. More than one Ace perk can be played on this card, and they can be of any type.",
+    "perkSlots": [
+      "wands",
+      "wands",
+      "wands"
+    ],
+    "colors": {
+      "base": [
+        "#dc0f15",
+        "#dc0f15",
+        "#540608"
+      ],
+      "motif": [
+        "#b70d12",
+        "#b70d12",
+        "#440507"
+      ],
+      "frame": "#ee62d2",
+      "panel": "#b40c11"
+    }
+  },
+  {
+    "id": "high-priestess",
+    "short": "Each of your Tarots can hold one extra perk.",
+    "full": "May play one extra applicable perk on each Tarot card.",
+    "perkSlots": [
+      "wands"
+    ],
+    "colors": {
+      "base": [
+        "#1053b2",
+        "#1053b2",
+        "#07234a"
+      ],
+      "motif": [
+        "#0e4594",
+        "#0e4594",
+        "#061c3c"
+      ],
+      "frame": "#fe8d21",
+      "panel": "#0d4491"
+    }
+  },
+  {
+    "id": "empress",
+    "short": "Queens +2 strength. Kings −2.",
+    "full": "Queens gain +2 strength, Kings lose -2 strength.",
+    "perkSlots": [
+      "wands",
+      "cups"
+    ],
+    "colors": {
+      "base": [
+        "#c51108",
+        "#c51108",
+        "#510704"
+      ],
+      "motif": [
+        "#d34d46",
+        "#d34d46",
+        "#551f1c"
+      ],
+      "frame": "#fce4e2",
+      "panel": "#a10d06"
+    }
+  },
+  {
+    "id": "emperor",
+    "short": "Kings +2 strength. Everything else −1.",
+    "full": "Kings gain +2 strength, all others lose -1 strength.",
+    "perkSlots": [
+      "swords",
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#e00f06",
+        "#e00f06",
+        "#5c0703"
+      ],
+      "motif": [
+        "#ba0d05",
+        "#ba0d05",
+        "#4b0603"
+      ],
+      "frame": "#fea007",
+      "panel": "#b70c04"
+    }
+  },
+  {
+    "id": "hierophant",
+    "short": "Sacrifice a card in play that has a perk: draw 2 item cards.",
+    "full": "You may sacrifice a card in play with a perk to draw +2 item cards.",
+    "perkSlots": [
+      "cups",
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#fc6313",
+        "#fc6313",
+        "#682908"
+      ],
+      "motif": [
+        "#e83f0f",
+        "#e83f0f",
+        "#5e1a07"
+      ],
+      "frame": "#2c76f3",
+      "panel": "#ce510f"
+    }
+  },
+  {
+    "id": "lovers",
+    "short": "Two of the same rank in play: both have 10 strength.",
+    "full": "If two of the same rank are in play, they both have 10 strength. More than one Queen perk can be played on this card, and they can be of any type.",
+    "perkSlots": [
+      "cups",
+      "cups",
+      "cups"
+    ],
+    "colors": {
+      "base": [
+        "#6a319a",
+        "#6a319a",
+        "#2c1540"
+      ],
+      "motif": [
+        "#582980",
+        "#582980",
+        "#241134"
+      ],
+      "frame": "#d2313b",
+      "panel": "#56287e"
+    }
+  },
+  {
+    "id": "chariot",
+    "short": "After a successful attack, you may shuffle your cards in play.",
+    "full": "After successfully attacking, you may shuffle the cards in play.",
+    "perkSlots": [
+      "swords",
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#1c1812",
+        "#1c1812",
+        "#0c0a08"
+      ],
+      "motif": [
+        "#432d10",
+        "#432d10",
+        "#1b1207"
+      ],
+      "frame": "#d93d18",
+      "panel": "#16130e"
+    }
+  },
+  {
+    "id": "strength",
+    "short": "All number cards +1 strength.",
+    "full": "All number cards gain +1 strength. More than one 5 perk can be played on this card, and they can be of any type.",
+    "perkSlots": [
+      "swords",
+      "swords",
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#982103",
+        "#982103",
+        "#3f0e02"
+      ],
+      "motif": [
+        "#c0650c",
+        "#c0650c",
+        "#4e2905"
+      ],
+      "frame": "#079897",
+      "panel": "#7c1b02"
+    }
+  },
+  {
+    "id": "hermit",
+    "short": "If your last card in play is a number card, it gets +5 (max 11).",
+    "full": "If a number card is the last card left in play, it gains +5 strength up to 11.",
+    "perkSlots": [
+      "cups",
+      "wands"
+    ],
+    "colors": {
+      "base": [
+        "#02325b",
+        "#02325b",
+        "#011526"
+      ],
+      "motif": [
+        "#022a4c",
+        "#022a4c",
+        "#01111f"
+      ],
+      "frame": "#f72833",
+      "panel": "#01294a"
+    }
+  },
+  {
+    "id": "wheel-of-fortune",
+    "short": "Lose a round: draw an item or perk card.",
+    "full": "When you lose a round, draw an item or perk card.",
+    "perkSlots": [
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#ee9c07",
+        "#ee9c07",
+        "#624003"
+      ],
+      "motif": [
+        "#e27805",
+        "#e27805",
+        "#5b3103"
+      ],
+      "frame": "#2780f6",
+      "panel": "#c37f05"
+    }
+  },
+  {
+    "id": "justice",
+    "short": "You may attack with the top card of your discard.",
+    "full": "You may use the top card in your discard to attack.",
+    "perkSlots": [
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#000000",
+        "#000000",
+        "#000000"
+      ],
+      "motif": [
+        "#2b2b20",
+        "#2b2b20",
+        "#12120d"
+      ],
+      "frame": "#9058ea",
+      "panel": "#000000"
+    }
+  },
+  {
+    "id": "hanged-man",
+    "short": "Lose a round: put 2 cards from your hand under your deck.",
+    "full": "When you lose a round, put 2 cards from your hand at the bottom of your draw pile.",
+    "perkSlots": [
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#9e2004",
+        "#9e2004",
+        "#410e02"
+      ],
+      "motif": [
+        "#831b04",
+        "#831b04",
+        "#350b02"
+      ],
+      "frame": "#059de6",
+      "panel": "#811a03"
+    }
+  },
+  {
+    "id": "death",
+    "short": "Take a turn: swap a face card in hand with one of your deck’s top 3.",
+    "full": "May swap a face card in your hand with one of the top three cards in your draw pile, taking a turn.",
+    "perkSlots": [
+      "pentagrams",
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#8e2f20",
+        "#14170e",
+        "#18523d"
+      ],
+      "motif": [
+        "#a1321f",
+        "#371b0d",
+        "#2a553d"
+      ],
+      "frame": "#edfdab",
+      "panel": "#10120b"
+    }
+  },
+  {
+    "id": "temperance",
+    "short": "Lose a round: put any card from your discard under your deck.",
+    "full": "When you lose a round, take any card from your discard and put it at the bottom of your draw pile.",
+    "perkSlots": [
+      "wands",
+      "cups"
+    ],
+    "colors": {
+      "base": [
+        "#e0387e",
+        "#e0387e",
+        "#5c1734"
+      ],
+      "motif": [
+        "#e24b94",
+        "#e24b94",
+        "#5b1e3c"
+      ],
+      "frame": "#fea715",
+      "panel": "#b72d67"
+    }
+  },
+  {
+    "id": "devil",
+    "short": "Win a round: put 1 card from your hand on top of your deck.",
+    "full": "When you win a round, put one card from your hand at the top of your draw pile. More than one 6 perk can be played on this card, and they can be of any type.",
+    "perkSlots": [
+      "pentagrams",
+      "pentagrams",
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#475a11",
+        "#0f0404",
+        "#8f2b24"
+      ],
+      "motif": [
+        "#655d14",
+        "#530607",
+        "#a62d26"
+      ],
+      "frame": "#689004",
+      "panel": "#0c0303"
+    }
+  },
+  {
+    "id": "tower",
+    "short": "You may have up to 4 cards in play.",
+    "full": "You may have up to 4 cards in play at a time.",
+    "perkSlots": [
+      "pentagrams",
+      "cups"
+    ],
+    "colors": {
+      "base": [
+        "#fd003e",
+        "#fd003e",
+        "#68001a"
+      ],
+      "motif": [
+        "#cd156b",
+        "#cd156b",
+        "#53092b"
+      ],
+      "frame": "#fdca01",
+      "panel": "#cf0032"
+    }
+  },
+  {
+    "id": "star",
+    "short": "With only 1 card in play, draw 2 cards per turn.",
+    "full": "If only one card is in play, you may draw 2 cards per turn instead of 1.",
+    "perkSlots": [
+      "cups",
+      "wands"
+    ],
+    "colors": {
+      "base": [
+        "#456911",
+        "#456911",
+        "#1d2c07"
+      ],
+      "motif": [
+        "#858213",
+        "#858213",
+        "#353508"
+      ],
+      "frame": "#fd6214",
+      "panel": "#38560d"
+    }
+  },
+  {
+    "id": "moon",
+    "short": "Your discard can be face down. Draw from its top 3 cards.",
+    "full": "Your discard may be flipped face-down. When drawing a card from the discard, may choose from the top 3.",
+    "perkSlots": [
+      "wands"
+    ],
+    "colors": {
+      "base": [
+        "#000000",
+        "#000000",
+        "#000000"
+      ],
+      "motif": [
+        "#2d2c2a",
+        "#2d2c2a",
+        "#121211"
+      ],
+      "frame": "#fca105",
+      "panel": "#000000"
+    }
+  },
+  {
+    "id": "sun",
+    "short": "Win a round: draw an extra currency card.",
+    "full": "When you win a round, draw an additional currency card.",
+    "perkSlots": [
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#fc6313",
+        "#fc6313",
+        "#682908"
+      ],
+      "motif": [
+        "#fd8a47",
+        "#fd8a47",
+        "#66371d"
+      ],
+      "frame": "#de1104",
+      "panel": "#ce510f"
+    }
+  },
+  {
+    "id": "judgement",
+    "short": "Lose a round: see your rival’s top 3 cards and discard 1.",
+    "full": "When you lose a round, you may view the top 3 cards of your opponent's deck and discard 1.",
+    "perkSlots": [
+      "swords"
+    ],
+    "colors": {
+      "base": [
+        "#0e3d4f",
+        "#0e3d4f",
+        "#061a21"
+      ],
+      "motif": [
+        "#145c74",
+        "#145c74",
+        "#08252f"
+      ],
+      "frame": "#f9aa00",
+      "panel": "#0b3240"
+    }
+  },
+  {
+    "id": "world",
+    "short": "With only 1 card in play, you may swap it with one in hand.",
+    "full": "When only one card is in play, you may swap it with a card in your hand.",
+    "perkSlots": [
+      "cups",
+      "wands",
+      "pentagrams"
+    ],
+    "colors": {
+      "base": [
+        "#8d19ee",
+        "#8d19ee",
+        "#3a0b62"
+      ],
+      "motif": [
+        "#5d119d",
+        "#5d119d",
+        "#260740"
+      ],
+      "frame": "#ee9c07",
+      "panel": "#7314c3"
+    }
+  }
+]

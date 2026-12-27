@@ -1,0 +1,442 @@
+[
+  {
+    "id": "fool",
+    "number": 0,
+    "numeral": "0",
+    "name": "The Fool",
+    "art": "/art/majors/00-fool.webp",
+    "colors": {
+      "panel": "#fe7c18",
+      "line": "#277adc",
+      "runes": "#fedfb6",
+      "ink": "#1b120e"
+    },
+    "view": {
+      "x": 23,
+      "y": 4,
+      "w": 521,
+      "h": 779
+    },
+    "pixelArt": "/art/majors-pixel/00-fool.png"
+  },
+  {
+    "id": "magician",
+    "number": 1,
+    "numeral": "I",
+    "name": "The Magician",
+    "art": "/art/majors/01-magician.webp",
+    "colors": {
+      "panel": "#ea96ad",
+      "line": "#390a02",
+      "runes": "#312013",
+      "ink": "#390a02"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/01-magician.png"
+  },
+  {
+    "id": "high-priestess",
+    "number": 2,
+    "numeral": "II",
+    "name": "The High Priestess",
+    "art": "/art/majors/02-high-priestess.webp",
+    "colors": {
+      "panel": "#1053b2",
+      "line": "#f5d2ae",
+      "runes": "#fadcad",
+      "ink": "#f5d2ae"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/02-high-priestess.png"
+  },
+  {
+    "id": "empress",
+    "number": 3,
+    "numeral": "III",
+    "name": "The Empress",
+    "art": "/art/majors/03-empress.webp",
+    "colors": {
+      "panel": "#c51108",
+      "line": "#ffffff",
+      "runes": "#fca332",
+      "ink": "#ffffff"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/03-empress.png"
+  },
+  {
+    "id": "emperor",
+    "number": 4,
+    "numeral": "IV",
+    "name": "The Emperor",
+    "art": "/art/majors/04-emperor.webp",
+    "colors": {
+      "panel": "#e3dacb",
+      "line": "#6e0606",
+      "runes": "#e00f06",
+      "ink": "#6e0606"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/04-emperor.png"
+  },
+  {
+    "id": "hierophant",
+    "number": 5,
+    "numeral": "V",
+    "name": "The Hierophant",
+    "art": "/art/majors/05-hierophant.webp",
+    "colors": {
+      "panel": "#fed6a6",
+      "line": "#f47e1a",
+      "runes": "#d21407",
+      "ink": "#1b120e"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/05-hierophant.png"
+  },
+  {
+    "id": "lovers",
+    "number": 6,
+    "numeral": "VI",
+    "name": "The Lovers",
+    "art": "/art/majors/06-lovers.webp",
+    "colors": {
+      "panel": "#6a319a",
+      "line": "#d2313b",
+      "runes": "#f09da8",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/06-lovers.png"
+  },
+  {
+    "id": "chariot",
+    "number": 7,
+    "numeral": "VII",
+    "name": "The Chariot",
+    "art": "/art/majors/07-chariot.webp",
+    "colors": {
+      "panel": "#1c1812",
+      "line": "#ffffff",
+      "runes": "#fe9102",
+      "ink": "#ffffff"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/07-chariot.png"
+  },
+  {
+    "id": "strength",
+    "number": 8,
+    "numeral": "VIII",
+    "name": "Strength",
+    "art": "/art/majors/08-strength.webp",
+    "colors": {
+      "panel": "#982103",
+      "line": "#fdfdfc",
+      "runes": "#fdcb18",
+      "ink": "#fdfdfc"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/08-strength.png"
+  },
+  {
+    "id": "hermit",
+    "number": 9,
+    "numeral": "IX",
+    "name": "The Hermit",
+    "art": "/art/majors/09-hermit.webp",
+    "colors": {
+      "panel": "#02325b",
+      "line": "#fe9928",
+      "runes": "#fde0d2",
+      "ink": "#fe9928"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/09-hermit.png"
+  },
+  {
+    "id": "wheel-of-fortune",
+    "number": 10,
+    "numeral": "X",
+    "name": "Wheel of Fortune",
+    "art": "/art/majors/10-wheel-of-fortune.webp",
+    "colors": {
+      "panel": "#ed9c06",
+      "line": "#2780f6",
+      "runes": "#db2c1b",
+      "ink": "#1b120e"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/10-wheel-of-fortune.png"
+  },
+  {
+    "id": "justice",
+    "number": 11,
+    "numeral": "XI",
+    "name": "Justice",
+    "art": "/art/majors/11-justice.webp",
+    "colors": {
+      "panel": "#fedfb6",
+      "line": "#000000",
+      "runes": "#473f29",
+      "ink": "#000000"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/11-justice.png"
+  },
+  {
+    "id": "hanged-man",
+    "number": 12,
+    "numeral": "XII",
+    "name": "The Hanged Man",
+    "art": "/art/majors/12-hanged-man.webp",
+    "colors": {
+      "panel": "#9e2004",
+      "line": "#f8bb03",
+      "runes": "#059de6",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/12-hanged-man.png"
+  },
+  {
+    "id": "death",
+    "number": 13,
+    "numeral": "XIII",
+    "name": "Death",
+    "art": "/art/majors/13-death.webp",
+    "colors": {
+      "panel": "#14170e",
+      "line": "#208501",
+      "runes": "#e02903",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/13-death.png"
+  },
+  {
+    "id": "temperance",
+    "number": 14,
+    "numeral": "XIV",
+    "name": "Temperance",
+    "art": "/art/majors/14-temperance.webp",
+    "colors": {
+      "panel": "#fea715",
+      "line": "#e0387e",
+      "runes": "#eba5fd",
+      "ink": "#1b120e"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/14-temperance.png"
+  },
+  {
+    "id": "devil",
+    "number": 15,
+    "numeral": "XV",
+    "name": "The Devil",
+    "art": "/art/majors/15-devil.webp",
+    "colors": {
+      "panel": "#d60409",
+      "line": "#140102",
+      "runes": "#fdc30c",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 12,
+      "y": 6,
+      "w": 551,
+      "h": 793
+    },
+    "pixelArt": "/art/majors-pixel/15-devil.png"
+  },
+  {
+    "id": "tower",
+    "number": 16,
+    "numeral": "XVI",
+    "name": "The Tower",
+    "art": "/art/majors/16-tower.webp",
+    "colors": {
+      "panel": "#fd003e",
+      "line": "#000000",
+      "runes": "#444fec",
+      "ink": "#000000"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/16-tower.png"
+  },
+  {
+    "id": "star",
+    "number": 17,
+    "numeral": "XVII",
+    "name": "The Star",
+    "art": "/art/majors/17-star.webp",
+    "colors": {
+      "panel": "#456911",
+      "line": "#feb212",
+      "runes": "#feea9e",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/17-star.png"
+  },
+  {
+    "id": "moon",
+    "number": 18,
+    "numeral": "XVIII",
+    "name": "The Moon",
+    "art": "/art/majors/18-moon.webp",
+    "colors": {
+      "panel": "#1b1817",
+      "line": "#feb212",
+      "runes": "#feea9e",
+      "ink": "#feb212"
+    },
+    "view": {
+      "x": 20,
+      "y": 7,
+      "w": 529,
+      "h": 791
+    },
+    "pixelArt": "/art/majors-pixel/18-moon.png"
+  },
+  {
+    "id": "sun",
+    "number": 19,
+    "numeral": "XIX",
+    "name": "The Sun",
+    "art": "/art/majors/19-sun.webp",
+    "colors": {
+      "panel": "#fedfb6",
+      "line": "#fc6313",
+      "runes": "#de1104",
+      "ink": "#1b120e"
+    },
+    "view": {
+      "x": 3,
+      "y": 0,
+      "w": 564,
+      "h": 804
+    },
+    "pixelArt": "/art/majors-pixel/19-sun.png"
+  },
+  {
+    "id": "judgement",
+    "number": 20,
+    "numeral": "XX",
+    "name": "Judgement",
+    "art": "/art/majors/20-judgement.webp",
+    "colors": {
+      "panel": "#f9aa00",
+      "line": "#0e3d4f",
+      "runes": "#1b96bc",
+      "ink": "#0e3d4f"
+    },
+    "view": {
+      "x": 23,
+      "y": 4,
+      "w": 521,
+      "h": 779
+    },
+    "pixelArt": "/art/majors-pixel/20-judgement.png"
+  },
+  {
+    "id": "world",
+    "number": 21,
+    "numeral": "XXI",
+    "name": "The World",
+    "art": "/art/majors/21-world.webp",
+    "colors": {
+      "panel": "#8d19ee",
+      "line": "#ee9c07",
+      "runes": "#e39700",
+      "ink": "#fff4e2"
+    },
+    "view": {
+      "x": 23,
+      "y": 4,
+      "w": 521,
+      "h": 779
+    },
+    "pixelArt": "/art/majors-pixel/21-world.png"
+  }
+]

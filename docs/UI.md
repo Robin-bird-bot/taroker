@@ -1,0 +1,63 @@
+# Cards and screens
+
+## Look
+**The whole game is gothic pixel art.** Tarots, playing cards, headings, buttons, and later the menus and table: blackletter, dark backgrounds, flat colours, stepped corners. The tarots are the most colourful things on screen. Playing cards stay one colour each. No smooth rounded corners, blurs, soft shadows or gradients.
+
+## The tarot card
+Match `design/card-lab.html` closely. See `design/tarot-cards.png` and `design/pixel-tarots.png`.
+
+- The card is a grid of 100 x 165 card pixels: picture in rows 0 to 149, a line in row 150, the title strip below. Size everything in `cqw` (1cqw = one card pixel) so one `Card` component works at any size.
+- **Corners are stepped pixels**, cut with the clip path in the lab. The bottom of the picture is square.
+- **Always show the whole picture.** Never crop it. Only two things may sit on top: the text band, which players can turn off, and Warot's perk icons along the bottom edge. Those use the suit symbols, not the plain marks.
+- **Text band:** the `short` text in Alagard, across the lower part of the picture. The "Show card text" setting turns it off on every card. On by default, remembered on the device.
+- **Title:** Most Wave lettering in the strip. Long names shrink to fit.
+- The preview shows the whole picture beside the `full` text, and always shows the text.
+- A card's look is a **style** that can be swapped without touching rules or text. More will be sold in the shop.
+- Taroker star levels are not shown yet. When they arrive, the preview always shows all three, never hidden.
+
+### Data
+- `src/data/majors.json`: name, numeral, `pixelArt` (use this), `art` (the original painting), Taroker colours. For text use `ink`, not `line`, which is unreadable on several cards.
+- `src/data/taroker-tarots.json`: 1-star text
+- `src/data/warot-tarots.json`: text, perk slots in order, colours. Use `panel` and `frame`; text on them is white
+
+### Art files
+- `public/art/majors-pixel/`: all 22 pictures, 800 x 1200, drawn on a 100 x 150 grid. Made by `tools/pixel_tarots.py`. The Magician and The Moon had the most hand work; Wyatt may ask for touch-ups on the other 20
+- `public/art/majors/`: the original paintings. `tools/pixel_tarots.py` needs them, and they could become a second style later. Do not use them in the app for now
+- `public/art/lettering/`: names, see `docs/FONTS.md`
+- `reference/`: earlier cards, concepts and patterns. For looking at, not for the app
+
+## Playing cards
+See `docs/PLAYING_CARDS.md`.
+
+## Pixel images in the browser
+Every image is saved 8 times larger than its pixel grid. Let the browser shrink it normally. Do not use `image-rendering: pixelated`: at uneven sizes it makes some pixels wider than others.
+
+## Screens
+Design every screen for a computer and a phone held sideways **at the same time**. Never finish the computer version first.
+
+| Check at | Stands for |
+|---|---|
+| 1440 x 900 | laptop |
+| 844 x 390 | recent iPhone, sideways, full screen |
+| 667 x 331 | small phone, sideways, with the browser bar showing. The tightest case |
+
+- Height is what runs out. On a phone, put opponents, piles and buttons at the sides, not in extra rows above and below.
+- Keep the whole table on one screen. No page scrolling during a game.
+- Touch targets at least 44 x 44 px. Nothing important under the notch or home bar (use `env(safe-area-inset-*)`).
+- Held upright, show a "turn your phone sideways" message. iPhone Safari does not let a web page force rotation.
+
+## Mouse and touch
+Phones have no hover, so nothing may depend on it.
+
+| | Mouse | Touch |
+|---|---|---|
+| Preview a card | hover, after a short delay | press and hold, or tap a card you cannot play |
+| Select a card | click | tap (it lifts and shows its preview) |
+| Play or discard | button | button |
+
+Dragging can be added later as an extra, never as the only way.
+
+## Clear for everyone
+- Suits and effects are never shown by colour alone.
+- Values changed by a card effect show the new number and an up or down mark.
+- Respect the system's reduced-motion setting.

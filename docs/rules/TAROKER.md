@@ -1,0 +1,94 @@
+# Taroker rules
+
+Compiled from the April 2026 rule cards, which are the newest full rules found. Numbers in **[?n]** point to an open question at the bottom.
+
+## Goal
+Be the first player to win 3 rounds. The highest score wins the round, and the winner keeps that round's Constellation as a marker.
+
+## Decks
+- Each player: their own standard 52-card deck plus Jokers. **[?1]**
+- Tarot and Ritual decks: either **communal** (one shared deck, for beginners) or **individual** (one per player).
+- One Constellation deck.
+
+## Setup
+Deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are dealt until the round starts.
+
+## A round
+1. Everyone shuffles their playing deck.
+2. The dealer reveals the top Constellation. It affects everyone this round.
+3. Everyone draws 7 playing cards.
+4. **Ritual phase:** starting with the dealer and going clockwise, each player may play up to 3 Rituals. Rituals affect only the player who played them.
+5. **Game phase:** the dealer takes the first turn, then play passes to the left.
+6. **Scoring** once every player has played 3 hands.
+7. **Cleanup:** the dealer moves one to the left, draw back up to 3 Rituals, draw 1 Tarot, reshuffle, receive any burdens.
+
+## On your turn
+Do one of these:
+- **Play a hand:** one poker hand, face up. 3 per round.
+- **Discard:** any number of cards. 2 per round.
+
+You may also play any number of Tarots during your turn. Then redraw to 7.
+
+You cannot skip a turn. If you have no hand to play and no discards left, you may discard, but it uses up one of your hands. After your third hand you are done for the round.
+
+## Suits
+Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard names, so convert them: Hearts = Pentagrams, Clubs = Cups, Spades = Swords, Diamonds = Wands.
+
+## Card values
+| Card | Points |
+|---|---|
+| 2 to 10 | face value |
+| Jack, Queen, King | 11, 12, 13 |
+| Ace | 11, whether used high or low in a straight |
+| Joker | the card it stands for; 10 if no rank is implied, as in a flush |
+
+## Hands
+| Hand | Cards | Bonus |
+|---|---|---|
+| Royal flush | 5 | +25 |
+| Straight flush | 5 | +15 |
+| Four of a kind | 4 | +10 |
+| Full house | 5 | +8 |
+| Flush | 5 | +5 |
+| Straight | 5 | none |
+| Three of a kind | 3 | none |
+| Two pair | 4 | none |
+| Pair | 2 | none |
+| High card | 1 | none |
+
+A hand scores the points of its cards plus its bonus. Example: a royal flush is 11 + 13 + 12 + 11 + 10 + 25 = 82.
+
+Order for effects (from the 2024 rulebook): add to single cards, multiply single cards, add up the hand, multiply the hand, then add the hand bonus. **[?3]**
+
+Cards left in your hand score nothing.
+
+## Special cards
+- **Tarots:** played on your turn, on yourself or others. The current text is **Section I** of `source/taroker-tarot-abilities-2026.md`: each Tarot has three star levels. Ignore Section II. Players unlock stronger levels over time, but a deck can hold only a few of them. **[?4]**
+- **Constellations:** Basic, Rising, Ascended, Planets, Anomalies, with several ways to set how often each appears. See `source/taroker-constellations-2026.md`. **[?5]**
+- **Rituals:** five types. **[?5]**
+  - *Bounties*: new ways to draw Tarots
+  - *Potions*: bonuses to certain cards, suits or values
+  - *Relics*: bend the rules
+  - *Tomes*: give certain ranks new effects
+  - *Sigils*: stay until discarded, and count toward the 3-Ritual limit
+- **Burdens:** lasting penalties from powerful cards. **[?5]**
+
+## Mistakes the old build made
+Write a test for each of these.
+- An Ace could not be played low, before a 2
+- Potions lasted one hand instead of the whole round
+- Wheel of Fortune's "skip your turn" ended the player's round
+- Libra did not make Pentagrams and Wands (then Hearts and Diamonds) negative. In Libra the score closest to 0 wins, and it is the only round where scores go below 0
+- A bot that chose an illegal hand froze the game, seen after it played The Empress
+- Relic of Foresight did not offer the free redraw of the starting 7 cards
+
+## Open questions
+1. How many Jokers per deck: 1 or 2?
+2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
+3. Is this order still right, now that most cards add points and few multiply?
+4. How many Tarots are in a player's deck, and how many 2-star and 3-star ones may it hold?
+5. Full lists of the current Constellations, Rituals and Burdens are not in the documents. They should be in the old build.
+6. In the star version, High Priestess I and II say "cards of your *hand*". Should that be your *draw pile*, as in High Priestess III?
+7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
+8. What happens on a tied round?
+9. How many players: 2 to 4? More?
