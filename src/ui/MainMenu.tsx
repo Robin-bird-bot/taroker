@@ -36,6 +36,7 @@ export function MainMenu() {
         {GAMES.map((game) => (
           <section key={game} className={`half ${game}`}>
             <Lettering as="h2" className="half-name" parts={[`${game}/_game`]} label={GAME_INFO[game].name} />
+            <p className="half-subtitle">{GAME_INFO[game].subtitle}</p>
             <p className="half-line">{GAME_INFO[game].line}</p>
             <Fan game={game} />
             <button className="btn btn-main half-play" onClick={() => go({ screen: 'play', game })}>

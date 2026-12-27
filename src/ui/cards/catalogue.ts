@@ -11,12 +11,16 @@ export type AnyCard =
 const RANK_NAMES: Partial<Record<Rank, string>> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
 
+export const rankName = (rank: Rank) => RANK_NAMES[rank] ?? rank
+
 export const playingCardName = (card: PlayingCard) =>
   isJoker(card)
     ? `${card.joker === 1 ? 'Red' : 'Black'} Joker`
-    : `${RANK_NAMES[card.rank] ?? card.rank} of ${capital(card.suit)}`
+    : `${rankName(card.rank)} of ${capital(card.suit)}`
 
 export const suitName = capital
+
+export const asItem = (card: PlayingCard): AnyCard => ({ kind: 'playing', id: cardId(card), card })
 
 export function cardName(item: AnyCard): string {
   if (item.kind === 'tarot') return item.tarot.name
@@ -37,6 +41,6 @@ export function catalogue(game: Game, set: CardSet): AnyCard[] {
   const cards: AnyCard[] =
     set === 'tarots'
       ? TAROTS[game].map((tarot) => ({ kind: 'tarot', id: tarot.id, tarot }))
-      : everyPlayingCard().map((card) => ({ kind: 'playing', id: cardId(card), card }))
+      : everyPlayingCard().map(asItem)
   return [...cards, { kind: 'back', id: 'back', of: set }]
 }

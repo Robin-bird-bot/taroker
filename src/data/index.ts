@@ -56,14 +56,16 @@ export const TAROTS: Record<Game, Tarot[]> = {
   }),
 }
 
-export const GAME_INFO: Record<Game, { name: string; line: string; aceNote: string }> = {
+export const GAME_INFO: Record<Game, { name: string; subtitle: string; line: string; aceNote: string }> = {
   taroker: {
     name: 'Taroker',
+    subtitle: 'Tarot Poker',
     line: 'Play poker hands, bend the scoring with tarot cards, win three rounds.',
     aceNote: 'Worth 11. Plays before a 2 or after a King.',
   },
   warot: {
     name: 'Warot',
+    subtitle: 'Tarot War',
     line: 'Attack and defend with cards in play, upgraded by perks.',
     aceNote: 'Beats Jacks, Queens and Kings. Loses to every number card.',
   },

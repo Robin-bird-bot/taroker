@@ -5,6 +5,7 @@ import { MainMenu } from './MainMenu'
 import { RotateNotice } from './RotateNotice'
 import { useRoute } from './router'
 import { SettingsScreen } from './SettingsScreen'
+import { TarokerGame } from './taroker/TarokerGame'
 
 // A test page with every card at every size. Only exists while developing, never in the finished build.
 const CardCheck = import.meta.env.DEV ? lazy(() => import('./dev/CardCheck')) : null
@@ -22,7 +23,7 @@ function Screen() {
     case 'menu':
       return <MainMenu />
     case 'play':
-      return <ComingSoon game={route.game} />
+      return route.game === 'taroker' ? <TarokerGame /> : <ComingSoon game={route.game} />
     case 'cards':
       return <Gallery game={route.game} set={route.set} cardId={route.card} />
     case 'settings':

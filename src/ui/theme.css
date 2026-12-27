@@ -294,13 +294,14 @@ button {
 /* A phone: words across the top, then the fan beside the button.
    With the tilt, a fan is 2.8 cards wide and 1.8 card-widths tall. */
 .half {
-  grid-template: 'name name' auto 'line line' auto 'fan play' auto / auto minmax(0, 1fr);
-  gap: 8px 16px;
+  grid-template: 'name name' auto 'sub sub' auto 'line line' auto 'fan play' auto / auto minmax(0, 1fr);
+  gap: 6px 16px;
 }
 .half-name { grid-area: name; --h: 40px; }
+.half-subtitle { grid-area: sub; font: 16px / 1 Alagard, DotGothic, serif; }
 .half-line { grid-area: line; line-height: 1.25; }
 .fan {
-  --card-w: min(calc((100cqw - 112px) / 2.8), calc((100cqh - 116px) / 1.8));
+  --card-w: min(calc((100cqw - 112px) / 2.8), calc((100cqh - 136px) / 1.8));
   grid-area: fan;
   padding: calc(var(--card-w) * 0.08) calc(var(--card-w) * 0.35);
 }
@@ -313,14 +314,15 @@ button {
 /* A computer: everything in one column */
 @media (min-height: 600px) {
   .half {
-    grid-template: 'name' auto 'line' auto 'fan' auto 'play' auto / minmax(0, 1fr);
+    grid-template: 'name' auto 'sub' auto 'line' auto 'fan' auto 'play' auto / minmax(0, 1fr);
     gap: 24px;
     text-align: center;
   }
   .half-name { --h: 96px; }
   .half-name .lettering-line { justify-content: center; }
+  .half-subtitle { font-size: 32px; margin-top: -12px; }
   .half-line { justify-self: center; max-width: 24em; line-height: 1.4; }
-  .fan { --card-w: min(calc(100cqw / 2.8), calc((100cqh - 340px) / 1.8)); }
+  .fan { --card-w: min(calc(100cqw / 2.8), calc((100cqh - 384px) / 1.8)); }
   .half-play { justify-self: center; min-width: 200px; min-height: 60px; }
 }
 

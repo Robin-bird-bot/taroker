@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { everyPlayingCard } from '../../engine/cards'
+import { chooseMove } from '../../games/taroker/bots'
+import { taroker } from '../../games/taroker/rules'
+import { useDeckImages } from '../cards/looks'
+import { go, goBack } from '../router'
+import { MenuPanel, PlayerPanel, RoundEnd } from './Panels'
+import { Setup } from './Setup'
+import { act, leaveGame, newGame, useTaroker, YOU } from './store'
+import { Table } from './Table'
+import './table.css'
+
+/** Long enough to read a bot's move before the next one. */
+const BOT_PAUSE = 1400
+/** Time to see the last hand of a round before the results cover it. */
+const END_PAUSE = 1600
+
+type Open = { panel: 'menu' } | { panel: 'player'; seat: number } | null
+
+export function TarokerGame() {
+  const state = useTaroker()
+  const [open, setOpen] = useState<Open>(null)
+  const [showEnd, setShowEnd] = useState(false)
+  const phase = state?.phase
+
+  // Fetch every card picture up front, so none pops in late on a slow connection.
+  const images = useDeckImages()
+  useEffect(() => {
+    for (const card of everyPlayingCard()) new Image().src = images.front('taroker', card)
+    // Only needed once per visit.
+  }, [])
+
+  // Bots wait while something covers the table, so no move is missed.
+  useEffect(() => {
+    if (!state || open) return
+    const seat = taroker.toAct(state)
+    if (seat === null || seat === YOU) return
+    const timer = window.setTimeout(() => act(chooseMove(taroker.viewFor(state, seat))), BOT_PAUSE)
+    return () => window.clearTimeout(timer)
+  }, [state, open])
+
+  useEffect(() => {
+    if (phase !== 'roundEnd' && phase !== 'gameOver') return
+    const timer = window.setTimeout(() => setShowEnd(true), END_PAUSE)
+    return () => {
+      window.clearTimeout(timer)
+      setShowEnd(false)
+    }
+  }, [phase])
+
+  if (!state) return <Setup />
+
+  const view = taroker.viewFor(state, YOU)
+  const close = () => setOpen(null)
+  const toMenu = () => goBack({ screen: 'menu' })
+
+  return (
+    <main className="taroker-table">
+      <h1 className="sr-only">Taroker</h1>
+      <Table
+        view={view}
+        covered={!!open || showEnd}
+        onMenu={() => setOpen({ panel: 'menu' })}
+        onPlayer={(seat) => setOpen({ panel: 'player', seat })}
+      />
+      {showEnd && !open && (
+        <RoundEnd
+          key={`${view.round}.${view.tiebreak}`}
+          view={view}
+          onNext={() => act({ type: 'nextRound' })}
+          onAgain={() => newGame(view.players.length - 1)}
+          onLeave={() => {
+            leaveGame()
+            go({ screen: 'menu' }, { replace: true })
+          }}
+        />
+      )}
+      {open?.panel === 'player' && <PlayerPanel player={view.players[open.seat]} onClose={close} />}
+      {open?.panel === 'menu' && (
+        <MenuPanel
+          onClose={close}
+          onNewGame={() => {
+            close()
+            leaveGame()
+          }}
+          onLeave={toMenu}
+        />
+      )}
+    </main>
+  )
+}
