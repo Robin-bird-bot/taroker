@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { createGame, taroker, type TarokerAction, type TarokerState } from '../../games/taroker/rules'
+import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
+import type { TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
+import { isTarot } from './picks'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
 export const YOU = 0
@@ -10,10 +12,10 @@ export const opponentNames = (count: number) => NAMES.slice(1, count + 1)
 /** What is kept on the device. Raise the version when any of it changes shape. */
 interface Saved {
   state: TarokerState
-  /** How you keep your hand, as card ids. Only how it is shown, so it is not part of the game. */
+  /** How you keep your hand, as card keys and Tarot ids. Only how it is shown, so it is not part of the game. */
   order: string[]
 }
-const SAVE_VERSION = 1
+const SAVE_VERSION = 2
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -52,10 +54,15 @@ export function act(action: TarokerAction): boolean {
   if (!table) return false
   const result = taroker.applyAction(table.state, action)
   if (!result.ok) return false
-  // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet.
+  // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet. Tarots stay as you had them.
   const isSame = result.state.round === table.state.round && result.state.tiebreak === table.state.tiebreak
-  set({ ...table, state: result.state, order: isSame ? table.order : [], isNew: false })
+  set({ ...table, state: result.state, order: isSame ? table.order : table.order.filter(isTarot), isNew: false })
   return true
+}
+
+/** For the Test panel only: puts the game into another position without a move. */
+export function tryOut(change: (state: TarokerState) => TarokerState) {
+  if (table) set({ ...table, state: change(table.state), isNew: false })
 }
 
 const subscribe = (listener: () => void) => {

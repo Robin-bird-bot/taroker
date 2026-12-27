@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { TAROTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
-import { taroker, type TarokerState, type TarokerView } from '../../games/taroker/rules'
+import { taroker } from '../../games/taroker/rules'
+import type { TarokerState } from '../../games/taroker/state'
+import type { TarokerView } from '../../games/taroker/view'
+import { asset } from '../assets'
 import { useDeckImages } from '../cards/looks'
 import { stopShows } from '../feel/run'
 import { goBack } from '../router'
@@ -9,6 +13,7 @@ import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
 import { OpenHand } from './layouts/OpenHand'
+import { SkyBehind } from './layouts/Sky'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { TarokerTable as Table } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
@@ -26,6 +31,7 @@ export function TarokerGame() {
   const images = useDeckImages()
   useEffect(() => {
     for (const card of everyPlayingCard()) new Image().src = images.front('taroker', card)
+    for (const { art } of TAROTS.taroker) new Image().src = asset(art)
     // Only needed once per visit.
   }, [])
 
@@ -33,7 +39,14 @@ export function TarokerGame() {
 }
 
 /** The table before the first cards are dealt. */
-const beforeDeal = (view: TarokerView): TarokerScene => ({ ...view, isUndealt: true, hand: [], cardsToDraw: view.cardsToDraw + view.hand.length })
+const beforeDeal = (view: TarokerView): TarokerScene => ({
+  ...view,
+  isUndealt: true,
+  isSkyHidden: true,
+  hand: [],
+  tarots: [],
+  players: view.players.map((player, seat) => (seat === view.you ? { ...player, cardsToDraw: player.cardsToDraw + view.hand.length } : player)),
+})
 
 function Playing({ state, order, isNew }: { state: TarokerState; order: string[]; isNew: boolean }) {
   const [box, screen] = useScreen()
@@ -67,8 +80,9 @@ function Playing({ state, order, isNew }: { state: TarokerState; order: string[]
   const hand = owner?.hands.find(({ id }) => open && 'hand' in open && id === open.hand)
 
   return (
-    <main className="taroker-table">
+    <main className="taroker-table" style={data.sky ? ({ '--bg': `hsl(${data.sky.hue} 48% 7%)` } as CSSProperties) : undefined}>
       <h1 className="sr-only">Taroker</h1>
+      {screen && <SkyBehind sky={data.sky} screen={screen} />}
       <div ref={box} className="table-room">
         {screen && <Table data={data} actions={actions} covered={open !== null} screen={screen} />}
       </div>
@@ -79,6 +93,7 @@ function Playing({ state, order, isNew }: { state: TarokerState; order: string[]
           data={data}
           screen={screen}
           onClose={close}
+          onOpen={(panel) => setOpen({ panel })}
           onNewGame={leaveGame}
           onLeave={() => goBack({ screen: 'menu' })}
         />

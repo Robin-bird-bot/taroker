@@ -1,15 +1,41 @@
-import { WINS_NEEDED } from '../../games/taroker/rules'
+import { asset } from '../assets'
+import { WINS_NEEDED } from '../../games/taroker/state'
+import type { SkyInfo } from './words'
 
-/** One diamond per round needed, filled in for each round won. */
-export function Wins({ count }: { count: number }) {
+/** One place for each round needed. The Constellation of every round won lies in it as a tiny card. */
+export function Wins({ won }: { won: SkyInfo[] }) {
   return (
-    <span className="wins" role="img" aria-label={`${count} rounds won`}>
-      {Array.from({ length: WINS_NEEDED }, (_, i) => (
-        <i key={i} className={i < count ? 'on' : ''} />
+    <span className="wins" role="img" aria-label={`${won.length} rounds won${won.length > 0 ? `: ${won.map(({ name }) => name).join(', ')}` : ''}`}>
+      {Array.from({ length: Math.max(WINS_NEEDED, won.length) }, (_, i) => (
+        <i key={i} className={won[i] ? 'on' : ''}>{won[i] && <img src={skyArt(won[i].id, '-card')} alt="" />}</i>
       ))}
     </span>
   )
 }
+
+/** A Constellation's picture: `` for the whole sky, `-figure` the outline, `-shadow`, or `-card`. */
+export const skyArt = (id: string, part: '' | '-figure' | '-shadow' | '-card' = '') => asset(`art/constellations/pixel/${id}${part}.png`)
+
+/** Alagard has no ö, so its two dots are drawn on. */
+export function SkyName({ name }: { name: string }) {
+  const [start, end] = name.split('ö')
+  if (end === undefined) return name
+  return (
+    <span aria-label={name} role="text">
+      {start}
+      <i className="umlaut">o</i>
+      {end}
+    </span>
+  )
+}
+
+/** The card of a Constellation, with what it does. */
+export const SkyCard = ({ sky }: { sky: SkyInfo }) => (
+  <div className="sky-card">
+    <img src={skyArt(sky.id, '-card')} alt={sky.name} />
+    <p>{sky.short}</p>
+  </div>
+)
 
 const MOST_PIPS = 5
 

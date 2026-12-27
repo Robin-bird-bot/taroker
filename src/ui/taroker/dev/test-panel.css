@@ -1,0 +1,13 @@
+.test-panel > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 14px;
+}
+.test-panel button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  color: var(--paper);
+}
+.test-panel button:hover { border-color: var(--hot); }

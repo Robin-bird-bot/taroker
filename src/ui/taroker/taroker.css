@@ -7,8 +7,10 @@
   --line: #35477f;
   --hot: #f2b632;
   --dim: #a29cb0;
+  position: relative;
   height: 100%;
   background: var(--bg);
+  transition: --bg 1s;
 }
 .pips {
   display: flex;
@@ -57,6 +59,15 @@
   color: var(--paper);
   font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
 }
+/* Nothing around a Constellation's card: it is the panel */
+.sky-panel {
+  width: min(calc(46 * var(--u)), 84dvh * 137 / 187);
+  padding: 0;
+  background: none;
+  border: 0;
+  clip-path: none;
+}
+.upright .sky-panel { width: calc(44 * var(--u)); }
 /* ---------- Before the game ---------- */
 .setup {
   flex: 1;

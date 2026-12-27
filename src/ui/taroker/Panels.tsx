@@ -1,26 +1,48 @@
+import { lazy, Suspense } from 'react'
 import { HANDS } from '../../games/taroker/hands'
 import { Card } from '../cards/Card'
 import { LogPanel, Panel } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { MenuPanel } from '../table/MenuPanel'
+import { SkyCard } from './pieces'
 import type { PanelName, TableData } from './tableData'
 import { plural } from './words'
+
+/** Only while the game runs on a computer it is being built on. The finished game does not contain it. */
+const TestPanel = import.meta.env.DEV ? lazy(() => import('./dev/TestPanel')) : null
 
 interface Props {
   panel: PanelName
   data: TableData
   screen: Screen
   onClose: () => void
+  onOpen: (panel: PanelName) => void
   onNewGame: () => void
   onLeave: () => void
 }
 
 /** Whatever is open over the table, apart from a played hand. */
-export function TablePanel({ panel, data, screen, onClose, onNewGame, onLeave }: Props) {
+export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, onLeave }: Props) {
   const shared = { screen, onClose }
   switch (panel) {
     case 'menu':
-      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} />
+      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} onTest={TestPanel ? () => onOpen('test') : undefined} />
+    case 'test':
+      return (
+        TestPanel && (
+          <Suspense>
+            <TestPanel {...shared} />
+          </Suspense>
+        )
+      )
+    case 'sky':
+      return (
+        data.sky && (
+          <Panel {...shared} label={data.sky.name} className="sky-panel">
+            <SkyCard sky={data.sky} />
+          </Panel>
+        )
+      )
     case 'log':
       return <LogPanel {...shared} lines={data.log} />
     case 'hands':
@@ -38,8 +60,8 @@ export function TablePanel({ panel, data, screen, onClose, onNewGame, onLeave }:
             'Nothing discarded yet'
           ) : (
             <div className="pile-panel">
-              {data.discards.map(({ item }) => (
-                <Card key={item.id} item={item} game="taroker" />
+              {data.discards.map(({ id, item }) => (
+                <Card key={id} item={item} game="taroker" />
               ))}
             </div>
           )}

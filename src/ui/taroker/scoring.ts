@@ -1,5 +1,5 @@
-import type { HandId, HandScore, ScoreStep } from '../../games/taroker/hands'
-import { stepPoints } from '../../games/taroker/hands'
+import type { HandId } from '../../games/taroker/hands'
+import { stepPoints, type HandScore, type ScoreStep } from '../../games/taroker/scoring'
 import { float, kick, ripple, shake, type Pose } from '../feel/moves'
 import { burst, rain, ring, WHITE } from '../feel/particles'
 import { dress, drop, isSkipping, level, move, nap, prop, skipDone, skipShow, undress } from '../feel/run'

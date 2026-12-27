@@ -184,6 +184,24 @@
 .fan-card.held {
   filter: brightness(0.62);
 }
+.fan-card.muted {
+  filter: brightness(0.42) saturate(0.3);
+}
+/* What a card gains or loses while it is held */
+.chip {
+  position: absolute;
+  left: 4%;
+  top: 29%;
+  z-index: 2;
+  padding: calc(0.3 * var(--f)) calc(0.35 * var(--f));
+  font: calc(1.55 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  color: #ffffff;
+  outline: calc(0.2 * var(--f)) solid #0a0810;
+}
+.chip.gain { background: #2f62d9; }
+.chip.loss { background: #c51108; }
+/* While the card turns over in the air */
+.fan-card:has(.reverse) .chip { visibility: hidden; }
 /* Where a dragged card would go: a bright line with two flat steps of light on each side */
 .fan-glow {
   position: absolute;

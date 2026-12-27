@@ -1,0 +1,133 @@
+/* Constellations. Their pictures are 137 x 187 pixels and shown larger, so here enlarging in whole squares is right. */
+
+/* The background takes on the Constellation's colour slowly */
+@property --bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0a0e1b;
+}
+.sky-behind {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Set into the table while the round lasts */
+.table-sky {
+  position: absolute;
+  pointer-events: none;
+  animation: sky-in 0.5s steps(6);
+}
+.table-sky > *,
+.reveal-sky > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.table-sky img { opacity: 0.27; }
+.table-sky .figure { opacity: 0.38; }
+.table-sky .thin { opacity: 0.62; }
+@keyframes sky-in {
+  from { opacity: 0; }
+}
+
+/* ---------- The reveal ---------- */
+.reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 47;
+  pointer-events: none;
+}
+.reveal-dark {
+  position: absolute;
+  inset: 0 -50vw;
+  background: radial-gradient(
+    circle at 50% 42%,
+    hsl(var(--h) 45% 13%) 0 14%, hsl(var(--h) 47% 11.5%) 14% 26%, hsl(var(--h) 49% 9.5%) 26% 38%,
+    hsl(var(--h) 52% 7.5%) 38% 50%, hsl(var(--h) 54% 5.5%) 50% 62%, hsl(var(--h) 55% 4%) 62% 100%
+  );
+}
+.reveal-sky { position: absolute; }
+.reveal-sky img { opacity: 0; }
+/* The picture ends in ragged steps instead of a straight edge */
+.reveal-sky .whole {
+  mask: radial-gradient(ellipse 50% 50%, #000 0 76%, #000c 76% 83%, #0008 83% 89%, #0005 89% 95%, #0002 95% 100%);
+}
+.reveal-name,
+.reveal-text {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  white-space: nowrap;
+  text-align: center;
+}
+.reveal-name {
+  --o: calc(var(--s) * 0.05 * var(--u));
+  font: calc(var(--s) * var(--u)) / 1 Alagard, DotGothic, serif;
+  color: #ffdfb8;
+  text-shadow: var(--o) 0 0 #07060f, calc(-1 * var(--o)) 0 0 #07060f, 0 var(--o) 0 #07060f, 0 calc(-1 * var(--o)) 0 #07060f, 0 calc(2.4 * var(--o)) 0 hsl(var(--h) 70% 42%);
+}
+.reveal-text {
+  padding: calc(0.7 * var(--f)) calc(1.8 * var(--f));
+  background: rgb(7 6 15 / 82%);
+  font: calc(2.9 * var(--f)) / 1.3 DotGothic, monospace;
+  color: var(--paper);
+}
+.upright .reveal-text {
+  width: calc(46 * var(--u));
+  white-space: normal;
+}
+
+/* ---------- Its card ---------- */
+.sky-card {
+  position: relative;
+}
+.sky-card img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.sky-card p {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 76%;
+  height: 16%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: calc(1.75 * var(--f)) / 1.25 DotGothic, monospace;
+}
+.wins img,
+.sky-fly img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+/* The two dots on the o in Boötes, which Alagard does not have */
+.umlaut {
+  position: relative;
+  font-style: normal;
+}
+.umlaut::before {
+  content: '';
+  position: absolute;
+  left: 18%;
+  top: 0.13em;
+  width: 0.1em;
+  height: 0.1em;
+  background: currentColor;
+  box-shadow: 0.21em 0 0 currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-sky { animation: none; }
+}

@@ -1,0 +1,93 @@
+import type { PublicLogEntry, TarokerView } from '../../games/taroker/view'
+import { HAND } from '../../games/taroker/hands'
+import type { LogLine } from '../table/Panel'
+import { COLORS } from './colors'
+import { listed, plural, rankWord, result, skyCard, tarotName, withArticle } from './words'
+
+/* What has happened, in words: on the table, in the log and for screen readers. Never a card that is hidden. */
+
+type Entry<Type> = Extract<PublicLogEntry, { type: Type }>
+
+/** Everything that has happened since this round began. */
+export const thisRound = (view: TarokerView) => view.log.slice(view.log.findLastIndex((entry) => entry.type === 'round'))
+
+export const roundName = (view: TarokerView) => (view.tiebreak > 0 ? 'Tiebreak' : `Round ${view.round}`)
+
+const nameOf = (view: TarokerView, seat: number) => view.players[seat].name
+/** "your" or "Ash's" */
+const whose = (view: TarokerView, seat: number, by: number) => (seat === by ? (seat === view.you ? 'your own' : 'their own') : seat === view.you ? 'your' : `${nameOf(view, seat)}'s`)
+
+function tarotPlayed(view: TarokerView, { seat, tarot, on, at }: Entry<'tarot'>): string {
+  const name = `played ${tarotName(tarot)}`
+  if (on) return `${name} on ${whose(view, on.seat, seat)} ${HAND[on.hand].name}`
+  if (at !== undefined) return `${name} on ${at === view.you ? 'you' : nameOf(view, at)}`
+  return tarot === 'wheel-of-fortune' ? `${name} and skipped the turn` : name
+}
+
+/** What someone picked when a Tarot asked. */
+function chose(view: TarokerView, { seat, tarot, rank, cards, at }: Entry<'chose'>): string {
+  if (tarot === 'justice') return cards === 0 ? `asked for ${rankWord(rank!, 2)}, but nobody had one` : `took ${cards} ${rankWord(rank!, cards)}`
+  if (tarot === 'sun') return `burned every ${rankWord(rank!, 1)}: ${plural(cards, 'card')}`
+  if (tarot === 'magician') return `kept 1 card and discarded ${cards}`
+  const pile = at === undefined ? (seat === view.you ? 'your' : 'their') : at === view.you ? 'your' : `${nameOf(view, at)}'s`
+  return cards === 0 ? `left ${pile} draw pile alone` : `discarded ${plural(cards, 'card')} from ${pile} draw pile`
+}
+
+/** The last thing that happened, unless it is a hand, which shows itself. */
+export function message(view: TarokerView): string {
+  if (view.phase !== 'playing') return ''
+  const last = thisRound(view).at(-1)
+  if (last?.type === 'discard') return `${nameOf(view, last.seat)} discarded ${plural(last.count, 'card')}`
+  if (last?.type === 'tarot') return `${nameOf(view, last.seat)} ${tarotPlayed(view, last)}`
+  if (last?.type === 'chose') return `${nameOf(view, last.seat)} ${chose(view, last)}`
+  return last?.type === 'round' && view.tiebreak > 0 ? 'One hand each, no discards' : ''
+}
+
+/** Discards are face down, so the log only ever says how many. */
+export function logLines(view: TarokerView): LogLine[] {
+  const who = (seat: number) => ({ name: nameOf(view, seat), color: COLORS[seat] })
+  const lines: LogLine[] = []
+  let round = 0
+  let isTiebreak = false
+  for (const entry of view.log) {
+    switch (entry.type) {
+      case 'round':
+        // A tiebreak belongs to the round that ended in a tie, so its number does not go up.
+        isTiebreak = entry.round === round
+        round = entry.round
+        lines.push({ text: `${isTiebreak ? 'Tiebreak' : `Round ${round}`} · ${skyCard(entry.constellation).name}`, isHeading: true })
+        break
+      case 'roundEnd': {
+        const what = isTiebreak ? 'the tiebreak' : 'the round'
+        if (entry.winners.length === 1) lines.push({ who: who(entry.winners[0]), text: `won ${what}` })
+        else lines.push({ text: `${listed(entry.winners.map((seat) => nameOf(view, seat)))} tied ${what}` })
+        break
+      }
+      case 'play': {
+        const along = entry.hand.tarots.map(({ tarot }) => tarotName(tarot))
+        lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}: ${entry.hand.total}` })
+        break
+      }
+      case 'discard':
+        lines.push({ who: who(entry.seat), text: `discarded ${plural(entry.count, 'card')}` })
+        break
+      case 'tarot':
+        lines.push({ who: who(entry.seat), text: `${tarotPlayed(view, entry)}${entry.on ? `: ${entry.on.change < 0 ? '-' : '+'}${Math.abs(entry.on.change)}` : ''}` })
+        break
+      case 'chose':
+        lines.push({ who: who(entry.seat), text: chose(view, entry) })
+    }
+  }
+  if (view.champion !== null) lines.push({ who: who(view.champion), text: 'won the game' })
+  return lines
+}
+
+export function spoken(view: TarokerView): string {
+  if (view.phase !== 'playing') return result(view)
+  const last = thisRound(view).at(-1)
+  const sky = skyCard(view.constellation)
+  const first = `${roundName(view)}. ${sky.name}: ${sky.short} ${view.dealer === view.you ? 'You go' : `${nameOf(view, view.dealer)} goes`} first`
+  const said = last?.type === 'play' ? `${nameOf(view, last.seat)} played ${withArticle(last.hand)} for ${last.hand.total}` : !last || last.type === 'round' ? first : message(view)
+  if (view.pending?.seat === view.you) return `${said}. Your choice`
+  return `${said}. ${view.turn === view.you ? 'Your turn' : `${nameOf(view, view.turn)} is thinking`}`
+}

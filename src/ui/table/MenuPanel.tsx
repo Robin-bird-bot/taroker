@@ -8,10 +8,12 @@ interface Props {
   onClose: () => void
   onNewGame: () => void
   onLeave: () => void
+  /** Opens the Test panel, where there is one. */
+  onTest?: () => void
 }
 
 /** The menu during a game. */
-export function MenuPanel({ screen, onClose, onNewGame, onLeave }: Props) {
+export function MenuPanel({ screen, onClose, onNewGame, onLeave, onTest }: Props) {
   return (
     <Panel label="Menu" screen={screen} onClose={onClose} className="menu-panel">
       <div>
@@ -25,6 +27,11 @@ export function MenuPanel({ screen, onClose, onNewGame, onLeave }: Props) {
         <button className="tb named" onClick={onLeave}>
           Main menu
         </button>
+        {onTest && (
+          <button className="tb named" onClick={onTest}>
+            Test
+          </button>
+        )}
         <p className="dim">New game ends this one. Your game is saved after every move, so you can leave at any time and continue later.</p>
       </div>
       <div>

@@ -25,8 +25,8 @@ export function OpenHand({ hand, color, screen, onClose }: { hand: TableHand; co
   return (
     <Veil label={hand.name} onClose={onClose} className={screen.shape} style={{ ...screenStyle(screen), '--c': color } as CSSProperties}>
       <div className="open-cards" style={{ '--card-w': `calc(${width.toFixed(3)} * var(--u))`, gridTemplateColumns: `repeat(${row}, auto)` } as CSSProperties}>
-        {cards.map(({ item, name }, i) => (
-          <button key={item.id} className={i < hand.cards.length ? '' : 'extra'} data-inside aria-label={name} aria-pressed={marked === i} onClick={() => mark(i)}>
+        {cards.map(({ id, item, name }, i) => (
+          <button key={id} className={i < hand.cards.length ? '' : item.kind === 'tarot' ? 'extra' : 'burned'} data-inside aria-label={name} aria-pressed={marked === i} onClick={() => mark(i)}>
             <Card item={item} game="taroker" showText={false} decorative />
           </button>
         ))}

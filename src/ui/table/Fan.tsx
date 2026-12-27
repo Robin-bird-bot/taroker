@@ -19,6 +19,10 @@ export interface FanCard {
   picked: boolean
   /** Not a playing card: a Tarot in Taroker, an item in Warot. These sit at the right end. */
   special?: boolean
+  /** A small number on the card for what it gains or loses right now. */
+  chip?: number
+  /** It cannot be used for the moment. */
+  isMuted?: boolean
 }
 
 /** Where the pointer is on the screen, in pixels. */
@@ -403,7 +407,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
             return (
               <button
                 key={card.id}
-                className={`fan-card ${tall ? 'tall' : ''} ${isHeld ? 'held' : ''}`}
+                className={`fan-card ${tall ? 'tall' : ''} ${isHeld ? 'held' : ''} ${card.isMuted ? 'muted' : ''}`}
                 data-place={index}
                 data-card={card.id}
                 aria-label={card.name}
@@ -422,6 +426,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
                 }}
               >
                 <Card item={card.item} game={game} decorative />
+                {!!card.chip && <b className={`chip ${card.chip > 0 ? 'gain' : 'loss'}`}>{card.chip > 0 ? `+${card.chip}` : card.chip}</b>}
               </button>
             )
           })}

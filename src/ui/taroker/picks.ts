@@ -1,0 +1,107 @@
+import { isJoker } from '../../engine/cards'
+import { isFace, keyOf, type TableCard } from '../../games/taroker/cards'
+import { constellation } from '../../games/taroker/constellations'
+import type { HandId } from '../../games/taroker/hands'
+import { handsFrom, type HandScore } from '../../games/taroker/scoring'
+import { TAROT_IDS, type TarotId } from '../../games/taroker/state'
+import { TAROTS } from '../../games/taroker/tarots'
+import { cannotAim, noTarotsNow, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
+
+/*
+ * What you have picked in your fan and what it can do. The rules decide what is allowed. This only knows which
+ * things go together: Tarots that join a hand can be picked with cards, the others stand alone.
+ */
+
+/** What you have done at the table that is not a move yet. */
+export interface Selection {
+  /** Cards by their key, and Tarots by their id, in the order you picked them. */
+  picked: string[]
+  /** The hand you chose, if it is not simply the best one. */
+  chosen: HandId | null
+  /** A Tarot being dragged out over the table. */
+  held?: TarotId | null
+}
+export const NOTHING: Selection = { picked: [], chosen: null, held: null }
+
+export const isTarot = (id: string): id is TarotId => (TAROT_IDS as readonly string[]).includes(id)
+export const pickedCards = (view: TarokerView, { picked }: Selection): TableCard[] => view.hand.filter((card) => picked.includes(keyOf(card)))
+const pickedTarots = (view: TarokerView, { picked }: Selection): TarotId[] => picked.filter(isTarot).filter((id) => view.tarots.includes(id))
+
+const joins = (id: string) => !isTarot(id) || TAROTS[id].play === 'on-or-with'
+
+/** What is picked once `id` is clicked, or null if it cannot be picked. */
+export function pickNext(view: TarokerView, { picked }: Selection, id: string): string[] | null {
+  if (picked.includes(id)) return picked.filter((other) => other !== id)
+  if (isTarot(id) && constellation(view.constellation).noTarots) return null
+  const faces = view.hand.filter((card) => !isJoker(card) && isFace(card)).map(keyOf)
+  const goTogether = (other: string) => {
+    if (joins(id) && joins(other)) return true
+    // The Devil stays picked together with the face cards he burns.
+    const [tarot, card] = isTarot(id) ? [id, other] : [other, id]
+    return isTarot(tarot) && TAROTS[tarot].burnsFaces === true && faces.includes(card)
+  }
+  return [...picked.filter(goTogether), id]
+}
+
+/** The hands the picked cards can make, best first, and the one that will be played. */
+export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined } {
+  const all = handsFrom(pickedCards(view, selection), view.constellation)
+  return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0] }
+}
+
+/** Where a Tarot can go: hands on the table by seat and place, or players by seat. */
+export interface Targets {
+  tarot: TarotId
+  hands: { seat: number; hand: number }[]
+  players: number[]
+}
+
+/** What the picked things add up to. */
+export interface Plan {
+  /** Tarots that go along with the hand being played, in the order picked. */
+  along: TarotId[]
+  /** A Tarot to be played by itself. */
+  alone: TarotId | null
+  /** A Tarot to be aimed, and where it can go. */
+  aimed: Targets | null
+  /** Why what is picked cannot be played, if the rules say so. */
+  problem: string | null
+}
+
+export function planFor(view: TarokerView, selection: Selection): Plan {
+  const tarots = pickedTarots(view, selection)
+  const cards = pickedCards(view, selection)
+  const none: Plan = { along: [], alone: null, aimed: null, problem: null }
+  const alone = tarots.find((id) => TAROTS[id].play === 'alone')
+  if (alone && !selection.held) return { ...none, alone, problem: tarotRefusal(view, alone) }
+  // One that could also join a hand is only aimed while no cards are picked with it. The last one picked goes first.
+  const aimed = selection.held ?? tarots.findLast((id) => !joins(id) || cards.length === 0)
+  if (aimed) {
+    const targets = targetsOf(view, aimed, selection)
+    const isNowhere = targets.hands.length + targets.players.length === 0
+    return { ...none, aimed: targets, problem: noTarotsNow(view) ?? devilProblem(view, aimed, selection) ?? (isNowhere ? NOWHERE[TAROTS[aimed].highCardOnly ? 'high' : 'any'] : null) }
+  }
+  const { playing } = possibleHands(view, selection)
+  const wrong = playing?.hand === 'high-card' ? undefined : tarots.find((id) => TAROTS[id].highCardOnly)
+  return { ...none, along: tarots, problem: wrong ? 'Only with a High Card' : tarots.length > 0 ? noTarotsNow(view) : null }
+}
+const NOWHERE = { high: 'No High Card to put it on', any: 'Nothing to put it on yet' }
+
+/** The face cards picked to burn with The Devil. */
+export const toBurn = (view: TarokerView, tarot: TarotId, selection: Selection): string[] =>
+  TAROTS[tarot].burnsFaces ? pickedCards(view, selection).filter((card) => !isJoker(card) && isFace(card)).map(keyOf) : []
+const devilProblem = (view: TarokerView, tarot: TarotId, selection: Selection) =>
+  TAROTS[tarot].burnsFaces && toBurn(view, tarot, selection).length === 0 ? 'Pick face cards to burn with it' : null
+
+function targetsOf(view: TarokerView, tarot: TarotId, selection: Selection): Targets {
+  const targets: Targets = { tarot, hands: [], players: [] }
+  if (noTarotsNow(view) || devilProblem(view, tarot, selection)) return targets
+  const isOpen = (aim: Aim) => cannotAim(view, tarot, aim) === null
+  view.players.forEach(({ played }, seat) => {
+    if (isOpen({ at: seat })) targets.players.push(seat)
+    played.forEach((_, hand) => {
+      if (isOpen({ on: { seat, hand } })) targets.hands.push({ seat, hand })
+    })
+  })
+  return targets
+}

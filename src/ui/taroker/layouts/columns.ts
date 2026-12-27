@@ -42,3 +42,65 @@ export function columnsFor({ shape, height }: Screen, players: number, mostHands
   const room = Math.min(width, widest) - spare
   return { left, width, card, step: (cards) => (cards < 2 ? 0 : Math.min(card * apart, (room - card) / (cards - 1))) }
 }
+
+// ---------- Cards laid out over the middle of the table, to pick from or in a show ----------
+
+/** The table's own edge, from the top and bottom of the screen. The same numbers are in taroker-table.css. */
+const EDGE: Record<Shape, { top: number; bottom: number }> = {
+  computer: { top: 16.8, bottom: 20 },
+  sideways: { top: 10, bottom: 11.2 },
+  upright: { top: 19.4, bottom: 35.3 },
+}
+const ROW: Record<Shape, { card: number; across: number; up: number }> = {
+  computer: { card: 13, across: 92, up: 1 },
+  sideways: { card: 8.6, across: 84, up: 1 },
+  upright: { card: 10.4, across: 49, up: 2 },
+}
+/** How high a playing card is for its width. */
+const TALL = 1.4
+
+export interface Rows {
+  /** How wide a card is. */
+  card: number
+  /** The middle of each card, in reading order. */
+  at: { x: number; y: number }[]
+  /** Where the last row ends. */
+  bottom: number
+}
+/** The spot shows are centred on: a little above the middle of the table. */
+export function centerOf({ shape, width, height }: Screen) {
+  const { top, bottom } = EDGE[shape]
+  return { x: width / 2, y: top + (height - bottom - top) * 0.46 }
+}
+/** Places for this many cards, in as many rows as they need. */
+export function rowsFor(screen: Screen, count: number, perRow = Infinity): Rows {
+  const { card, across, up } = ROW[screen.shape]
+  const gap = card * 0.12
+  const per = Math.max(1, Math.min(count, perRow, Math.floor((across + gap) / (card + gap))))
+  const lines = Math.ceil(count / per)
+  const middle = centerOf(screen)
+  const high = card * TALL + gap
+  // A phone's edge is close. Many rows still start on the screen.
+  const y = Math.max(middle.y - up, ((lines - 1) / 2) * high + (card * TALL) / 2 + 1)
+  const at = Array.from({ length: count }, (_, i) => {
+    const line = Math.floor(i / per)
+    const inLine = line === lines - 1 ? count - line * per : per
+    return { x: middle.x + ((i % per) - (inLine - 1) / 2) * (card + gap), y: y + (line - (lines - 1) / 2) * high }
+  })
+  return { card, at, bottom: y + (lines * high) / 2 }
+}
+
+/** The canvas every Constellation is drawn on. */
+const SKY = { width: 137, height: 187 }
+/** Where a Constellation lies in the table. Each figure is as large as fits, by its height or its width. `box` is where the figure is on its canvas. */
+export function skyPlace({ shape, width, height }: Screen, [left, top, right, bottom]: number[]) {
+  const edge = EDGE[shape]
+  const high = height - edge.bottom - edge.top - 3.4
+  const scale = Math.min(high / (bottom - top), (width * 0.88) / (right - left), (high / SKY.height) * 1.7)
+  return {
+    left: width / 2 - ((left + right) / 2) * scale,
+    top: edge.top + 1.7 + high / 2 - ((top + bottom) / 2) * scale,
+    width: SKY.width * scale,
+    height: SKY.height * scale,
+  }
+}

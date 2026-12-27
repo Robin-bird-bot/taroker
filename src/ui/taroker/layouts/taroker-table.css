@@ -73,15 +73,17 @@
 }
 .wins {
   display: flex;
-  gap: calc(0.6 * var(--f));
+  align-items: center;
+  gap: calc(0.4 * var(--f));
 }
+/* An empty place for each round needed, and the Constellation of each round won as a tiny card */
 .wins i {
-  width: var(--f);
-  height: var(--f);
-  transform: rotate(45deg);
-  border: calc(0.2 * var(--f)) solid var(--hot);
+  display: block;
+  width: calc(1.75 * var(--f));
+  height: calc(2.4 * var(--f));
+  border: calc(0.18 * var(--f)) dashed var(--line);
 }
-.wins i.on { background: var(--hot); }
+.wins i.on { border: 0; }
 
 .sideways .seat h2 { font-size: calc(1.7 * var(--f)); }
 .sideways .seat b { font-size: calc(2.3 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
@@ -94,6 +96,18 @@
 .upright .seat h2 { font-size: calc(1.6 * var(--f)); }
 .upright .seat b { font-size: calc(2.6 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
 .upright .wins { justify-content: center; }
+
+/* A player a Tarot can be aimed at */
+.seat[data-target] { position: relative; cursor: crosshair; }
+.seat-target {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.seat.hot .portrait {
+  --b: calc(0.65 * var(--u));
+  border-color: #ffffff;
+}
 
 /* ---------- Played hands ---------- */
 .columns {
@@ -149,6 +163,16 @@
 @media (hover: hover) {
   .hand:hover .hand-cards { --edge: var(--c); opacity: 1; }
 }
+/* Picking a Tarot that goes on a hand outlines those it can go on, and dims the rest */
+.columns.aiming .hand { cursor: default; opacity: 0.35; }
+.columns.aiming .hand[data-target] { cursor: crosshair; opacity: 1; }
+.columns.aiming .hand[data-target] .hand-cards { --edge: var(--c); opacity: 1; }
+.columns.aiming .hand.hot .hand-cards { --edge: #ffffff; }
+/* The face cards The Devil burned */
+.hand-cards .burned {
+  width: var(--card-w);
+  filter: brightness(0.5) sepia(0.6) hue-rotate(-40deg) saturate(2.4);
+}
 .hand:focus-visible { outline-offset: calc(0.3 * var(--u)); }
 .hand:focus-visible .hand-cards { opacity: 1; }
 
@@ -164,6 +188,8 @@
   font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
   color: var(--paper);
 }
+.hand-name b.gained { color: #ffd66b; }
+.hand-name b.lost { color: #ff6a58; }
 /* Phones: small hands, large scores */
 .sideways .hand-name { margin-top: calc(0.3 * var(--u)); font-size: calc(1.35 * var(--f)); }
 .sideways .hand-name b { font-size: calc(2.1 * var(--f)); }
@@ -177,7 +203,6 @@
   left: 50%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  pointer-events: none;
 }
 .legend {
   z-index: 6;
@@ -187,7 +212,18 @@
   color: var(--dim);
   font: calc(1.35 * var(--f)) / 1 Alagard, DotGothic, serif;
 }
+.legend b { font-weight: 400; color: #ffdfb8; }
+/* Room to tap */
+.legend::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - 44px) / 2) calc(-1 * var(--u));
+}
+@media (hover: hover) {
+  .legend:not(:disabled):hover { color: var(--paper); }
+}
 .message {
+  pointer-events: none;
   z-index: 15; /* a raised fan covers it. The log says it too */
   top: calc(100% - (var(--bottom) + 0.2) * var(--u));
   padding: calc(0.3 * var(--u)) calc(1.4 * var(--u));
@@ -256,6 +292,47 @@
   flex-basis: 100%;
   font: calc(1.3 * var(--f)) / 1.1 DotGothic, monospace;
   color: var(--dim);
+}
+
+/* ---------- Picking cards for a Tarot ----------
+   Over the darkened table. The log, the list of hands and the menu can still be reached. */
+.choice {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+}
+.choice::before {
+  content: '';
+  position: absolute;
+  inset: 0 -50vw -20vh;
+  background: rgb(5 6 16 / 74%);
+}
+.choosing :is(.help-button, .log-button, .menu-button) { z-index: 27; }
+.choice-card {
+  position: absolute;
+  width: var(--card-w);
+  transition: translate 0.1s;
+}
+@media (hover: hover) {
+  .choice-card:not(:disabled):hover { translate: 0 calc(-1 * var(--u)); }
+}
+.choice-card:focus-visible { outline: calc(0.4 * var(--u)) solid var(--paper); outline-offset: calc(0.4 * var(--u)); }
+.choice-card[aria-pressed='true'] .card { filter: brightness(0.42) saturate(0.4); }
+/* Crossed out */
+.choice-card[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 24% 19%;
+  background: #ff6a58;
+  clip-path: polygon(0 8%, 9% 0, 50% 42%, 91% 0, 100% 8%, 59% 50%, 100% 92%, 91% 100%, 50% 58%, 9% 100%, 0 92%, 41% 50%);
+}
+.choice .done {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: calc(4.8 * var(--f));
+  padding: 0 calc(3.4 * var(--f)) calc(0.8 * var(--q));
+  font-size: calc(2.4 * var(--f));
 }
 
 /* ---------- Buttons and piles around the table ----------
@@ -381,6 +458,7 @@
 }
 .open-cards button { position: relative; }
 .open-cards .extra .card { width: calc(var(--card-w) * 0.8485); }
+.open-cards .burned .card { filter: brightness(0.6); }
 .open-cards button[aria-pressed='true'] {
   outline: calc(0.45 * var(--u)) solid var(--hot);
   outline-offset: 0;
@@ -401,5 +479,5 @@
 .lines .total td { border-top: calc(0.2 * var(--u)) solid var(--line); font-size: calc(2.3 * var(--f)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hand-cards, .hand-cards > * { transition: none; }
+  .hand-cards, .hand-cards > *, .choice-card { transition: none; }
 }
