@@ -20,13 +20,14 @@ Built 26 December 2026. Waiting for Wyatt to play a full game on his phone.
 
 ## Phase 1b: New Taroker table
 See `docs/phases/phase-1b.md` and `docs/TABLES.md`.
-- [ ] The rail and the fan as shared pieces, ready for Warot
-- [ ] The Taroker table for a computer, a phone held sideways and a phone held upright
-- [ ] Choosing between hands when Jokers could make more than one
-- [ ] Opening a played hand to see its score card by card
-- [ ] Every screen works on an upright phone
+- [x] The rail and the fan as shared pieces, ready for Warot
+- [x] The Taroker table for a computer, a phone held sideways and a phone held upright
+- [x] Choosing between hands when Jokers could make more than one
+- [x] Opening a played hand to see its score card by card
+- [x] Every screen works on an upright phone
 
 **Done when** Wyatt can play a full game on the new table on his computer and on his phone, both ways up.
+Built 26 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 2: Warot basics
 See `docs/phases/phase-2.md` and `docs/TABLES.md`. This phase comes this early to prove that the shared engine really fits both games before either gets complicated.

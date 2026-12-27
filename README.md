@@ -20,4 +20,4 @@ Needs [Node.js](https://nodejs.org). In a terminal, inside this folder:
 
 Only one of `dev` and `phone` can run at a time. Press Ctrl + C to stop it.
 
-While either is running, add `#/check` to the address to see every tarot at 60, 90, 230 and 480 px wide.
+While either is running, add `#/check` to the address to see every tarot at 60, 90, 230 and 480 px wide, or `#/check/fan/warot/8/4` to try the fan with 8 playing cards and 4 others.

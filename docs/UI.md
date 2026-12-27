@@ -51,9 +51,14 @@ Design every screen for a computer, a phone held sideways and a phone held uprig
 - Every screen works held upright too. There is no "turn your phone sideways" message.
 
 ## Changing a table's layout
-The table is split in two so its layout can be swapped without touching the game:
+What the tables look like is in `docs/TABLES.md`. Pieces that both tables use are in `src/ui/table/`:
+- `screen.ts`: which of the three shapes the screen is, and how big `u` is
+- `Rail.tsx`, `Portrait.tsx`: the table's edge, and a player's picture
+- `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at
+
+The Taroker table is split in two so its layout can be swapped without touching the game:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
-- `src/ui/taroker/layouts/` holds the layouts. Each is one component and one stylesheet that only draws. A test fails if a layout imports rules or makes moves itself
+- `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, and column sizes in `columns.ts`. They only draw. A test fails if a layout imports rules or makes moves itself
 
 To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`. Build Warot's table the same way.
 
