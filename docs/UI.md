@@ -62,7 +62,7 @@ What the tables look like is in `docs/TABLES.md`. Pieces that both tables use ar
 
 Each game's table is split in two so its layout can be swapped without touching the game. For Taroker:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
-- `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, and column sizes in `columns.ts`. They only draw. A test fails if a layout imports rules or makes moves itself
+- `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, column sizes in `columns.ts`, the altar in `Altar.tsx` with its places in `altarPlaces.ts`, and what a Ritual asks in `Choice.tsx`. They only draw. A test fails if a layout imports rules or makes moves itself
 - `src/ui/taroker/Panels.tsx` holds what opens over the table: the menu, the hand list, the log and the piles
 
 To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`.
@@ -73,6 +73,7 @@ Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/W
 `src/ui/feel/` holds everything that is only for show, shared by both games: `sound.ts`, `particles.ts`, `moves.ts` (cards flying, piles, shaking), `blasts.ts` and `arrow.ts`. It knows no rules.
 - What a move looks like is in each game's `shows.ts`, and Taroker's scoring show is in `scoring.ts`. Each gets the table from before the move and after it. The rules have already finished
 - Each Tarot's animation is in `src/ui/taroker/effects/`: `alone.ts` for those played by themselves, `onHand.ts` for those that go on a hand, and `reveal.ts` for the Constellation. `strike.ts` shows a hand's cards gaining or losing. The numbers come from the rules' own steps, never from the animation
+- What Rituals do is in the same folder: `altar.ts` (rising, placing, leaving), `entrances.ts` (how each type comes into play), `powers.ts` (card powers), `rituals.ts` (when one pays or changes something) and `steps.ts` (one move shown one thing at a time)
 - `src/ui/taroker/dev/` is the Test panel. It is left out of the real site: only a computer running `npm run dev` has it, in the menu during a Taroker game
 - `run.ts` is the clock. `stopShows()` ends everything at once and leaves nothing behind. Turning the phone, leaving and a new game all call it
 - Effects read the table by its `data-` names, such as `data-pile="draw"` and `data-hand="0-1"`. A new layout has to keep those

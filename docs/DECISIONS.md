@@ -210,6 +210,47 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Ash answers what a perk asks at once, so that the time it takes gives nothing away
 - Saved Warot games from before phase 5b are dropped, because a saved game has a new shape
 
+### Taroker: picked while building phase 6a
+Small gaps in the rules, filled with the simplest option. Each is easy to change.
+
+**The altar**
+- Everything still in play from earlier rounds takes one of the three places and can be thrown away: Sigils, and a Relic in Linen Wraps. The Wraps themselves take no place. They are used up after the one extra round
+- A Relic found with Relic Shovel or Relic Map can be wrapped too. The Ritual deck is shuffled after Relic Map
+- Relic of Chance puts into play what can be played by itself and still fits. The rest goes to your hand of Rituals. A Shovel or Map it finds asks what to look for
+- Tome of Rituals must pick one, and it starts at once. It never offers Specialties, Relic of Chance, Eternatome, Permapotion, itself, or Morphing when there is no Potion to copy
+- With Eternatome, the Tomes of Traitors, Stonewall, Morphing and Portals keep their first pick. Secrets, Nightmares, Transport and Attraction choose again each round. Tome of Rituals cannot be attached
+
+**Cards and drawing**
+- Scouting or Nobility changes a card, not both. Shifting comes after that. They only touch cards drawn from the top of the deck
+- Shapeshift works whenever cards come into your hand. Monsters goes first, then Shapeshift
+- Dew gives 3 cards on your first turn, and 3 on the first turn that starts with one play left. When that is the same turn, 3 in total
+- Royalstart works once, on the hand you hold when it is played. Jokerstart moves a Joker that is in the draw pile to the top. Expense shuffles the draw pile
+- Undeath only counts for drawing back up. Choice needs an extra card to draw
+- A Tarot deck that runs out is shuffled again from the used ones, also for Bounties
+- A rank or suit that is already gone for good cannot be picked again for Antirank or Antisuit
+
+**Scoring**
+- A Ritual counts for all your hands of the round, also those played before it came. Two of the same Potion add up
+- Potions and Bounties look at what is printed on a card now. Jokers only count for Potion of Funk and Bounty of Jokers
+- Protection and Stonewall stop what takes points from a card, not what takes them from a whole hand. Stonewall does not cover Jokers
+- War turns around only what your Tarots add, also for Tarots already lying on a hand
+- Shapeshift's Jokers ignore a Constellation that replaces a card's value, but do get what one adds
+- Only a discard turn breaks Potion of Fire. Potion of Reflection counts every repeat
+
+**Turns, powers and Bounties**
+- Swiftness: 3 plays become 4 hands in 2 turns, 4 become 6. With one play left nothing changes. The second hand can be let go with Done. No discarding between the two. Tome of Martyrs gives 2 plays with it
+- Bounty of Kings pays once for a turn in which any player used 2 or more Kings. Bounty of Tarots pays at the second Tarot of a turn. Bounty of Commons only looks at discard turns. Bounty of Defeat pays everyone who is tied for lowest
+- Sacrifice removes a Tarot that lies on a hand: with a King one of a rival, with a Joker one of your own
+- Transport never takes the place of an Ace, a Joker or a card of the same rank. Attraction needs one of your hands with that rank, and never works on a face-down hand
+- Thieves needs a card of the same rank, and in a flush also the same suit
+- Relic of Stars shows 3 Constellations. The two you leave go to the bottom of the deck
+
+**On the table**
+- Rivals' Rituals come in together, stay long enough to read, and then go to their places. Rivals lay out their altar without pausing
+- A Ritual that cannot be played is dimmed. A click says why
+- With more Rituals than fit an upright phone, the last one shows only half, so it is clear that the list scrolls
+- Saved Taroker games from before phase 6a are dropped, because a saved game has a new shape
+
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7

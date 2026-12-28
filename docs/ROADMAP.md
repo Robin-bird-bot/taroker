@@ -99,9 +99,9 @@ Built 27 December 2026. Waiting for Wyatt to play it.
 
 ## Phase 6a: Taroker Rituals
 See `docs/phases/phase-6a.md`.
-- [ ] 80 Rituals (`rules/RITUALS.md`): Bounties, Potions, Relics, Tomes, Sigils and Specialties, with pixel art and an entrance for each type
-- [ ] The altar at the start of each round
-- [ ] Bots that use Rituals
+- [x] 80 Rituals (`rules/RITUALS.md`): Bounties, Potions, Relics, Tomes, Sigils and Specialties, with pixel art and an entrance for each type
+- [x] The altar at the start of each round
+- [x] Bots that use Rituals
 
 ## Phase 6b: Burdens and the themed Tarots
 - [ ] Five Burdens to start with: Blind (Celestial Tarots), Corrupted (Corrupted), Hexed (Hexed), Burned (Fiery) and Infected (Plagued)
