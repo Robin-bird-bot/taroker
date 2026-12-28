@@ -370,8 +370,9 @@
   inset: calc(-0.3 * var(--u));
 }
 .choices button:first-child::after { top: -12px; }
-.choices .turn-down { flex: 0 1 auto; margin-left: calc(1 * var(--u)); }
-.choices .turn-down::after { top: -12px; }
+/* Low, so that the box does not cover the message above it on a phone */
+.controls .choices .turn-down { flex: none; height: calc(4.6 * var(--u)); min-height: 0; margin-left: calc(1 * var(--u)); padding: 0 calc(0.9 * var(--u)); }
+.choices .turn-down::after { top: -15px; }
 .choices small {
   flex-basis: 100%;
   font: calc(1.3 * var(--f)) / 1.1 DotGothic, monospace;

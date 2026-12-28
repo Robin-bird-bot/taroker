@@ -131,6 +131,10 @@ describe('hands with Rituals', () => {
     }
     expect(dataOf(played).players.at(-1)!.hands[0]).toMatchObject({ faceDown: 'yours' })
   })
+  it('two of the same Tarot on one hand, from Tome of Secrets, are told apart', () => {
+    const { extras } = dataOf(table(withRituals([85]), 0, 'Kc Ks', ['hermit', 'hermit'])).players.at(-1)!.hands[0]
+    expect(new Set(extras.map(({ id }) => id)).size).toBe(2)
+  })
   it('without it there is no such button', () => {
     expect(dataOf({ ...withRituals([85], { hand: 'Kc Ks' }), turn: 0 }, ['cups-K']).faceDown).toBe(null)
   })

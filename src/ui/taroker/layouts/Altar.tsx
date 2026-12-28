@@ -60,7 +60,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
   }
   const explain = (place: AltarPlace, i: number) => setNote({ x: layout.places[i].x + layout.places[i].wide / 2, parts: [place.ritual, ...place.small] })
 
-  const { column } = layout.held
+  const { column, row } = layout.held
   return (
     <div
       className={`altar ${layout.isMany ? 'many' : ''} ${held.length > FULL_HAND ? 'crowded' : ''} ${isOver ? 'over' : ''} ${isStill ? 'still' : ''}`}
@@ -69,7 +69,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
       inert={!ready || isOver}
       onClick={(event) => event.target === event.currentTarget && clear()}
     >
-      <ul className="altar-held" aria-label="Your Rituals" style={{ ...boxStyle(layout.held), '--item': u(layout.item), ...(column && { '--column': u(column) }) } as CSSProperties}>
+      <ul className="altar-held" aria-label="Your Rituals" style={{ ...boxStyle(layout.held), '--item': u(layout.item), ...(column && { '--column': u(column) }), ...(row && { '--row': u(row) }) } as CSSProperties}>
         {held.map((each) => {
           const { ritual, isPlaced, refusal } = each
           return (

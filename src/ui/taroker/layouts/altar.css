@@ -154,7 +154,7 @@
   touch-action: pan-y;
   scrollbar-width: none;
 }
-.upright .crowded .altar-pick { min-height: 44px; touch-action: pan-y; }
+.upright .crowded .altar-pick { min-height: max(44px, var(--row, 0px)); touch-action: pan-y; }
 .sideways .crowded .altar-pick { font-size: calc(1.1 * var(--f)); }
 
 /* ---------- The stone ---------- */
@@ -162,7 +162,8 @@
 .altar-sky {
   z-index: 1;
   display: flex;
-  align-items: center;
+  /* Two lines start at the top, below the stone's ridge */
+  align-items: safe center;
   justify-content: center;
   margin: 0;
   color: #dbe6ff;

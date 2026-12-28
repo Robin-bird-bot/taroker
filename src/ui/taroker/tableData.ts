@@ -380,7 +380,8 @@ function tableHand(view: TarokerScene, seat: number, index: number, hand: Played
     mood: asPlayed?.type === 'play' ? hand.total - asPlayed.hand.total : 0,
     cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), ...(as && { name: jokerName(as) }) })),
     extras: [
-      ...hand.tarots.map(({ tarot, at }) => ({ ...tarotFace(tarot), id: `${tarot}-${at}` })),
+      // Two of the same can be played together, with Tome of Secrets. So each also gets a number.
+      ...hand.tarots.map(({ tarot, at }, i) => ({ ...tarotFace(tarot), id: `${tarot}-${at}-${hand.tarots.slice(0, i).filter((other) => other.tarot === tarot && other.at === at).length}` })),
       ...hand.tarots.flatMap(({ cards }) => cards.map((card) => ({ ...face(card), name: `${cardName(asItem(card as PlayingCard))}, burned`, isBurned: true }))),
     ],
     lines: scoreLines(hand),

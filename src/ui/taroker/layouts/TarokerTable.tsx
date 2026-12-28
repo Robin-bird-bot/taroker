@@ -78,6 +78,11 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     return [rect.left + rect.width / 2, Math.min(rect.top + rect.height * 0.3, window.innerHeight - 3 * stage.u)]
   }
   const targetFrom = (element: Element | null) => element?.closest<HTMLElement>('[data-target]') ?? null
+  /** With just one card to pick in a hand, anywhere on that hand will do. */
+  const onlyOneIn = (element: Element) => {
+    const there = element.closest('.hand')?.querySelectorAll<HTMLElement>('[data-target]')
+    return there?.length === 1 ? there[0] : null
+  }
   const targetAt = ({ clientX, clientY }: Pointer) =>
     document.elementsFromPoint(clientX, clientY).map(targetFrom).find((target) => target !== null && whole.current?.contains(target)) ?? null
   /** A finger is wider than a card in a small hand. What it just missed counts too. */
@@ -108,11 +113,11 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   }
   const onOver = (event: PointerEvent) => {
     if (!aiming || event.pointerType === 'touch' || isDragging.current) return
-    pointAt(aiming.from, targetFrom(event.target as Element), null)
+    pointAt(aiming.from, targetFrom(event.target as Element) ?? onlyOneIn(event.target as Element), null)
   }
   const onAimClick = (event: MouseEvent) => {
     if (!aiming || !(event.target instanceof Element)) return
-    const target = targetFrom(event.target) ?? (event.detail === 0 || event.target.closest('button:not(.hand)') ? null : targetNear(event))
+    const target = targetFrom(event.target) ?? onlyOneIn(event.target) ?? (event.detail === 0 || event.target.closest('button:not(.hand)') ? null : targetNear(event))
     // A click anywhere else calls a card power off.
     if (!target && aiming.by === 'ritual' && !event.target.closest('.powers, .fan-card')) actions.power(null)
     if (!target && !event.target.closest('.hand')) return
