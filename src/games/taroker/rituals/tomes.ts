@@ -108,7 +108,7 @@ export const TOMES: Record<number, RitualEffect> = {
       const next = withPlayer(state, seat, (player) =>
         givesPlay(king) ? { handsLeft: player.handsLeft + handsPerTurn(player) } : { discardsLeft: player.discardsLeft + 1 },
       )
-      return throwOut(noteRitual(next, seat, 84, 'power', { cards: 1, suits: isJoker(king) ? [] : [king.suit] }), seat, cards, false)
+      return throwOut(noteRitual(next, seat, 84, 'power', { cards: 1, own: { cards: [king] } }), seat, cards, false)
     },
   },
   /* Portals */ 235: {
