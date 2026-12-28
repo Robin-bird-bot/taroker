@@ -5,10 +5,10 @@ import { missing } from './testing'
 import { taroker } from './rules'
 
 /** Bots play whole games. Every card is counted after every single action. */
-export function checkGames(seats: number, games: number) {
+export function checkGames(seats: number, games: number, first = 1) {
   it(`${seats} players: all ${games} games finish with one winner, no card is lost, and every Tarot gets used`, () => {
     const used = new Set<TarotId>()
-    for (let seed = 1; seed <= games; seed++) {
+    for (let seed = first; seed < first + games; seed++) {
       const game = playBotGame(seats, seed * 7919, undefined, (state, action) => {
         const wrong = missing(state)
         if (wrong) throw new Error(`Seed ${seed * 7919}: ${wrong} after ${JSON.stringify(action)}`)
