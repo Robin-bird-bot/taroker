@@ -124,6 +124,11 @@ export function table(state: TarokerState, seat: Seat, text: string, tarots: Tar
 /** Each hand's total for one player. */
 export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation).map(({ total }) => total)
 
+const DECK = new Set(everyPlayingCard().map(keyOf))
+const ALL_TAROTS = new Set<string>(TAROT_IDS)
+const ALL_RITUALS = new Set(RITUAL_IDS)
+/** Every one of them, each once. */
+const isAll = <T>(list: T[], all: Set<T>) => list.length === all.size && new Set(list).size === all.size && list.every((each) => all.has(each))
 /** Says what is wrong if a card, a Tarot, a Ritual or a Constellation has been lost or copied. */
 export function missing(state: TarokerState): string | null {
   const cardsOf = state.players.map((): string[] => [])
@@ -141,14 +146,11 @@ export function missing(state: TarokerState): string | null {
     }
   })
   if (everywhere.some((card) => card.from !== undefined && !state.players[card.from])) return 'a card has no owner'
-  const deck = everyPlayingCard().map(keyOf).sort().join()
-  for (const [seat, list] of cardsOf.entries()) if (list.sort().join() !== deck) return `player ${seat} has ${list.length} cards`
-  const all = [...TAROT_IDS].sort().join()
-  for (const [seat, list] of tarotsOf.entries()) if (list.sort().join() !== all) return `player ${seat} has ${list.length} Tarots`
-  const rituals = [...RITUAL_IDS].sort().join()
+  for (const [seat, list] of cardsOf.entries()) if (!isAll(list, DECK)) return `player ${seat} has ${list.length} cards`
+  for (const [seat, list] of tarotsOf.entries()) if (!isAll(list, ALL_TAROTS)) return `player ${seat} has ${list.length} Tarots`
   for (const [seat, player] of state.players.entries()) {
     const list = [...player.rituals, ...player.ritualDeck, ...player.usedRituals, ...player.active.flatMap(partsOf)]
-    if (list.sort().join() !== rituals) return `player ${seat} has ${list.length} Rituals`
+    if (!isAll(list, ALL_RITUALS)) return `player ${seat} has ${list.length} Rituals`
     if (new Set(player.tarots).size !== player.tarots.length) return 'two Tarots in a hand share a name'
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return 'two cards in a hand share a name'
     if (player.constellations.length !== player.wins || !player.constellations.every((id) => CONSTELLATION_IDS.includes(id))) return 'the Constellations kept do not match the wins'

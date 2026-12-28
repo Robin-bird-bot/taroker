@@ -1,24 +1,37 @@
 import { expect, it } from 'vitest'
 import { playBotGame } from './bots'
-import { TAROT_IDS, tarotOf, WINS_NEEDED, type TarotId } from './state'
-import { missing } from './testing'
+import { partsOf, RITUAL_IDS } from './rituals'
 import { taroker } from './rules'
+import { stepPoints } from './scoring'
+import { TAROT_IDS, tarotOf, WINS_NEEDED, type RitualId, type TarotId } from './state'
+import { missing } from './testing'
 
-/** Bots play whole games. Every card is counted after every single action. */
+/** Bots play whole games. Every card is counted after every single action, and every score is added up again. */
 export function checkGames(seats: number, games: number, first = 1) {
-  it(`${seats} players: all ${games} games finish with one winner, no card is lost, and every Tarot gets used`, () => {
+  it(`${seats} players: all ${games} games finish with one winner, no card is lost, and every Tarot and Ritual gets used`, () => {
     const used = new Set<TarotId>()
+    const played = new Set<RitualId>()
     for (let seed = first; seed < first + games; seed++) {
       const game = playBotGame(seats, seed * 7919, undefined, (state, action) => {
         const wrong = missing(state)
         if (wrong) throw new Error(`Seed ${seed * 7919}: ${wrong} after ${JSON.stringify(action)}`)
         if (action?.type === 'tarot') used.add(tarotOf(action.tarot))
         if (action?.type === 'play') action.tarots?.forEach((id) => used.add(tarotOf(id)))
-        for (const player of taroker.viewFor(state, 0).players) for (const hand of player.played) if (hand.total < 0) throw new Error('a hand below 0')
+        if (action?.type === 'place') [action.ritual, action.partner].forEach((id) => id !== undefined && played.add(id))
+        for (const { active } of state.players) active.flatMap(partsOf).forEach((id) => played.add(id))
+        // Only these change what hands on the table are worth.
+        if (!action || !['play', 'tarot', 'power', 'choose'].includes(action.type)) return
+        for (const player of taroker.viewFor(state, 0).players) {
+          for (const { total, steps, faceDown } of player.played) {
+            if (total < 0) throw new Error('a hand below 0')
+            if (!faceDown && steps.reduce((sum, step) => sum + stepPoints(step), 0) !== total) throw new Error(`Seed ${seed * 7919}: a hand of ${total} does not add up`)
+          }
+        }
       })
       expect(game.phase).toBe('gameOver')
       expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
     }
     expect([...used].sort()).toEqual([...TAROT_IDS].sort())
+    expect([...played].sort()).toEqual([...RITUAL_IDS].sort())
   }, 90_000)
 }

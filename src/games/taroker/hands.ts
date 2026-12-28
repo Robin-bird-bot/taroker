@@ -57,8 +57,14 @@ const LADDER: Rank[] = [...RANKS, 'A']
 /** Going round once more, for those whose Aces connect Kings and 2s. */
 const RING: Rank[] = [...RANKS, ...RANKS]
 /** Every row of `size` ranks that counts as a straight, from low to high. */
-export const runsOf = (size: number, { wraps }: Reading = {}): Rank[][] =>
-  Array.from({ length: wraps ? RANKS.length : LADDER.length - size + 1 }, (_, start) => RING.slice(start, start + size))
+export function runsOf(size: number, { wraps }: Reading = {}): readonly Rank[][] {
+  const key = wraps ? -size : size
+  const runs = RUNS.get(key) ?? Array.from({ length: wraps ? RANKS.length : LADDER.length - size + 1 }, (_, start) => RING.slice(start, start + size))
+  RUNS.set(key, runs)
+  return runs
+}
+/** They are always the same, and asked for very often. */
+const RUNS = new Map<number, Rank[][]>()
 const isRoyal = (run: Rank[]) => run.length >= 5 && run[run.length - 1] === 'A'
 
 const natural = (card: SuitedCard): ScoredCard => ({ card, points: rankPoints(card.rank) })

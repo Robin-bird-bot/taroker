@@ -47,7 +47,7 @@ export const SIGILS: Record<number, RitualEffect> = {
     },
   },
   /* Antisuit */ 57: {
-    enters: (state, seat, isAgain) => (isAgain ? state : ask(state, seat, 57, 'suits', [...SUITS])),
+    enters: (state, seat, isAgain) => (isAgain ? state : ask(state, seat, 57, 'suits', SUITS.filter((suit) => !state.players[seat].gone.suits.includes(suit)))),
     chosen(state, { seat }, picks) {
       const [suit] = picks as Suit[]
       const chose = noteRitual(changeActive(state, seat, 57, () => ({ suits: [suit] })), seat, 57, 'chose', { suits: [suit] })

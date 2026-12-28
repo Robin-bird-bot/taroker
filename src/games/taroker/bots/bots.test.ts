@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Rank } from '../../engine/cards'
-import { chooseMove } from './bots'
-import type { TableCard } from './cards'
-import { taroker } from './rules'
-import type { TarotId } from './state'
-import { act, hold, stack, start, table } from './testing'
+import type { Rank } from '../../../engine/cards'
+import { chooseMove } from '.'
+import type { TableCard } from '../cards'
+import { taroker } from '../rules'
+import type { TarotId } from '../state'
+import { act, hold, stack, start, table } from '../testing'
 
 describe('bots', () => {
   const stateWith = (hand: TableCard[], discardsLeft = 0) => {

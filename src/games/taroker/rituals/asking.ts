@@ -21,9 +21,9 @@ export function setRanks(state: TarokerState, seat: Seat, ritual: RitualId, pick
   const ranks = RANKS.filter((rank) => picks.includes(rank))
   return noteRitual(changeActive(state, seat, ritual, () => ({ ranks })), seat, ritual, 'chose', { ranks })
 }
-/** Asks for ranks once. An attached Tome keeps its first choice. */
+/** Asks for ranks once. An attached Tome keeps its first choice. Those that are gone for good cannot be picked again. */
 export const asksRanks = (ritual: RitualId, count: number, ranks: readonly Rank[] = RANKS): Pick<RitualEffect, 'enters'> => ({
-  enters: (state, seat) => (activeOf(state, seat, ritual)?.ranks ? state : ask(state, seat, ritual, 'ranks', [...ranks], [count, count])),
+  enters: (state, seat) => (activeOf(state, seat, ritual)?.ranks ? state : ask(state, seat, ritual, 'ranks', ranks.filter((rank) => !state.players[seat].gone.ranks.includes(rank)), [count, count])),
 })
 /** Every round it gets another rank, by chance. */
 export const randomRank = (ritual: RitualId): Pick<RitualEffect, 'enters'> => ({
