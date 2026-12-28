@@ -175,13 +175,13 @@ function pendingFor(state: TarokerState, pending: Pending, seat: Seat): PublicPe
 const faceDown = ({ size }: TableHand): TableHand => ({ hand: 'high-card', name: 'Face down', cards: [], steps: [], total: 0, tarots: [], size, faceDown: true })
 
 /** What one player may know about something that happened. */
-function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: number) => boolean): PublicLogEntry {
+function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: number) => boolean, isRunning: boolean): PublicLogEntry {
   if (entry.type === 'round' || entry.type === 'roundEnd' || entry.seat === seat) {
     return entry.type === 'discard' ? { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length } : entry
   }
   // Discards are face down: others see how many, not which.
   if (entry.type === 'discard') return { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length }
-  if (entry.type === 'play') return entry.hand.faceDown && isHidden(entry.seat, 0) ? { ...entry, hand: faceDown(entry.hand) } : entry
+  if (entry.type === 'play') return entry.hand.faceDown && isRunning ? { ...entry, hand: faceDown(entry.hand) } : entry
   if (entry.type !== 'ritual') return entry
   const { own: _, ...open } = entry
   if (!open.on || !isHidden(open.on.seat, open.on.hand)) return open
@@ -194,6 +194,9 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   const you = state.players[seat]
   const isOpen = phase === 'roundEnd' || phase === 'gameOver'
   const hides = (other: Seat, hand: { faceDown?: true }) => hand.faceDown === true && other !== seat && !isOpen
+  // Hands from before were turned over when their round ended.
+  const began = state.log.findLastIndex(({ type }) => type === 'round')
+  const isHiddenAt = (at: number) => (other: Seat, hand: number) => at > began && state.players[other].played[hand] !== undefined && hides(other, state.players[other].played[hand])
   return {
     you: seat,
     hand: you.hand,
@@ -239,7 +242,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     winners,
     champion,
     tiebreakNext: phase === 'roundEnd' && stillTied(state).length > 1,
-    log: state.log.map((entry) => entryFor(entry, seat, (other, hand) => !isOpen && other !== seat && entry.type !== 'round' && entry.round === round && (entry.type === 'play' || state.players[other].played[hand]?.faceDown === true))),
+    log: state.log.map((entry, at) => entryFor(entry, seat, isHiddenAt(at), at > began && !isOpen)),
   }
 }
 

@@ -6,7 +6,7 @@ import { keyOf } from './cards'
 import { RITUAL_IDS, RITUALS, typeOf } from './rituals'
 import { taroker } from './rules'
 import { withPlayer, type RitualId, type TarokerState } from './state'
-import { act, altarStart, altarWith, choose, holdRituals, missing, playRituals, refusal, start, throughAltar, withRituals } from './testing'
+import { act, altarStart, altarWith, choose, holdRituals, missing, newRound, playRituals, refusal, start, throughAltar, withRituals } from './testing'
 
 const [HEARTINESS, MAGIC, SCOUTING, TRAITORS, RITUALS_TOME, EXPANSION, FORTUNE, CHANCE] = [85, 206, 75, 79, 236, 68, 66, 59]
 const [ETERNATOME, PERMAPOTION, HANDS, DECKSIGHT, SIZE, WRAPS, SHOVEL, MAP] = [48, 49, 220, 54, 218, 71, 72, 73]
@@ -14,7 +14,6 @@ const ME = 0
 const view = (state: TarokerState, seat = ME) => taroker.viewFor(state, seat)
 const place = (ritual: RitualId, partner?: RitualId) => ({ type: 'place', seat: ME, ritual, ...(partner !== undefined && { partner }) }) as const
 const roundOver = (state: TarokerState): TarokerState => ({ ...state, phase: 'roundEnd', winners: [ME] })
-const nextRound = (state: TarokerState) => act({ ...roundOver(state), dealer: state.players.length - 1 }, { type: 'nextRound' })
 
 it('has an entry for each of the 80 Rituals', () => {
   expect(RITUAL_IDS).toHaveLength(80)
@@ -151,18 +150,18 @@ describe('the altar', () => {
 describe('what stays', () => {
   it('is only Sigils with what is attached to them, and Relics in Linen Wraps for one more round', () => {
     let state = withRituals([HANDS, [WRAPS, EXPANSION], HEARTINESS])
-    state = nextRound(state)
+    state = newRound(state)
     expect(state.players[ME].active).toEqual([{ id: HANDS }, { id: EXPANSION }])
     expect(state.players[ME].usedRituals.sort()).toEqual([WRAPS, HEARTINESS].sort())
     expect(state.players[ME].hand).toHaveLength(10)
     expect(freePlaces(view(state))).toBe(1)
-    state = nextRound(throughAltar(state))
+    state = newRound(throughAltar(state))
     expect(state.players[ME].active).toEqual([{ id: HANDS }])
     expect(state.players[ME].hand).toHaveLength(8)
     expect(missing(state)).toBeNull()
   })
   it('leaves no room with three Sigils, until one is thrown away', () => {
-    let state = nextRound(withRituals([HANDS, DECKSIGHT, SIZE]))
+    let state = newRound(withRituals([HANDS, DECKSIGHT, SIZE]))
     state = holdRituals(state, ME, [HEARTINESS])
     expect(refusal(state, place(HEARTINESS))).toMatch(/full/)
     state = act(act(state, { type: 'throwAway', seat: ME, ritual: DECKSIGHT }), place(HEARTINESS))
@@ -170,7 +169,7 @@ describe('what stays', () => {
     expect(missing(state)).toBeNull()
   })
   it('goes away together with the Sigil it is attached to', () => {
-    let state = nextRound(withRituals([[PERMAPOTION, HEARTINESS]]))
+    let state = newRound(withRituals([[PERMAPOTION, HEARTINESS]]))
     expect(state.players[ME].active).toEqual([{ id: PERMAPOTION, with: { id: HEARTINESS } }])
     state = act(state, { type: 'throwAway', seat: ME, ritual: PERMAPOTION })
     expect([state.players[ME].active, state.players[ME].usedRituals.sort()]).toEqual([[], [PERMAPOTION, HEARTINESS].sort()])

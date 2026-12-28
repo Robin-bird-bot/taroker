@@ -3,7 +3,8 @@ import { everyPlayingCard, type Rank, type Suit } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { keyOf, type TableCard } from './cards'
 import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
-import { createGame, taroker, type TarokerAction } from './rules'
+import type { HandId } from './hands'
+import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
 import { isCopy, TAROT_IDS, withPlayer, type Attached, type RitualId, type TarokerState, type TarotId } from './state'
@@ -47,11 +48,12 @@ export const refusal = (state: TarokerState, action: TarokerAction) => {
 export function hold(state: TarokerState, seat: Seat, text: string, tarots: TarotId[] = []): TarokerState {
   const wanted = cards(text)
   const keys = wanted.map(keyOf)
+  const lying = state.players.flatMap(({ played }) => played.flatMap((hand) => hand.tarots.flatMap(({ by, tarot }) => (by === seat ? [tarot] : []))))
   return withPlayer(state, seat, (player) => ({
     hand: wanted,
     draw: [...player.hand, ...player.draw].filter((card) => !keys.includes(keyOf(card))),
     tarots,
-    tarotDeck: TAROT_IDS.filter((id) => !tarots.includes(id) && !player.usedTarots.includes(id)),
+    tarotDeck: TAROT_IDS.filter((id) => !tarots.includes(id) && !lying.includes(id) && !player.usedTarots.includes(id)),
   }))
 }
 /** Gives a player these Rituals to hold, with `next` on top of their Ritual deck. What they have in play stays. */
@@ -84,6 +86,18 @@ export function withRituals(laid: Laid[], options: Parameters<typeof altarWith>[
   const state = playRituals(altarWith(laid.flat(), options), ...laid)
   return state.pending ? state : throughAltar(state)
 }
+
+/** Plays exactly these cards, whatever was in the player's hand. */
+export const playNow = (state: TarokerState, text: string, as?: HandId, tarots: TarotId[] = [], faceDown = false): TarokerState =>
+  act(hold(state, state.turn, text, tarots), playAction(state.turn, cards(text), as, tarots, faceDown))
+/** Everyone else plays their first card until it is player 0's turn, or something is asked. */
+export function backToMe(state: TarokerState): TarokerState {
+  while (state.phase === 'playing' && state.turn !== 0 && !state.pending) state = act(state, playAction(state.turn, state.players[state.turn].hand.slice(0, 1)))
+  return state
+}
+/** The round ends here, with player 0 as the winner, and they are the first at the altar again. */
+export const newRound = (state: TarokerState): TarokerState =>
+  act({ ...state, phase: 'roundEnd', winners: [0], dealer: state.players.length - 1, pending: null, todo: [] }, { type: 'nextRound' })
 
 /** Puts these on top of a player's draw pile. */
 export const stack = (state: TarokerState, seat: Seat, text: string): TarokerState => {
