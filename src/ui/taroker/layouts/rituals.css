@@ -1,0 +1,123 @@
+/* Taroker's Rituals wherever they are drawn: the item, the square card in play, and the lists. The altar is in altar.css. */
+
+.ritual-item {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--item);
+  height: var(--item);
+  isolation: isolate;
+}
+.ritual-item > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.ritual-item > .ritual-glow { z-index: -1; }
+
+/* ---------- In play ---------- */
+.ritual-square {
+  position: relative;
+  flex: none;
+  width: var(--square);
+  height: var(--square);
+  background-size: 100% 100%;
+  outline: calc(0.12 * var(--u)) solid #0a0810;
+}
+.ritual-square > .ritual-item {
+  --item: 98%;
+  position: absolute;
+  left: 1%;
+  top: 1%;
+  isolation: auto;
+}
+.ritual-square > .ritual-item > img { object-position: 50% 50%; }
+/* The stone is a little larger than its card, and its smoke rises above it */
+.ritual-square > .sigil {
+  --item: 112%;
+  left: -6%;
+  top: -13%;
+}
+.ritual-square .ritual-smoke { bottom: 1%; }
+.ritual-square:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
+/* Room to tap */
+.ritual-square::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2)) calc(-0.2 * var(--u));
+}
+.ritual-small {
+  position: absolute;
+  right: -14%;
+  bottom: -6%;
+  width: 52%;
+  height: 52%;
+  object-fit: contain;
+  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
+}
+.ritual-tag {
+  position: absolute;
+  right: -6%;
+  bottom: -4%;
+  display: flex;
+  justify-content: center;
+  gap: calc(0.25 * var(--f));
+  max-width: 116%;
+  padding: calc(0.2 * var(--f)) calc(0.3 * var(--f));
+  background: #0a0810;
+  color: #ffffff;
+  font: calc(1.3 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  white-space: nowrap;
+}
+.ritual-tag.one { font-size: calc(1.8 * var(--f)); }
+.ritual-square:has(.ritual-small) .ritual-tag { right: auto; left: -6%; }
+.suit-mark {
+  width: calc(1.3 * var(--f));
+  height: calc(1.3 * var(--f));
+}
+
+/* ---------- Lists ---------- */
+.ritual-list {
+  display: grid;
+  gap: calc(1.6 * var(--u)) calc(2 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ritual-row {
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  width: 100%;
+  text-align: left;
+  font: calc(1.65 * var(--f)) / 1.3 DotGothic, monospace;
+}
+.ritual-row b {
+  display: block;
+  color: #ffdfb8;
+  font: calc(1.9 * var(--f)) / 1.15 Alagard, DotGothic, serif;
+}
+.ritual-row > .ritual-item { --item: calc(10 * var(--u)); margin: calc(1.2 * var(--u)); }
+.sideways .ritual-row > .ritual-item { --item: calc(7 * var(--u)); margin: calc(0.8 * var(--u)); }
+.upright .ritual-row > .ritual-item { --item: calc(8 * var(--u)); margin: calc(1 * var(--u)); }
+.ritual-panel { max-width: min(94vw, 84 * var(--u)); }
+.ritual-panel .ritual-list { grid-template-columns: 1fr 1fr; }
+.upright .ritual-panel { width: calc(49 * var(--u)); }
+.upright .ritual-panel .ritual-list { grid-template-columns: 1fr; }
+button.ritual-row { min-height: 44px; }
+@media (hover: hover) {
+  button.ritual-row:hover { filter: brightness(1.35); }
+}
+button.ritual-row:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
+
+/* The full card of one in play */
+.look {
+  position: absolute;
+  z-index: 34;
+  padding: calc(0.8 * var(--u)) calc(1.2 * var(--u));
+}
+.look .ritual-row > .ritual-item { --item: calc(6.5 * var(--u)); }
+.look .ritual-list { gap: calc(0.6 * var(--u)); }

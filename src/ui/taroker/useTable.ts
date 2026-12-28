@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { keyOf } from '../../games/taroker/cards'
 import type { HandId } from '../../games/taroker/hands'
-import { discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
+import { canPlayMore, discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
 import { tarotOf } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
 import { find } from '../feel/stage'
-import { isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, toBurn, type Selection } from './picks'
+import type { PowerUse } from '../../games/taroker/rituals/effect'
+import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type Selection } from './picks'
 import { tierOf } from './scoring'
 import { act, arrangeHand } from './store'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
@@ -36,10 +37,11 @@ export function useTable(
   const pick = (id: string) => {
     if (busy || view.phase !== 'playing') return
     const now = newest.current
+    if (!isTarot(id) && !view.hand.some((card) => keyOf(card) === id)) return
     const picked = pickNext(view, now, id)
     if (!picked) return sound.drop()
     // Changing the cards goes back to the best hand they make. Adding a Tarot does not change the cards.
-    const next = { picked, chosen: isTarot(id) ? now.chosen : null }
+    const next: Selection = { ...NOTHING, picked, chosen: isTarot(id) ? now.chosen : null, faceDown: now.faceDown }
     select(next)
     if (picked.includes(id)) sound.pick(picked.length)
     else sound.drop()
@@ -52,12 +54,43 @@ export function useTable(
   }
   const play = () => {
     const { alone, along } = planFor(view, selection)
-    if (alone) move({ type: 'tarot', seat: view.you, tarot: alone })
-    else move(playAction(view.you, pickedCards(view, selection), possibleHands(view, selection).playing?.hand, along))
+    if (alone) return move({ type: 'tarot', seat: view.you, tarot: alone })
+    const isFaceDown = selection.faceDown === true && canHide(view) && along.length === 0
+    move(playAction(view.you, pickedCards(view, selection), possibleHands(view, selection).playing?.hand, along, isFaceDown))
+  }
+  const use = (ritual: number, how: PowerUse) => move({ type: 'power', seat: view.you, ritual, ...how })
+  const power = (ritual: number | null) => {
+    const now = newest.current
+    if (busy || (ritual ?? now.power ?? null) === null) return
+    if (ritual === null || ritual === now.power) {
+      sound.drop()
+      return select({ ...now, power: null, on: null })
+    }
+    const uses = powersFor(view, now).find((each) => each.ritual === ritual)?.uses
+    if (!uses) return
+    sound.pick(4)
+    // There is nothing to point at, or only one thing that needs no card from your hand.
+    if (!uses[0].on || (uses.length === 1 && uses[0].cards.length === 0)) use(ritual, uses[0])
+    else select({ ...now, power: ritual, on: null })
   }
   const aim = (target: string, dragged?: string) => {
+    if (busy) return
+    if (view.pending?.type === 'pick' && view.pending.of === 'players') {
+      if (act({ type: 'choose', seat: view.you, picks: [target.replace('seat-', '')] })) sound.pick(3)
+      return
+    }
+    const powered = dragged ? null : powerTargets(view, newest.current)
+    if (powered) {
+      const uses = powered.uses.get(target)
+      if (!uses) return sound.drop()
+      sound.pick(3)
+      // Taking a card also needs a hand to put it in.
+      if (uses.length > 1) select({ ...newest.current, on: target })
+      else use(powered.ritual, uses[0])
+      return
+    }
     const tarot = dragged ?? planFor(view, newest.current).aimed?.tarot
-    if (busy || !tarot || !isTarot(tarot)) return
+    if (!tarot || !isTarot(tarot)) return
     const [seat, hand] = target.replace('seat-', '').split('-').map(Number)
     const cards = toBurn(view, tarot, newest.current)
     const picked = newest.current.picked.filter((id) => id !== tarot && !cards.includes(id))
@@ -69,7 +102,7 @@ export function useTable(
       ...(cards.length > 0 && { cards }),
     })
     // Anything else you had picked is still yours to play.
-    if (done) select({ picked, chosen: null })
+    if (done) select({ ...NOTHING, picked })
     else sound.drop()
   }
   return {
@@ -82,7 +115,12 @@ export function useTable(
         select({ ...newest.current, chosen: id as HandId })
       },
       play,
-      discard: () => move(discardAction(view.you, pickedCards(view, selection))),
+      discard: () => move(canPlayMore(view) ? { type: 'done', seat: view.you } : discardAction(view.you, pickedCards(view, selection))),
+      turnDown: () => {
+        sound.tap()
+        select({ ...newest.current, faceDown: !newest.current.faceDown })
+      },
+      power,
       aim,
       hold: (id) => {
         const held = id && isTarot(id) ? id : null

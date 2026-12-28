@@ -33,12 +33,15 @@ export interface Columns {
   step: (cards: number) => number
 }
 
-export function columnsFor({ shape, height }: Screen, players: number, mostHands: number): Columns {
+/** Points that belong to no hand stand under a player's last one. On a computer that takes some of the hands' room. */
+const GAINS = 4
+
+export function columnsFor({ shape, height }: Screen, players: number, mostHands: number, hasGains = false): Columns {
   const { left, across, widest, spare, card: small, apart } = COLUMN[shape]
   const { top, bottom } = AREA[shape]
   const width = across / players
   // The same size from the first hand on. Only a player with more than three makes them smaller.
-  const card = shape === 'computer' ? ((height - top - bottom) / Math.max(ROWS, mostHands) - LABEL) / 1.4 : small
+  const card = shape === 'computer' ? ((height - top - bottom - (hasGains ? GAINS : 0)) / Math.max(ROWS, mostHands) - LABEL) / 1.4 : small
   const room = Math.min(width, widest) - spare
   return { left, width, card, step: (cards) => (cards < 2 ? 0 : Math.min(card * apart, (room - card) / (cards - 1))) }
 }
@@ -75,12 +78,15 @@ export function centerOf({ shape, width, height }: Size) {
   const { top, bottom } = EDGE[shape]
   return { x: width / 2, y: top + (height - bottom - top) * 0.46 }
 }
-/** Places for this many cards, in as many rows as they need. */
-export function rowsFor(screen: Size, count: number, perRow = Infinity): Rows {
-  const { card, across, up } = ROW[screen.shape]
+const MOST_ROWS = 3
+/** Places for this many cards, in as many rows as they need. Too many for the screen make them all smaller. */
+export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1): Rows {
+  const { card: whole, across, up } = ROW[screen.shape]
+  const card = whole * size
   const gap = card * 0.12
   const per = Math.max(1, Math.min(count, perRow, Math.floor((across + gap) / (card + gap))))
   const lines = Math.ceil(count / per)
+  if (lines > MOST_ROWS && perRow === Infinity) return rowsFor(screen, count, perRow, size * 0.94)
   const middle = centerOf(screen)
   const high = card * TALL + gap
   // A phone's edge is close. Many rows still start on the screen.
@@ -91,6 +97,22 @@ export function rowsFor(screen: Size, count: number, perRow = Infinity): Rows {
     return { x: middle.x + ((i % per) - (inLine - 1) / 2) * (card + gap), y: y + (line - (lines - 1) / 2) * high }
   })
   return { card, at, bottom: y + (lines * high) / 2 }
+}
+
+/** Where a card goes that the others are turned into, and where the arrow from it ends. Beside the row, or above it on an upright phone. */
+export function besideRow(screen: Size): { card: number; x: number; y: number; to: { x: number; y: number } } {
+  const { x, y } = centerOf(screen)
+  if (screen.shape === 'upright') return { card: 10, x, y: y - 24, to: { x, y: y - 9 } }
+  const isPhone = screen.shape === 'sideways'
+  return { card: isPhone ? 8 : 10, x: x - (isPhone ? 30 : 38), y, to: { x: x - (isPhone ? 17 : 23), y } }
+}
+
+const SKY_WIDE: Record<Shape, number> = { computer: 22, sideways: 17, upright: 15 }
+/** Places for Constellations to choose from, side by side. */
+export function skiesFor(screen: Size, count: number) {
+  const card = SKY_WIDE[screen.shape]
+  const { x, y } = centerOf(screen)
+  return { card, at: Array.from({ length: count }, (_, i) => ({ x: x + (i - (count - 1) / 2) * card * 1.1, y })) }
 }
 
 /** The canvas every Constellation is drawn on. */

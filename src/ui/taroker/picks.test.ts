@@ -15,6 +15,8 @@ const view = (state: TarokerState) => taroker.viewFor(state, 0)
 const picking = (picked: string[], more: Partial<Selection> = {}): Selection => ({ ...NOTHING, picked, ...more })
 const dataOf = (state: TarokerState, picked: string[] = [], more: Partial<Selection> = {}) => tableData(view(state), picking(picked, more), [], false)
 
+const cardsOf = ({ choice }: ReturnType<typeof dataOf>) => (choice?.of === 'cards' ? choice.cards : [])
+
 describe('what can be picked together', () => {
   const state = yours('Kc Qs 9c 9w 2p', ['star', 'chariot', 'fool', 'judgement', 'devil', 'hanged-man'])
   const after = (picked: string[], id: string) => pickNext(view(state), picking(picked), id)
@@ -49,7 +51,7 @@ describe('what Play does', () => {
     expect(dataOf(state, ['wheel-of-fortune'])).toMatchObject({ canPlay: true, canDiscard: false, prompt: { text: 'Wheel of Fortune', isDim: false }, aiming: null })
   })
   it('is off for one that has to be aimed, which shows where it can go', () => {
-    expect(dataOf(state, ['judgement'])).toMatchObject({ canPlay: false, aiming: { tarot: 'judgement', targets: ['1-0', '2-0'] } })
+    expect(dataOf(state, ['judgement'])).toMatchObject({ canPlay: false, aiming: { from: 'judgement', targets: ['1-0', '2-0'] } })
     expect(dataOf(state, ['hermit']).aiming?.targets).toEqual(['2-0'])
     expect(dataOf(state, ['hanged-man']).aiming?.targets).toEqual(['seat-1', 'seat-2'])
   })
@@ -64,7 +66,7 @@ describe('what Play does', () => {
     expect(dataOf(yours('9c', ['judgement']), ['judgement'])).toMatchObject({ aiming: { targets: [] }, prompt: { note: 'Nothing to put it on yet' } })
   })
   it('a Tarot dragged out can go on a hand, whatever else is picked', () => {
-    expect(dataOf(state, ['cups-9', 'wands-9'], { held: 'star' }).aiming).toEqual({ tarot: 'star', targets: ['1-0', '2-0'] })
+    expect(dataOf(state, ['cups-9', 'wands-9'], { held: 'star' }).aiming).toEqual({ by: 'tarot', from: 'star', targets: ['1-0', '2-0'] })
   })
   it('discarding nothing is the only way on with no cards left', () => {
     expect(dataOf(yours(''))).toMatchObject({ canPlay: false, canDiscard: true, prompt: { text: 'No cards left' } })
@@ -88,18 +90,18 @@ describe('what a Tarot asks', () => {
   it('shows you the cards, and nobody else', () => {
     const asked = act(yours('Kc 2p', ['magician', 'death']), { type: 'tarot', seat: 0, tarot: 'magician' })
     const data = dataOf(asked)
-    expect(data.choice).toMatchObject({ tarot: 'magician', pick: 'one' })
-    expect(data.choice?.cards).toHaveLength(4)
+    expect(data.choice).toMatchObject({ tarot: 'magician', pick: 'take' })
+    expect(cardsOf(data)).toHaveLength(4)
     expect(data).toMatchObject({ canPlay: false, canDiscard: false, aimable: [], spoken: expect.stringContaining('Your choice') })
     expect(tableData(taroker.viewFor(asked, 1), NOTHING, [], false).choice).toBe(null)
   })
   it('one card stands for each rank', () => {
     const asked = act(yours('Kc Ks 2p *', ['justice']), { type: 'tarot', seat: 0, tarot: 'justice' })
-    expect(dataOf(asked).choice?.cards.map(({ name }) => name)).toEqual(['Kings', '2s'])
+    expect(cardsOf(dataOf(asked)).map(({ name }) => name)).toEqual(['Kings', '2s'])
   })
   it('High Priestess shows three in a row, and any can be crossed out', () => {
     const asked = act(yours('Kc', ['high-priestess']), { type: 'tarot', seat: 0, tarot: 'high-priestess' })
-    expect(dataOf(asked).choice).toMatchObject({ pick: 'any', perRow: 3 })
+    expect(dataOf(asked).choice).toMatchObject({ pick: 'cross', perRow: 3 })
   })
 })
 

@@ -29,7 +29,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
-  aim: nothing, hold: nothing, answer: nothing,
+  aim: nothing, hold: nothing, answer: nothing, turnDown: nothing, power: nothing,
 }
 const NONE: Selection = { picked: [], chosen: null }
 const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, busy = false, order: string[] = []) =>
@@ -292,7 +292,7 @@ describe('whose turn it is', () => {
     while (state.phase !== 'gameOver') {
       const lit = dataOf(state).players.filter((player) => player.isTurn).map((player) => player.seat)
       expect(lit).toEqual(taroker.waitingFor(state))
-      if (state.phase !== 'roundEnd') expect(draw(dataOf(state)).match(/class="seat turn/g)).toHaveLength(1)
+      if (state.phase !== 'roundEnd') expect(draw(dataOf(state)).match(/class="seat[^"]* turn/g)).toHaveLength(1)
       const next = state.phase !== 'roundEnd' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)
     }

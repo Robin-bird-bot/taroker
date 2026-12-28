@@ -43,14 +43,46 @@
   gap: calc(1.2 * var(--u));
 }
 .seat .portrait { --size: calc(var(--portrait) * var(--u)); }
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(0.9 * var(--u));
+  min-width: 0;
+}
+/* Name, score and wins in one row, above their Rituals. You have none there, and the Log button is near */
+.who > * { flex: none; }
+.seat:not(.you) .who { width: max-content; }
+.seat.you .who { width: calc(13 * var(--u)); }
+.seat.you .wins { flex-basis: 100%; }
 .seat h2 {
   font: calc(2.3 * var(--f)) / 1 Alagard, DotGothic, serif;
   color: var(--c);
 }
-.seat b {
-  display: block;
+.seat .seat-score {
   margin: calc(0.7 * var(--u)) 0;
   font: calc(3.2 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+/* Another player's Rituals in play, under their name */
+.seat-rituals {
+  --square: calc(5.2 * var(--u));
+  flex-basis: 100%;
+  display: flex;
+  gap: calc(0.5 * var(--u));
+  width: 0; /* a longer name makes the row wider, not the Rituals */
+  min-height: var(--square);
+}
+.sideways .seat-rituals { --square: calc(3.6 * var(--u)); }
+/* On the portrait's lower edge */
+.upright .seat-rituals {
+  --square: calc(3.05 * var(--u));
+  position: absolute;
+  left: 50%;
+  top: calc(6.4 * var(--u));
+  width: auto;
+  z-index: 1;
+  gap: calc(0.3 * var(--u));
+  translate: -50% 0;
 }
 .seat.out { opacity: 0.35; }
 /* Whose turn it is, or who won: a bright, thicker frame around the portrait. It grows outward, so the picture keeps its size */
@@ -85,16 +117,20 @@
 }
 .wins i.on { border: 0; }
 
+.sideways .who { column-gap: calc(0.6 * var(--u)); }
+.sideways .wins { gap: calc(0.25 * var(--u)); zoom: 0.82; }
 .sideways .seat h2 { font-size: calc(1.7 * var(--f)); }
-.sideways .seat b { font-size: calc(2.3 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
+.sideways .seat .seat-score { font-size: calc(2.3 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
 
 .upright .seat {
+  position: relative;
   flex-direction: column;
   gap: calc(0.8 * var(--u));
   text-align: center;
 }
+.upright .seat .who { display: block; width: auto; }
 .upright .seat h2 { font-size: calc(1.6 * var(--f)); }
-.upright .seat b { font-size: calc(2.6 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
+.upright .seat .seat-score { display: block; font-size: calc(2.6 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
 .upright .wins { justify-content: center; }
 
 /* A player a Tarot can be aimed at */
@@ -168,6 +204,52 @@
 .columns.aiming .hand[data-target] { cursor: crosshair; opacity: 1; }
 .columns.aiming .hand[data-target] .hand-cards { --edge: var(--c); opacity: 1; }
 .columns.aiming .hand.hot .hand-cards { --edge: #ffffff; }
+/* A card power is used on one card or one Tarot of a hand */
+.columns.aiming .hand.open { opacity: 1; }
+.columns.aiming .hand.open .hand-cards { opacity: 1; }
+.powering .columns.aiming .hand[data-target] .hand-cards { --edge: #ffb42e; }
+.with-spot { position: relative; }
+.hand-cards .extra { position: relative; }
+.spot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: calc(0.35 * var(--u)) solid #ffb42e;
+  outline-offset: calc(-0.35 * var(--u));
+  cursor: crosshair;
+}
+.spot.hot,
+.spot:focus-visible { outline-color: #ffffff; }
+.powering .seat[data-target] .portrait { --b: calc(0.65 * var(--u)); border-color: #ffb42e; }
+.powering .seat.hot .portrait { border-color: #ffffff; }
+
+/* Relic of Shadows: a hand that lies face down. You can still make out your own */
+.hand.yours .hand-cards > * { filter: brightness(0.55) saturate(0.6); }
+.hand.theirs { cursor: default; }
+/* All its cards were taken away */
+.no-cards {
+  width: var(--card-w);
+  height: calc(1.4 * var(--card-w));
+  border: calc(0.22 * var(--u)) dashed var(--edge);
+}
+.hand-cards:has(.no-cards) { filter: none; }
+
+/* Points that belong to a player and not to one of their hands */
+.gains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.9 * var(--u));
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.gains span {
+  display: flex;
+  align-items: center;
+  gap: calc(0.35 * var(--u));
+}
+.gains img { height: calc(2.8 * var(--f)); }
+:is(.sideways, .upright) .gains { font-size: calc(1.9 * var(--f)); }
+
 /* The face cards The Devil burned */
 .hand-cards .burned {
   width: var(--card-w);
@@ -288,13 +370,58 @@
   inset: calc(-0.3 * var(--u));
 }
 .choices button:first-child::after { top: -12px; }
+.choices .turn-down { flex: 0 1 auto; margin-left: calc(1 * var(--u)); }
+.choices .turn-down::after { top: -12px; }
 .choices small {
   flex-basis: 100%;
   font: calc(1.3 * var(--f)) / 1.1 DotGothic, monospace;
   color: var(--dim);
 }
 
-/* ---------- Picking cards for a Tarot ----------
+/* What the picked cards can do because of a Ritual, just above your hand's name */
+.powers {
+  position: absolute;
+  z-index: 21;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: calc(0.9 * var(--u));
+  pointer-events: none;
+  transition: translate 0.17s;
+}
+.computer .powers { left: calc(112 * var(--u)); width: calc(30 * var(--u)); bottom: calc(16.6 * var(--u)); }
+.sideways .powers { left: calc(76 * var(--u)); width: calc(31 * var(--u)); bottom: calc(11.8 * var(--u)); }
+.upright .powers { left: calc(1 * var(--u)); width: calc(50 * var(--u)); bottom: calc(35.9 * var(--u)); }
+/* They take the message's place on an upright phone */
+.upright:has(.powers) .message { visibility: hidden; }
+.power {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(0.5 * var(--u));
+  padding: calc(0.35 * var(--u)) calc(0.9 * var(--u));
+  background: #2a1830;
+  color: #ffe3bd;
+  outline: calc(0.4 * var(--u)) solid #c98a24;
+  font: calc(1.7 * var(--f)) / 1 Alagard, DotGothic, serif;
+  pointer-events: auto;
+  animation: power 0.16s steps(4);
+}
+.power .ritual-item { --item: calc(3.4 * var(--u)); }
+.sideways .power { font-size: calc(1.45 * var(--f)); }
+.sideways .power .ritual-item { --item: calc(2.6 * var(--u)); }
+.power .ritual-smoke { display: none; }
+.power[aria-pressed='true'] { background: #6a3a1c; outline-color: #ffb42e; }
+.power::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.power:focus-visible { outline-color: var(--paper); }
+@media (hover: hover) {
+  .power:hover { background: #4a2340; }
+}
+@keyframes power {
+  from { opacity: 0; translate: 0 calc(1.5 * var(--u)); }
+}
+
+/* ---------- Picking for a Tarot or a Ritual ----------
    Over the darkened table. The log, the list of hands and the menu can still be reached. */
 .choice {
   position: absolute;
@@ -317,9 +444,55 @@
   .choice-card:not(:disabled):hover { translate: 0 calc(-1 * var(--u)); }
 }
 .choice-card:focus-visible { outline: calc(0.4 * var(--u)) solid var(--paper); outline-offset: calc(0.4 * var(--u)); }
-.choice-card[aria-pressed='true'] .card { filter: brightness(0.42) saturate(0.4); }
+/* Picked: it stands a little higher, with a gold edge */
+:is(.raise, .swap, .into) .choice-card[aria-pressed='true'] {
+  translate: 0 calc(-1 * var(--u));
+  outline: calc(0.35 * var(--u)) solid #ffb42e;
+}
+:is(.raise, .swap, .into) .choice-card[aria-pressed='true'] .card { filter: brightness(1.12); }
+:is(.swap, .into) .choice-card { transition: translate 0.1s, left 0.22s steps(8), top 0.22s steps(8); }
+.row-name {
+  position: absolute;
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #ffdfb8;
+  text-shadow: 0 0.1em 0 #0a0810;
+}
+/* It can lie over the message, so it stays solid while it waits */
+.choice .done:disabled { opacity: 1; filter: brightness(0.42); }
+/* Constellations to choose from, with what they do below them */
+.choice-sky {
+  position: absolute;
+  translate: 0 -58%;
+}
+.choice-sky .sky-card p {
+  position: absolute;
+  inset: auto;
+  top: 103%;
+  left: 0;
+  right: 0;
+  height: auto;
+  font-size: calc(1.6 * var(--f));
+  line-height: 1.2;
+}
+.choice-sky:focus-visible { outline: calc(0.4 * var(--u)) solid var(--paper); }
+@media (hover: hover) {
+  .choice-sky:hover { filter: brightness(1.2); }
+}
+.choice .ritual-panel {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+}
+/* It ends above the buttons that can still be reached */
+.upright .choice .ritual-panel {
+  top: calc(1.5 * var(--u));
+  max-height: calc(100% - 24 * var(--u));
+  translate: -50% 0;
+}
+.cross .choice-card[aria-pressed='true'] .card { filter: brightness(0.42) saturate(0.4); }
 /* Crossed out */
-.choice-card[aria-pressed='true']::after {
+.cross .choice-card[aria-pressed='true']::after {
   content: '';
   position: absolute;
   inset: 24% 19%;
@@ -336,9 +509,9 @@
 }
 
 /* ---------- Buttons and piles around the table ----------
-   --x and --y are from the left and bottom edges, --w and --h the size, all in u. Rituals, relics and items in play will go beside the piles,
-   as in the sketch. */
+   --x and --y are from the left and bottom edges, --w and --h the size, all in u. */
 .tt :is(.help-button, .log-button, .menu-button),
+.rituals-button,
 .pile {
   position: absolute;
   left: calc(var(--x) * var(--u));
@@ -367,6 +540,47 @@
 .upright .pile::after { inset: calc(-0.8 * var(--u)) 0; }
 .pile:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); outline-offset: calc(0.3 * var(--u)); }
 
+/* Your Rituals in play, and the button for the ones you hold */
+.your-rituals {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  gap: var(--apart);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.computer .your-rituals { --square: calc(6.1 * var(--u)); --apart: calc(0.6 * var(--u)); left: calc(3 * var(--u)); bottom: calc(12.3 * var(--u)); }
+.sideways .your-rituals { --square: calc(3.9 * var(--u)); --apart: calc(0.4 * var(--u)); left: calc(1.4 * var(--u)); bottom: calc(6.2 * var(--u)); }
+.upright .your-rituals { --square: calc(5.2 * var(--u)); --apart: calc(0.4 * var(--u)); right: calc(1.4 * var(--u)); bottom: calc(15.2 * var(--u)); }
+.empty-place {
+  width: var(--square);
+  height: var(--square);
+  border: calc(0.22 * var(--u)) dashed var(--line);
+  opacity: 0.8;
+}
+.rituals-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.8 * var(--u));
+  background: var(--felt);
+  outline: calc(0.18 * var(--u)) solid var(--line);
+  outline-offset: calc(-0.18 * var(--u));
+  box-shadow: calc(0.4 * var(--u)) calc(-0.4 * var(--u)) 0 calc(-0.1 * var(--u)) var(--line);
+  font: calc(1.2 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+}
+.rituals-button img { width: 62%; margin-bottom: calc(-0.3 * var(--u)); filter: brightness(1.9); }
+.rituals-button b { font-size: calc(2.2 * var(--f)); font-weight: 400; }
+.rituals-button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
+.rituals-button:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
+.computer .rituals-button { --x: 23.2; --y: 10.3; --w: 6.4; --h: 8.1; }
+.sideways .rituals-button { --x: 14.8; --y: 0.9; --w: 5.2; --h: 9.3; }
+.sideways .rituals-button { font-size: calc(1.05 * var(--f)); }
+.upright .rituals-button { --x: 1.4; --y: 10.8; --w: 6.4; --h: 9.6; }
+
 .tt.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
 .tt.computer .log-button { --x: 137; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
 .computer .pile { --pw: 6; --y: 1.5; --w: 10; --h: 7.4; }
@@ -379,14 +593,14 @@
 .sideways .pile { --pw: 3.1; --y: 0.5; --w: 6.4; --h: 4.2; }
 .sideways .draw-pile { --x: 0.8; }
 .sideways .discard-pile { --x: 8; }
-.tt.sideways .menu-button { --x: 15.3; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
+.tt.sideways .menu-button { --x: 20.7; --y: 0.9; --w: 6.2; --h: 5.2; font-size: calc(1.35 * var(--f)); }
 
 .upright .pile { --pw: 3.3; --x: 8.8; --w: 8.4; --h: 4.6; }
 .upright .draw-pile { --y: 15.5; }
 .upright .discard-pile { --y: 9.3; }
 .tt.upright .help-button { --x: 18; --y: 14.6; --w: 7; --h: 5.8; }
 .tt.upright .log-button { --x: 25.8; --y: 14.6; --w: 7.4; --h: 5.8; }
-.tt.upright .menu-button { --x: 34; --y: 14.6; --w: 9.6; --h: 5.8; }
+.tt.upright .menu-button { --x: 18; --y: 9.3; --w: 15.2; --h: 4.4; }
 
 /* ---------- A hand being scored ----------
    In the middle of the table, over everything on it. The words are outlined, with no blur. */

@@ -1,0 +1,51 @@
+/* What moves around a Ritual: its glow, the smoke of a Sigil and the candles on the altar.
+   These are strips of small pictures, shown one after another and enlarged, so their pixels stay sharp. */
+
+/* Twelve pictures of turning rays, used to cut the Ritual's own colour into that shape */
+.ritual-glow {
+  position: absolute;
+  inset: -32%;
+  background: var(--glow);
+  mask: var(--rays) 0 0 / 1200% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: ritual-glow 1.9s steps(12, jump-none) infinite;
+}
+@keyframes ritual-glow {
+  to { mask-position: 100% 0; }
+}
+/* Twenty-four pictures that reach above the stone */
+.ritual-smoke {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 138.9%;
+  background: var(--smoke) 0 0 / 2400% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: ritual-smoke 2.6s steps(24, jump-none) infinite;
+}
+@keyframes ritual-smoke {
+  to { background-position: 100% 0; }
+}
+/* Four pictures of a flame */
+.candle {
+  position: absolute;
+  background: var(--flame) 0 0 / 400% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  opacity: 0;
+}
+.candle.lit {
+  opacity: 1;
+  animation: candle 0.52s steps(4, jump-none) infinite;
+}
+@keyframes candle {
+  to { background-position: 100% 0; }
+}
+/* With effects off they hold still */
+.still :is(.ritual-glow, .ritual-smoke, .candle) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ritual-glow, .ritual-smoke, .candle.lit { animation: none; }
+}

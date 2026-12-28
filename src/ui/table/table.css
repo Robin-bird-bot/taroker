@@ -187,6 +187,13 @@
 .fan-card.muted {
   filter: brightness(0.42) saturate(0.3);
 }
+/* The next card to be drawn, seen before it is yours */
+.fan-card.coming {
+  opacity: 0.5;
+  outline: calc(0.25 * var(--u)) dashed #ffffff;
+  outline-offset: calc(-0.25 * var(--u));
+  cursor: default;
+}
 /* What a card gains or loses while it is held */
 .chip {
   position: absolute;

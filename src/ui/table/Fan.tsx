@@ -23,6 +23,8 @@ export interface FanCard {
   chip?: number
   /** It cannot be used for the moment. */
   isMuted?: boolean
+  /** Not in the hand yet: the next card that will be drawn. It can only be looked at. */
+  isComing?: boolean
 }
 
 /** Where the pointer is on the screen, in pixels. */
@@ -149,7 +151,9 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     return card
   }
   const pick = (id: string) => {
-    const isPicking = !cards.find((card) => card.id === id)?.picked
+    const card = cards.find((each) => each.id === id)
+    if (card?.isComing) return
+    const isPicking = !card?.picked
     onPick(id)
     if (!isPicking || !(lowersOnPick === 'always' || (lowersOnPick === 'big' && scale > BIG))) return
     quietUntil.current = performance.now() + QUIET
@@ -173,11 +177,11 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   const swallow = useRef(false)
   const turned = useRef(0)
 
-  const ids = cards.map((card) => card.id)
+  const ids = cards.filter((card) => !card.isComing).map((card) => card.id)
   const inRaised = shown.slice(high.cards.before, high.cards.before + high.cards.count)
   const grab = useEffectEvent(() => {
     const from = press.current
-    if (!from || !cards.some((card) => card.id === from.id)) return
+    if (!from || !ids.includes(from.id)) return
     dragging.current = { isOut: false, slot: null }
     setHeld({ id: from.id, slot: null, end: 0 })
     change({ raised: true, hot: null })
@@ -225,7 +229,10 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const now = dragging.current
     if (!id || !now) return
     if (now.isOut) aim?.drop(id, event)
-    else if (now.slot !== null) onArrange(moveToGap(ids, id, inRaised[now.slot]?.id ?? null, inRaised.at(-1)!.id))
+    else if (now.slot !== null) {
+      const own = (card: FanCard) => !card.isComing
+      onArrange(moveToGap(ids, id, inRaised.slice(now.slot).find(own)?.id ?? null, inRaised.findLast(own)!.id))
+    }
   }
 
   const onMove = useEffectEvent((event: PointerEvent) => {
@@ -428,7 +435,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
             return (
               <button
                 key={card.id}
-                className={`fan-card ${tall ? 'tall' : ''} ${isHeld ? 'held' : ''} ${card.isMuted ? 'muted' : ''}`}
+                className={`fan-card ${tall ? 'tall' : ''} ${isHeld ? 'held' : ''} ${card.isMuted ? 'muted' : ''} ${card.isComing ? 'coming' : ''}`}
                 data-place={index}
                 data-card={card.id}
                 aria-label={card.name}

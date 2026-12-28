@@ -4,6 +4,7 @@ import { Card } from '../cards/Card'
 import { LogPanel, Panel } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { MenuPanel } from '../table/MenuPanel'
+import { RitualList } from './layouts/Rituals'
 import { SkyCard } from './pieces'
 import type { PanelName, TableData } from './tableData'
 import { plural } from './words'
@@ -47,6 +48,12 @@ export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, on
       return <LogPanel {...shared} lines={data.log} />
     case 'hands':
       return <HandList {...shared} />
+    case 'rituals':
+      return (
+        <Panel {...shared} label="Rituals you hold" className="ritual-panel">
+          {data.rituals.length === 0 ? 'No Rituals' : <RitualList rituals={data.rituals} />}
+        </Panel>
+      )
     case 'draw':
       return (
         <Panel {...shared} label="Cards left to draw">

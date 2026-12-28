@@ -2,10 +2,14 @@ import { isJoker } from '../../engine/cards'
 import { isFace, keyOf, type TableCard } from '../../games/taroker/cards'
 import { constellation } from '../../games/taroker/constellations'
 import type { HandId } from '../../games/taroker/hands'
+import { having, worksOf } from '../../games/taroker/rituals'
+import type { PowerUse } from '../../games/taroker/rituals/effect'
+import { powersNow } from '../../games/taroker/rules'
 import { handsFrom, type HandScore } from '../../games/taroker/scoring'
-import { TAROT_IDS, tarotOf, type HeldTarot } from '../../games/taroker/state'
+import { TAROT_IDS, tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { cannotAim, noTarotsNow, settingOf, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
+import { handKey, spotKey } from './spots'
 
 /*
  * What you have picked in your fan and what it can do. The rules decide what is allowed. This only knows which
@@ -20,8 +24,13 @@ export interface Selection {
   chosen: HandId | null
   /** A Tarot being dragged out over the table. */
   held?: HeldTarot | null
+  /** The card power being aimed, and what it was already pointed at when it needs two things. */
+  power?: RitualId | null
+  on?: string | null
+  /** The hand is to be played face down. */
+  faceDown?: boolean
 }
-export const NOTHING: Selection = { picked: [], chosen: null, held: null }
+export const NOTHING: Selection = { picked: [], chosen: null, held: null, power: null, on: null, faceDown: false }
 
 export const isTarot = (id: string): id is HeldTarot => (TAROT_IDS as readonly string[]).includes(tarotOf(id as HeldTarot))
 const rulesOf = (tarot: HeldTarot) => TAROTS[tarotOf(tarot)]
@@ -105,4 +114,32 @@ function targetsOf(view: TarokerView, tarot: HeldTarot, selection: Selection): T
     })
   })
   return targets
+}
+
+/** Whether hands can be played face down. */
+export const canHide = ({ players, you }: TarokerView) => having(worksOf(players[you].active), 'faceDown').length > 0
+
+// ---------- Card powers ----------
+
+/** What the picked cards can do because of your Rituals. Some need no card at all. */
+export function powersFor(view: TarokerView, selection: Selection): { ritual: RitualId; uses: PowerUse[] }[] {
+  if (pickedTarots(view, selection).length > 0) return []
+  const keys = pickedCards(view, selection).map(keyOf)
+  return powersNow(view).flatMap(({ ritual, uses }) => {
+    const fitting = uses.filter(({ cards }) => cards.length === 0 || (cards.length === keys.length && cards.every((key) => keys.includes(key))))
+    return fitting.length > 0 ? [{ ritual, uses: fitting }] : []
+  })
+}
+/** Where a power can be used, once its button has been pressed. One that also needs one of your own hands asks for that second. */
+export function powerTargets(view: TarokerView, selection: Selection): { ritual: RitualId; uses: Map<string, PowerUse[]> } | null {
+  const power = powersFor(view, selection).find(({ ritual }) => ritual === selection.power)
+  if (!power) return null
+  const uses = new Map<string, PowerUse[]>()
+  for (const use of power.uses) {
+    const on = spotKey(use.on!)
+    if (selection.on && on !== selection.on) continue
+    const key = selection.on ? handKey(view.you, use.to!) : on
+    uses.set(key, [...(uses.get(key) ?? []), use])
+  }
+  return { ritual: power.ritual, uses }
 }

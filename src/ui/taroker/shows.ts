@@ -15,7 +15,8 @@ import { countTo, playOnHand, suitsOf } from './effects/onHand'
 import { reveal } from './effects/reveal'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { faceOf, fanCard, inFan, onTable, pile, tarotFace, without, withPlayer, type SetScene } from './effects/table'
-import { handKey, type TarokerScene } from './tableData'
+import { handKey } from './spots'
+import { type TarokerScene } from './tableData'
 import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scoring'
 
 /*
