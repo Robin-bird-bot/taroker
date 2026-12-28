@@ -97,10 +97,21 @@ See `docs/phases/phase-5b.md`.
 
 Built 27 December 2026. Waiting for Wyatt to play it.
 
-## Phase 6: Taroker Rituals and advanced cards
-- [ ] Bounties, Potions, Relics, Tomes, Sigils
-- [ ] Burdens
-- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options, and more powerful reveals
+## Phase 6a: Taroker Rituals
+See `docs/phases/phase-6a.md`.
+- [ ] 80 Rituals (`rules/RITUALS.md`): Bounties, Potions, Relics, Tomes, Sigils and Specialties, with pixel art and an entrance for each type
+- [ ] The altar at the start of each round
+- [ ] Bots that use Rituals
+
+## Phase 6b: Burdens and the themed Tarots
+- [ ] Five Burdens to start with: Blind (Celestial Tarots), Corrupted (Corrupted), Hexed (Hexed), Burned (Fiery) and Infected (Plagued)
+- [ ] The themed Tarots that give them
+- [ ] The Rituals that deal with Burdens. Ten waited for this phase: images 39 to 47 and 102. The ones for Burdens that are not in the game (Shattering, Greenthumb, Gooeyness) keep waiting
+
+## Phase 6c: advanced Constellations
+- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options
+
+## Phase 6d: star levels
 - [ ] Star levels 2 and 3, and upgrading
 
 ## Phase 7: Warot items and economy

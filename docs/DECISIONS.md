@@ -130,6 +130,23 @@
 | Warot 2s | Turn into a random card from 3 to Ace, for the rest of the game. The opponent does not see what |
 | Computer players' pace | In both games they pause to think before they act, so the player has time to follow and they feel human. Built in phase 3, described in `FEEL.md` |
 | Warot Tarot text | The finished cards replace the 2025 document where they differ |
+| Taroker: phase 6 split | 6a Rituals, 6b Burdens and themed Tarots, 6c advanced Constellations, 6d star levels |
+| Taroker: Ritual decks | Each player has their own full deck of the 80. Changing it comes with the shop |
+| Taroker: Sigils and the limit | Three Sigils in play means no room for more Rituals. A Sigil can be thrown away for free at any time in the Ritual phase |
+| Taroker: Relic of Stars | The new Constellation is for everyone |
+| Taroker: Tome of Martyrs | Kings of Pentagrams and Wands give another play, Kings of Swords and Cups another discard |
+| Taroker: newer cards | The Potions, Sigils and Tomes in `rules/source/taroker-square-cards-2026-12.md` replace the April ones, under the April names. Final list: `rules/RITUALS.md`. Chains is therefore +3 for hands of 3 or fewer cards |
+| Taroker: Rituals to choose from | A player who did not win the round draws up to 5 Rituals, a winner up to 3. A winner who already holds more than 3 keeps them and draws none. Three can still be played |
+| Taroker: throwing Rituals away | At the start of the Ritual phase, for free. They are only replaced at the next round |
+| Taroker: changed hands | Changing a card in a played hand never breaks it: it keeps its type and bonus, and only the card's value changes |
+| Taroker: Potion names | Spade Ale and Club Soda keep their names. Rules text uses the tarot suits |
+| Taroker: playing Rituals | A stone altar with three places rises at the start of the round, and a candle lights for each one filled. Afterwards your Rituals sit at the bottom left and flare when they do something |
+| Taroker: Ritual entrances | Potions are drunk, Tomes fall open and show their rank, Relics crash down, Bounties are pinned with a dagger, Sigils burn into the stone |
+| Taroker: Ritual art | Pixel versions of Wyatt's own card pictures, in `public/art/rituals/` |
+| Taroker: how a Ritual is shown | **While choosing** (altar, lists): only the item, no card behind it, with a slowly turning glow in its colour. **On the altar:** only the item. **In play** (under a player, or at your bottom left): a plain square card with the item filling it. Its colour is its kind: Potion purple, Tome brown, Relic gold, Bounty red, Sigil black, Specialty grey |
+| Taroker: Sigils | A plain dark stone with the glowing symbol cut into it, and an animated pixel smoke rising from the symbol (`smoke-*.png`, 24 frames of 72 x 100) |
+| Taroker: star patterns | Stretched and turned to run through the whole figure, on the table, in the reveal and on the cards. Coordinates in `src/data/constellations.json` |
+| Taroker: Burdens | Start with five: Celestial, Corrupted, Hexed, Fiery and Plagued. The rest are left out for now |
 
 ### Warot: picked while building phase 5
 Small gaps in the rules, filled with the simplest option. Each is easy to change.
@@ -192,7 +209,6 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7
-- Needed before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive
 - Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn
 - Taroker: should The Sun also discard your own cards of the rank you pick? Now it does
 - Taroker: should the winner of a tiebreak keep its Constellation? Now they do not

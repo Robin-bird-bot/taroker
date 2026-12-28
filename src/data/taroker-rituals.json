@@ -1,0 +1,679 @@
+[
+ {
+  "id": 85,
+  "type": "potion",
+  "name": "Potion of Heartiness",
+  "text": "All your Pentagrams gain +3.",
+  "color": "#ff4a5a",
+  "art": "rituals/85.png"
+ },
+ {
+  "id": 86,
+  "type": "potion",
+  "name": "Potion of Crystalbrew",
+  "text": "All your Wands gain +3.",
+  "color": "#7fe0ff",
+  "art": "rituals/86.png"
+ },
+ {
+  "id": 87,
+  "type": "potion",
+  "name": "Potion of Spade Ale",
+  "text": "All your Swords gain +3.",
+  "color": "#ffa81e",
+  "art": "rituals/87.png"
+ },
+ {
+  "id": 88,
+  "type": "potion",
+  "name": "Potion of Club Soda",
+  "text": "All your Cups gain +3.",
+  "color": "#5ae04a",
+  "art": "rituals/88.png"
+ },
+ {
+  "id": 89,
+  "type": "potion",
+  "name": "Potion of Royal Reserve",
+  "text": "All your face cards gain +3.",
+  "color": "#ff4ab8",
+  "art": "rituals/89.png"
+ },
+ {
+  "id": 90,
+  "type": "potion",
+  "name": "Potion of Counta-Cola",
+  "text": "All your number cards gain +3.",
+  "color": "#ff5a4a",
+  "art": "rituals/90.png"
+ },
+ {
+  "id": 91,
+  "type": "potion",
+  "name": "Potion of Pairs",
+  "text": "All Pairs and Two Pairs gain +3.",
+  "color": "#ff6af0",
+  "art": "rituals/91.png"
+ },
+ {
+  "id": 92,
+  "type": "potion",
+  "name": "Potion of Straights",
+  "text": "Straights of every kind gain +3.",
+  "color": "#ff4a3a",
+  "art": "rituals/92.png"
+ },
+ {
+  "id": 93,
+  "type": "potion",
+  "name": "Potion of Chains",
+  "text": "Hands with 3 or fewer cards gain +3.",
+  "color": "#cfd3e6",
+  "art": "rituals/93.png"
+ },
+ {
+  "id": 94,
+  "type": "potion",
+  "name": "Potion of Reflection",
+  "text": "+10 when you play a hand type you have already played.",
+  "color": "#4ab8ff",
+  "art": "rituals/94.png"
+ },
+ {
+  "id": 95,
+  "type": "potion",
+  "name": "Potion of Flushes",
+  "text": "Flushes of every kind gain +4.",
+  "color": "#ffd23a",
+  "art": "rituals/95.png"
+ },
+ {
+  "id": 96,
+  "type": "potion",
+  "name": "Potion of Growth",
+  "text": "Hands with 4 or more cards gain +4.",
+  "color": "#4fc8a0",
+  "art": "rituals/96.png"
+ },
+ {
+  "id": 206,
+  "type": "potion",
+  "name": "Potion of Magic",
+  "text": "+2 for every Tarot you play.",
+  "color": "#b45aff",
+  "art": "rituals/206.png"
+ },
+ {
+  "id": 207,
+  "type": "potion",
+  "name": "Potion of Funk",
+  "text": "Your Jokers and Aces gain +4.",
+  "color": "#ffa53a",
+  "art": "rituals/207.png"
+ },
+ {
+  "id": 208,
+  "type": "potion",
+  "name": "Potion of Crystal",
+  "text": "All your Wands and Pentagrams gain +1.",
+  "color": "#ff4f9a",
+  "art": "rituals/208.png"
+ },
+ {
+  "id": 209,
+  "type": "potion",
+  "name": "Potion of Light",
+  "text": "All your Swords and Cups gain +1.",
+  "color": "#ffd23a",
+  "art": "rituals/209.png"
+ },
+ {
+  "id": 210,
+  "type": "potion",
+  "name": "Potion of Fire",
+  "text": "+4 every time you play a hand right after another hand, with no discard in between.",
+  "color": "#ff6a2a",
+  "art": "rituals/210.png"
+ },
+ {
+  "id": 211,
+  "type": "potion",
+  "name": "Potion of the Phoenix",
+  "text": "+1 for every card you discard.",
+  "color": "#ffc04a",
+  "art": "rituals/211.png"
+ },
+ {
+  "id": 212,
+  "type": "potion",
+  "name": "Potion of Ice",
+  "text": "+2 every turn that you leave 5 or more cards in your hand.",
+  "color": "#4ad8ff",
+  "art": "rituals/212.png"
+ },
+ {
+  "id": 213,
+  "type": "potion",
+  "name": "Potion of Poison",
+  "text": "+1 for every card you play that loses value from the Constellation.",
+  "color": "#ff6ab8",
+  "art": "rituals/213.png"
+ },
+ {
+  "id": 75,
+  "type": "tome",
+  "name": "Tome of Scouting",
+  "text": "3s, 5s, 7s and 9s change into a different random rank when you draw them.",
+  "color": "#a7b51e",
+  "art": "rituals/75.png"
+ },
+ {
+  "id": 77,
+  "type": "tome",
+  "name": "Tome of Cardsmith",
+  "text": "2s, 4s, 6s and 8s in your hand all change into the same random suit every turn.",
+  "color": "#ff6a1e",
+  "art": "rituals/77.png"
+ },
+ {
+  "id": 78,
+  "type": "tome",
+  "name": "Tome of Shapeshift",
+  "text": "If there is no Joker in your hand, a random card turns into one. Your Jokers are worth 0.",
+  "color": "#1fae86",
+  "art": "rituals/78.png"
+ },
+ {
+  "id": 79,
+  "type": "tome",
+  "name": "Tome of Traitors",
+  "text": "Choose 4 ranks. They are gone from your deck this round.",
+  "color": "#a04bff",
+  "art": "rituals/79.png",
+  "asks": "4 ranks"
+ },
+ {
+  "id": 80,
+  "type": "tome",
+  "name": "Tome of Stonewall",
+  "text": "Choose 4 ranks. They cannot lose value this round.",
+  "color": "#b9a7c4",
+  "art": "rituals/80.png",
+  "asks": "4 ranks"
+ },
+ {
+  "id": 81,
+  "type": "tome",
+  "name": "Tome of Morphing",
+  "text": "Choose a Potion another player has active and copy its effects for yourself.",
+  "color": "#e0a070",
+  "art": "rituals/81.png",
+  "asks": "another player's Potion"
+ },
+ {
+  "id": 82,
+  "type": "tome",
+  "name": "Tome of Nobility",
+  "text": "9s and 10s have a 50% chance to turn into a random face card when you draw them.",
+  "color": "#ffcf2a",
+  "art": "rituals/82.png"
+ },
+ {
+  "id": 83,
+  "type": "tome",
+  "name": "Tome of Secrets",
+  "text": "Choose another player and copy one of their Tarots into your hand.",
+  "color": "#9cbc1e",
+  "art": "rituals/83.png",
+  "asks": "another player, then one of their Tarots"
+ },
+ {
+  "id": 84,
+  "type": "tome",
+  "name": "Tome of Martyrs",
+  "text": "Kings of Pentagrams and Wands may be discarded for another play turn. Kings of Swords and Cups may be discarded for another discard.",
+  "color": "#ff2a3a",
+  "art": "rituals/84.png"
+ },
+ {
+  "id": 235,
+  "type": "tome",
+  "name": "Tome of Portals",
+  "text": "Choose a number rank. When you discard, one card of that rank from your draw pile is added to your hand.",
+  "color": "#ff6a5a",
+  "art": "rituals/235.png",
+  "asks": "1 number rank"
+ },
+ {
+  "id": 236,
+  "type": "tome",
+  "name": "Tome of Rituals",
+  "text": "After your first turn, swap this for one of three random Rituals from your deck.",
+  "color": "#e04ab8",
+  "art": "rituals/236.png",
+  "asks": "1 of 3 random Rituals, after the first turn"
+ },
+ {
+  "id": 237,
+  "type": "tome",
+  "name": "Tome of Nightmares",
+  "text": "Choose one of three random ranks. It is gone from every player’s deck this round.",
+  "color": "#c04aff",
+  "art": "rituals/237.png",
+  "asks": "1 of 3 random ranks"
+ },
+ {
+  "id": 238,
+  "type": "tome",
+  "name": "Tome of Escape",
+  "text": "Draw 2 more cards for every Ace, 10 or Jack you discard.",
+  "color": "#c9a27a",
+  "art": "rituals/238.png"
+ },
+ {
+  "id": 239,
+  "type": "tome",
+  "name": "Tome of Expense",
+  "text": "Face cards are a little more likely to be drawn.",
+  "color": "#ff4a3a",
+  "art": "rituals/239.png"
+ },
+ {
+  "id": 240,
+  "type": "tome",
+  "name": "Tome of Dew",
+  "text": "Draw 3 more cards on your first turn and on your last turn.",
+  "color": "#ffe07a",
+  "art": "rituals/240.png"
+ },
+ {
+  "id": 241,
+  "type": "tome",
+  "name": "Tome of Transport",
+  "text": "A random rank each round. A card of that rank may replace a number or face card in one of your played hands, and you get that card back.",
+  "color": "#ffd23a",
+  "art": "rituals/241.png",
+  "randomRank": true
+ },
+ {
+  "id": 242,
+  "type": "tome",
+  "name": "Tome of Attraction",
+  "text": "A random rank each round. Cards of that rank can be taken out of other players’ played hands and added to one of yours that has that rank.",
+  "color": "#ff5a3a",
+  "art": "rituals/242.png",
+  "randomRank": true
+ },
+ {
+  "id": 243,
+  "type": "tome",
+  "name": "Tome of Dimensions",
+  "text": "At the end of the round, keep any cards from your hand for the next round.",
+  "color": "#ff4a8a",
+  "art": "rituals/243.png",
+  "asks": "cards to keep, at the end of the round"
+ },
+ {
+  "id": 244,
+  "type": "tome",
+  "name": "Tome of Monsters",
+  "text": "2s, 3s and 4s in your hand are eaten and drawn again. +1 for each.",
+  "color": "#ff4a4a",
+  "art": "rituals/244.png"
+ },
+ {
+  "id": 59,
+  "type": "relic",
+  "name": "Relic of Chance",
+  "text": "Discard this card, then immediately draw the top two Ritual cards from your deck and play them.",
+  "color": "#fff3cf",
+  "art": "rituals/59.png"
+ },
+ {
+  "id": 60,
+  "type": "relic",
+  "name": "Relic of Undeath",
+  "text": "When drawing, you may draw the top card of your discard pile.",
+  "color": "#fff3cf",
+  "art": "rituals/60.png"
+ },
+ {
+  "id": 61,
+  "type": "relic",
+  "name": "Relic of Foresight",
+  "text": "At the start of this round, discard any of your first cards and draw new ones.",
+  "color": "#fff3cf",
+  "art": "rituals/61.png",
+  "asks": "cards to discard"
+ },
+ {
+  "id": 62,
+  "type": "relic",
+  "name": "Relic of Time",
+  "text": "At the start of this round, look at the top four and bottom four cards of your deck and put them back in any order.",
+  "color": "#fff3cf",
+  "art": "rituals/62.png",
+  "asks": "an order for 8 cards"
+ },
+ {
+  "id": 63,
+  "type": "relic",
+  "name": "Relic of Swiftness",
+  "text": "You may play two hands per turn instead of one, but one of your play turns becomes a discard turn.",
+  "color": "#fff3cf",
+  "art": "rituals/63.png"
+ },
+ {
+  "id": 64,
+  "type": "relic",
+  "name": "Relic of Restriction",
+  "text": "You may make flushes or straights out of four cards, but those straights lose 3 and those flushes lose 8.",
+  "color": "#fff3cf",
+  "art": "rituals/64.png"
+ },
+ {
+  "id": 65,
+  "type": "relic",
+  "name": "Relic of Shadows",
+  "text": "You may play hands face down. Face-down hands cannot have any Tarots attached to them.",
+  "color": "#fff3cf",
+  "art": "rituals/65.png"
+ },
+ {
+  "id": 66,
+  "type": "relic",
+  "name": "Relic of Fortune",
+  "text": "Draw two extra Tarots at the end of the round.",
+  "color": "#fff3cf",
+  "art": "rituals/66.png"
+ },
+ {
+  "id": 67,
+  "type": "relic",
+  "name": "Relic of Choice",
+  "text": "When drawing, draw one extra card, then discard any one of the cards you drew.",
+  "color": "#fff3cf",
+  "art": "rituals/67.png"
+ },
+ {
+  "id": 68,
+  "type": "relic",
+  "name": "Relic of Expansion",
+  "text": "Hold 2 more cards.",
+  "color": "#fff3cf",
+  "art": "rituals/68.png"
+ },
+ {
+  "id": 69,
+  "type": "relic",
+  "name": "Relic of Stars",
+  "text": "Discard the Constellation, look at the next three and choose one to replace it.",
+  "color": "#fff3cf",
+  "art": "rituals/69.png",
+  "asks": "1 of 3 Constellations"
+ },
+ {
+  "id": 70,
+  "type": "relic",
+  "name": "Relic of Protection",
+  "text": "Your cards cannot lose value.",
+  "color": "#fff3cf",
+  "art": "rituals/70.png"
+ },
+ {
+  "id": 97,
+  "type": "bounty",
+  "name": "Bounty of Kings",
+  "text": "Draw a Tarot whenever more than one King is played in a turn.",
+  "color": "#ffeab0",
+  "art": "rituals/97.png"
+ },
+ {
+  "id": 98,
+  "type": "bounty",
+  "name": "Bounty of Jokers",
+  "text": "Draw a Tarot for each Joker played by any player.",
+  "color": "#ffeab0",
+  "art": "rituals/98.png"
+ },
+ {
+  "id": 99,
+  "type": "bounty",
+  "name": "Bounty of Straights",
+  "text": "Draw a Tarot for every straight played by any player.",
+  "color": "#ffeab0",
+  "art": "rituals/99.png"
+ },
+ {
+  "id": 100,
+  "type": "bounty",
+  "name": "Bounty of Flushes",
+  "text": "Draw a Tarot for every flush played by any player.",
+  "color": "#ffeab0",
+  "art": "rituals/100.png"
+ },
+ {
+  "id": 101,
+  "type": "bounty",
+  "name": "Bounty of Highcard",
+  "text": "Draw a Tarot for each High Card you play.",
+  "color": "#ffeab0",
+  "art": "rituals/101.png"
+ },
+ {
+  "id": 103,
+  "type": "bounty",
+  "name": "Bounty of Tarots",
+  "text": "Draw a Tarot whenever a player plays more than one Tarot in a single turn.",
+  "color": "#ffeab0",
+  "art": "rituals/103.png"
+ },
+ {
+  "id": 104,
+  "type": "bounty",
+  "name": "Bounty of Vengeance",
+  "text": "Draw a Tarot whenever another player plays a Tarot on one of your hands.",
+  "color": "#ffeab0",
+  "art": "rituals/104.png"
+ },
+ {
+  "id": 105,
+  "type": "bounty",
+  "name": "Bounty of Royalty",
+  "text": "On your turn you may discard two face cards to draw a Tarot.",
+  "color": "#ffeab0",
+  "art": "rituals/105.png"
+ },
+ {
+  "id": 106,
+  "type": "bounty",
+  "name": "Bounty of Commons",
+  "text": "On your turn, if you discard number cards worth twenty or more in total, draw a Tarot.",
+  "color": "#ffeab0",
+  "art": "rituals/106.png"
+ },
+ {
+  "id": 107,
+  "type": "bounty",
+  "name": "Bounty of Defeat",
+  "text": "The player with the least points at the end of the round draws three Tarots.",
+  "color": "#ffeab0",
+  "art": "rituals/107.png"
+ },
+ {
+  "id": 48,
+  "type": "sigil",
+  "name": "Sigil of Eternatome",
+  "text": "Play with a Tome attached. It stays active until either it or this Sigil is discarded.",
+  "color": "#a24bff",
+  "art": "rituals/48.png",
+  "smoke": "rituals/smoke-48.png",
+  "needs": "a Tome from the hand, not Tome of Rituals"
+ },
+ {
+  "id": 49,
+  "type": "sigil",
+  "name": "Sigil of Permapotion",
+  "text": "Play with a Potion attached. It stays active until either it or this Sigil is discarded.",
+  "color": "#ff3a4e",
+  "art": "rituals/49.png",
+  "smoke": "rituals/smoke-49.png",
+  "needs": "a Potion from the hand"
+ },
+ {
+  "id": 50,
+  "type": "sigil",
+  "name": "Sigil of Rituals",
+  "text": "Draw an extra Ritual card each round.",
+  "color": "#ff62d0",
+  "art": "rituals/50.png",
+  "smoke": "rituals/smoke-50.png"
+ },
+ {
+  "id": 51,
+  "type": "sigil",
+  "name": "Sigil of Tarots",
+  "text": "Draw an extra Tarot card each round.",
+  "color": "#8b3bff",
+  "art": "rituals/51.png",
+  "smoke": "rituals/smoke-51.png"
+ },
+ {
+  "id": 52,
+  "type": "sigil",
+  "name": "Sigil of Royalstart",
+  "text": "When you draw your first hand of the round, if there are no face cards, discard the hand and draw again.",
+  "color": "#ff9a1e",
+  "art": "rituals/52.png",
+  "smoke": "rituals/smoke-52.png"
+ },
+ {
+  "id": 53,
+  "type": "sigil",
+  "name": "Sigil of Jokerstart",
+  "text": "A Joker is put on top of your draw pile at the start of the round. However, Fools cannot return to your hand.",
+  "color": "#4ac4ff",
+  "art": "rituals/53.png",
+  "smoke": "rituals/smoke-53.png"
+ },
+ {
+  "id": 54,
+  "type": "sigil",
+  "name": "Sigil of Decksight",
+  "text": "Two see-through cards at the end of your hand show the next cards in your draw pile.",
+  "color": "#37c6ff",
+  "art": "rituals/54.png",
+  "smoke": "rituals/smoke-54.png"
+ },
+ {
+  "id": 55,
+  "type": "sigil",
+  "name": "Sigil of Thieves",
+  "text": "Replace a Joker or Fool in another player’s hand with your own card of the rank it stands for, and take it into your hand.",
+  "color": "#8d97ab",
+  "art": "rituals/55.png",
+  "smoke": "rituals/smoke-55.png"
+ },
+ {
+  "id": 56,
+  "type": "sigil",
+  "name": "Sigil of Sacrifice",
+  "text": "Kings can be discarded to remove a Tarot from another player’s hand. Jokers can be discarded to remove a Tarot from your own hand.",
+  "color": "#ff1c1c",
+  "art": "rituals/56.png",
+  "smoke": "rituals/smoke-56.png"
+ },
+ {
+  "id": 57,
+  "type": "sigil",
+  "name": "Sigil of Antisuit",
+  "text": "Choose a suit. It is gone from your deck for the rest of the game.",
+  "color": "#ffe01e",
+  "art": "rituals/57.png",
+  "smoke": "rituals/smoke-57.png",
+  "asks": "suit"
+ },
+ {
+  "id": 58,
+  "type": "sigil",
+  "name": "Sigil of Antirank",
+  "text": "Choose 3 ranks. They are gone from your deck for the rest of the game.",
+  "color": "#ff5a5a",
+  "art": "rituals/58.png",
+  "smoke": "rituals/smoke-58.png",
+  "asks": "3 ranks"
+ },
+ {
+  "id": 217,
+  "type": "sigil",
+  "name": "Sigil of Shifting",
+  "text": "Choose a suit. When you draw it, it has a 15% chance to turn into another suit you choose.",
+  "color": "#ffb03a",
+  "art": "rituals/217.png",
+  "smoke": "rituals/smoke-217.png",
+  "asks": "2 suits: from, to"
+ },
+ {
+  "id": 218,
+  "type": "sigil",
+  "name": "Sigil of Size",
+  "text": "Straights and flushes can be made of 6 cards.",
+  "color": "#5dff9a",
+  "art": "rituals/218.png",
+  "smoke": "rituals/smoke-218.png"
+ },
+ {
+  "id": 219,
+  "type": "sigil",
+  "name": "Sigil of Cycles",
+  "text": "Aces can connect Kings and 2s in straights.",
+  "color": "#ff7ad9",
+  "art": "rituals/219.png",
+  "smoke": "rituals/smoke-219.png"
+ },
+ {
+  "id": 220,
+  "type": "sigil",
+  "name": "Sigil of Hands",
+  "text": "Hold 1 more card.",
+  "color": "#4ff0dc",
+  "art": "rituals/220.png",
+  "smoke": "rituals/smoke-220.png"
+ },
+ {
+  "id": 223,
+  "type": "sigil",
+  "name": "Sigil of War",
+  "text": "When you play a Tarot on another player’s hand, whatever it would add is taken away instead.",
+  "color": "#ff2f45",
+  "art": "rituals/223.png",
+  "smoke": "rituals/smoke-223.png"
+ },
+ {
+  "id": 71,
+  "type": "specialty",
+  "name": "Linen Wraps",
+  "text": "Play with a Relic. That Relic lasts for one more round.",
+  "color": "#f4efe2",
+  "art": "rituals/71.png",
+  "needs": "a Relic, played now or already placed. Not Chance"
+ },
+ {
+  "id": 72,
+  "type": "specialty",
+  "name": "Relic Shovel",
+  "text": "Find a Relic or Tome in your discard pile and play it with this card.",
+  "color": "#f4efe2",
+  "art": "rituals/72.png",
+  "needs": "a Relic or Tome from the Ritual discard pile"
+ },
+ {
+  "id": 73,
+  "type": "specialty",
+  "name": "Relic Map",
+  "text": "Find a Relic or Tome in your draw pile and play it with this card.",
+  "color": "#f4efe2",
+  "art": "rituals/73.png",
+  "needs": "a Relic or Tome from the Ritual draw pile"
+ }
+]

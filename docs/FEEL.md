@@ -81,6 +81,28 @@ Keep it simple. Later tiers get stronger ones in phase 6.
 - The score counts to its new number while the effect happens, and always ends on the number from the rules
 - With effects off, the result appears at once
 
+## Taroker Rituals
+Code: `design/feel/taroker-rituals-altar-and-entrances.js` and `taroker-rituals-effects.js`. Pictures: `design/rituals-phase-6a/`.
+
+- **The altar.** The table darkens and a stone slab rises with a rumble and lands with dust. The Rituals to choose from drop in one by one. Each is only the item, with a glow of slowly turning rays in its colour. Placing one lights the next candle. The Constellation's effect is carved into the stone's edge, and your fan stays in view.
+- **Entrances,** one after another once Begin is pressed. The item then flies to its square card at the bottom left.
+
+| Type | Entrance |
+|---|---|
+| Potion | The bottle lifts, tips over and is drunk in three gulps. Its colour runs down into your cards |
+| Tome | The book rises and falls open, its pages turn, and the ranks it is about lift off the paper |
+| Relic | Falls out of the dark, slams down and cracks the stone. The screen shakes |
+| Bounty | The poster is slapped down and a spinning dagger pins it |
+| Sigil | Burns itself into the stone, white hot, inside a ring of runes, then cools |
+| Linen Wraps, Shovel, Map | They wrap the Relic, dig three times, or unroll to an X, before the other card's own entrance |
+
+- **Sigils always smoke.** `smoke-<id>.png` holds 24 frames of 72 x 100 side by side, and its bottom 72 rows sit exactly over the picture. 2.6 seconds a loop, no blending between frames.
+- **The glow** is `glow.png`, 12 frames of 112 x 112, white. Use it as a mask over the Ritual's colour. 1.9 seconds a loop.
+- **When a Ritual does something** its square card swells and flashes with a ring in its colour. In the scoring show its name appears above the hand, and what it adds pops up like the Constellation's does.
+- **A card that changes** (Scouting, Nobility, Shapeshift, Shifting, Cardsmith) arrives with its old face, then turns over with a burst in the Ritual's colour. The player always sees what it was.
+- **Monsters:** the book jumps from low card to low card and bites each one. **Attraction:** a stream of sparks, the card shakes, then snaps across. **Nightmares, Antisuit, Antirank, Traitors:** the cards lift out of the hand and burn.
+- **With effects off or reduced motion** the smoke and glow stand still and the entrances are skipped.
+
 ## Warot
 - **Picking one of your cards in play:** it lifts off the table and floats over its shadow, tilting slowly round in one smooth, even circle of about 5 degrees
 - **The arrow:** goes from your card to the card or empty lane you point at, or to the pointer while you drag. It is a line of moving dashes that arcs up off the table, thicker at the top where it is closest to you, with its shadow on the table below. When the target is straight ahead the arc bows to the side. Attacks are purple. Placing a card from your hand has a smaller teal one. The opponent's attacks show it in red for a moment first

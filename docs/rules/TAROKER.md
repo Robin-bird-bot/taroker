@@ -19,10 +19,10 @@ Deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are d
 1. Everyone shuffles their playing deck.
 2. The dealer reveals the top Constellation. It affects everyone this round.
 3. Everyone draws 7 playing cards.
-4. **Ritual phase:** starting with the dealer and going clockwise, each player may play up to 3 Rituals. Rituals affect only the player who played them.
+4. **Ritual phase:** starting with the dealer and going clockwise, each player may throw away Rituals they do not want, then play up to 3. Rituals affect only the player who played them.
 5. **Game phase:** the dealer takes the first turn, then play passes to the left.
 6. **Scoring** once every player has played 3 hands.
-7. **Cleanup:** the dealer moves one to the left, draw back up to 3 Rituals, draw 1 Tarot, reshuffle, receive any burdens.
+7. **Cleanup:** the dealer moves one to the left, draw Rituals (up to 5, or up to 3 for the winner), draw 1 Tarot, reshuffle, receive any burdens.
 
 ## On your turn
 Do one of these:
@@ -97,6 +97,8 @@ Cards left in your hand score nothing.
   - *Sigils*: stay until discarded, and count toward the 3-Ritual limit
 - **Burdens:** lasting penalties from powerful cards. **[?5]**
 
+See `RITUALS.md` for every Ritual and the details.
+
 ## Mistakes the old build made
 Write a test for each of these.
 - An Ace could not be played low, before a 2
@@ -110,7 +112,7 @@ Write a test for each of these.
 2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
 3. Settled: see Order for effects above.
 4. Settled for now: everyone has their own full deck of 22. Star levels and custom decks come later.
-5. Constellations settled: `source/taroker-constellation-cards-2026-12.md`. Before phase 6: full lists of the current Rituals and Burdens. They are on the card images in Wyatt's Drive.
+5. Settled: Constellations in `source/taroker-constellation-cards-2026-12.md`, Rituals and Burdens in `source/taroker-rituals-and-burdens-2026-04.md`.
 6. Settled: High Priestess looks at the draw pile.
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
 8. Settled: see Ties above.

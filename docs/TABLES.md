@@ -78,8 +78,14 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Your controls** are at the bottom right: the name of the selected hand and any Tarots going with it, then small Play and Discard buttons, with symbols for how many of each are left. Cards can change those numbers, so draw up to five symbols, and past that show one symbol and a number. **Each discard symbol is one discard turn**, however many cards are discarded in it. On an upright phone they sit between the table and the fan, where a raised fan does not cover them.
 - **Never show the score before a hand is played.** Name only.
 - **If the cards could be more than one hand,** show every name. The highest scoring one is highlighted and is what gets played. Clicking another chooses that one instead. Changing the cards goes back to the highest.
-- **Rituals** come in a later phase. They are only played at the start of a round, so they are **never in the fan**. A "Rituals" button with a count opens the ones you are holding, to read and plan around.
-- **Rituals, relics and items in play** also come later. Yours go at the bottom left. Opponents' go beside their portraits, or on the portrait's lower edge on an upright phone. Everyone's are always visible, and pointing at one or tapping it shows the full card. The ones in the prototype are plain stand-ins.
+- **Rituals** are only played at the start of a round, so they are **never in the fan**. A "Rituals" button with a count opens the ones you are holding, to read and plan around.
+- **How a Ritual is shown.** While choosing: only the item, with a glow. On the altar: only the item. In play: a plain square card, `public/art/rituals/sq-<type>.png`, with the item filling it. A rank, suit, or attached Tome or Potion sits in its corner.
+- **Up to 5 to choose from,** more with Sigil of Rituals. A row on a computer, columns above a smaller altar on a sideways phone, a list on an upright phone. A small x on each throws it away, after a second click on "Throw away".
+- **Points that belong to no hand** (Magic, the Phoenix, Ice, Monsters) show under your hands as the item and a number.
+- **Sigil of Decksight** adds two see-through cards after your own. They cannot be picked or moved.
+- **At the altar** your fan and the Constellation's effect stay visible, because both decide which Rituals are worth playing.
+- **Card powers** (from Tomes, Sigils and Bounties): select a card that can do something and a small button with that Ritual's picture shows above the hand's name.
+- **Rituals in play:** yours go at the bottom left. Opponents' go under their names, or on the portrait's lower edge on an upright phone. Everyone's are always visible, and pointing at one or tapping it shows the full card.
 
 ## Warot
 - **Three lanes** are drawn on the table as columns in slightly different shades, the middle one lightest.
