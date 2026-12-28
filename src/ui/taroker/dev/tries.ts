@@ -1,9 +1,11 @@
 import { keyOf } from '../../../games/taroker/cards'
 import type { ConstellationId } from '../../../games/taroker/constellations'
+import { partsOf, RITUALS } from '../../../games/taroker/rituals'
 import { taroker, type TarokerAction } from '../../../games/taroker/rules'
 import { handsFrom } from '../../../games/taroker/scoring'
-import { WINS_NEEDED, withPlayer, type TarokerState, type TarotId } from '../../../games/taroker/state'
+import { ALTAR_PLACES, noteRitual, WINS_NEEDED, withPlayer, type Active, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
+import { goOn, soon, type Task } from '../../../games/taroker/tasks'
 import { YOU } from '../store'
 
 /*
@@ -23,6 +25,44 @@ export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): Taroker
   if (tarots.includes(id) || ![...tarotDeck, ...usedTarots].includes(id)) return state
   const others = (list: TarotId[]) => list.filter((other) => other !== id)
   return withPlayer(state, seat, () => ({ tarots: [...tarots, id], tarotDeck: others(tarotDeck), usedTarots: others(usedTarots) }))
+}
+
+const EXAMPLE = { tome: 84, potion: 85, relic: 68 }
+/** What a Ritual looks like in play. Those that need another one get an example. */
+const inPlay: Partial<Record<RitualId, Active>> = {
+  48: { id: 48, with: { id: EXAMPLE.tome } },
+  49: { id: 49, with: { id: EXAMPLE.potion } },
+  71: { id: EXAMPLE.relic, wrapped: true },
+  72: { id: EXAMPLE.relic },
+  73: { id: EXAMPLE.relic },
+}
+/** Puts a Ritual into play for a player, right in the middle of the round, and lets it start to work. The oldest one makes room. */
+export function giveRitual(state: TarokerState, id: RitualId, seat = YOU): TarokerState {
+  const active = inPlay[id] ?? { id }
+  const parts = partsOf(active)
+  const old = state.players[seat].active
+  const others = old.filter((each) => !partsOf(each).some((part) => parts.includes(part))).slice(1 - ALTAR_PLACES)
+  const gone = old.filter((each) => !others.includes(each)).flatMap(partsOf)
+  let next = withPlayer({ ...state, phase: 'playing', turn: YOU, altar: [], pending: null, todo: [] }, seat, (player) => {
+    const without = (list: RitualId[]) => list.filter((other) => !parts.includes(other))
+    return { rituals: without(player.rituals), ritualDeck: without(player.ritualDeck), usedRituals: without([...player.usedRituals, ...gone]), active: others }
+  })
+  // Tome of Morphing needs somebody else's Potion to copy.
+  if (RITUALS[id].problem?.(taroker.viewFor(next, seat))) next = giveRitual(next, EXAMPLE.potion, 1)
+  next = noteRitual(withPlayer(next, seat, () => ({ active: [...others, active] })), seat, active.id, 'placed', {
+    ...(active.with && { with: active.with.id }),
+    ...(active.wrapped && { wrapped: true }),
+    ...(RITUALS[id].finds && { via: id }),
+  })
+  return goOn(soon(next, ...parts.filter((part) => part !== 71).map((ritual): Task => ({ do: 'enter', seat, ritual, isAgain: false }))))
+}
+/** Every Ritual in play goes to its player's used ones. */
+export const clearRituals = (state: TarokerState): TarokerState =>
+  state.players.reduce<TarokerState>((next, _, seat) => withPlayer(next, seat, ({ active, usedRituals }) => ({ active: [], usedRituals: [...usedRituals, ...active.flatMap(partsOf)] })), { ...state, pending: null, todo: [] })
+/** Starts another round, with you first at the altar and 5 Rituals to choose from. */
+export function openAltar(state: TarokerState): TarokerState {
+  const before = { ...state, tiebreak: 0, dealer: (YOU + state.players.length - 1) % state.players.length }
+  return nextUnder(before, state.constellationDeck[0] ?? state.constellation)
 }
 
 /** Ends this round without a winner and starts the next one under a Constellation. */

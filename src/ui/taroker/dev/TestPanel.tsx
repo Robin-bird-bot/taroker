@@ -1,4 +1,5 @@
 import { CONSTELLATION_IDS } from '../../../games/taroker/constellations'
+import { RITUAL_IDS } from '../../../games/taroker/rituals'
 import { TAROT_IDS, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { stopShows } from '../../feel/run'
@@ -6,8 +7,8 @@ import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
 import { tryOut } from '../store'
-import { skyCard, tarotName } from '../words'
-import { ATTACKS, endAs, giveTarot, nextUnder, rivalPlays, withYourHand, yourTurn } from './tries'
+import { ritualName, skyCard, tarotName } from '../words'
+import { ATTACKS, clearRituals, endAs, giveRitual, giveTarot, nextUnder, openAltar, rivalPlays, withYourHand, yourTurn } from './tries'
 import '../../table/test-panel.css'
 
 const ALONE = TAROT_IDS.filter((id) => ['alone', 'player'].includes(TAROTS[id].play))
@@ -39,6 +40,17 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
       <div>
         <button onClick={() => rival(nextAttack())}>On your hand</button>
         <button onClick={() => rival(nextAlone())}>By itself</button>
+      </div>
+      <p>Rituals</p>
+      <div>
+        <button onClick={() => go(openAltar)}>Open the altar</button>
+        <button onClick={() => go(clearRituals)}>Clear Rituals</button>
+      </div>
+      <p>Get a Ritual</p>
+      <div>
+        {RITUAL_IDS.map((id) => (
+          <button key={id} onClick={() => go((state) => giveRitual(state, id))}>{ritualName(id)}</button>
+        ))}
       </div>
       <p>Next round under</p>
       <div>
