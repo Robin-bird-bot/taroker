@@ -4,7 +4,7 @@ import { chooseMove } from './bots'
 import type { HandId } from './hands'
 import { createGame, discardAction, playAction, taroker } from './rules'
 import type { TarokerState } from './state'
-import { act, refusal, start } from './testing'
+import { act, refusal, start, throughAltar } from './testing'
 
 /** Plays one High Card of a set rank for whoever's turn it is, fetching it from their draw pile if needed. */
 const playHigh = (state: TarokerState, rank: Rank) => {
@@ -20,7 +20,8 @@ const playHigh = (state: TarokerState, rank: Rank) => {
   return act(state, playAction(seat, [card]))
 }
 /** Plays out a round of High Cards. Each player uses their own rank every time. */
-const playRound = (state: TarokerState, ranks: Rank[]) => {
+const playRound = (before: TarokerState, ranks: Rank[]) => {
+  let state = throughAltar(before)
   while (state.phase === 'playing') state = playHigh(state, ranks[state.turn])
   return state
 }
@@ -235,7 +236,8 @@ describe('what a player can see', () => {
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual([
-      'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'handsLeft', 'name', 'played', 'score', 'tarotsInHand', 'wins',
+      'active', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'lastTurn', 'name', 'played', 'ritualsInHand', 'score',
+      'tarotsInHand', 'turns', 'wins',
     ])
     expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')

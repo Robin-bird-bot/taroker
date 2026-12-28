@@ -6,9 +6,9 @@ import { constellation } from './constellations'
 import { LONE_JOKER, rankPoints } from './hands'
 import { createGame, discardAction, playAction, taroker, type TarokerAction } from './rules'
 import { legalHands, type HandScore } from './scoring'
-import type { Attached, TableHand, TarokerState, TarotId } from './state'
-import { TAROTS } from './tarots'
-import { cannotAim, noTarotsNow, roundScore, tableHands, tarotRefusal, type PublicPending, type TarokerView } from './view'
+import { tarotOf, type Attached, type HeldTarot, type TableHand, type TarokerState, type TarotId } from './state'
+import { TAROTS, type Answer } from './tarots'
+import { cannotAim, fullScore, noTarotsNow, settingOf, tableHands, tarotRefusal, type PublicPending, type TarokerView } from './view'
 
 /** A hand worth this much is played straight away. Tuned by letting bots play thousands of rounds. */
 export const GOOD_ENOUGH = 28
@@ -22,6 +22,7 @@ function price(view: TarokerView): number {
 /** Answers a choice, plays a Tarot, discards toward something better, or plays the best hand. */
 export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): TarokerAction {
   const { you } = view
+  if (view.phase === 'rituals' && !view.pending) return { type: 'begin', seat: you }
   if (view.pending) return { type: 'choose', seat: you, ...answer(view, view.pending) }
   const helper = tarotForCards(view, goodEnough)
   if (helper) return { type: 'tarot', seat: you, ...helper }
@@ -37,7 +38,7 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
 
 /** How much there is to weigh up, from 0 to 1. A person would think longer about it too. */
 export const difficulty = (view: TarokerView) =>
-  view.pending ? 0.6 : Math.min(1, (legalHands(view.hand, view.constellation).length + view.tarots.length * 4) / 72)
+  view.pending ? 0.6 : Math.min(1, (handsNow(view).length + view.tarots.length * 4) / 72)
 
 const without = (cards: TableCard[], taken: TableCard[]) => cards.filter((card) => !taken.includes(card))
 
@@ -77,21 +78,24 @@ type TarotMove = Omit<Extract<TarokerAction, { type: 'tarot' }>, 'type' | 'seat'
 interface Plan {
   hand: HandScore
   /** Tarots to play with it, in order. */
-  tarots: TarotId[]
+  tarots: HeldTarot[]
 }
 
-const attached = (view: TarokerView, tarot: TarotId, cards: TableCard[] = []): Attached => ({ tarot, by: view.you, cards, at: view.log.length })
-const bestTotal = (view: TarokerView, cards: TableCard[]) => legalHands(cards, view.constellation)[0]?.total ?? 0
+const attached = (view: TarokerView, held: HeldTarot, cards: TableCard[] = []): Attached => ({ tarot: tarotOf(held), by: view.you, cards, at: view.log.length })
+const rulesOf = (held: HeldTarot) => TAROTS[tarotOf(held)]
+/** Every hand these cards could make now, best first. */
+const handsNow = (view: TarokerView, cards = view.hand) => legalHands(cards, view.constellation, settingOf(view.players[view.you]))
+const bestTotal = (view: TarokerView, cards: TableCard[]) => handsNow(view, cards)[0]?.total ?? 0
 
 /** What a player's hands would score in all if `change` were made to them. */
 const scoreAfter = (view: TarokerView, seat: Seat, played: TableHand[], handsLeft = view.players[seat].handsLeft) =>
-  roundScore(tableHands({ played, handsLeft }, view.constellation))
+  fullScore(view.players[seat], tableHands({ ...view.players[seat], played, handsLeft }, view.constellation))
 
 /** How much a Tarot would change a player's score if it were put on one of their hands. */
-function gainOn(view: TarokerView, seat: Seat, index: number, tarot: TarotId, cards: TableCard[] = []): number {
+function gainOn(view: TarokerView, seat: Seat, index: number, tarot: HeldTarot, cards: TableCard[] = []): number {
   const { played, score } = view.players[seat]
   const added = attached(view, tarot, cards)
-  const after = played.map((hand, i) => (i !== index ? hand : { ...hand, tarots: TAROTS[tarot].clears ? [added] : [...hand.tarots, added] }))
+  const after = played.map((hand, i) => (i !== index ? hand : { ...hand, tarots: rulesOf(tarot).clears ? [added] : [...hand.tarots, added] }))
   return scoreAfter(view, seat, after) - score
 }
 
@@ -99,24 +103,24 @@ function gainOn(view: TarokerView, seat: Seat, index: number, tarot: TarotId, ca
 function bestPlan(view: TarokerView): Plan {
   const { you, tarots: held } = view
   const { played, handsLeft } = view.players[you]
-  const options = legalHands(view.hand, view.constellation)
-  const joining = noTarotsNow(view) ? [] : held.filter((id) => TAROTS[id].play === 'on-or-with')
+  const options = handsNow(view)
+  const joining = noTarotsNow(view) ? [] : held.filter((id) => rulesOf(id).play === 'on-or-with')
   const cost = price(view)
   // Strength goes first, or it would throw the others off.
-  const inOrder = joining.sort((a, b) => Number(TAROTS[b].clears ?? 0) - Number(TAROTS[a].clears ?? 0))
-  const totalWith = (hand: HandScore, tarots: TarotId[]) =>
-    scoreAfter(view, you, [...played, { ...hand, tarots: tarots.map((tarot) => attached(view, tarot)) }], handsLeft - 1)
+  const inOrder = joining.sort((a, b) => Number(rulesOf(b).clears ?? 0) - Number(rulesOf(a).clears ?? 0))
+  const totalWith = (hand: HandScore, tarots: HeldTarot[]) =>
+    scoreAfter(view, you, [...played, { ...hand, size: hand.cards.length, tarots: tarots.map((tarot) => attached(view, tarot)) }], handsLeft - 1)
 
-  const singles = inOrder.some((id) => TAROTS[id].highCardOnly) ? options.filter((hand) => hand.hand === 'high-card') : []
+  const singles = inOrder.some((id) => rulesOf(id).highCardOnly) ? options.filter((hand) => hand.hand === 'high-card') : []
   let best: Plan & { value: number } = { hand: options[0], tarots: [], value: -Infinity }
   for (const hand of new Set([...options.slice(0, 8), ...singles])) {
-    const tarots: TarotId[] = []
+    const tarots: HeldTarot[] = []
     let total = totalWith(hand, tarots)
     let value = total
     for (const id of inOrder) {
-      if (TAROTS[id].highCardOnly && hand.hand !== 'high-card') continue
+      if (rulesOf(id).highCardOnly && hand.hand !== 'high-card') continue
       const next = totalWith(hand, [...tarots, id])
-      const gain = next - total + (TAROTS[id].reaches ? futureReach(view, hand) : 0)
+      const gain = next - total + (rulesOf(id).reaches ? futureReach(view, hand) : 0)
       if (gain < cost) continue
       tarots.push(id)
       total = next
@@ -153,10 +157,14 @@ function tarotForCards(view: TarokerView, goodEnough: number): TarotMove | null 
     death: () => isWeak && me.discardsLeft === 0 && worthKeeping(view).length < hand.length,
     'wheel-of-fortune': () => isWeak && me.discardsLeft === 0 && best < goodEnough - 6,
   }
-  for (const id of Object.keys(wants) as TarotId[]) if (tarots.includes(id) && wants[id]!() && !tarotRefusal(view, id)) return { tarot: id }
-  if (tarots.includes('hanged-man')) {
-    const at = rivals.sort((a, b) => threat(view, b) - threat(view, a)).find((seat) => !tarotRefusal(view, 'hanged-man', { at: seat }))
-    if (at !== undefined) return { tarot: 'hanged-man', at }
+  for (const id of Object.keys(wants) as TarotId[]) {
+    const held = tarots.find((each) => tarotOf(each) === id)
+    if (held && wants[id]!() && !tarotRefusal(view, held)) return { tarot: held }
+  }
+  const hangedMan = tarots.find((each) => tarotOf(each) === 'hanged-man')
+  if (hangedMan) {
+    const at = rivals.sort((a, b) => threat(view, b) - threat(view, a)).find((seat) => !tarotRefusal(view, hangedMan, { at: seat }))
+    if (at !== undefined) return { tarot: hangedMan, at }
   }
   return null
 }
@@ -164,7 +172,7 @@ function tarotForCards(view: TarokerView, goodEnough: number): TarotMove | null 
 const countOf = (cards: TableCard[], rank: Rank) => cards.filter((card) => !isJoker(card) && card.rank === rank).length
 /** A valuable rank that this turn's best hand does not need. */
 function spareRank(view: TarokerView): Rank | null {
-  const used = legalHands(view.hand, view.constellation)[0]?.cards.map(({ card }) => card) ?? []
+  const used = handsNow(view)[0]?.cards.map(({ card }) => card) ?? []
   const spare = without(view.hand, used).filter((card): card is TableCard & SuitedCard => !isJoker(card) && countOf(used, card.rank) === 0)
   const best = spare.sort((a, b) => cardWorth(view, b) - cardWorth(view, a))[0]
   return best && cardWorth(view, best) >= 10 ? best.rank : null
@@ -189,7 +197,7 @@ function tarotForTable(view: TarokerView, plan: Plan, toss: TableCard[]): TarotM
   let best: { move: TarotMove; value: number } | null = null
   for (const tarot of view.tarots) {
     if (plan.tarots.includes(tarot)) continue
-    const { play, burnsFaces } = TAROTS[tarot]
+    const { play, burnsFaces } = rulesOf(tarot)
     if (play !== 'on' && play !== 'on-or-with') continue
     if (burnsFaces && faces.length === 0) continue
     const cards = burnsFaces ? faces : []
@@ -197,7 +205,7 @@ function tarotForTable(view: TarokerView, plan: Plan, toss: TableCard[]): TarotM
       if (seat !== you && !mayAttack) continue
       const weight = seat === you ? 1 : players[seat].score === leader ? -1 : -0.6
       players[seat].played.forEach((_, index) => {
-        if (cannotAim(view, tarot, { on: { seat, hand: index } })) return
+        if (cannotAim(view, tarotOf(tarot), { on: { seat, hand: index } })) return
         const value = gainOn(view, seat, index, tarot, cards) * weight
         if (value >= cost && (!best || value > best.value)) {
           best = { move: { tarot, on: { seat, hand: index }, ...(burnsFaces && { cards: cards.map(keyOf) }) }, value }
@@ -209,8 +217,9 @@ function tarotForTable(view: TarokerView, plan: Plan, toss: TableCard[]): TarotM
 }
 
 /** Picks what a Tarot asks for. */
-function answer(view: TarokerView, pending: PublicPending): { cards: string[] } | { rank: Rank } {
+function answer(view: TarokerView, pending: PublicPending): Answer {
   const { hand } = view
+  if (pending.type === 'pick') return { picks: pending.options.slice(0, pending.min) }
   if (pending.type === 'rank') {
     const worth = (rank: Rank) => cardWorth(view, hand.find((card) => !isJoker(card) && card.rank === rank)!)
     const highest = (value: (rank: Rank) => number) => pending.ranks.reduce((best, rank) => (value(rank) > value(best) ? rank : best))

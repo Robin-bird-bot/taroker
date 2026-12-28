@@ -8,6 +8,7 @@ import { HANDS, type HandId } from '../../games/taroker/hands'
 import { createGame, discardAction, playAction, taroker } from '../../games/taroker/rules'
 import { handsFrom, scoreHand, type HandScore } from '../../games/taroker/scoring'
 import type { TarokerState } from '../../games/taroker/state'
+import { throughAltar } from '../../games/taroker/testing'
 import { playingCardName } from '../cards/catalogue'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { AREA, columnsFor } from './layouts/columns'
@@ -21,6 +22,8 @@ import { jokerName, result } from './words'
 import { runningTotals } from './scoring'
 
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
+/** A new game in which everyone has left the altar without playing anything. */
+const dealt = (names: string[], seed: number) => throughAltar(createGame(names, seed, ['canis-major']))
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
@@ -52,20 +55,20 @@ const twosAndJokers: PlayingCard[] = [of('2'), of('2', 'swords'), { joker: 1 }, 
 const spare = of('4', 'pentagrams')
 /** Your turn, holding set cards. */
 const yours = (hand: PlayingCard[], change: Partial<TarokerState['players'][0]> = {}, more: Partial<TarokerState> = {}): TarokerState => {
-  const state = createGame(NAMES, 3)
+  const state = dealt(NAMES, 3)
   const players = state.players.map((player, seat) => (seat === 0 ? { ...player, hand, ...change } : player))
   return { ...state, players, turn: 0, ...more }
 }
 
 describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
   it('shows four players with you last, and seven cards and three Tarots', () => {
-    const html = draw(dataOf(createGame(NAMES, 3)), shape)
+    const html = draw(dataOf(dealt(NAMES, 3)), shape)
     expect([...html.matchAll(/<h2>(\w+)<\/h2>/g)].map((match) => match[1])).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
     expect(html.match(/class="fan-card/g)).toHaveLength(10)
     expect(html).toMatch(/aria-label="Playing cards".*aria-label="Tarots"/)
   })
   it('never gives away a card in another hand', () => {
-    const state = createGame(NAMES, 3)
+    const state = dealt(NAMES, 3)
     const html = draw(dataOf(state), shape)
     const mine = state.players[0].hand.map(playingCardName)
     for (const player of state.players.slice(1)) {
@@ -85,12 +88,12 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
     expect(controls).not.toMatch(/\d/)
   })
   it('shows no places for things that are not in the game yet', () => {
-    const html = draw(dataOf(finishRound(createGame(NAMES, 12))), shape)
+    const html = draw(dataOf(finishRound(dealt(NAMES, 12))), shape)
     expect(text(html)).not.toMatch(/Relic|Item|later/i)
     expect(text(html)).not.toMatch(/Sort/)
   })
   it('has every hand on the table at the end of a round, and a way on', () => {
-    const done = finishRound(createGame(NAMES, 12))
+    const done = finishRound(dealt(NAMES, 12))
     const html = draw(dataOf(done), shape)
     expect(html.match(/class="hand ?"/g)).toHaveLength(done.players.reduce((sum, { played }) => sum + played.length, 0))
     expect(html).toMatch(/aria-label="Round (won|lost)"/)
@@ -163,10 +166,10 @@ describe('what a layout is given', () => {
     expect(dataOf(yours(queens, {}, { turn: 2 })).prompt.text).toBe("Vesper's turn")
   })
   it('gives every player a colour of their own', () => {
-    expect(new Set(dataOf(createGame(NAMES, 3)).players.map((player) => player.color)).size).toBe(4)
+    expect(new Set(dataOf(dealt(NAMES, 3)).players.map((player) => player.color)).size).toBe(4)
   })
   it('says which round it is, then how many cards someone discarded, not which', () => {
-    let state = createGame(NAMES, 3)
+    let state = dealt(NAMES, 3)
     expect(dataOf(state)).toMatchObject({ round: 'Round 1', message: '' })
     expect(dataOf(state).spoken).toMatch(/^Round 1\. Canis Major: .+ (You go|\w+ goes) first/)
     while (state.log.at(-1)?.type !== 'discard') state = step(state)
@@ -192,7 +195,7 @@ describe('what a layout is given', () => {
 })
 
 describe('the end of a round', () => {
-  const done = finishRound(createGame(NAMES, 12))
+  const done = finishRound(dealt(NAMES, 12))
   it.each([
     [[0], true, ''],
     [[2], false, 'Vesper wins the round'],
@@ -285,12 +288,12 @@ describe('a Joker', () => {
 
 describe('whose turn it is', () => {
   it.each([2, 3, 4])('lights up exactly one player, all through a game of %i', (seats) => {
-    let state = createGame(NAMES.slice(0, seats), 8)
+    let state = dealt(NAMES.slice(0, seats), 8)
     while (state.phase !== 'gameOver') {
       const lit = dataOf(state).players.filter((player) => player.isTurn).map((player) => player.seat)
       expect(lit).toEqual(taroker.waitingFor(state))
-      if (state.phase === 'playing') expect(draw(dataOf(state)).match(/class="seat turn/g)).toHaveLength(1)
-      const next = state.phase === 'playing' ? null : taroker.applyAction(state, { type: 'nextRound' })
+      if (state.phase !== 'roundEnd') expect(draw(dataOf(state)).match(/class="seat turn/g)).toHaveLength(1)
+      const next = state.phase !== 'roundEnd' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)
     }
   })
@@ -348,7 +351,7 @@ describe('the symbols on Play and Discard', () => {
 describe('what opens over the table', () => {
   const panel = (name: PanelName, data: TableData) =>
     renderToStaticMarkup(<TablePanel panel={name} data={data} screen={SCREENS.upright} onClose={nothing} onOpen={nothing} onNewGame={nothing} onLeave={nothing} />)
-  const start = createGame(NAMES, 3)
+  const start = dealt(NAMES, 3)
 
   it('the list of hands matches the rules file, bonus for bonus', () => {
     const shown = panel('hands', dataOf(start))

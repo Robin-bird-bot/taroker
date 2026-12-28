@@ -1,4 +1,4 @@
-import { isJoker, RANKS, type Rank, type Suit, type SuitedCard } from '../../engine/cards'
+import { isJoker, RANKS, SUITS, type Rank, type Suit, type SuitedCard } from '../../engine/cards'
 import type { TableCard } from './cards'
 
 /** Every hand in the game, strongest first. Each uses exactly `cards` cards. `needs` is for players to read. */
@@ -38,14 +38,35 @@ export interface Arrangement {
   cards: ScoredCard[]
 }
 
-/** Rank order in a straight. The Ace is at both ends, so it can go before a 2 or after a King, never in between. */
+/** What a player's Rituals change about which cards make a hand. */
+export interface Reading {
+  /** Straights and flushes can also have four cards. */
+  four?: true
+  /** Straights and flushes can also have six cards. */
+  six?: true
+  /** A straight can go on from a King to an Ace to a 2. */
+  wraps?: true
+  /** Their Jokers are worth nothing. */
+  emptyJokers?: true
+}
+/** The most cards a hand can have. */
+export const longest = ({ six }: Reading) => (six ? 6 : 5)
+
+/** Rank order in a straight. The Ace is at both ends, so it can go before a 2 or after a King. */
 const LADDER: Rank[] = [...RANKS, 'A']
-const STRAIGHT = 5
+/** Going round once more, for those whose Aces connect Kings and 2s. */
+const RING: Rank[] = [...RANKS, ...RANKS]
+/** Every row of `size` ranks that counts as a straight, from low to high. */
+export const runsOf = (size: number, { wraps }: Reading = {}): Rank[][] =>
+  Array.from({ length: wraps ? RANKS.length : LADDER.length - size + 1 }, (_, start) => RING.slice(start, start + size))
+const isRoyal = (run: Rank[]) => run.length >= 5 && run[run.length - 1] === 'A'
 
 const natural = (card: SuitedCard): ScoredCard => ({ card, points: rankPoints(card.rank) })
+/** One made by Tome of Shapeshift is worth nothing, whoever has it. */
+const isEmpty = (card: TableCard) => card.was !== undefined
 const joker = (card: TableCard, as: { rank?: Rank; suit?: Suit }): ScoredCard => ({
   card,
-  points: as.rank ? rankPoints(as.rank) : LONE_JOKER,
+  points: isEmpty(card) ? 0 : as.rank ? rankPoints(as.rank) : LONE_JOKER,
   as,
 })
 
@@ -55,11 +76,18 @@ const build = (hand: HandId, cards: ScoredCard[]): Arrangement => ({ hand, cards
  * Every way to read a set of cards as a hand. Without a Joker there is never more than one.
  * With Jokers the same hand can be listed more than once, with the Jokers standing for different cards.
  */
-export function arrangements(cards: readonly TableCard[]): Arrangement[] {
-  if (cards.length < 1 || cards.length > 5) return []
+export function arrangements(cards: readonly TableCard[], reading: Reading = {}): Arrangement[] {
+  const size = cards.length
+  if (size < 1 || size > longest(reading)) return []
   const jokers = cards.filter(isJoker)
   const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
-  return cards.length === 5 ? fiveCardHands(suited, jokers) : matchingHands(suited, jokers)
+  const found = [
+    ...(size <= 4 ? matchingHands(suited, jokers) : []),
+    ...(size === 5 ? twoGroups('full-house', [3, 2], suited, jokers) : []),
+    ...(size >= 5 || (size === 4 && reading.four) ? longHands(suited, jokers, reading) : []),
+  ]
+  if (!reading.emptyJokers || jokers.length === 0) return found
+  return found.map((made) => ({ ...made, cards: made.cards.map((each) => (isJoker(each.card) ? { ...each, points: 0 } : each)) }))
 }
 
 /** Groups cards by rank. Highest-scoring rank first. */
@@ -106,16 +134,13 @@ function matchingHands(suited: SuitedCard[], jokers: TableCard[]): Arrangement[]
   return found
 }
 
-function fiveCardHands(suited: SuitedCard[], jokers: TableCard[]): Arrangement[] {
-  const suit = suited[0].suit
+/** Straights and flushes, of as many cards as there are. */
+function longHands(suited: SuitedCard[], jokers: TableCard[], reading: Reading): Arrangement[] {
+  const suit = suited[0]?.suit ?? SUITS[0]
   const oneSuit = suited.every((card) => card.suit === suit)
-  const runs = straights(suited, jokers, oneSuit ? suit : undefined)
+  const runs = straights(suited, jokers, reading, oneSuit ? suit : undefined)
   const found: Arrangement[] = []
-  if (oneSuit) {
-    const royal = LADDER.length - STRAIGHT
-    found.push(...runs.map(({ start, cards }) => build(start === royal ? 'royal-flush' : 'straight-flush', cards)))
-  }
-  found.push(...twoGroups('full-house', [3, 2], suited, jokers))
+  if (oneSuit) found.push(...runs.map(({ run, cards }) => build(isRoyal(run) ? 'royal-flush' : 'straight-flush', cards)))
   // Real cards that make a straight flush are only that. A Joker can stand for a card outside the run instead.
   if (oneSuit && (runs.length === 0 || jokers.length > 0)) {
     const high = byRank(suited).flatMap((group) => group.cards)
@@ -123,27 +148,36 @@ function fiveCardHands(suited: SuitedCard[], jokers: TableCard[]): Arrangement[]
   }
   // With one suit, a Joker can still break the flush by standing for another suit.
   if (!oneSuit) found.push(...runs.map(({ cards }) => build('straight', cards)))
-  else if (jokers.length > 0) found.push(...straights(suited, jokers).map(({ cards }) => build('straight', cards)))
+  else if (jokers.length > 0) found.push(...straights(suited, jokers, reading).map(({ cards }) => build('straight', cards)))
   return found
 }
 
 const ladderPlace = (card: SuitedCard) => (card.rank === 'A' ? RANKS.length : RANKS.indexOf(card.rank))
 const sortHigh = (cards: SuitedCard[]) => [...cards].sort((a, b) => ladderPlace(b) - ladderPlace(a))
 
-/** Every run of five ranks these cards fit into, with Jokers in the gaps. */
-function straights(suited: SuitedCard[], jokers: TableCard[], suit?: Suit) {
+/** Every row of ranks these cards fit into, with Jokers in the gaps. */
+function straights(suited: SuitedCard[], jokers: TableCard[], reading: Reading, suit?: Suit) {
   const ranks = new Map(suited.map((card) => [card.rank, card]))
   if (ranks.size !== suited.length) return []
-  const found: { start: number; cards: ScoredCard[] }[] = []
-  for (let start = 0; start + STRAIGHT <= LADDER.length; start++) {
-    const run = LADDER.slice(start, start + STRAIGHT)
+  const found: { run: Rank[]; cards: ScoredCard[] }[] = []
+  for (const run of runsOf(suited.length + jokers.length, reading)) {
     if (suited.some((card) => !run.includes(card.rank))) continue
     let used = 0
     const cards = run.map((rank) => {
       const card = ranks.get(rank)
       return card ? natural(card) : joker(jokers[used++], suit ? { rank, suit } : { rank })
     })
-    found.push({ start, cards: cards.reverse() })
+    found.push({ run, cards: cards.reverse() })
   }
   return found
+}
+
+/** Whether more cards could still turn these into a hand. Lets a search skip most sets of cards. */
+export function couldBecome(cards: readonly TableCard[], reading: Reading): boolean {
+  const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
+  if (suited.length < 3) return true
+  if (suited.every((card) => card.suit === suited[0].suit)) return true
+  const ranks = new Set(suited.map((card) => card.rank))
+  if (ranks.size <= 2) return true
+  return ranks.size === suited.length && runsOf(longest(reading), reading).some((run) => suited.every((card) => run.includes(card.rank)))
 }

@@ -15,7 +15,7 @@ interface Saved {
   /** How you keep your hand, as card keys and Tarot ids. Only how it is shown, so it is not part of the game. */
   order: string[]
 }
-const SAVE_VERSION = 2
+const SAVE_VERSION = 3
 
 interface Table extends Saved {
   /** Another game gets another number. */

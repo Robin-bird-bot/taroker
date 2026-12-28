@@ -3,13 +3,15 @@ import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { handOver, isNumber, keyOf, type CardFacts, type TableCard } from './cards'
 import type { Working } from './scoring'
+import { drawCards, drawTarots, takeIn } from './drawing'
 import { withPlayer, type Pending, type TarokerState, type TarotId } from './state'
 import type { TarokerView } from './view'
 
-/** The picked cards, or the picked rank. */
+/** The picked cards, the picked rank, or for a Ritual what was picked from its options. */
 export interface Answer {
   cards?: string[]
   rank?: Rank
+  picks?: string[]
 }
 /** What came of an answer: the new state and what to write in the log, or why it is not allowed. */
 type Answered = { state: TarokerState; cards: number; rank?: Rank; at?: Seat } | string
@@ -50,8 +52,7 @@ export interface TarotEffect {
 }
 
 const suit = (wanted: CardFacts['suit']): TarotEffect => ({ play: 'on-or-with', card: (card) => (card.suit === wanted ? 3 : 0) })
-const draws = (count: number) => (state: TarokerState, seat: Seat) =>
-  withPlayer(state, seat, ({ hand, draw }) => ({ hand: [...hand, ...draw.slice(0, count)], draw: draw.slice(count) }))
+const draws = (count: number) => (state: TarokerState, seat: Seat) => drawCards(state, seat, count)
 
 /** Asks about the top cards of a draw pile. Fewer than `count` are shown when the pile is nearly empty. */
 const lookAt = (tarot: TarotId, count: number, pick: 'keep-one' | 'discard-any') => (state: TarokerState, seat: Seat, from: Seat): TarokerState => ({
@@ -100,12 +101,8 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
     answer(state, pending, { cards }) {
       const sorted = split(state, pending, cards)
       if (!sorted || sorted.picked.length !== 1) return 'Keep one of the cards you were shown.'
-      const next = withPlayer(state, pending.seat, (player) => ({
-        hand: [...player.hand, ...sorted.picked],
-        draw: sorted.below,
-        discards: [...player.discards, ...sorted.others],
-      }))
-      return { state: next, cards: sorted.others.length }
+      const next = withPlayer(state, pending.seat, (player) => ({ draw: sorted.below, discards: [...player.discards, ...sorted.others] }))
+      return { state: takeIn(next, pending.seat, sorted.picked), cards: sorted.others.length }
     },
   },
   'high-priestess': {
@@ -135,10 +132,9 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
       const givers = state.inRound.filter((other) => other !== seat)
       const given = givers.flatMap((other) => state.players[other].hand.filter(hasRank(rank)).map((card) => handOver(card, other, seat)))
       const players = state.players.map((player, other) => {
-        if (other === seat) return { ...player, hand: [...player.hand, ...given] }
         return givers.includes(other) ? { ...player, hand: player.hand.filter((card) => !hasRank(rank)(card)) } : player
       })
-      return { state: { ...state, players }, cards: given.length, rank }
+      return { state: takeIn({ ...state, players }, seat, given), cards: given.length, rank }
     },
   },
   'hanged-man': {
@@ -153,8 +149,7 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
   temperance: {
     play: 'alone',
     problem: (view) => (view.tarotsToDraw === 0 ? 'Your Tarot deck is empty.' : null),
-    use: (state, seat) =>
-      withPlayer(state, seat, ({ tarots, tarotDeck }) => ({ tarots: [...tarots, ...tarotDeck.slice(0, 2)], tarotDeck: tarotDeck.slice(2) })),
+    use: (state, seat) => drawTarots(state, seat, 2),
   },
   devil: { play: 'on', burnsFaces: true, hand: (_, { burned = 0 }) => -5 * burned },
   tower: { play: 'alone', problem: needsDeck, use: draws(2) },

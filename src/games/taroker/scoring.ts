@@ -1,12 +1,13 @@
 import { isJoker, type Rank } from '../../engine/cards'
 import type { CardFacts, TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
-import { arrangements, HAND, HANDS, rankPoints, type Arrangement, type HandId } from './hands'
-import type { TarotId } from './state'
+import { arrangements, couldBecome, HAND, HANDS, longest, rankPoints, type Arrangement, type HandId, type Reading } from './hands'
+import { having, RITUALS } from './rituals'
+import type { RitualId, TarotId, Work } from './state'
 import { TAROTS } from './tarots'
 
-/** What changed a score: a Constellation or a Tarot, by its id. */
-export type ScoreSource = { kind: 'constellation'; id: ConstellationId } | { kind: 'tarot'; id: TarotId }
+/** What changed a score: a Constellation, a Tarot or a Ritual, by its id. */
+export type ScoreSource = { kind: 'constellation'; id: ConstellationId } | { kind: 'tarot'; id: TarotId } | { kind: 'ritual'; id: RitualId }
 /**
  * How a hand's score adds up, in order. The scoring show, the opened hand and the log all read these, so adding a
  * card that changes scores only means adding steps. The points of every step together are the total.
@@ -33,6 +34,8 @@ export interface Working {
   burned?: number
   /** The World, on another hand of the same player: the rank it lifts. */
   rank?: Rank
+  /** Sigil of War: what it would add is taken away instead. */
+  war?: boolean
 }
 export interface Conditions {
   constellation?: ConstellationId
@@ -40,6 +43,23 @@ export interface Conditions {
   isLast?: boolean
   /** Oldest first. */
   tarots?: Working[]
+  /** What the hand's player has working for them. */
+  works?: readonly Work[]
+  /** How many cards it was played with, if that has changed since. */
+  size?: number
+  /** For Potions: see `HandFacts`. */
+  repeats?: boolean
+  follows?: boolean
+}
+
+/** How a player's Rituals let them read cards as hands. */
+export const readingOf = (works: readonly Work[]): Reading => Object.assign({}, ...works.map(({ id }) => RITUALS[id].reading))
+
+const RELIC_OF_RESTRICTION: RitualId = 64
+/** What a straight or a flush of four cards loses. */
+function penalty(hand: HandId, size: number): number {
+  if (size !== 4) return 0
+  return (hand === 'straight' || hand === 'straight-flush' ? -3 : 0) + (hand === 'flush' || hand === 'straight-flush' ? -8 : 0)
 }
 
 /** A Constellation counts a Joker as the card it stands for. Tarots only see its face, which has no rank or suit. */
@@ -47,64 +67,82 @@ const asPlayed = ({ card, as }: Arrangement['cards'][number]): CardFacts => (isJ
 const asPrinted = ({ card }: Arrangement['cards'][number]): CardFacts => (isJoker(card) ? {} : card)
 
 /**
- * Adds up a hand in the order the rules give: each card's own value, what the Constellation and the Tarots do to
- * single cards, doubling, and then the bonus and whatever changes the whole hand. Nothing drops below 0.
+ * Adds up a hand in the order the rules give: each card's own value and what the Constellation does to it, Potions,
+ * Tarots, doubling, and then the bonus and whatever changes the whole hand. Nothing drops below 0.
  */
-export function score({ hand, cards }: Arrangement, { constellation: sky, isLast = false, tarots = [] }: Conditions = {}): HandScore {
+export function score({ hand, cards }: Arrangement, conditions: Conditions = {}): HandScore {
+  const { constellation: sky, isLast = false, tarots = [], works = [], size = cards.length, repeats = false, follows = false } = conditions
   const points = cards.map((card) => card.points)
   const steps: ScoreStep[] = points.map((value, card) => ({ type: 'card', card, points: value }))
   const none = cards.map(() => 0)
+  const guards = having(works, 'protects')
+  const isSafe = cards.map(({ card }) => guards.some((work) => RITUALS[work.id].protects!(card, work)))
   const changeCards = (by: ScoreSource, wanted: number[], keepEmpty: boolean) => {
-    const real = wanted.map((change, i) => Math.max(change, -points[i]))
-    if (!keepEmpty && !real.some(Boolean)) return
-    real.forEach((change, i) => (points[i] += change))
-    steps.push({ type: 'effect', by, cards: real, hand: 0 })
+    const real = wanted.map((change, i) => (change < 0 && isSafe[i] ? 0 : Math.max(change, -points[i])))
+    if (keepEmpty || real.some(Boolean)) {
+      real.forEach((change, i) => (points[i] += change))
+      steps.push({ type: 'effect', by, cards: real, hand: 0 })
+    }
+    return real
   }
 
   const effect = sky && constellation(sky)
+  let fromSky = none
   if (effect) {
     const facts = cards.map(asPlayed)
-    const change = facts.map(
-      (card, i) => (effect.worth?.(card, facts) ?? points[i]) - points[i] + (effect.add?.(card) ?? 0) + (isLast ? (effect.lastHand ?? 0) : 0),
-    )
-    changeCards({ kind: 'constellation', id: sky }, change, false)
+    const change = facts.map((card, i) => {
+      // A Joker that is worth nothing stays that way, whatever it stands for.
+      const isEmpty = isJoker(cards[i].card) && cards[i].points === 0
+      return (isEmpty ? 0 : (effect.worth?.(card, facts) ?? points[i]) - points[i]) + (effect.add?.(card) ?? 0) + (isLast ? (effect.lastHand ?? 0) : 0)
+    })
+    fromSky = changeCards({ kind: 'constellation', id: sky }, change, false)
   }
+
+  const byRitual = (id: RitualId): ScoreSource => ({ kind: 'ritual', id })
+  for (const { id } of having(works, 'card')) changeCards(byRitual(id), cards.map(({ card }, i) => RITUALS[id].card!(card, fromSky[i] < 0)), false)
 
   const faces = cards.map(asPrinted)
   const by = (id: TarotId): ScoreSource => ({ kind: 'tarot', id })
-  const works = tarots.map((working) => ({ working, effect: TAROTS[working.tarot] }))
-  for (const { working, effect } of works) {
+  const working = tarots.map((each) => ({ working: each, effect: TAROTS[each.tarot] }))
+  const against = (change: number, { war }: Working) => (war && change > 0 ? -change : change)
+  for (const { working: each, effect } of working) {
     // A Tarot on this hand is always listed, even when it changed nothing. One that reaches it from another hand is not.
-    if (effect.card) changeCards(by(working.tarot), faces.map((card) => effect.card!(card, working)), working.rank === undefined)
+    if (effect.card) changeCards(by(each.tarot), faces.map((card) => against(effect.card!(card, each), each)), each.rank === undefined)
   }
-  for (const { working, effect } of works) if (effect.doubles) changeCards(by(working.tarot), [...points], true)
+  for (const { working: each, effect } of working) if (effect.doubles) changeCards(by(each.tarot), points.map((value) => against(value, each)), true)
 
   let total = points.reduce((sum, value) => sum + value, 0)
+  const changeHand = (source: ScoreSource, wanted: number, keepEmpty = false) => {
+    const change = Math.max(wanted, -total)
+    if (change || keepEmpty) steps.push({ type: 'effect', by: source, cards: none, hand: change })
+    total += change
+  }
   const { name, bonus } = HAND[hand]
   if (bonus) steps.push({ type: 'bonus', points: bonus })
   total += bonus
-  const gain = effect?.hand?.(hand)
-  if (gain) steps.push({ type: 'effect', by: { kind: 'constellation', id: sky! }, cards: none, hand: gain })
-  total += gain ?? 0
-  for (const { working, effect } of works) {
-    if (!effect.hand) continue
-    const change = Math.max(effect.hand(faces, working), -total)
-    steps.push({ type: 'effect', by: by(working.tarot), cards: none, hand: change })
-    total += change
-  }
+  if (sky) changeHand({ kind: 'constellation', id: sky }, effect?.hand?.(hand) ?? 0)
+  for (const { id } of having(works, 'hand')) changeHand(byRitual(id), RITUALS[id].hand!({ hand, size, repeats, follows }))
+  changeHand(byRitual(RELIC_OF_RESTRICTION), penalty(hand, size))
+  for (const { working: each, effect } of working) if (effect.hand) changeHand(by(each.tarot), effect.hand(faces, each), true)
   return { hand, name, cards, steps, total }
 }
 
 const strength = (hand: HandId) => HANDS.findIndex(({ id }) => id === hand)
 
+/** What a player's turn is played under: what their Rituals do, and what they did before. */
+export type Setting = Pick<Conditions, 'works' | 'isLast' | 'follows'> & {
+  /** The kinds of hand they have played this round. */
+  before?: readonly HandId[]
+}
+
 /**
  * Every hand a set of cards can make, best score first. Each kind of hand is listed once, with its Jokers as
- * whatever scores most under this Constellation. If two hands score the same, the one higher in `HANDS` comes first.
+ * whatever scores most in this round. If two hands score the same, the one higher in `HANDS` comes first.
  */
-export function handsFrom(cards: readonly TableCard[], sky?: ConstellationId): HandScore[] {
+export function handsFrom(cards: readonly TableCard[], sky?: ConstellationId, { before = [], ...setting }: Setting = {}, reading = readingOf(setting.works ?? [])): HandScore[] {
   const best = new Map<HandId, HandScore>()
-  for (const arrangement of arrangements(cards)) {
-    const hand = score(arrangement, { constellation: sky })
+  for (const arrangement of arrangements(cards, reading)) {
+    const hand = score(arrangement, { constellation: sky, ...setting, repeats: before.includes(arrangement.hand) })
     const other = best.get(hand.hand)
     if (!other || hand.total > other.total) best.set(hand.hand, hand)
   }
@@ -112,31 +150,40 @@ export function handsFrom(cards: readonly TableCard[], sky?: ConstellationId): H
 }
 
 /** The best hand a set of cards can make, or null when it is not a legal hand. */
-export const scoreHand = (cards: readonly TableCard[], sky?: ConstellationId): HandScore | null => handsFrom(cards, sky)[0] ?? null
+export const scoreHand = (cards: readonly TableCard[], sky?: ConstellationId, setting?: Setting): HandScore | null => handsFrom(cards, sky, setting)[0] ?? null
 
 /** Every legal hand that can be made from these cards, best score first. */
-export function legalHands(cards: readonly TableCard[], sky?: ConstellationId): HandScore[] {
+export function legalHands(cards: readonly TableCard[], sky?: ConstellationId, setting: Setting = {}): HandScore[] {
+  const reading = readingOf(setting.works ?? [])
+  const most = longest(reading)
   const found: HandScore[] = []
   const pick = (from: number, chosen: TableCard[]) => {
     if (chosen.length > 0) {
-      const hand = scoreHand(chosen, sky)
+      const [hand] = handsFrom(chosen, sky, setting, reading)
       if (hand) found.push(hand)
     }
-    if (chosen.length === 5) return
-    for (let i = from; i < cards.length; i++) pick(i + 1, [...chosen, cards[i]])
+    if (chosen.length === most) return
+    for (let i = from; i < cards.length; i++) {
+      const more = [...chosen, cards[i]]
+      if (couldBecome(more, reading)) pick(i + 1, more)
+    }
   }
   pick(0, [])
   return found.sort((a, b) => b.total - a.total)
 }
 
 /**
- * What a Constellation adds to one card you are holding, or takes away. 0 for a change that depends on the hand it
- * ends up in, such as Andromeda's.
+ * What the Constellation and Potions add to one card you are holding, or take away. 0 for a change that depends on
+ * the hand it ends up in, such as Andromeda's.
  */
-export function changeInHand(card: TableCard, sky: ConstellationId): number {
-  if (isJoker(card)) return 0
-  const { worth, add } = constellation(sky)
-  const value = rankPoints(card.rank)
-  const change = (worth?.(card, [card, { rank: '2' }]) ?? value) - value + (add?.(card) ?? 0)
-  return Math.max(change, -value)
+export function changeInHand(card: TableCard, sky: ConstellationId, works: readonly Work[] = []): number {
+  const value = isJoker(card) ? 0 : rankPoints(card.rank)
+  let change = 0
+  if (!isJoker(card)) {
+    const { worth, add } = constellation(sky)
+    change = Math.max((worth?.(card, [card, { rank: '2' }]) ?? value) - value + (add?.(card) ?? 0), -value)
+    if (change < 0 && having(works, 'protects').some((work) => RITUALS[work.id].protects!(card, work))) change = 0
+  }
+  const loses = change < 0
+  return having(works, 'card').reduce((sum, { id }) => sum + RITUALS[id].card!(card, loses), change)
 }

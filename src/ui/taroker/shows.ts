@@ -1,5 +1,6 @@
 import { isJoker } from '../../engine/cards'
 import { keyOf } from '../../games/taroker/cards'
+import { tarotOf } from '../../games/taroker/state'
 import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
 import { burnHand, drawIn, kick, popTop, poseOf, throwTo } from '../feel/moves'
@@ -42,7 +43,7 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
     if (scene !== to && !to.pending) scene = await drawUp(scene, to, set)
   }
   let rest: TarokerScene | void = undefined
-  if (to.phase !== 'playing' && from.phase === 'playing') rest = await endRound(scene, to, set)
+  if ((to.phase === 'roundEnd' || to.phase === 'gameOver') && from.phase === 'playing') rest = await endRound(scene, to, set)
   settle(stage.element)
   return rest
 }
@@ -114,7 +115,8 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   // Yours that went with it, in the order they work. Strength may already have thrown some of them off.
   const kept = hand.tarots.map(({ tarot }) => tarot)
   const spent = isYou ? from.tarots.filter((tarot) => !to.tarots.includes(tarot)) : kept
-  const along = [...spent.filter((tarot) => !kept.includes(tarot)), ...kept]
+  const names = kept.map((tarot) => spent.find((held) => tarotOf(held) === tarot) ?? tarot)
+  const along = [...spent.filter((held) => !names.includes(held)), ...names]
   // The cards as they were in your hand, before they leave it.
   const cards: ShowCard[] = isYou
     ? [
@@ -124,7 +126,7 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
         }),
         ...along.map((tarot) => {
           const element = fanCard(tarot)
-          return { element: tarotFace(tarot, false), from: element && poseOf(element), color: FX, tarot }
+          return { element: tarotFace(tarot, false), from: element && poseOf(element), color: FX, tarot: tarotOf(tarot) }
         }),
       ]
     : []

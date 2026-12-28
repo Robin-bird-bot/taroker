@@ -181,6 +181,12 @@ async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<ty
     sound.pop(points.length)
     await nap(420)
   }
+  const potion = async (step: EffectStep) => {
+    showChanges(step, places, total)
+    grow(stepPoints(step), 1.5)
+    sound.pop(points.length)
+    await nap(420)
+  }
   const tarot = async (step: EffectStep, id: TarotId) => {
     const own = cards.findIndex((card) => card.tarot === id)
     const card = places[own] ?? null
@@ -232,7 +238,8 @@ async function perform(hand: HandScore, cards: ShowCard[], target: Parameters<ty
     }
     await nap(100)
     if (step.by.kind === 'constellation') await constellation(step, step.by.id)
-    else await tarot(step, step.by.id)
+    else if (step.by.kind === 'tarot') await tarot(step, step.by.id)
+    else await potion(step)
   }
 
   // ---- The finish grows with the hand

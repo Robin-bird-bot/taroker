@@ -2,7 +2,7 @@ import type { PlayingCard } from '../../engine/cards'
 import { keyOf, type TableCard } from '../../games/taroker/cards'
 import type { HandScore } from '../../games/taroker/scoring'
 import { changeInHand, stepPoints } from '../../games/taroker/scoring'
-import type { TableHand as PlayedHand, TarotId } from '../../games/taroker/state'
+import { tarotOf, type HeldTarot, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import type { TarokerView } from '../../games/taroker/view'
 import { constellation } from '../../games/taroker/constellations'
@@ -182,12 +182,13 @@ const face = (card: TableCard): NamedCard => {
   const item = asItem(card)
   return { id: keyOf(card), item, name: cardName(item) }
 }
-const tarotFace = (id: TarotId): Pick<NamedCard, 'item' | 'name'> => ({ item: { kind: 'tarot', id, tarot: tarotCard(id) }, name: tarotName(id) })
+const tarotFace = (id: HeldTarot): Pick<NamedCard, 'item' | 'name'> => ({ item: { kind: 'tarot', id: tarotOf(id), tarot: tarotCard(id) }, name: tarotName(id) })
 
 /** `order` is how you keep your hand. While the table is `busy` showing something, nothing on it can be used. */
 export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean): TableData {
   const count = view.players.length
   const playing = view.phase === 'playing'
+  const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
   const players = view.players.map((_, i): TablePlayer => {
     const seat = (view.you + 1 + i) % count
     const { name, score, constellations, played } = view.players[seat]
@@ -197,8 +198,8 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       color: COLORS[seat],
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
-      isTurn: playing && view.turn === seat,
-      isWinner: !playing && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
+      isTurn: !isOver && view.turn === seat,
+      isWinner: isOver && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
       isOut: !view.inRound.includes(seat),
     }
   })
@@ -230,7 +231,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
     prompt: prompt(view, plan, cards.length, busy),
     aiming: ready && plan.aimed ? { tarot: plan.aimed.tarot, targets: [...plan.aimed.hands.map(({ seat, hand }) => handKey(seat, hand)), ...plan.aimed.players.map(seatKey)] } : null,
-    aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[id].play !== 'alone') : [],
+    aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: view.handsPerRound },
     discardsLeft: { left: you.discardsLeft, of: view.discardsPerRound },
@@ -244,7 +245,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 /** What a Tarot is asking you. Nobody sees what another player is choosing from. */
 function choice(view: TarokerView): TableChoice | null {
   const { pending } = view
-  if (pending?.seat !== view.you) return null
+  if (pending?.seat !== view.you || pending.type === 'pick') return null
   const { tarot } = pending
   if (pending.type === 'rank') {
     // One card stands for all of its rank, highest first.
@@ -275,7 +276,7 @@ function newestHand(view: TarokerScene): string {
 
 function ending(view: TarokerView): EndingInfo | null {
   const { phase, winners, champion, you } = view
-  if (phase === 'playing') return null
+  if (phase === 'playing' || phase === 'rituals') return null
   const isGame = phase === 'gameOver'
   if (isGame) return { won: champion === you, isGame, note: champion === you ? '' : result(view) }
   const isShared = winners.length > 1

@@ -30,7 +30,7 @@ export function nextUnder(state: TarokerState, sky: ConstellationId): TarokerSta
   const constellationDeck = [sky, ...state.constellationDeck.filter((id) => id !== sky)]
   // With the game decided there is no next round, so everyone starts again.
   const players = state.champion === null ? state.players : state.players.map((player) => ({ ...player, wins: 0, constellations: [] }))
-  return act({ ...state, players, champion: null, phase: 'roundEnd', winners: [], pending: null, constellationDeck }, { type: 'nextRound' })
+  return act({ ...state, players, champion: null, phase: 'roundEnd', winners: [], pending: null, todo: [], constellationDeck }, { type: 'nextRound' })
 }
 
 /** Your best hand goes on the table, unless you already have one there. */
@@ -43,7 +43,7 @@ export function withYourHand(state: TarokerState): TarokerState {
   const used = best.cards.map(({ card }) => keyOf(card))
   return withPlayer(state, YOU, (player) => ({
     hand: player.hand.filter((card) => !used.includes(keyOf(card))),
-    played: [{ hand: best.hand, cards: best.cards, tarots: [] }],
+    played: [{ hand: best.hand, cards: best.cards, tarots: [], size: best.cards.length }],
     handsLeft: player.handsLeft - 1,
   }))
 }
@@ -53,7 +53,7 @@ export const ATTACKS: TarotId[] = ['judgement', 'moon', 'devil', 'emperor', 'str
 /** Another player plays a Tarot on your first hand, or by itself, and then it is your turn again. */
 export function rivalPlays(state: TarokerState, tarot: TarotId, seat = 1): TarokerState {
   const { play, burnsFaces } = TAROTS[tarot]
-  let ready: TarokerState = { ...giveTarot(state, tarot, seat), turn: seat, pending: null }
+  let ready: TarokerState = { ...giveTarot(state, tarot, seat), turn: seat, phase: 'playing', pending: null, todo: [] }
   if (burnsFaces && !ready.players[seat].hand.some((card) => 'rank' in card && 'JQK'.includes(card.rank))) {
     // The Devil needs a face card.
     ready = withPlayer(ready, seat, ({ hand, draw }) => {

@@ -1,6 +1,6 @@
 import type { Seat } from '../../../engine/turns'
 import { keyOf, type TableCard } from '../../../games/taroker/cards'
-import type { TarotId } from '../../../games/taroker/state'
+import { tarotOf, type HeldTarot } from '../../../games/taroker/state'
 import type { PublicPlayer } from '../../../games/taroker/view'
 import { FAN } from '../../table/fanLayout'
 import type { Screen } from '../../table/screen'
@@ -54,8 +54,8 @@ export function onTable(id: string) {
 export type OnTable = NonNullable<ReturnType<typeof onTable>>
 
 /** A copy of a Tarot's picture. Every one of them waits unseen beside the table. */
-export function tarotFace(id: TarotId, withText = true): HTMLElement {
-  const face = document.querySelector(`.wardrobe [data-face="${id}"] .card`)!.cloneNode(true) as HTMLElement
+export function tarotFace(id: HeldTarot, withText = true): HTMLElement {
+  const face = document.querySelector(`.wardrobe [data-face="${tarotOf(id)}"] .card`)!.cloneNode(true) as HTMLElement
   if (!withText) face.querySelector('.pt-band')?.remove()
   return face
 }

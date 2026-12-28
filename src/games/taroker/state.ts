@@ -1,10 +1,11 @@
-import type { Rank } from '../../engine/cards'
+import type { Rank, Suit } from '../../engine/cards'
 import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import type { TableCard } from './cards'
 import type { ConstellationId } from './constellations'
 import type { Arrangement, HandId } from './hands'
 import type { HandScore } from './scoring'
+import type { Task } from './tasks'
 
 /** The 22, in number order. What each does is in `tarots.ts`. */
 export const TAROT_IDS = [
@@ -12,6 +13,16 @@ export const TAROT_IDS = [
   'justice', 'hanged-man', 'death', 'temperance', 'devil', 'tower', 'star', 'moon', 'sun', 'judgement', 'world',
 ] as const
 export type TarotId = (typeof TAROT_IDS)[number]
+/**
+ * A Tarot in someone's hand. Tome of Secrets makes copies, and you can hold a copy of one you have yourself.
+ * A copy has a number behind its name, as in "sun~41".
+ */
+export type HeldTarot = TarotId | `${TarotId}~${number}`
+export const tarotOf = (held: HeldTarot) => held.split('~')[0] as TarotId
+export const isCopy = (held: HeldTarot) => held.includes('~')
+
+/** A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. */
+export type RitualId = number
 
 export const HAND_SIZE = 7
 export const HANDS_PER_ROUND = 3
@@ -19,6 +30,11 @@ export const DISCARDS_PER_ROUND = 2
 export const WINS_NEEDED = 3
 export const FIRST_TAROTS = 3
 export const TAROTS_PER_ROUND = 1
+/** The most Rituals in play at once, counting Sigils from earlier rounds. */
+export const ALTAR_PLACES = 3
+/** At the start of a round everyone draws Rituals until they hold this many: fewer after a win, which includes the first round. */
+export const RITUALS_AFTER_WIN = 3
+export const RITUALS_OTHERWISE = 5
 
 /** A Tarot lying on a hand. */
 export interface Attached {
@@ -29,10 +45,47 @@ export interface Attached {
   cards: TableCard[]
   /** When it was played. Later is higher, for the whole game. */
   at: number
+  /** Sigil of War: what it would add is taken away instead. */
+  war?: true
+  /** Made by Tome of Secrets. It goes to nobody's deck. */
+  isCopy?: true
 }
 /** A hand on the table. Its score is always worked out fresh, because later cards can change it. */
 export interface PlayedHand extends Arrangement {
   tarots: Attached[]
+  /** How many cards it was played with. Card powers can add one or take one out. */
+  size: number
+  /** Played right after another hand of the same player, with no discard in between. */
+  follows?: true
+  /** Relic of Shadows. Only its player knows what it is, until the round ends. */
+  faceDown?: true
+}
+
+/** A Ritual at work, with what was picked for it. */
+export interface Work {
+  id: RitualId
+  ranks?: Rank[]
+  suits?: Suit[]
+}
+/** A Ritual in play. */
+export interface Active extends Work {
+  /** Tome of Morphing: the Potion it copies. */
+  copies?: RitualId
+  /** The Tome or Potion attached to a Sigil. */
+  with?: Active
+  /** Linen Wraps are around this Relic, so it stays for one more round. */
+  wrapped?: true
+  /** What it does once a round has been done. */
+  isSpent?: true
+}
+/** A Ritual on the altar. It can still be taken back. */
+export interface Placed {
+  id: RitualId
+  /** The Tome or Potion attached to a Sigil. */
+  with?: RitualId
+  wrapped?: true
+  /** The Specialty that found it. */
+  via?: RitualId
 }
 
 export interface Player {
@@ -52,21 +105,99 @@ export interface Player {
   /** Cards to draw on top of a normal hand when their next turn starts. */
   extraDraws: number
   /** The Tarots they hold. */
-  tarots: TarotId[]
+  tarots: HeldTarot[]
   tarotDeck: TarotId[]
   /** Tarots used this round. They go back in the deck when it ends. */
   usedTarots: TarotId[]
+
+  /** The Rituals they hold. */
+  rituals: RitualId[]
+  ritualDeck: RitualId[]
+  /** Rituals that have been used or thrown away, newest last. Shuffled into a new deck when that runs out. */
+  usedRituals: RitualId[]
+  /** Rituals in play, in the order they were played. */
+  active: Active[]
+  /** Points that belong to the player and not to a hand, by the Ritual that gave them. */
+  gains: { ritual: RitualId; points: number }[]
+  /** Suits and ranks that are out of their deck for the whole game. */
+  gone: { suits: Suit[]; ranks: Rank[] }
+  /** Cards nobody can draw this round: those that are gone, and those that were eaten. */
+  away: TableCard[]
+  /** Cards from their hand, by name, that stay with them for the next round. */
+  kept: string[]
+  /** Turns they have started this round. */
+  turns: number
+  /** What they used their last turn for. */
+  lastTurn: 'hand' | 'discard' | null
 }
 
-/** A choice a Tarot is waiting for. The game stops until `seat` answers. */
+/** What a pending choice picks from. The options are the names or numbers of those things. */
+export type PickOf =
+  | 'ranks' | 'suits' | 'players' | 'tarots' | 'rituals' | 'constellations'
+  /** Cards in your hand. */
+  | 'hand'
+  /** Cards from your draw pile. */
+  | 'deck'
+  /** Where the next card comes from: "discards" or "draw". */
+  | 'pile'
+
+/** A choice the game is waiting for. It stops until `seat` answers. */
 export type Pending =
   /** Some cards from the top of `from`'s draw pile. Keep exactly one of them, or discard any number. */
   | { type: 'cards'; tarot: TarotId; seat: Seat; from: Seat; count: number; pick: 'keep-one' | 'discard-any' }
   /** A rank the player holds. */
   | { type: 'rank'; tarot: TarotId; seat: Seat }
+  /** What a Ritual asks. `min` to `max` of the options, each once. For some, the order counts. */
+  | { type: 'pick'; ritual: RitualId; seat: Seat; of: PickOf; options: string[]; min: number; max: number; from?: Seat }
 
 /** A hand on the table, with its score as it is now. */
-export type TableHand = HandScore & { tarots: Attached[] }
+export type TableHand = HandScore & Omit<PlayedHand, keyof Arrangement>
+
+/** Something a Ritual did, or something done with one. */
+export interface RitualNote {
+  type: 'ritual'
+  round: number
+  seat: Seat
+  ritual: RitualId
+  /**
+   * - `placed`: it came into play
+   * - `away`: a Sigil was thrown away
+   * - `chose`: something was picked for it, by its player or by chance
+   * - `gave`: it drew cards or Tarots, or gave points
+   * - `power`: its player used it
+   */
+  did: 'placed' | 'away' | 'chose' | 'gave' | 'power'
+  with?: RitualId
+  wrapped?: true
+  via?: RitualId
+  ranks?: Rank[]
+  suits?: Suit[]
+  constellation?: ConstellationId
+  /** The other player it was about. */
+  at?: Seat
+  points?: number
+  tarots?: number
+  /** How many playing cards moved because of it. */
+  cards?: number
+  /** Card powers: the card or Tarot on the table it was used on, by its place in that hand. */
+  on?: Spot
+  /** Tome of Attraction: which of your own hands the card went to. */
+  to?: number
+  /** The card that came off the table, and the one that took its place. */
+  took?: TableCard
+  put?: TableCard
+  /** The Tarot that was taken off a hand. */
+  tarot?: TarotId
+  /** What only its player may know. */
+  own?: { cards?: TableCard[]; tarot?: TarotId }
+}
+/** One card or one Tarot of a hand on the table. */
+export interface Spot {
+  seat: Seat
+  hand: number
+  card?: number
+  tarot?: number
+}
 
 export type LogEntry =
   | { type: 'round'; round: number; constellation: ConstellationId }
@@ -76,6 +207,7 @@ export type LogEntry =
   | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: { seat: Seat; hand: HandId; change: number }; at?: Seat }
   /** What someone picked. `cards` is how many cards moved because of it. */
   | { type: 'chose'; round: number; seat: Seat; tarot: TarotId; rank?: Rank; cards: number; at?: Seat }
+  | RitualNote
   | { type: 'roundEnd'; round: number; winners: Seat[] }
 
 export interface TarokerState {
@@ -87,10 +219,17 @@ export interface TarokerState {
   tiebreak: number
   /** Who is in this round: everyone, or just the tied players in a tiebreak. */
   inRound: Seat[]
-  phase: 'playing' | 'roundEnd' | 'gameOver'
+  /** Each round starts with everyone going to the altar in turn, to play Rituals. */
+  phase: 'rituals' | 'playing' | 'roundEnd' | 'gameOver'
   turn: Seat
-  /** Something a Tarot is waiting for the player to pick. */
+  /** What the player at the altar has put on it so far. Nobody else sees it until they begin. */
+  altar: Placed[]
+  /** What has happened so far in this turn. */
+  soFar: SoFar
+  /** Something a player still has to pick. */
   pending: Pending | null
+  /** What still has to happen before anyone can act again, first thing first. */
+  todo: Task[]
   /** The one that affects everyone this round. */
   constellation: ConstellationId
   constellationDeck: ConstellationId[]
@@ -101,8 +240,23 @@ export interface TarokerState {
   log: LogEntry[]
 }
 
+export interface SoFar {
+  hands: number
+  /** Kings played. */
+  kings: number
+  tarots: number
+  /** How many cards were in the discard pile when it began, less those taken out since. */
+  discards: number
+}
+export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0 }
+
 /** The state with one player changed. */
 export const withPlayer = (state: TarokerState, seat: Seat, change: (player: Player) => Partial<Player>): TarokerState => ({
   ...state,
   players: state.players.map((player, i) => (i === seat ? { ...player, ...change(player) } : player)),
 })
+
+export const note = (state: TarokerState, entry: LogEntry): TarokerState => ({ ...state, log: [...state.log, entry] })
+/** Writes down what a Ritual did. */
+export const noteRitual = (state: TarokerState, seat: Seat, ritual: RitualId, did: RitualNote['did'], what: Partial<RitualNote> = {}): TarokerState =>
+  note(state, { type: 'ritual', round: state.round, seat, ritual, did, ...what })

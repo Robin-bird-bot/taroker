@@ -2,7 +2,8 @@ import type { PublicLogEntry, TarokerView } from '../../games/taroker/view'
 import { HAND } from '../../games/taroker/hands'
 import type { LogLine } from '../table/Panel'
 import { COLORS } from './colors'
-import { listed, plural, rankWord, result, skyCard, tarotName, withArticle } from './words'
+import { suitName } from '../cards/catalogue'
+import { listed, plural, rankWord, result, ritualName, signed, skyCard, tarotName, withArticle } from './words'
 
 /* What has happened, in words: on the table, in the log and for screen readers. Never a card that is hidden. */
 
@@ -33,13 +34,40 @@ function chose(view: TarokerView, { seat, tarot, rank, cards, at }: Entry<'chose
   return cards === 0 ? `left ${pile} draw pile alone` : `discarded ${plural(cards, 'card')} from ${pile} draw pile`
 }
 
+/** What a Ritual did, or what someone did with one. Nothing when everyone can see it anyway. */
+function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrapped, via, ranks, suits, constellation, at, points, tarots, cards, tarot }: Entry<'ritual'>): string {
+  const name = ritualName(ritual)
+  if (did === 'placed') {
+    const found = via === undefined ? '' : `, found by ${ritualName(via)}`
+    return `played ${name}${partner ? ` with ${ritualName(partner)}` : ''}${wrapped ? ' in Linen Wraps' : ''}${found}`
+  }
+  if (did === 'away') return `threw away ${name}`
+  if (did === 'chose') {
+    if (ranks) return `${name}: ${listed(ranks.map((rank) => rankWord(rank, 2)))}`
+    if (suits) return `${name}: ${suits.map(suitName).join(' into ')}`
+    if (constellation) return `${name}: ${skyCard(constellation).name}`
+    if (partner) return `copied ${ritualName(partner)}`
+    if (tarots && at !== undefined) return `copied one of ${whose(view, at, seat)} Tarots`
+    if (cards !== undefined) return `${name}: ${plural(cards, 'card')}`
+    return `used ${name}`
+  }
+  if (did === 'gave') {
+    if (tarots) return `drew ${plural(tarots, 'Tarot')} from ${name}`
+    if (points) return `${name}: ${signed(points)}`
+    if (cards) return `${name}: ${plural(cards, 'card')}`
+    return `drew a Ritual from ${name}`
+  }
+  return `used ${name}${tarot ? ` to take away ${tarotName(tarot)}` : ''}`
+}
+
 /** The last thing that happened, unless it is a hand, which shows itself. */
 export function message(view: TarokerView): string {
-  if (view.phase !== 'playing') return ''
+  if (view.phase !== 'playing' && view.phase !== 'rituals') return ''
   const last = thisRound(view).at(-1)
   if (last?.type === 'discard') return `${nameOf(view, last.seat)} discarded ${plural(last.count, 'card')}`
   if (last?.type === 'tarot') return `${nameOf(view, last.seat)} ${tarotPlayed(view, last)}`
   if (last?.type === 'chose') return `${nameOf(view, last.seat)} ${chose(view, last)}`
+  if (last?.type === 'ritual') return `${nameOf(view, last.seat)} ${ritualDid(view, last)}`
   return last?.type === 'round' && view.tiebreak > 0 ? 'One hand each, no discards' : ''
 }
 
@@ -64,6 +92,10 @@ export function logLines(view: TarokerView): LogLine[] {
         break
       }
       case 'play': {
+        if (entry.hand.faceDown && entry.hand.cards.length === 0) {
+          lines.push({ who: who(entry.seat), text: `played ${plural(entry.hand.size, 'card')} face down` })
+          break
+        }
         const along = entry.hand.tarots.map(({ tarot }) => tarotName(tarot))
         lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}: ${entry.hand.total}` })
         break
@@ -76,6 +108,9 @@ export function logLines(view: TarokerView): LogLine[] {
         break
       case 'chose':
         lines.push({ who: who(entry.seat), text: chose(view, entry) })
+        break
+      case 'ritual':
+        lines.push({ who: who(entry.seat), text: ritualDid(view, entry) })
     }
   }
   if (view.champion !== null) lines.push({ who: who(view.champion), text: 'won the game' })
@@ -83,11 +118,11 @@ export function logLines(view: TarokerView): LogLine[] {
 }
 
 export function spoken(view: TarokerView): string {
-  if (view.phase !== 'playing') return result(view)
+  if (view.phase === 'roundEnd' || view.phase === 'gameOver') return result(view)
   const last = thisRound(view).at(-1)
   const sky = skyCard(view.constellation)
   const first = `${roundName(view)}. ${sky.name}: ${sky.short} ${view.dealer === view.you ? 'You go' : `${nameOf(view, view.dealer)} goes`} first`
-  const said = last?.type === 'play' ? `${nameOf(view, last.seat)} played ${withArticle(last.hand)} for ${last.hand.total}` : !last || last.type === 'round' ? first : message(view)
+  const said = last?.type === 'play' ? (last.hand.faceDown && last.hand.cards.length === 0 ? `${nameOf(view, last.seat)} played ${plural(last.hand.size, 'card')} face down` : `${nameOf(view, last.seat)} played ${withArticle(last.hand)} for ${last.hand.total}`) : !last || last.type === 'round' ? first : message(view)
   if (view.pending?.seat === view.you) return `${said}. Your choice`
   return `${said}. ${view.turn === view.you ? 'Your turn' : `${nameOf(view, view.turn)} is thinking`}`
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keyOf } from '../../games/taroker/cards'
 import type { HandId } from '../../games/taroker/hands'
 import { discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
+import { tarotOf } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
@@ -64,7 +65,7 @@ export function useTable(
       type: 'tarot',
       seat: view.you,
       tarot,
-      ...(TAROTS[tarot].play === 'player' ? { at: seat } : { on: { seat, hand } }),
+      ...(TAROTS[tarotOf(tarot)].play === 'player' ? { at: seat } : { on: { seat, hand } }),
       ...(cards.length > 0 && { cards }),
     })
     // Anything else you had picked is still yours to play.
@@ -90,6 +91,7 @@ export function useTable(
       answer: (keys) => {
         const { pending } = view
         if (pending?.type === 'cards') act({ type: 'choose', seat: view.you, cards: keys })
+        else if (pending?.type === 'pick') act({ type: 'choose', seat: view.you, picks: keys })
         else if (pending) {
           const card = view.hand.find((held) => 'rank' in held && keys[0] === keyOf(held))
           if (card && 'rank' in card) act({ type: 'choose', seat: view.you, rank: card.rank })

@@ -1,6 +1,7 @@
 import type { Suit } from '../engine/cards'
 import lettering from './lettering.json'
 import majors from './majors.json'
+import tarokerRituals from './taroker-rituals.json'
 import tarokerTarots from './taroker-tarots.json'
 import warotPerks from './warot-perks.json'
 import warotTarots from './warot-tarots.json'
@@ -77,6 +78,22 @@ export const TAROTS: Record<Game, Tarot[]> = {
 
 /** The Warot perks that are in the game so far. */
 export const PERKS = warotPerks as PerkText[]
+
+export type RitualType = 'potion' | 'tome' | 'relic' | 'bounty' | 'sigil' | 'specialty'
+/** The words and the look of one of Taroker's Rituals. */
+export interface RitualText {
+  id: number
+  type: RitualType
+  name: string
+  text: string
+  /** The colour it glows in. */
+  color: string
+  art: string
+  /** Sigils only: the smoke that rises from the stone, 24 pictures in one. */
+  smoke?: string
+}
+/** Taroker's Rituals that are in the game so far. */
+export const RITUALS = tarokerRituals as RitualText[]
 
 export const GAME_INFO: Record<Game, { name: string; subtitle: string; line: string; aceNote: string }> = {
   taroker: {

@@ -5,7 +5,7 @@ import { cardId } from '../../engine/cards'
 import { keyOf } from './cards'
 import { HANDS, type HandId } from './hands'
 import { discardAction, playAction, taroker, type TarokerAction } from './rules'
-import { TAROT_IDS, withPlayer, type TarokerState, type TarotId } from './state'
+import { TAROT_IDS, tarotOf, withPlayer, type TarokerState, type TarotId } from './state'
 import { TAROTS } from './tarots'
 import { act, cards, hold, missing, refusal, stack, start, table, totals } from './testing'
 
@@ -400,7 +400,7 @@ describe('the Tarot deck', () => {
     let state = start(2)
     for (const player of state.players) expect([player.tarots.length, player.tarotDeck.length]).toEqual([3, 19])
     const used = state.players[state.turn].tarots[0]
-    state = withPlayer(state, state.turn, ({ tarots }) => ({ tarots: tarots.slice(1), usedTarots: [used] }))
+    state = withPlayer(state, state.turn, ({ tarots }) => ({ tarots: tarots.slice(1), usedTarots: [tarotOf(used)] }))
     const next = act({ ...state, phase: 'roundEnd' }, { type: 'nextRound' })
     expect(next.players.map(({ tarots }) => tarots.length).sort()).toEqual([3, 4])
     expect(missing(next)).toBeNull()

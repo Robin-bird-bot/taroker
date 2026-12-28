@@ -1,9 +1,9 @@
-import { TAROTS } from '../../data'
+import { RITUALS, TAROTS } from '../../data'
 import type { Rank } from '../../engine/cards'
 import constellations from '../../data/constellations.json'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import type { HandScore, ScoreSource } from '../../games/taroker/scoring'
-import type { TarotId } from '../../games/taroker/state'
+import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
 import type { TarokerView } from '../../games/taroker/view'
 import { rankName, suitName } from '../cards/catalogue'
 
@@ -23,15 +23,19 @@ export function jokerName(as: NonNullable<HandScore['cards'][number]['as']>): st
 
 /** "+3" or "-3" */
 export const signed = (points: number) => (points < 0 ? `-${-points}` : `+${points}`)
-export const tarotCard = (id: TarotId) => TAROTS.taroker.find((tarot) => tarot.id === id)!
-export const tarotName = (id: TarotId) => tarotCard(id).name
+export const tarotCard = (id: HeldTarot) => TAROTS.taroker.find((tarot) => tarot.id === tarotOf(id))!
+export const tarotName = (id: HeldTarot) => tarotCard(id).name
+const rituals = new Map(RITUALS.map((ritual) => [ritual.id, ritual]))
+/** A Ritual's name, text, colour and picture. */
+export const ritualCard = (id: RitualId) => rituals.get(id)!
+export const ritualName = (id: RitualId) => ritualCard(id).name
 /** A Constellation's name, text, colour and stars. */
 export const skyCard = (id: ConstellationId) => constellations.find((sky) => sky.id === id)!
 export type SkyInfo = (typeof constellations)[number]
 const ZODIAC = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpius', 'sagittarius', 'capricornus', 'aquarius', 'pisces']
 /** The older figures are drawn with thinner lines, which need to be a little brighter to be seen. */
 export const isThin = ({ id }: SkyInfo) => !ZODIAC.includes(id)
-export const sourceName = ({ kind, id }: ScoreSource) => (kind === 'tarot' ? tarotName(id) : skyCard(id).name)
+export const sourceName = (by: ScoreSource) => (by.kind === 'tarot' ? tarotName(by.id) : by.kind === 'ritual' ? ritualName(by.id) : skyCard(by.id).name)
 
 /** "You", "You and Rook" or "Ash, Vesper and Rook" */
 export const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)

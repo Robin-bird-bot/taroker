@@ -2,16 +2,24 @@ import { isJoker, RANKS, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { isFace, keyOf, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
-import { score, type Working } from './scoring'
+import { handSizeOf } from './drawing'
+import { sumOf, worksOf } from './rituals'
+import { score, type Setting, type Working } from './scoring'
 import {
   DISCARDS_PER_ROUND,
-  HAND_SIZE,
   HANDS_PER_ROUND,
+  tarotOf,
   WINS_NEEDED,
+  type Active,
+  type HeldTarot,
   type LogEntry,
   type Pending,
+  type Placed,
   type PlayedHand,
   type Player,
+  type RitualId,
+  type RitualNote,
+  type SoFar,
   type TableHand,
   type TarokerState,
   type TarotId,
@@ -20,37 +28,69 @@ import { TAROTS } from './tarots'
 
 /** The Tarots at work on one of a player's hands, oldest first. The World on another of their hands reaches it too. */
 export function worksOn(played: readonly PlayedHand[], index: number): Working[] {
-  const own = played[index].tarots.map(({ tarot, cards, at }) => ({ at, tarot, ...(cards.length > 0 && { burned: cards.length }) }))
+  const own = played[index].tarots.map(({ tarot, cards, at, war }) => ({ at, tarot, war, ...(cards.length > 0 && { burned: cards.length }) }))
   const reached = played.flatMap((hand, i) => {
-    const card = hand.cards[0].card
-    if (i === index || isJoker(card)) return []
-    return hand.tarots.filter(({ tarot }) => TAROTS[tarot].reaches).map(({ tarot, at }) => ({ at, tarot, rank: card.rank }))
+    const card = hand.cards[0]?.card
+    if (i === index || !card || isJoker(card)) return []
+    return hand.tarots.filter(({ tarot }) => TAROTS[tarot].reaches).map(({ tarot, at, war }) => ({ at, tarot, war, rank: card.rank }))
   })
   return [...own, ...reached].sort((a, b) => a.at - b.at).map(({ at: _, ...working }) => working)
 }
 
 /** A player's hands on the table, with their scores as they are now. */
-export const tableHands = ({ played, handsLeft }: Pick<Player, 'played' | 'handsLeft'>, sky: ConstellationId): TableHand[] =>
-  played.map((hand, i) => ({
-    ...score(hand, { constellation: sky, isLast: handsLeft === 0 && i === played.length - 1, tarots: worksOn(played, i) }),
-    tarots: hand.tarots,
+export function tableHands({ played, handsLeft, active }: Pick<Player, 'played' | 'handsLeft' | 'active'>, sky: ConstellationId): TableHand[] {
+  const works = worksOf(active)
+  return played.map(({ hand, cards, ...rest }, i) => ({
+    ...rest,
+    ...score(
+      { hand, cards },
+      {
+        constellation: sky,
+        isLast: handsLeft === 0 && i === played.length - 1,
+        tarots: worksOn(played, i),
+        works,
+        size: rest.size,
+        repeats: played.slice(0, i).some((earlier) => earlier.hand === hand),
+        follows: rest.follows,
+      },
+    ),
   }))
+}
 
 export const roundScore = (hands: readonly TableHand[]) => hands.reduce((sum, hand) => sum + hand.total, 0)
+/** Everything a player has scored: their hands, and the points their Rituals gave them. */
+export const fullScore = ({ gains }: Pick<Player, 'gains'>, hands: readonly TableHand[]) => gains.reduce((sum, { points }) => sum + points, roundScore(hands))
+
+/** What the hand a player plays next is played under. */
+export const settingOf = ({ active, played, lastTurn, handsLeft }: Pick<Player, 'active' | 'played' | 'lastTurn' | 'handsLeft'>): Setting => ({
+  works: worksOf(active),
+  before: played.map(({ hand }) => hand),
+  isLast: handsLeft === 1,
+  follows: lastTurn === 'hand',
+})
 
 export interface PublicPlayer {
   name: string
   wins: number
   constellations: ConstellationId[]
+  /** Without the hands that you cannot see. */
   score: number
+  /** Another player's face-down hand has no cards, no kind and no score. All there is to know is its `size`. */
   played: TableHand[]
   handsLeft: number
   discardsLeft: number
+  /** What they used their last turn for. */
+  lastTurn: Player['lastTurn']
+  turns: number
   /** How many cards they hold. Which ones stays hidden. */
   cardsInHand: number
   /** How many cards they have left to draw. Never which ones, or their order. */
   cardsToDraw: number
   tarotsInHand: number
+  ritualsInHand: number
+  /** Rituals in play, and the points they gave their player. */
+  active: Active[]
+  gains: Player['gains']
 }
 export type PublicLogEntry =
   | Exclude<LogEntry, { type: 'discard' }>
@@ -60,15 +100,25 @@ export type PublicLogEntry =
 export type PublicPending =
   | { type: 'cards'; tarot: TarotId; seat: Seat; from: Seat; cards: TableCard[]; pick: 'keep-one' | 'discard-any' }
   | { type: 'rank'; tarot: TarotId; seat: Seat; ranks: Rank[] }
+  /** `cards` are the playing cards the options stand for, when they do. */
+  | (Extract<Pending, { type: 'pick' }> & { cards: TableCard[] })
 
 /** What one player can see. */
 export interface TarokerView {
   you: Seat
   hand: TableCard[]
   /** Your own Tarots. Others only see how many. */
-  tarots: TarotId[]
-  /** How many are left in your Tarot deck. */
+  tarots: HeldTarot[]
+  /** How many you do not hold yet and could still draw this round. */
   tarotsToDraw: number
+  /** Your own Rituals, and what you have put on the altar so far. */
+  rituals: RitualId[]
+  altar: Placed[]
+  /** What is left in your Ritual deck, by number: nobody knows the order. And what you have used, newest last. */
+  ritualDeck: RitualId[]
+  usedRituals: RitualId[]
+  /** The next cards of your draw pile, if something shows them. */
+  nextCards: TableCard[]
   /** Your own discard pile, newest last. Nobody else sees it. */
   discards: TableCard[]
   players: PublicPlayer[]
@@ -78,6 +128,7 @@ export interface TarokerView {
   inRound: Seat[]
   phase: TarokerState['phase']
   turn: Seat
+  soFar: SoFar
   pending: PublicPending | null
   constellation: ConstellationId
   /** How many cards you draw back up to, and how many turns a round has. The Constellation can change them. */
@@ -91,11 +142,10 @@ export interface TarokerView {
   log: PublicLogEntry[]
 }
 
-/** The numbers this round is played with. */
+/** How many turns everyone gets this round, before their Rituals change it. */
 export function roundLimits({ constellation: sky, tiebreak }: Pick<TarokerState, 'constellation' | 'tiebreak'>) {
-  const { extraCards = 0, extraPlays = 0 } = constellation(sky)
+  const { extraPlays = 0 } = constellation(sky)
   return {
-    handSize: HAND_SIZE + extraCards,
     handsPerRound: (tiebreak > 0 ? 1 : HANDS_PER_ROUND) + extraPlays,
     discardsPerRound: tiebreak > 0 ? 0 : DISCARDS_PER_ROUND,
   }
@@ -110,32 +160,69 @@ export const ranksHeld = (hand: readonly TableCard[]): Rank[] => RANKS.filter((r
 function pendingFor(state: TarokerState, pending: Pending, seat: Seat): PublicPending {
   const mine = pending.seat === seat
   if (pending.type === 'rank') return { ...pending, ranks: mine ? ranksHeld(state.players[seat].hand) : [] }
+  if (pending.type === 'pick') {
+    if (!mine) return { ...pending, options: [], cards: [] }
+    const { hand, draw, discards } = state.players[seat]
+    if (pending.of === 'pile') return { ...pending, cards: discards.slice(state.soFar.discards - 1, state.soFar.discards) }
+    const from = pending.of === 'hand' ? hand : pending.of === 'deck' ? draw : []
+    return { ...pending, cards: pending.options.flatMap((key) => from.find((card) => keyOf(card) === key) ?? []) }
+  }
   const { count, ...rest } = pending
   return { ...rest, cards: mine ? state.players[pending.from].draw.slice(0, count) : [] }
 }
 
+/** All that others may know about a hand that lies face down. It says nothing about what it is or scores. */
+const faceDown = ({ size }: TableHand): TableHand => ({ hand: 'high-card', name: 'Face down', cards: [], steps: [], total: 0, tarots: [], size, faceDown: true })
+
+/** What one player may know about something that happened. */
+function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: number) => boolean): PublicLogEntry {
+  if (entry.type === 'round' || entry.type === 'roundEnd' || entry.seat === seat) {
+    return entry.type === 'discard' ? { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length } : entry
+  }
+  // Discards are face down: others see how many, not which.
+  if (entry.type === 'discard') return { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length }
+  if (entry.type === 'play') return entry.hand.faceDown && isHidden(entry.seat, 0) ? { ...entry, hand: faceDown(entry.hand) } : entry
+  if (entry.type !== 'ritual') return entry
+  const { own: _, ...open } = entry
+  if (!open.on || !isHidden(open.on.seat, open.on.hand)) return open
+  const { took: __, put: ___, on, ...rest } = open
+  return { ...rest, on: { seat: on.seat, hand: on.hand } } satisfies RitualNote
+}
+
 export function viewFor(state: TarokerState, seat: Seat): TarokerView {
-  const { dealer, round, tiebreak, inRound, phase, turn, winners, champion, pending } = state
+  const { dealer, round, tiebreak, inRound, phase, turn, soFar, winners, champion, pending } = state
   const you = state.players[seat]
+  const isOpen = phase === 'roundEnd' || phase === 'gameOver'
+  const hides = (other: Seat, hand: { faceDown?: true }) => hand.faceDown === true && other !== seat && !isOpen
   return {
     you: seat,
     hand: you.hand,
     tarots: you.tarots,
-    tarotsToDraw: you.tarotDeck.length,
+    tarotsToDraw: you.tarotDeck.length + you.usedTarots.length,
+    rituals: you.rituals,
+    altar: turn === seat ? state.altar : [],
+    ritualDeck: [...you.ritualDeck].sort((a, b) => a - b),
+    usedRituals: you.usedRituals,
+    nextCards: you.draw.slice(0, sumOf(worksOf(you.active), 'showsNext')),
     discards: you.discards,
-    players: state.players.map((player) => {
-      const played = tableHands(player, state.constellation)
+    players: state.players.map((player, other) => {
+      const played = tableHands(player, state.constellation).map((hand) => (hides(other, hand) ? faceDown(hand) : hand))
       return {
         name: player.name,
         wins: player.wins,
         constellations: player.constellations,
-        score: roundScore(played),
+        score: fullScore(player, played),
         played,
         handsLeft: player.handsLeft,
         discardsLeft: player.discardsLeft,
+        lastTurn: player.lastTurn,
+        turns: player.turns,
         cardsInHand: player.hand.length,
         cardsToDraw: player.draw.length,
         tarotsInHand: player.tarots.length,
+        ritualsInHand: player.rituals.length,
+        active: player.active,
+        gains: player.gains,
       }
     }),
     dealer,
@@ -144,14 +231,15 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     inRound,
     phase,
     turn,
+    soFar,
     pending: pending && pendingFor(state, pending, seat),
     constellation: state.constellation,
+    handSize: handSizeOf(you, state.constellation),
     ...roundLimits(state),
     winners,
     champion,
     tiebreakNext: phase === 'roundEnd' && stillTied(state).length > 1,
-    // Discards are face down: others see how many, not which.
-    log: state.log.map((entry) => (entry.type === 'discard' ? { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length } : entry)),
+    log: state.log.map((entry) => entryFor(entry, seat, (other, hand) => !isOpen && other !== seat && entry.type !== 'round' && entry.round === round && (entry.type === 'play' || state.players[other].played[hand]?.faceDown === true))),
   }
 }
 
@@ -164,6 +252,7 @@ export interface Aim {
 
 /** Why no Tarot at all can be played right now, or null when they can. */
 export function noTarotsNow(view: TarokerView): string | null {
+  if (view.phase === 'rituals') return 'Everyone is still at the altar.'
   if (view.phase !== 'playing') return 'The round is over.'
   if (view.turn !== view.you) return 'It is not your turn.'
   if (view.pending) return 'Finish your choice first.'
@@ -181,14 +270,16 @@ export function cannotAim(view: TarokerView, tarot: TarotId, { on, at }: Aim): s
   if (effect.play === 'alone') return 'That Tarot is played by itself.'
   const hand = on && view.players[on.seat]?.played[on.hand]
   if (!hand) return 'Pick a hand on the table.'
+  if (hand.faceDown) return 'That hand lies face down.'
   return effect.highCardOnly && hand.hand !== 'high-card' ? 'That only goes on a High Card.' : null
 }
 
 /** Why a Tarot cannot be played like this, or null when it can. The rules, the table and the bots all ask here. */
-export function tarotRefusal(view: TarokerView, tarot: TarotId, aim: Aim = {}): string | null {
+export function tarotRefusal(view: TarokerView, held: HeldTarot, aim: Aim = {}): string | null {
   const never = noTarotsNow(view)
   if (never) return never
-  if (!view.tarots.includes(tarot)) return 'You do not hold that Tarot.'
+  if (!view.tarots.includes(held)) return 'You do not hold that Tarot.'
+  const tarot = tarotOf(held)
   const { play, problem, burnsFaces } = TAROTS[tarot]
   if (play === 'alone') return problem?.(view) ?? null
   if (burnsFaces) {

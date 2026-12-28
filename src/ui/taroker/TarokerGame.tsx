@@ -81,6 +81,8 @@ function Playing({ state, order, isNew }: { state: TarokerState; order: string[]
   useEffect(() => {
     if (open || busy) return
     const [seat] = taroker.waitingFor(state)
+    // Until the altar can be seen, yours is passed by.
+    if (seat === YOU && state.phase === 'rituals' && !state.pending) act({ type: 'begin', seat })
     if (seat === undefined || seat === YOU) return
     const bots = taroker.viewFor(state, seat)
     const timer = window.setTimeout(() => act(chooseMove(bots)), thinkingTime(difficulty(bots)))
