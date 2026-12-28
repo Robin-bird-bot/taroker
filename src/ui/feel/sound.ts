@@ -317,6 +317,28 @@ export const sound = {
     ;[784, 587, 392].forEach((f, i) => tone(f, 0.3, { type: soft, v: 0.06, at: i * 0.13 }))
   },
 
+  // ---------- Rituals ----------
+  gulp: (i: number) => {
+    tone(190 + i * 30, 0.11, { type: soft, v: 0.3, to: 92 })
+    hiss(0.05, { f: 600, to: 240, v: 0.12, at: 0.02 })
+  },
+  dagger: () => {
+    hiss(0.05, { f: 6500, to: 2200, v: 0.26 })
+    tone(120, 0.16, { type: soft, v: 0.42, to: 50 })
+    tone(1850, 0.26, { v: 0.03, at: 0.02, to: 1700 })
+  },
+  page: (i: number) => hiss(0.09, { f: 2300 + i * 260, to: 5200, v: 0.15, kind: band }),
+  dig: () => {
+    hiss(0.16, { f: 900, to: 260, v: 0.32 })
+    tone(96, 0.1, { type: soft, v: 0.24, to: 60 })
+  },
+  /** Something heavy meets stone, and bits of it fall. */
+  stone: () => {
+    tone(88, 0.42, { type: soft, v: 0.52, to: 32 })
+    hiss(0.24, { f: 1300, to: 110, v: 0.36 })
+    for (let i = 0; i < 4; i++) hiss(0.03, { f: 2000 + i * 500, v: 0.08, at: 0.1 + i * 0.05, kind: band })
+  },
+
   // ---------- Tarots ----------
   glow: () => [523, 784].forEach((f, i) => tone(f, 0.28, { type: soft, v: 0.08, at: i * 0.06 })),
   tap: () => {

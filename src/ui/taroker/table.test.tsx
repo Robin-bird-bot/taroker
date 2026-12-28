@@ -8,7 +8,7 @@ import { HANDS, type HandId } from '../../games/taroker/hands'
 import { createGame, discardAction, playAction, taroker } from '../../games/taroker/rules'
 import { handsFrom, scoreHand, type HandScore } from '../../games/taroker/scoring'
 import type { TarokerState } from '../../games/taroker/state'
-import { throughAltar } from '../../games/taroker/testing'
+import { act, throughAltar } from '../../games/taroker/testing'
 import { playingCardName } from '../cards/catalogue'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { AREA, columnsFor } from './layouts/columns'
@@ -29,7 +29,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
-  aim: nothing, hold: nothing, answer: nothing, turnDown: nothing, power: nothing,
+  aim: nothing, hold: nothing, answer: nothing, turnDown: nothing, power: nothing, place: nothing, takeBack: nothing, throwAway: nothing, begin: nothing,
 }
 const NONE: Selection = { picked: [], chosen: null }
 const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, busy = false, order: string[] = []) =>
@@ -77,8 +77,8 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
   })
   it('starts with Play and Discard off, because nothing is picked', () => {
     const html = draw(dataOf(yours([...queens, spare])), shape)
-    expect(html).toMatch(/<button class="tb go [^"]*" disabled="">Play/)
-    expect(html).toMatch(/<button class="tb blue [^"]*" disabled="">Discard/)
+    expect(html).toMatch(/<button class="tb go [^"]*"[^>]* disabled="">Play/)
+    expect(html).toMatch(/<button class="tb blue [^"]*"[^>]* disabled="">Discard/)
     expect(text(html)).toContain('Pick cards')
   })
   it('offers every hand the cards can make, best one highlighted, and never a score', () => {
@@ -398,8 +398,16 @@ describe('the log', () => {
     expect(lines(thrown.state)).toEqual(['Round 1 · Canis Major', 'You played Two Pair: 42', `${NAMES[seat]} discarded 3 cards`])
   })
   it('has a heading for every round and tiebreak of a whole game, and ends with the winner', () => {
-    const seed = Array.from({ length: 2000 }, (_, i) => i + 1).find((i) => playBotGame(4, i).tiebreak > 0)!
-    const over = playBotGame(4, seed)
+    // Ties are rare, so the last round here ends with two players on 3 wins.
+    const ended: TarokerState[] = []
+    playBotGame(4, 5, undefined, (state) => state.phase === 'roundEnd' && ended.push(state))
+    let [over] = ended
+    over = { ...over, players: over.players.map((player, i) => (i < 2 ? { ...player, wins: 3, constellations: ['leo', 'virgo', 'libra'] } : player)) }
+    while (over.phase !== 'gameOver') {
+      const [seat] = taroker.waitingFor(over)
+      over = act(over, seat === undefined ? { type: 'nextRound' } : chooseMove(taroker.viewFor(over, seat)))
+    }
+    expect(over.tiebreak).toBeGreaterThan(0)
     const log = dataOf(over).log
     const headings = log.filter((line) => line.isHeading).map((line) => line.text)
     const rounds = headings.filter((heading) => !heading.startsWith('Tiebreak · '))

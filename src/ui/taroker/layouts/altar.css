@@ -1,0 +1,227 @@
+/* The altar, where Rituals are played at the start of a round. Its sizes come from altarPlaces.ts.
+   Your fan stays in view above it, because it decides which Rituals are worth playing. */
+
+.altar {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+}
+.altar::before {
+  content: '';
+  position: absolute;
+  inset: 0 -50vw -20vh;
+  background: rgb(6 8 18 / 95%);
+  animation: altar-dark 0.24s steps(5);
+  pointer-events: none;
+}
+@keyframes altar-dark {
+  from { opacity: 0; }
+}
+.altar > * { position: absolute; }
+/* What it covers cannot be used, apart from your fan and the menu */
+/* The square cards show over the dark while Rituals fly to them */
+.tt:has(.altar.over) .your-rituals { z-index: 19; }
+.at-altar .menu-button { z-index: 19; }
+.at-altar :is(.controls, .fan-size) { z-index: 1; }
+.altar:has(.altar-partners) { z-index: 26; }
+
+/* ---------- The Rituals you hold ---------- */
+.altar-held {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.altar.over .altar-held { opacity: 0; transition: opacity 0.2s steps(4); }
+.altar-held > li {
+  position: relative;
+  flex: none;
+  width: var(--column);
+}
+.altar-held > .placed { visibility: hidden; }
+.altar-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.7 * var(--u));
+  width: 100%;
+  font: calc(1.85 * var(--f)) / 1.3 DotGothic, monospace;
+  text-align: center;
+}
+.altar-pick > span:last-child {
+  position: relative;
+  z-index: 1;
+  padding: 0 calc(1.4 * var(--u));
+}
+.altar-pick b {
+  display: block;
+  margin-bottom: calc(0.35 * var(--u));
+  color: #ffdfb8;
+  font: calc(2.3 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+}
+.refused .altar-pick { opacity: 0.38; }
+.altar-pick:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); outline-offset: calc(0.5 * var(--u)); }
+.altar-pick > .ritual-item { transition: translate 0.12s steps(3), scale 0.12s steps(3); }
+@media (hover: hover) {
+  .altar-held > li:not(.refused) .altar-pick:hover > .ritual-item { translate: 0 -4%; scale: 1.05; }
+}
+/* Throwing one away takes two clicks, so it never happens by accident */
+.altar-cross {
+  position: absolute;
+  z-index: 2;
+  right: 12%;
+  top: 0;
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+  opacity: 0.75;
+}
+.altar-cross::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ff7a5a;
+  clip-path: polygon(0 20%, 20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%);
+}
+/* Room to tap */
+.altar-cross::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
+.altar-cross:is([aria-expanded='true'], :focus-visible) { opacity: 1; }
+@media (hover: hover) {
+  .altar-cross:hover { opacity: 1; scale: 1.2; }
+}
+.altar-toss {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: calc(var(--item) * 0.5);
+  translate: -50% -50%;
+  padding: calc(0.9 * var(--u)) calc(1.1 * var(--u));
+  background: #b3150b;
+  color: #ffffff;
+  outline: calc(0.25 * var(--u)) solid #ff7a5a;
+  font: calc(1.8 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+}
+.altar-toss::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.altar-toss:focus-visible { outline-color: var(--paper); }
+
+/* Sideways: the text is beside its Ritual, or below it when there are many */
+.sideways .altar:not(.many) .altar-pick {
+  flex-direction: row;
+  gap: calc(0.9 * var(--u));
+  padding-right: calc(0.8 * var(--u));
+  font-size: calc(1.32 * var(--f));
+  line-height: 1.2;
+  text-align: left;
+}
+.sideways .altar-pick > span:last-child { padding: 0; }
+.sideways .altar-pick b { font-size: calc(1.7 * var(--f)); }
+.sideways .altar-cross { right: auto; left: 0; }
+.sideways .altar:not(.many) .altar-toss { left: 22%; }
+.sideways .many .altar-pick {
+  gap: calc(0.5 * var(--u));
+  font-size: calc(1.22 * var(--f));
+  line-height: 1.18;
+}
+.sideways .many .altar-pick > span:last-child { padding: 0 calc(0.6 * var(--u)); }
+.sideways .many .altar-pick b { margin-bottom: 0; font-size: calc(1.5 * var(--f)); }
+.sideways .many .altar-cross { left: auto; right: 8%; }
+
+/* Upright: a list */
+.upright .altar-held {
+  flex-direction: column;
+  gap: calc(3.6 * var(--u));
+}
+.upright .altar-held > li { width: 100%; }
+.upright .altar-pick {
+  flex-direction: row;
+  gap: calc(2.4 * var(--u));
+  font-size: calc(1.65 * var(--f));
+  line-height: 1.25;
+  text-align: left;
+}
+.upright .altar-pick > span:last-child { padding: 0 calc(3.6 * var(--u)) 0 0; }
+.upright .altar-cross { right: 0; }
+.upright .altar-toss { left: 22%; top: 50%; }
+.upright .many .altar-held { justify-content: space-between; gap: 0; }
+.upright .many .altar-pick { font-size: calc(1.42 * var(--f)); line-height: 1.2; }
+.upright .many .altar-pick b { font-size: calc(1.9 * var(--f)); }
+/* More than five only come together with Sigil of Rituals. If they still do not fit, the list scrolls */
+.upright .crowded .altar-pick { font-size: calc(1.28 * var(--f)); line-height: 1.15; }
+.upright .crowded .altar-pick b { margin-bottom: 0; font-size: calc(1.6 * var(--f)); }
+.upright .crowded .altar-held {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+.upright .crowded .altar-pick { min-height: 44px; touch-action: pan-y; }
+.sideways .crowded .altar-pick { font-size: calc(1.1 * var(--f)); }
+
+/* ---------- The stone ---------- */
+.altar-stone { max-width: none; }
+.altar-sky {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #dbe6ff;
+  text-align: center;
+  font: calc(1.55 * var(--f)) / 1.1 DotGothic, monospace;
+  text-shadow: 0 calc(0.14 * var(--u)) 0 #0a0b16;
+  pointer-events: none;
+}
+.altar-sky b {
+  margin-right: 0.35em;
+  color: #ffdfb8;
+  font: 400 1.13em / 1 Alagard, DotGothic, serif;
+}
+.sideways .altar-sky { font-size: calc(1.35 * var(--f)); }
+.upright .altar-sky { font-size: calc(1.6 * var(--f)); }
+.altar-place { z-index: 1; transition: opacity 0.15s; }
+.altar-place > button:first-child { display: block; width: 100%; height: 100%; }
+/* Its shadow on the stone */
+.altar-place > button:first-child::before {
+  content: '';
+  position: absolute;
+  inset: auto 10% -3%;
+  height: 14%;
+  background: #05060d;
+  opacity: 0.8;
+  clip-path: polygon(12% 0, 88% 0, 88% 25%, 100% 25%, 100% 75%, 88% 75%, 88% 100%, 12% 100%, 12% 75%, 0 75%, 0 25%, 12% 25%);
+}
+.altar-place > button:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); }
+.altar-place .ritual-small { right: -4%; bottom: -4%; }
+.altar-begin { z-index: 2; font-size: calc(2.4 * var(--f)); }
+.altar.over .altar-begin { visibility: hidden; }
+
+.altar-note {
+  z-index: 4;
+  display: grid;
+  gap: calc(0.6 * var(--u));
+  width: max-content;
+  padding: calc(0.9 * var(--u)) calc(1.3 * var(--u));
+  font: calc(1.6 * var(--f)) / 1.3 DotGothic, monospace;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.altar-note b {
+  display: block;
+  color: #ffdfb8;
+  font: 400 1.18em / 1.15 Alagard, DotGothic, serif;
+}
+
+/* ---------- Which Ritual goes with it ---------- */
+.altar-partners {
+  z-index: 5;
+  inset: 0 -50vw -20vh;
+  display: grid;
+  place-items: center;
+  padding-bottom: 20vh;
+  background: rgb(5 6 16 / 74%);
+}
+.altar-partners h2 {
+  margin: 0 0 calc(1.6 * var(--u));
+  color: #ffdfb8;
+  font: calc(2.4 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+}

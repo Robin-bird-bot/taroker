@@ -135,6 +135,20 @@ export function useTable(
           if (card && 'rank' in card) act({ type: 'choose', seat: view.you, rank: card.rank })
         }
       },
+      place: (ritual, partner) => {
+        if (busy) return
+        if (act({ type: 'place', seat: view.you, ritual, ...(partner !== undefined && { partner }) })) sound.flick()
+        else sound.drop()
+      },
+      takeBack: (place) => {
+        if (!busy && act({ type: 'takeBack', seat: view.you, place })) sound.drop()
+      },
+      throwAway: (ritual) => {
+        if (!busy) act({ type: 'throwAway', seat: view.you, ritual })
+      },
+      begin: () => {
+        if (!busy && act({ type: 'begin', seat: view.you })) sound.pick(5)
+      },
       arrange: arrangeHand,
     },
   }

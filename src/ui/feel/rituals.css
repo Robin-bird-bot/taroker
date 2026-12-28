@@ -29,6 +29,11 @@
 @keyframes ritual-smoke {
   to { background-position: 100% 0; }
 }
+/* The altar itself */
+.altar-stone {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
 /* Four pictures of a flame */
 .candle {
   position: absolute;
@@ -44,6 +49,54 @@
 @keyframes candle {
   to { background-position: 100% 0; }
 }
+
+/* ---------- Coming into play ----------
+   The item leaves its place on the altar and shows what it is. Sizes and places are set by the show itself. */
+.ritual-prop {
+  position: fixed;
+  z-index: 76;
+  translate: -50% -50%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.ritual-prop.an-item {
+  aspect-ratio: 1;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.book-page {
+  position: fixed;
+  z-index: 77;
+  background: #fff0d0;
+  outline: 2px solid #c9a978;
+  outline-offset: -2px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+/* The ranks a Tome is about, lifting off its pages */
+.lifted-rank {
+  position: fixed;
+  z-index: 78;
+  font-family: Alagard, DotGothic, serif;
+  line-height: 1;
+  text-shadow: 0 0.06em 0 #0a0810, 0.04em 0 0 #0a0810, -0.04em 0 0 #0a0810;
+  pointer-events: none;
+}
+/* A loose Ritual fills the box it flies in */
+.fly > .ritual-item { --item: 100%; height: auto; aspect-ratio: 1; }
+/* What a rival played, under it */
+.ritual-named {
+  position: fixed;
+  z-index: 79;
+  translate: -50% 0;
+  color: #ffdfb8;
+  font-family: Alagard, DotGothic, serif;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0.1em 0 #0a0810, 0.08em 0 0 #0a0810, -0.08em 0 0 #0a0810, 0 -0.08em 0 #0a0810;
+  pointer-events: none;
+}
+
 /* With effects off they hold still */
 .still :is(.ritual-glow, .ritual-smoke, .candle) { animation: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -3,7 +3,7 @@ import { HAND } from '../../games/taroker/hands'
 import type { LogLine } from '../table/Panel'
 import { COLORS } from './colors'
 import { suitName } from '../cards/catalogue'
-import { listed, plural, rankWord, result, ritualName, signed, skyCard, tarotName, withArticle } from './words'
+import { listed, plural, rankWord, result, ritualName, skyCard, tarotName, withArticle } from './words'
 
 /* What has happened, in words: on the table, in the log and for screen readers. Never a card that is hidden. */
 
@@ -34,6 +34,9 @@ function chose(view: TarokerView, { seat, tarot, rank, cards, at }: Entry<'chose
   return cards === 0 ? `left ${pile} draw pile alone` : `discarded ${plural(cards, 'card')} from ${pile} draw pile`
 }
 
+const [TOME_OF_DIMENSIONS, SIGIL_OF_ROYALSTART] = [243, 52]
+/** Chance picks the rank for Tome of Transport and Tome of Attraction. */
+const isByChance = (ritual: number) => ritual === 241 || ritual === 242
 /** What a Ritual did, or what someone did with one. Nothing when everyone can see it anyway. */
 function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrapped, via, ranks, suits, constellation, at, points, tarots, cards, tarot }: Entry<'ritual'>): string {
   const name = ritualName(ritual)
@@ -43,18 +46,19 @@ function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrappe
   }
   if (did === 'away') return `threw away ${name}`
   if (did === 'chose') {
-    if (ranks) return `${name}: ${listed(ranks.map((rank) => rankWord(rank, 2)))}`
-    if (suits) return `${name}: ${suits.map(suitName).join(' into ')}`
-    if (constellation) return `${name}: ${skyCard(constellation).name}`
+    if (ranks) return `${isByChance(ritual) ? 'got' : 'picked'} ${listed(ranks.map((rank) => rankWord(rank, 2)))} for ${name}`
+    if (suits) return `picked ${suits.map(suitName).join(' into ')} for ${name}`
+    if (constellation) return `changed the Constellation to ${skyCard(constellation).name}`
     if (partner) return `copied ${ritualName(partner)}`
     if (tarots && at !== undefined) return `copied one of ${whose(view, at, seat)} Tarots`
-    if (cards !== undefined) return `${name}: ${plural(cards, 'card')}`
+    if (cards !== undefined) return `${ritual === TOME_OF_DIMENSIONS ? 'kept' : 'discarded'} ${plural(cards, 'card')} with ${name}`
     return `used ${name}`
   }
   if (did === 'gave') {
     if (tarots) return `drew ${plural(tarots, 'Tarot')} from ${name}`
-    if (points) return `${name}: ${signed(points)}`
-    if (cards) return `${name}: ${plural(cards, 'card')}`
+    if (points) return `${points > 0 ? 'gained' : 'lost'} ${Math.abs(points)} from ${name}`
+    if (ritual === SIGIL_OF_ROYALSTART) return `discarded a hand without face cards for ${name}`
+    if (cards) return `drew ${plural(cards, 'card')} from ${name}`
     return `drew a Ritual from ${name}`
   }
   return `used ${name}${tarot ? ` to take away ${tarotName(tarot)}` : ''}`

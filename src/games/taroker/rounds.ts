@@ -164,6 +164,7 @@ function firstHand(state: TarokerState, seat: Seat): TarokerState {
 function deal(before: TarokerState): TarokerState {
   const isFirst = before.log.length === 0
   let state = reveal(cleanUp(gather(before)))
+  state = note(state, { type: 'round', round: state.round, constellation: state.constellation })
   const { handsPerRound, discardsPerRound } = roundLimits(state)
   const { extraTarots = 0 } = constellation(state.constellation)
   state.players.forEach((_, seat) => {
@@ -181,8 +182,7 @@ function deal(before: TarokerState): TarokerState {
     state = withPlayer(state, seat, () => ({ handsLeft: handsPerRound, discardsLeft: discardsPerRound }))
     state = firstHand(state, seat)
   })
-  const ready: TarokerState = { ...state, turn: firstOf(state), phase: 'rituals', altar: [], soFar: NEW_TURN, pending: null, todo: [], winners: [] }
-  return note(ready, { type: 'round', round: state.round, constellation: state.constellation })
+  return { ...state, turn: firstOf(state), phase: 'rituals', altar: [], soFar: NEW_TURN, pending: null, todo: [], winners: [] }
 }
 
 /** Everyone tied for the highest score wins the round and keeps its Constellation. */

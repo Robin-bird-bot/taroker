@@ -3,7 +3,7 @@ import { keyOf } from '../../games/taroker/cards'
 import { tarotOf } from '../../games/taroker/state'
 import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
-import { burnHand, drawIn, kick, popTop, poseOf, throwTo } from '../feel/moves'
+import { burnHand, kick, popTop, poseOf, throwTo } from '../feel/moves'
 import { burst, ring, SUIT_COLORS, WHITE } from '../feel/particles'
 import { begin, dress, drop, hold, level, move, nap, settle, skippable, undress } from '../feel/run'
 import { sound } from '../feel/sound'
@@ -11,12 +11,18 @@ import { find, middle, stage } from '../feel/stage'
 import type { Play } from '../table/useShow'
 import { COLORS } from './colors'
 import { playAlone, showAnswer } from './effects/alone'
+import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
+import { drawUp, glowIn } from './effects/hand'
+import { layOut } from './effects/layOut'
 import { countTo, playOnHand, suitsOf } from './effects/onHand'
+import { recount, turnHandsUp } from './effects/recount'
 import { reveal } from './effects/reveal'
+import { playRitual, putBack, takePicks } from './effects/rituals'
+import { afterEach, keptCards } from './effects/steps'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { faceOf, fanCard, inFan, onTable, pile, tarotFace, without, withPlayer, type SetScene } from './effects/table'
 import { handKey } from './spots'
-import { type TarokerScene } from './tableData'
+import { isAtAltar, type TarokerScene } from './tableData'
 import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scoring'
 
 /*
@@ -24,27 +30,67 @@ import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scorin
  * so it never knows more than the player does. The rules have already finished: nothing here decides anything.
  */
 
-const backOf = () => find('[data-pile="draw"] img')?.getAttribute('src') ?? ''
-
 export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
+  const { you } = to
+  const isNewRound = from.isUndealt === true || from.round !== to.round || from.tiebreak !== to.tiebreak
+  // At the altar the next click works at once.
+  if (!isNewRound && isAtAltar(from) && isAtAltar(to)) return altarMoved(from, to, set)
+
+  let at = isNewRound ? to.log.findLastIndex(({ type }) => type === 'round') + 1 : from.log.length
+  const after = afterEach(from, to, at)
   let scene = from
-  if (from.isUndealt || from.round !== to.round || from.tiebreak !== to.tiebreak) await dealRound(to, set)
-  else {
-    for (const [i, entry] of to.log.entries()) {
-      if (i < from.log.length) continue
-      if (entry.type === 'play') scene = await playOut(scene, to, set, entry)
-      else if (entry.type === 'discard') scene = await tossOut(scene, to, set, entry)
-      else if (entry.type === 'tarot') scene = await playTarot(scene, to, set, entry, i)
-      else if (entry.type === 'chose') {
-        const answer = () => showAnswer(scene, to, set, entry)
-        scene = await (entry.seat === to.you ? answer() : skippable(answer))
+  let rest: TarokerScene | undefined = undefined
+
+  const isAnswered = from.pending?.type === 'pick' && from.pending.seat === you
+  const picks = isAnswered && level() ? takePicks() : null
+  if (isNewRound) scene = await dealRound(from, after.get(at - 1)!, set)
+  else if (isAtAltar(from)) {
+    const left = await skippable(() => leaveAltar(from, to, set))
+    at = left.upTo
+    scene = { ...left.scene, rituals: after.get(at - 1)!.rituals }
+  } else if (from.pending?.type === 'pick') {
+    scene = { ...from, pending: null, isAltarDown: true }
+    set(scene)
+  }
+
+  for (; at < to.log.length; at++) {
+    const entry = to.log[at]
+    const now = after.get(at)!
+    if (entry.type === 'play') scene = await playOut(scene, now, set, entry)
+    else if (entry.type === 'discard') scene = await tossOut(scene, now, set, entry)
+    else if (entry.type === 'tarot') scene = await playTarot(scene, now, set, entry, at)
+    else if (entry.type === 'chose') {
+      const answer = () => showAnswer(scene, now, set, entry)
+      scene = await (entry.seat === you ? answer() : skippable(answer))
+    } else if (entry.type === 'roundEnd') {
+      scene = await endRound(scene, now, set)
+      if (now.phase === 'gameOver') rest = scene
+    } else if (entry.type === 'ritual') {
+      const isLaid = (each: typeof entry | (typeof to.log)[number]) => each?.type === 'ritual' && each.did === 'placed' && each.seat === entry.seat
+      if (isLaid(entry) && entry.seat !== you) {
+        // Everything a rival plays arrives together.
+        const laid = [entry]
+        while (at + 1 < to.log.length && isLaid(to.log[at + 1])) laid.push(to.log[++at] as Entry<'ritual'>)
+        const before = scene
+        scene = await skippable(() => arrive(before, to, set, laid, after.get(at)!.log))
+      } else {
+        const show = () => playRitual(scene, now, set, entry, picks ?? { cards: [], skies: new Map() })
+        // While something of yours plays, a press may already pick your next card.
+        scene = await (entry.seat === you ? show() : skippable(show))
       }
     }
-    // Cards can also come at the start of your turn, or from a Tarot.
-    if (scene !== to && !to.pending) scene = await drawUp(scene, to, set)
   }
-  let rest: TarokerScene | void = undefined
-  if ((to.phase === 'roundEnd' || to.phase === 'gameOver') && from.phase === 'playing') rest = await endRound(scene, to, set)
+  if (picks) await putBack(from, picks)
+
+  // Cards can also come at the start of your turn, or from a Tarot. And a new Constellation or Ritual can change every hand.
+  if (!rest && scene !== to && (!to.pending || to.pending.type === 'pick')) scene = await recount(await drawUp(scene, to, set), to, set)
+  if (to.pending?.type === 'pick' && to.pending.seat === you) {
+    set(to)
+    await layOut(to)
+  } else if (isAtAltar(to)) {
+    set(to)
+    await skippable(rise)
+  }
   settle(stage.element)
   return rest
 }
@@ -57,55 +103,26 @@ async function playTarot(scene: TarokerScene, to: TarokerScene, set: SetScene, e
 }
 
 /** A round begins: its Constellation appears, your cards leave the pile one after another, and new Tarots glow into your hand. */
-async function dealRound(to: TarokerScene, set: SetScene) {
-  const undealt: TarokerScene = {
-    ...withPlayer(to, to.you, ({ cardsToDraw }) => ({ cardsToDraw: cardsToDraw + to.hand.length })),
-    hand: [],
+async function dealRound(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
+  const kept = keptCards(from, to)
+  let scene: TarokerScene = {
+    ...withPlayer(to, to.you, ({ cardsToDraw }) => ({ cardsToDraw: cardsToDraw + to.hand.length - kept.length })),
+    hand: kept,
     tarots: [],
     isSkyHidden: true,
+    isAltarDown: true,
     note: '',
   }
-  set(undealt)
-  let scene: TarokerScene = undealt
-  await reveal(to.constellation, () => {
-    scene = { ...undealt, isSkyHidden: false }
-    set(scene)
-  })
-  scene = { ...scene, hand: to.hand }
   set(scene)
-  await drawIn(inFan().map((element) => ({ element })), pile('draw'), backOf(), () => {
-    scene = withPlayer(scene, to.you, ({ cardsToDraw }) => ({ cardsToDraw: cardsToDraw - 1 }))
+  await reveal(to.constellation, () => {
+    scene = { ...scene, isSkyHidden: false }
     set(scene)
   })
+  scene = await drawUp(scene, to, set)
   scene = { ...scene, tarots: to.tarots }
   set(scene)
   await glowIn(to.tarots)
-}
-/** Tarots take shape in your hand, one after another. */
-async function glowIn(tarots: readonly string[]) {
-  if (!level()) return
-  const cards = tarots.flatMap((id) => fanCard(id) ?? [])
-  if (cards.length === 0) return
-  sound.glow()
-  cards.forEach((card, i) => {
-    const face = faceOf(card)
-    move(face, [{ opacity: 0, translate: `0 ${-6 * stage.u}px`, filter: 'brightness(3)' }, { opacity: 1, translate: '0 0', filter: 'none' }], 300, { delay: i * 90, fill: 'backwards', easing: 'steps(8)' })
-  })
-  await nap(300 + cards.length * 90)
-}
-
-/** New cards come up from the pile until your hand is as the rules left it. */
-async function drawUp(scene: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
-  const had = new Set(scene.hand.map(keyOf))
-  if (to.hand.every((card) => had.has(keyOf(card)))) return scene
-  let next: TarokerScene = { ...scene, hand: to.hand }
-  set(next)
-  const fresh = inFan().filter((element) => !had.has(element.dataset.card!))
-  await drawIn(fresh.map((element) => ({ element })), pile('draw'), backOf(), () => {
-    next = withPlayer(next, to.you, ({ cardsToDraw }) => ({ cardsToDraw: cardsToDraw - 1 }))
-    set(next)
-  })
-  return next
+  return scene
 }
 
 async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { seat, hand }: Entry<'play'>): Promise<TarokerScene> {
@@ -138,7 +155,8 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   let scene: TarokerScene = {
     ...withPlayer(from, seat, (player) => ({ played: [...player.played, { ...hand, total }], handsLeft: player.handsLeft - 1 })),
     hand: isYou ? without(from.hand, played) : from.hand,
-    tarots: to.tarots,
+    tarots: from.tarots.filter((tarot) => to.tarots.includes(tarot)),
+    log: to.log,
     hidden: isYou && level() ? id : undefined,
     note: '',
   }
@@ -181,7 +199,7 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   await rollScore(seat, from.players[seat].score, score, isYou)
   scene = withPlayer(scene, seat, () => ({ score }))
   set(scene)
-  return isYou ? drawUp(scene, to, set) : scene
+  return scene
 }
 
 /** Your cards spin over to the discard pile, one after another. Of another player's you only see how many. */
@@ -197,7 +215,7 @@ async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
     await nap(150)
     return scene
   }
-  const thrown = to.discards.slice(from.discards.length)
+  const thrown = to.discards.slice(from.discards.length, from.discards.length + count)
   const flights = thrown.map((card) => {
     const element = fanCard(keyOf(card))
     return { card, face: element && (faceOf(element).cloneNode(true) as HTMLElement), pose: element && poseOf(element) }
@@ -215,13 +233,14 @@ async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
     }),
   )
   await nap(140)
-  return drawUp(scene, to, set)
+  return scene
 }
 
 /** The winners' portraits burst in their colours and a marker drops in beside them. Losing the game burns your hand. */
 async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
   // Time to take in the last hand.
   await nap(600)
+  from = await turnHandsUp(from, to, set)
   const lost = to.phase === 'gameOver' && to.champion !== to.you
   const hand = lost
     ? inFan().map((element) => {

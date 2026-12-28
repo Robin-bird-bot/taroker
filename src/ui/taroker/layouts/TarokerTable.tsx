@@ -16,6 +16,7 @@ import { TableTop } from '../../table/TableTop'
 import { Pips, SkyName, Wins } from '../pieces'
 import type { RitualInPlay } from '../rituals'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
+import { Altar } from './Altar'
 import { Choice } from './Choice'
 import { AREA, columnsFor, type Columns } from './columns'
 import { Look, type Looking } from './Look'
@@ -38,7 +39,7 @@ const PLACES = 3
 export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   const [fan, setFan] = useState(LOW)
   const { fanSize } = useSettings()
-  const { players, choices, prompt, aiming, choice } = data
+  const { players, choices, prompt, aiming, choice, altar } = data
   const { shape } = screen
   const columns = columnsFor(screen, players.length, Math.max(...players.map(({ hands }) => hands.length)), players.some(({ gains }) => gains.length > 0))
   const you = players.find(({ isYou }) => isYou)!
@@ -142,7 +143,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''}`}
       style={screenStyle(screen)}
       inert={covered}
       onPointerOver={onOver}
@@ -297,6 +298,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         </div>
         <button
           className="tb go named gems"
+          data-spot="play"
           disabled={!data.canPlay}
           onClick={() => {
             setFan(LOW)
@@ -308,6 +310,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         </button>
         <button
           className="tb blue named gems"
+          data-spot="discard"
           disabled={!data.canDiscard}
           onClick={() => {
             setFan(LOW)
@@ -318,7 +321,8 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
           {!data.hasSecondHand && <Pips {...data.discardsLeft} shape="crosses" label="discards" />}
         </button>
       </div>
-      {looking && !choice && players.some(({ rituals }) => rituals.some(({ id }) => id === looking.held.id)) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
+      {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
+      {looking && !choice && !altar && players.some(({ rituals }) => rituals.some(({ id }) => id === looking.held.id)) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />

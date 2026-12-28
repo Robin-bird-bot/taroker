@@ -6,14 +6,15 @@ import { canvasSize, fitCanvas, paint, pixel } from '../../feel/canvas'
 import { backOfCard, backOfTarot, burnUp, faceOfCard, go, intoFan, ontoPile, takeOut, turnUp, type Loose } from '../../feel/cards'
 import { kick, poseOf, popTop, shake } from '../../feel/moves'
 import { burst, MARKS, ring, shot, spark, WHITE } from '../../feel/particles'
-import { alive, begin, drop, frames, later, level, mix, move, nap, prop, soft, speed } from '../../feel/run'
-import { behind, bolt, darken, dot, fadeOut, flame, halo, line, noise, onCanvas, slash } from '../../feel/shapes'
+import { alive, begin, drop, frames, later, level, move, nap, prop, soft, speed } from '../../feel/run'
+import { behind, bolt, dot, fadeOut, flame, halo, line, noise, onCanvas, slash } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { TarokerScene } from '../tableData'
 import { rankWord } from '../words'
 import { BLUES, circleTime, endCircle, magicCircle, startCircle } from './magicCircle'
 import { THEIRS, YOURS, type Entry } from './strike'
+import { flyMark, leave, night, toSeat } from './loose'
 import { center, drawPlace, fanCard, pile, portrait, rows, seatPlace, shownWide, takeChoice, tarotFace, withPlayer, without, type SetScene } from './table'
 
 /*
@@ -43,28 +44,6 @@ const PINK = ['#ff4f9a', '#ea96ad', WHITE, '#8f1748']
 const SUN = ['#fc6313', '#f2b632', '#fff6d8']
 const isPhone = () => stage.shape !== 'computer'
 
-/** The Tarot goes, in a puff of its own colours. */
-async function leave({ box, at }: Loose, colors: string[]) {
-  burst([at.x, at.y], { n: 26, colors, speed: 2.6, up: 0.8, life: 34, spread: at.wide * 0.8 })
-  move(box, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.15 }], 170, { easing: 'steps(5)', fill: 'forwards' })
-  await nap(175)
-  drop(box)
-}
-/** A small square flies in a curve and leaves sparks behind. */
-async function flyMark([x, y]: Spot, [toX, toY]: Spot, color: string) {
-  const mark = prop('fly-mark')
-  mark.style.cssText = `left:${x}px;top:${y}px;background:${color}`
-  const high = -14 * stage.u
-  move(mark, frames((k) => {
-    const m = soft(k)
-    return { transform: `translate(${mix(0, toX - x, m)}px,${2 * m * (1 - m) * high + m * m * (toY - y)}px) rotate(${45 + k * 360}deg)` }
-  }), 420, { fill: 'forwards' })
-  for (let i = 0; i < 8; i++) {
-    burst(middle(mark), { n: 2, colors: [color, WHITE], speed: 0.6, up: 0, life: 18 })
-    await nap(50)
-  }
-  drop(mark)
-}
 /** Puts cards on the table to be picked from. The table itself shows them from now on. */
 function handOver({ scene, to, set }: Show, light: { off: () => void }, cards: Loose[]): TarokerScene {
   const next = { ...scene, pending: to.pending }
@@ -72,19 +51,6 @@ function handOver({ scene, to, set }: Show, light: { off: () => void }, cards: L
   light.off()
   drop(...cards.map(({ box }) => box))
   return next
-}
-/** The dark behind a show, with a way to end it slowly or at once. */
-function night(isThere = false) {
-  const lighten = darken(isThere)
-  return { light: lighten, off: () => drop(...[...document.querySelectorAll<HTMLElement>('.scene')]) }
-}
-/** A loose card goes to a player, and is gone. */
-async function toSeat(card: Loose, seat: number, delay = 0) {
-  const { x, y, wide } = seatPlace(seat)
-  await go(card, [x, y], { wide: wide * 0.6, ms: 340, arc: 3, delay })
-  kick(portrait(seat), 1.08)
-  sound.settle(1)
-  drop(card.box)
 }
 /** Cards a player held, by who held them and how many. */
 const lostBy = (from: TarokerScene, to: TarokerScene, except: number) =>

@@ -31,7 +31,7 @@ export function useShow<View>(latest: View, play: Play<View>, opening?: View): {
     let from = shown.view
     // React must finish drawing before anything here can put a new view on the table.
     await Promise.resolve()
-    while (queue.current.length > 0) {
+    while (alive.current && queue.current.length > 0) {
       const to = queue.current.shift()!
       let rest: View | void = undefined
       try {

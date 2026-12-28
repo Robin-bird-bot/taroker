@@ -36,13 +36,12 @@ export interface Loose {
   home: Place
 }
 
-/** How high each kind of card is for its width. */
-const TALL = { card: 1.4, tarot: 1.65 }
+/** How high each kind of picture is for its width. */
+const tallOf = ({ classList }: HTMLElement) => (classList.contains('ritual-item') ? 1 : classList.contains('card-tall') ? 1.65 : 1.4)
 
-/** Puts a picture of a card on the screen, loose. */
+/** Puts a picture of a card or a Ritual on the screen, loose. */
 export function takeOut(face: HTMLElement, { x, y, wide, lean = 0 }: Omit<Place, 'lean'> & { lean?: number }, home: Omit<Place, 'lean'> = { x, y, wide }): Loose {
-  const isTarot = face.classList.contains('card-tall')
-  const box = loose(face, { ...home, lean: 0, tall: isTarot ? TALL.tarot : TALL.card }, 'fly loose')
+  const box = loose(face, { ...home, lean: 0, tall: tallOf(face) }, 'fly loose')
   const card: Loose = { box, at: { x, y, wide, lean }, home: { ...home, lean: 0 } }
   box.style.transform = place(card, card.at)
   return card
