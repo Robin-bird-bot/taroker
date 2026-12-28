@@ -83,6 +83,10 @@
 | 2026-12-27 | Warot: when a Lamb dies in place of the card that was attacked, the attacker did not kill a card. Relentless ends, Sanguine does not grow and The Chariot does not ask |
 | 2026-12-27 | Warot: a button asks for a draw. When both players have it on, the round ends and nobody wins it. It turns off again at the start of every round |
 | 2026-12-27 | Warot: once both decks and both hands are empty, 10 turns in a row without a card dying end the round, and nobody wins it |
+| 2026-12-27 | Taroker: the extra hand that settles a tied game has a Ritual phase like any round. The tied players draw Rituals and may play up to 3 |
+| 2026-12-27 | Taroker: a Bounty pays for a face-down hand (Relic of Shadows) right away, even though that is a hint about it |
+| 2026-12-27 | Taroker: with Relic of Undeath, every card you draw back up can come from the discard pile, one at a time, until you take one from the draw pile. Cards thrown away that same turn do not count |
+| 2026-12-27 | Taroker: Potion of the Phoenix and Tome of Escape count cards from discard turns and cards thrown out for a card power. Not what Foresight, Royalstart, Choice or a Tarot makes you discard |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
