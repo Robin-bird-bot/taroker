@@ -335,6 +335,13 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Relic of Purity stays in your hand when Relic of Chance finds it while you have no Burdens. Tome of Rituals does not offer it then
 - With Sigil of Swiftmend the Burden lands before the hand scores. Its player is cured after the round, also of Burdens from earlier rounds
 
+**Computer players**
+- They give every Burden a price in points, measured by letting them play thousands of rounds with and without it. A themed Tarot is played when it brings more than that. With the Sigil against that Burden it costs nothing, and near the end of a game it costs less
+- They choose none to three themes at random, and a bot does not know what themes you have
+- They sort their cards after every move: Sanguine cards side by side, infected ones at one end with the least valuable card beside them. Sorted like that, Sanguine helps them more than it hurts
+- They play cards they cannot see along with a hand that has room for them. Those can only make it better
+- Celestial Judgement with two cards for the same place, such as two 10s after a straight up to 9: the first one is added and the other is discarded
+
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7

@@ -1,13 +1,14 @@
-import { everyPlayingCard } from '../../../engine/cards'
 import { altarRefusal, freePlaces, partnersOf, stillHeld } from '../altar'
 import { constellation, CONSTELLATION_IDS } from '../constellations'
 import { rankPoints, type HandId } from '../hands'
-import { LINEN_WRAPS, potionsOfOthers, RITUALS, typeOf } from '../rituals'
+import { LINEN_WRAPS, potionsOfOthers, RITUAL_IDS, RITUALS, typeOf } from '../rituals'
 import type { TarokerAction } from '../rules'
 import { changeInHand } from '../scoring'
-import type { Active, RitualId } from '../state'
+import { tarotOf, type Active, type RitualId } from '../state'
+import { themeOf, THEMES, type Theme } from '../themes'
 import type { TarokerView } from '../view'
-import { bestTotal, GOOD_ENOUGH, handsNow, isReal, rulesOf } from './judge'
+import { costOfMore, costOfTarot, relief } from './burdens'
+import { bestTotal, DECK, GOOD_ENOUGH, handsNow, isReal, mean, rulesOf } from './judge'
 
 /* What a bot does at the altar: play what suits the hand it holds, and throw away what is not worth its place. */
 
@@ -26,6 +27,8 @@ const USUAL: Record<RitualId, number> = {
   97: 4, 98: 18, 99: 10, 100: 8, 101: 3, 103: 13, 104: 3.5, 105: 1.5, 106: 3, 107: 6,
   // Sigils. What Antirank and Antisuit take out of the deck stays out.
   48: 15, 49: 9, 50: 5, 51: 7, 52: 2, 53: 5, 54: 2, 55: 11, 56: 0.5, 57: 14, 58: 28, 217: 0.6, 218: 2, 219: 1.5, 220: 16, 223: 1,
+  // About Burdens: what they do depends on the themes, see `FITS`.
+  39: 3, 40: 9, 41: 0, 42: 4, 43: 3, 47: 8, 102: 7, 245: 7,
   // Specialties
   71: 9, 72: 12, 73: 28,
 }
@@ -40,8 +43,12 @@ const TYPICAL: [HandId, size: number, share: number][] = [
 ]
 const handsLater = ({ handsPerRound }: TarokerView) => handsPerRound - 1
 const cardsLater = (view: TarokerView) => 4 * handsLater(view)
-const DECK = everyPlayingCard()
-const mean = (list: number[]) => list.reduce((sum, each) => sum + each, 0) / Math.max(1, list.length)
+
+/** The Sigils that keep one Burden away. */
+const GUARDS = RITUAL_IDS.flatMap((id): [RitualId, Theme][] => (RITUALS[id].blocks ? [[id, RITUALS[id].blocks]] : []))
+/** What the Tarots of a theme would cost this bot: those it holds, and those that are still to come. */
+const freed = (view: TarokerView, theme: Theme) =>
+  view.tarots.reduce((sum, held) => sum + (themeOf(tarotOf(held)) === theme ? costOfTarot(view, held) : 0), 0) * 0.6 + (view.themes?.includes(theme) ? costOfMore(view, theme, 1) : 0)
 
 /** What the hand a bot holds makes of a Ritual, on top of or in place of what it is usually worth. */
 const FITS: Partial<Record<RitualId, (view: TarokerView) => number>> = {
@@ -52,6 +59,10 @@ const FITS: Partial<Record<RitualId, (view: TarokerView) => number>> = {
   /* Stars */ 69: (view) => usual(69) + mean(CONSTELLATION_IDS.map((sky) => bestTotal(view, view.hand, [], sky))) - bestTotal(view, view.hand),
   /* Protection */ 70: (view) => 1 + lost(view),
   /* Stonewall */ 80: (view) => 1 + lost(view) * 0.55,
+  /* Purity */ 245: (view) => relief(view, 'now', THEMES),
+  /* Healing. They end after the round, most of them. */ 102: (view) => 0.5 + TAROT * view.players.reduce((sum, { burdens }) => sum + burdens.filter(({ stacks }) => stacks === 1).length, 0),
+  /* Swiftmend */ 47: (view) => 0.5 + relief(view, 'later', THEMES) + (view.themes ?? []).reduce((sum, theme) => sum + freed(view, theme), 0) * 0.7,
+  ...(Object.fromEntries(GUARDS.map(([id, theme]) => [id, (view: TarokerView) => 0.5 + relief(view, 'now', [theme]) + freed(view, theme)])) as Partial<Record<RitualId, (view: TarokerView) => number>>),
   /* War */ 223: ({ tarots }) => 0.7 * tarots.filter((id) => rulesOf(id).play === 'on-or-with').length,
   // Nobody knows yet whether the others will play a Potion. With more of them it is likelier.
   /* Morphing */ 81: (view) => Math.max(usual(81) * (1 - 0.6 ** (view.inRound.length - 1)), ...potionsAround(view).map((id) => worthNow(view, id))),

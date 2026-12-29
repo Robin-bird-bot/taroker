@@ -40,13 +40,13 @@ export function belongs(card: TableCard, { hand, cards, faceDown }: Pick<PlayedH
 }
 const isAbove = (card: TableCard, { hand, cards: [first] }: PlayedHand) =>
   hand.includes('straight') && !isJoker(card) && !isJoker(first.card) && (card.rank === 'A' ? first.card.rank === 'K' : RANKS.indexOf(card.rank) === RANKS.indexOf(first.card.rank) + 1)
-/** Puts a card into whichever of a player's hands gains most from it. */
-function add(state: TarokerState, seat: Seat, card: TableCard): TarokerState {
+/** Puts a card into whichever of a player's hands gains most from it. Null when it fits none. */
+function add(state: TarokerState, seat: Seat, card: TableCard): TarokerState | null {
   const worth = (now: TarokerState) => roundScore(tableHands(now.players[seat], now.constellation))
   const ways = state.players[seat].played
     .filter((hand) => belongs(card, hand))
     .map(({ id }) => changeHand(state, { seat, id }, (hand) => ({ cards: isAbove(card, hand) ? [valued(card), ...hand.cards] : [...hand.cards, valued(card)] })))
-  return ways.reduce((best, way) => (worth(way) > worth(best) ? way : best), ways[0])
+  return ways.length > 0 ? ways.reduce((best, way) => (worth(way) > worth(best) ? way : best)) : null
 }
 
 const stands = (card: TableCard) => (each: PlayedHand['cards'][number]) =>
@@ -127,9 +127,16 @@ export const CELESTIAL: Record<(typeof THEMED_TAROTS)['celestial'][number], Taro
     shows: (state, { seat }) => top(state, seat, JUDGED),
     picked(state, { seat }, picks) {
       const cards = top(state, seat, JUDGED)
-      const [added, rest] = [cards.filter((card) => picks.includes(keyOf(card))), cards.filter((card) => !picks.includes(keyOf(card)))]
-      const next = added.reduce((now, card) => add(now, seat, card), throwAway(takeOut(state, seat, added), seat, rest))
-      return noteTarot(next, seat, 'celestial-judgement', added.length)
+      const picked = cards.filter((card) => picks.includes(keyOf(card)))
+      let next = throwAway(takeOut(state, seat, picked), seat, cards.filter((card) => !picked.includes(card)))
+      let count = 0
+      for (const card of picked) {
+        // Of two cards for the same place, the second does not fit any more. It goes with the rest.
+        const added = add(next, seat, card)
+        next = added ?? withPlayer(next, seat, ({ discards }) => ({ discards: [...discards, card] }))
+        if (added) count++
+      }
+      return noteTarot(next, seat, 'celestial-judgement', count)
     },
   },
   'celestial-fool': {

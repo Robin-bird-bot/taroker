@@ -91,6 +91,11 @@ describe('Celestial Judgement', () => {
     expect([totals(state, ME), named(mine(state).discards)]).toEqual([[27, 45], 'pentagrams-2 swords-J joker-1'])
     expect([named(mine(state).played[1].cards.map(({ card }) => card)), missing(state)]).toEqual(['wands-10 pentagrams-9 cups-8 cups-7 pentagrams-6 cups-5', null])
   })
+  it('has room for one of two cards that go in the same place, and discards the other', () => {
+    let state = useTarot(stack(table(hold(myTurn(), ME, '2c 3c'), ME, '5c 6p 7c 8c 9p'), ME, '10w 10c 2p 3s Ks'), 'celestial-judgement')
+    state = choose(state, 'wands-10', 'cups-10')
+    expect([totals(state, ME), named(mine(state).discards), missing(state)]).toEqual([[45], 'pentagrams-2 swords-3 swords-K cups-10', null])
+  })
   it('discards all five when none fits', () => {
     const state = useTarot(stack(table(myTurn(), ME, '9s 9w'), ME, '2p 3p 4p 5p 6p'), 'celestial-judgement')
     expect([state.pending, mine(state).discards.length]).toEqual([null, 5])

@@ -5,6 +5,10 @@ import { taroker } from './rules'
 import { stepPoints } from './scoring'
 import { TAROT_IDS, tarotOf, WINS_NEEDED, type RitualId, type TarotId } from './state'
 import { missing } from './testing'
+import { THEMED_IDS } from './themes'
+
+/** Bots hardly ever find these worth their Burden. `bots/themed.test.ts` checks that they know when they are. */
+const SELDOM: TarotId[] = ['fiery-chariot', 'fiery-sun', 'celestial-moon', 'celestial-justice', 'celestial-judgement', 'hexed-magician', 'plagued-world']
 
 /** Bots play whole games. Every card is counted after every single action, and every score is added up again. */
 export function checkGames(seats: number, games: number, first = 1) {
@@ -31,7 +35,7 @@ export function checkGames(seats: number, games: number, first = 1) {
       expect(game.phase).toBe('gameOver')
       expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
     }
-    expect([...used]).toEqual(expect.arrayContaining([...TAROT_IDS]))
+    expect([...used]).toEqual(expect.arrayContaining([...TAROT_IDS, ...THEMED_IDS.filter((id) => !SELDOM.includes(id))]))
     expect([...played].sort()).toEqual([...RITUAL_IDS].sort())
   }, 90_000)
 }

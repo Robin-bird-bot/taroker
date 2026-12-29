@@ -114,7 +114,7 @@ See `docs/phases/phase-6b.md`.
 - [x] New relics and wax seal bounties, the new Ritual draw, and the window that shows which item is at work
 - [x] Phone controls for both games
 - [x] Rounds won as stars, and endings when someone else wins
-- [ ] Bots that use all of it
+- [x] Bots that use all of it
 
 ## Phase 6c: advanced Constellations
 - [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options

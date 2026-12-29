@@ -7,7 +7,8 @@ import type { RitualId, TarotId } from '../state'
 import type { Answer } from '../tarots'
 import type { PublicPending, TarokerView } from '../view'
 import { worthNow } from './altar'
-import { bestTotal, cardWorth, countOf, GOOD_ENOUGH, isReal, without, worthKeeping } from './judge'
+import { answerTarot } from './asked'
+import { bestTotal, cardWorth, countOf, GOOD_ENOUGH, highest, isReal, without, worthKeeping } from './judge'
 
 /* How a bot answers what cards ask. */
 
@@ -43,7 +44,6 @@ const LIKES: Partial<Record<RitualId, (view: TarokerView, option: string, pendin
   // Relic of Stars
   69: (view, sky) => bestTotal(view, view.hand, [], sky as ConstellationId),
 }
-const highest = <T>(list: readonly T[], value: (each: T) => number) => list.map((each) => ({ each, value: value(each) })).sort((a, b) => b.value - a.value).map(({ each }) => each)
 
 /** Whether a card would do more for a hand than one from the draw pile. */
 const helps = (view: TarokerView, card: TableCard, hand = view.hand) =>
@@ -86,7 +86,7 @@ export function spareRank(view: TarokerView, used: TableCard[]): Rank | null {
 /** Picks what a card asks for. `used` are the cards of the best hand they hold. */
 export function answer(view: TarokerView, pending: PublicPending, used: TableCard[]): Answer {
   const { hand } = view
-  if (pending.type === 'pick') return { picks: pending.tarot ? pending.options.slice(0, pending.min) : pickFor(view, pending) }
+  if (pending.type === 'pick') return { picks: pending.tarot ? answerTarot(view, pending) : pickFor(view, pending) }
   if (pending.type === 'rank') {
     const worth = (rank: Rank) => cardWorth(view, hand.find((card) => isReal(card) && card.rank === rank)!)
     // Justice builds on the biggest group. The Sun gives up something this hand does not need.

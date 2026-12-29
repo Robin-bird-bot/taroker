@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { chooseMove, chooseThemes } from '../../games/taroker/bots'
+import { chooseMove, chooseThemes, tidyUp } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { keyOf } from '../../games/taroker/cards'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
@@ -83,9 +83,11 @@ export function act(action: TarokerAction): boolean {
   if (!result.ok) return false
   // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet. Tarots stay as you had them.
   const isSame = result.state.round === table.state.round && result.state.tiebreak === table.state.tiebreak
+  // The computer players sort their cards while the others play, like anyone would.
+  const bots = result.state.players.flatMap((_, seat) => (seat === YOU ? [] : [seat]))
   set({
     ...table,
-    state: result.state,
+    state: tidyUp(result.state, bots),
     order: isSame ? stillHeld(result.state, table.order) : table.order.filter(isTarot),
     closed: closedIn(result.state, table),
   })

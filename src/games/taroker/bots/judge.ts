@@ -1,10 +1,10 @@
-import { isJoker, RANKS, SUITS, type Rank, type SuitedCard } from '../../../engine/cards'
+import { everyPlayingCard, isJoker, RANKS, SUITS, type Rank, type SuitedCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
 import { handsPerTurn } from '../drawing'
 import { LONE_JOKER, rankPoints } from '../hands'
 import { having, worksOf } from '../rituals'
-import { changeInHand, legalHands, readingOf } from '../scoring'
+import { changeByBurdens, changeInHand, legalHands, readingOf } from '../scoring'
 import { tarotOf, type Attached, type HeldTarot, type TableHand, type Work } from '../state'
 import { TAROTS } from '../tarots'
 import { fullScore, settingNow, tableHands, type TarokerView } from '../view'
@@ -14,6 +14,10 @@ import { fullScore, settingNow, tableHands, type TarokerView } from '../view'
 /** A hand worth this much is played straight away. Tuned by letting bots play thousands of rounds. */
 export const GOOD_ENOUGH = 28
 
+export const DECK = everyPlayingCard()
+export const mean = (list: number[]) => list.reduce((sum, each) => sum + each, 0) / Math.max(1, list.length)
+/** Best first. */
+export const highest = <T>(list: readonly T[], value: (each: T) => number): T[] => list.map((each) => ({ each, value: value(each) })).sort((a, b) => b.value - a.value).map(({ each }) => each)
 export const without = (cards: TableCard[], taken: TableCard[]) => cards.filter((card) => !taken.includes(card))
 export const isReal = (card: TableCard): card is TableCard & SuitedCard => !isJoker(card)
 export const countOf = (cards: TableCard[], rank: Rank) => cards.filter((card) => isReal(card) && card.rank === rank).length
@@ -25,9 +29,16 @@ export const playsTwo = ({ players, you, soFar }: TarokerView) => soFar.hands ==
 /** What a card in hand is worth this round. */
 export function cardWorth(view: TarokerView, card: TableCard): number {
   const works = myWorks(view)
-  if (!isReal(card)) return (readingOf(works).emptyJokers ? 0 : LONE_JOKER) + 5
-  return Math.max(0, rankPoints(card.rank) + changeInHand(card, view.constellation, works))
+  const { change, isAsh } = changeByBurdens(card, view.players[view.you].burdens, works)
+  if (isAsh) return isReal(card) ? 0 : 3
+  if (!isReal(card)) return Math.max(0, (readingOf(works).emptyJokers ? 0 : LONE_JOKER) + change) + 5
+  return Math.max(0, rankPoints(card.rank) + changeInHand(card, view.constellation, works) + change)
 }
+/** Cards on fire are worth nothing after this turn. So playing these saves something, if there is another turn. */
+export const saves = (view: TarokerView, cards: readonly TableCard[]) =>
+  view.players[view.you].handsLeft < 2 ? 0 : cards.reduce((sum, card) => sum + (card.marks?.fire ? cardWorth(view, card) * FIRE : 0), 0)
+/** How much of a card's worth is gone when it burns up in the hand. It can still help to make one. */
+const FIRE = 0.35
 
 /** The part of a hand most likely to grow into something. Jokers are always kept. */
 export function worthKeeping(view: TarokerView): TableCard[] {
