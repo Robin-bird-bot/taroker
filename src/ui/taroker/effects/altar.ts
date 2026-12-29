@@ -3,13 +3,14 @@ import { RITUALS } from '../../../games/taroker/rituals'
 import type { RitualId } from '../../../games/taroker/state'
 import { burnUp, go } from '../../feel/cards'
 import { kick, shake } from '../../feel/moves'
-import { burst, WHITE } from '../../feel/particles'
+import { burst, ring, WHITE } from '../../feel/particles'
 import { begin, dress, drop, frames, later, level, mix, move, nap, prop, soft, undress } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
-import { altarLayout } from '../layouts/altarPlaces'
-import type { TarokerScene } from '../tableData'
-import { ritualName } from '../words'
+import { altarLayout, openPlaces } from '../layouts/altarPlaces'
+import { ritualArt } from '../layouts/Rituals'
+import { placesFor, type TarokerScene } from '../tableData'
+import { ritualCard, ritualName } from '../words'
 import { enter } from './entrances'
 import { flareOf, glowOf, squareOf, squarePlace, takeItem } from './items'
 import type { Entry } from './strike'
@@ -28,17 +29,40 @@ const DEPTH = 70
 const all = (selector: string) => [...(stage.element?.querySelectorAll<HTMLElement>(selector) ?? [])]
 const stoneParts = () => all('.altar :is(.altar-stone, .candle, .altar-place, .altar-sky, .altar-begin)')
 
-/** The stone comes up with a rumble and lands with dust. Then your Rituals drop in, one by one. */
-export async function rise() {
+/** Where the Rituals on the altar stand, by which of the three places are open. */
+const openNow = (scene: TarokerScene) => openPlaces(placesFor(scene))
+
+/** The lock on a place shakes, snaps and bursts. */
+async function breakLock(lock: HTMLElement) {
+  sound.click(1)
+  move(lock, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '7deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], 240)
+  await nap(250)
+  const at = middle(lock)
+  const { width } = lock.getBoundingClientRect()
+  sound.stone()
+  shake(2.4)
+  ring(at, '#ffe08a', 34, 3)
+  burst(at, { n: 40, colors: ['#ffe08a', '#c08a2c', '#b4bed2', '#4c5670'], speed: 3.6, up: 1.1, life: 38, size: 3, spread: width * 0.7 })
+  drop(lock)
+}
+
+/**
+ * The stone comes up with a rumble and lands with dust. Then your new Rituals drop in, one by one, and a place that
+ * opens in this round loses its lock.
+ */
+export async function rise(opens: number | null) {
   const stone = find('.altar-stone')
   if (!stone || !level()) return
   const { u } = stage
   sound.rumble()
   shake(1.6)
-  for (const part of stoneParts()) {
+  const opening = opens === null ? null : find(`[data-place="${opens}"]`)
+  const lock = opening && lockOn(opening)
+  for (const part of [...stoneParts(), ...(lock ? [lock] : [])]) {
     move(part, frames((k) => ({ translate: `${k < 0.9 ? (Math.random() - 0.5) * 0.35 * u : 0}px ${(1 - soft(k)) * DEPTH * u}px` }), 16), 560, { fill: 'backwards' })
   }
-  const held = all('.altar-held > li')
+  // Those you had already are simply there.
+  const held = all('.altar-held > .closed')
   held.forEach((each, i) => {
     move(each, [{ translate: `0 ${-40 * u}px`, opacity: 0 }, { translate: '0 1%', opacity: 1, offset: 0.8 }, { translate: '0 0', opacity: 1 }], 300, { delay: 380 + i * 110, fill: 'backwards', easing: 'ease-out' })
     later(380 + i * 110, () => sound.draw(i))
@@ -47,7 +71,20 @@ export async function rise() {
   sound.land(1)
   const { left, right, bottom } = stone.getBoundingClientRect()
   burst([(left + right) / 2, bottom], { n: 40, colors: DUST, speed: 2.4, up: 0.7, life: 34, spread: right - left })
+  if (lock) {
+    await nap(260)
+    await breakLock(lock)
+  }
   await nap(Math.max(0, 380 + (held.length - 1) * 110 + 300 - 560))
+}
+
+/** A lock like the one that was there until now. */
+function lockOn(place: HTMLElement): HTMLElement {
+  const { left, bottom, width } = place.getBoundingClientRect()
+  const lock = prop('altar-lock-breaks', document.body, 'img') as HTMLImageElement
+  Object.assign(lock, { src: ritualArt('lock'), alt: '' })
+  lock.style.cssText = `left:${left + width * 0.12}px;top:${bottom - width * 0.78}px;width:${width * 0.76}px`
+  return lock
 }
 
 /** Where a Ritual lies at the altar right now. */
@@ -63,17 +100,18 @@ export async function altarMoved(from: TarokerScene, to: TarokerScene, set: SetS
   const placed = to.altar.length > from.altar.length ? to.altar.at(-1)! : null
   const start = placed && itemAt(`[data-held="${placed.via ?? placed.id}"]`)
   const gone = from.rituals.find((id) => !to.rituals.includes(id))
+  const spots = openNow(to)
   const goneOld = from.players[to.you].active.findIndex(({ id }) => !to.players[to.you].active.some((active) => active.id === id))
-  const away = gone !== undefined ? { id: gone, at: itemAt(`[data-held="${gone}"]`) } : goneOld >= 0 ? { id: from.players[to.you].active[goneOld].id, at: itemAt(`[data-place="${goneOld}"]`) } : null
+  const away = gone !== undefined ? { id: gone, at: itemAt(`[data-held="${gone}"]`) } : goneOld >= 0 ? { id: from.players[to.you].active[goneOld].id, at: itemAt(`[data-place="${openNow(from)[goneOld]}"]`) } : null
   const wrapped = to.altar.findIndex((each, i) => each.wrapped && from.altar[i] && !from.altar[i].wrapped)
   set(to)
   if (!level()) return
   if (away?.at) begin(burnUp(takeItem(away.id, away.at), [glowOf(away.id), '#ff7f32', WHITE]))
   if (wrapped >= 0) {
     sound.page(1)
-    kick(find(`[data-place="${old + wrapped}"]`), 1.12, 220)
+    kick(find(`[data-place="${spots[old + wrapped]}"]`), 1.12, 220)
   }
-  const index = old + to.altar.length - 1
+  const index = spots[old + to.altar.length - 1]
   const place = placed && find(`[data-place="${index}"]`)
   if (!place || !start) return
   const { left, width, bottom } = place.getBoundingClientRect()
@@ -109,11 +147,13 @@ export async function leaveAltar(from: TarokerScene, set: SetScene): Promise<Tar
   let scene: TarokerScene = { ...withPlayer(from, you, () => ({ isChoosing: false })), entering: [] }
   set(scene)
   const layout = altarLayout(sizeNow(), from.rituals.length)
+  const spots = openNow(from)
   const old = from.players[you].active.length
   for (const [i, placed] of altar.entries()) {
-    const index = old + i
+    const index = spots[old + i]
     const { x: boxX, y: boxY, wide: units } = layout.places[index]
-    const spot = toPage({ x: boxX + units / 2, y: boxY + units / 2 })
+    // It stands on its feet there, wherever those are in its picture.
+    const spot = toPage({ x: boxX + units / 2, y: boxY + units / 2 + (ritualCard(placed.id).foot / 100) * units })
     const wide = units * stage.u
     for (const [at, place] of all('.altar-place').entries()) {
       if (at === index) undress(place)

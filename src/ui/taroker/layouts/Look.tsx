@@ -35,7 +35,7 @@ export function Look({ at, isTap, x, above, below, screen, onClose }: Looking & 
     if (!isTap) return
     const onDown = (event: PointerEvent) => {
       const { target } = event
-      if (target instanceof Element && !target.closest('.look, .ritual-square, .wins')) close()
+      if (target instanceof Element && !target.closest('.look, .ritual-square, .circle-ritual, .wins')) close()
     }
     window.addEventListener('pointerdown', onDown, true)
     return () => window.removeEventListener('pointerdown', onDown, true)

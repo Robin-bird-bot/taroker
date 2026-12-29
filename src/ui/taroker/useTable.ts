@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keyOf } from '../../games/taroker/cards'
 import type { HandId } from '../../games/taroker/hands'
 import { canPlayMore, discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
-import { tarotOf } from '../../games/taroker/state'
+import { tarotOf, type RitualId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
@@ -10,7 +10,7 @@ import { find } from '../feel/stage'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type Selection } from './picks'
 import { tierOf } from './scoring'
-import { act, arrangeHand } from './store'
+import { act, arrangeHand, turnOver } from './store'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
@@ -18,6 +18,7 @@ export function useTable(
   view: TarokerScene,
   busy: boolean,
   order: string[],
+  closed: RitualId[],
   others: Pick<TableActions, 'next' | 'openPanel' | 'openHand'>,
 ): { data: TableData; actions: TableActions } {
   const [selection, setSelection] = useState(NOTHING)
@@ -106,7 +107,7 @@ export function useTable(
     else sound.drop()
   }
   return {
-    data: tableData(view, selection, order, busy),
+    data: tableData(view, selection, order, busy, closed),
     actions: {
       ...others,
       pick,
@@ -149,6 +150,7 @@ export function useTable(
       begin: () => {
         if (!busy && act({ type: 'begin', seat: view.you })) sound.pick(5)
       },
+      turnOver,
       arrange: arrangeHand,
     },
   }

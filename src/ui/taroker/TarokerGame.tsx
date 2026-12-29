@@ -3,12 +3,12 @@ import { TAROTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
-import type { TarokerState } from '../../games/taroker/state'
+import type { RitualId, TarokerState } from '../../games/taroker/state'
 import type { TarokerView } from '../../games/taroker/view'
 import { asset } from '../assets'
 import { Card } from '../cards/Card'
 import { useDeckImages } from '../cards/looks'
-import { stopShows } from '../feel/run'
+import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { goBack } from '../router'
 import { useScreen } from '../table/screen'
@@ -42,7 +42,7 @@ export function TarokerGame() {
 
   return game ? (
     <>
-      <Playing key={game.id} state={game.state} order={game.order} isNew={game.isNew} />
+      <Playing key={game.id} state={game.state} order={game.order} closed={game.closed} isNew={game.isNew} />
       <Wardrobe />
     </>
   ) : (
@@ -71,7 +71,9 @@ const beforeDeal = (view: TarokerView): TarokerScene => ({
   players: view.players.map((player, seat) => (seat === view.you ? { ...player, cardsToDraw: player.cardsToDraw + view.hand.length } : player)),
 })
 
-function Playing({ state, order, isNew }: { state: TarokerState; order: string[]; isNew: boolean }) {
+const NONE: RitualId[] = []
+
+function Playing({ state, order, closed, isNew }: { state: TarokerState; order: string[]; closed: RitualId[]; isNew: boolean }) {
   const [box, screen] = useScreen()
   /** What is over the table: a panel, or a played hand by its id. */
   const [open, setOpen] = useState<{ panel: PanelName } | { hand: string } | null>(null)
@@ -90,7 +92,7 @@ function Playing({ state, order, isNew }: { state: TarokerState; order: string[]
   useChoosingBots(state, open === null && (isAtAltar(view) || stillChoosing(view).length > 0))
 
   const close = () => setOpen(null)
-  const { data, actions } = useTable(view, busy, order, {
+  const { data, actions } = useTable(view, busy, order, level() ? closed : NONE, {
     // Whatever is still being destroyed is cut short. The rules have already put it where it goes.
     next: () => {
       stopShows()

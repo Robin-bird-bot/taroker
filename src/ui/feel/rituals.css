@@ -34,6 +34,21 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
+.altar-lock, .kinds, .circle > canvas { image-rendering: pixelated; }
+/* The ritual circle: 24 pictures of light running round the runes, and 24 of the portal in its middle */
+.circle-ring, .circle-portal {
+  background-size: 2400% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.circle-ring { animation: circle-turns 4.8s steps(24, jump-none) infinite; }
+.circle-portal { animation: circle-turns 1.9s steps(24, jump-none) infinite, circle-bobs 3.8s ease-in-out infinite; }
+@keyframes circle-turns {
+  to { background-position-x: 100%; }
+}
+@keyframes circle-bobs {
+  50% { translate: 0 -7%; }
+}
 /* Four pictures of a flame */
 .candle {
   position: absolute;
@@ -82,6 +97,13 @@
   text-shadow: 0 0.06em 0 #0a0810, 0.04em 0 0 #0a0810, -0.04em 0 0 #0a0810;
   pointer-events: none;
 }
+/* The lock on a place that opens now */
+.altar-lock-breaks {
+  position: fixed;
+  z-index: 40;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
 /* A loose Ritual fills the box it flies in */
 .fly > .ritual-item { --item: 100%; height: auto; aspect-ratio: 1; }
 /* What a rival played, under it */
@@ -98,7 +120,7 @@
 }
 
 /* With effects off they hold still */
-.still :is(.ritual-glow, .ritual-smoke, .candle) { animation: none; }
+.still :is(.ritual-glow, .ritual-smoke, .candle, .circle-ring, .circle-portal) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .ritual-glow, .ritual-smoke, .candle.lit { animation: none; }
+  .ritual-glow, .ritual-smoke, .candle.lit, .circle-ring, .circle-portal { animation: none; }
 }

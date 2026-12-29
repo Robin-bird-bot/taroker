@@ -8,7 +8,7 @@ import { handsPerTurn } from '../../games/taroker/drawing'
 import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
-import { ALTAR_PLACES, tarotOf, WINS_NEEDED, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
+import { ALTAR_PLACES, placesIn, tarotOf, WINS_NEEDED, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import type { TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
@@ -21,6 +21,7 @@ import { choice, face, tarotFace, type NamedCard, type TableChoice } from './cho
 import { COLORS } from './colors'
 import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
+import { openPlaces } from './layouts/altarPlaces'
 import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
 import { jokerName, listed, ritualCard, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
@@ -43,6 +44,8 @@ export type TarokerScene = TarokerView & {
   note?: string
   /** The altar has not risen yet, or has sunk again. */
   isAltarDown?: boolean
+  /** Everyone is ready, but the ritual circle is still there to show what they chose. */
+  isAtCircle?: boolean
   /** You pressed Begin. The Rituals on the altar come into play one by one, and these have left it already. */
   entering?: RitualId[]
 }
@@ -105,6 +108,8 @@ export interface HeldRitual {
   refusal: string | null
   /** What it can be played with: attached, found or wrapped. Null when it is played by itself. */
   partners: RitualText[] | null
+  /** Just drawn, and still face down. */
+  isClosed: boolean
 }
 export interface AltarPlace {
   ritual: RitualText
@@ -117,10 +122,16 @@ export interface AltarPlace {
 }
 export interface AltarData {
   held: HeldRitual[]
-  /** From the left. */
-  places: (AltarPlace | null)[]
+  /** From the left. One more opens in each of the first three rounds. */
+  places: (AltarPlace | 'locked' | null)[]
   /** You have begun, so nothing can be changed any more. */
   isOver: boolean
+}
+
+/** The players who play this round, while the last of them are still choosing their Rituals. */
+export interface CircleData {
+  label: string
+  seats: { seat: number; name: string; color: string; isYou: boolean; isReady: boolean; rituals: RitualInPlay[] }[]
 }
 
 export interface TableData {
@@ -164,8 +175,12 @@ export interface TableData {
   aimable: string[]
   /** The Rituals you hold. They are only played at the start of a round. */
   rituals: RitualText[]
+  /** How many of your Rituals can be in play in this round. */
+  places: number
   /** The altar, while you choose your Rituals. */
   altar: AltarData | null
+  /** The ritual circle, while you wait for others who are still choosing. */
+  circle: CircleData | null
   /** Something a Tarot or a Ritual is asking you to pick. */
   choice: TableChoice | null
   handsLeft: { left: number; of: number }
@@ -203,6 +218,8 @@ export interface TableActions {
   place: (ritual: number, partner?: number) => void
   takeBack: (at: number) => void
   throwAway: (ritual: number) => void
+  /** Turns over a Ritual that you have just drawn. */
+  turnOver: (ritual: number) => void
   /** Leaves the altar: what lies on it comes into play. */
   begin: () => void
   /** Keeps your cards in a new order. Not a move in the game. */
@@ -222,8 +239,8 @@ export interface TableProps {
   screen: Screen
 }
 
-/** `order` is how you keep your hand. While the table is `busy` showing something, nothing on it can be used. */
-export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean): TableData {
+/** `order` is how you keep your hand, and `closed` the Rituals you have not turned over yet. While the table is `busy` showing something, nothing on it can be used. */
+export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean, closed: RitualId[] = []): TableData {
   const count = view.players.length
   const playing = view.phase === 'playing'
   const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
@@ -282,7 +299,9 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     faceDown: ready && canHide(view) && playingHand && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
-    altar: altar(view),
+    altar: altar(view, closed),
+    places: placesFor(view),
+    circle: circle(view),
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: handsOf(view) },
     discardsLeft: { left: you.discardsLeft, of: view.discardsPerRound },
@@ -294,6 +313,9 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   }
 }
 
+/** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */
+export const placesFor = (view: TarokerView) => Math.max(placesIn(view), view.players[view.you].active.length)
+
 const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
 /** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */
 export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.isAltarDown && (view.players[view.you].isChoosing || view.entering !== undefined)
@@ -301,8 +323,9 @@ export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.i
 export const stillChoosing = (view: TarokerScene): number[] =>
   isChoosingTime(view) && !isAtAltar(view) && !view.players[view.you].isChoosing ? view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])) : []
 
-function altar(view: TarokerScene): AltarData | null {
+function altar(view: TarokerScene, closed: RitualId[]): AltarData | null {
   if (!isAtAltar(view)) return null
+  const open = openPlaces(placesFor(view))
   const { you, entering = [] } = view
   const placed = onAltar(view.altar)
   const old = view.players[you].active.filter(({ id }) => !entering.includes(id))
@@ -318,11 +341,30 @@ function altar(view: TarokerScene): AltarData | null {
     held: view.rituals.map((id) => ({
       ritual: ritualCard(id),
       isPlaced: placed.includes(id),
+      isClosed: closed.includes(id),
       refusal: placed.includes(id) ? null : altarRefusal(view, id),
       partners: placed.includes(id) ? null : (partnersOf(view, id)?.map(ritualCard) ?? null),
     })),
-    places: Array.from({ length: ALTAR_PLACES }, (_, i) => places[i] ?? null),
+    places: Array.from({ length: ALTAR_PLACES }, (_, i) => (open.includes(i) ? (places[open.indexOf(i)] ?? null) : 'locked')),
     isOver: view.entering !== undefined,
+  }
+}
+
+function circle(view: TarokerScene): CircleData | null {
+  const waiting = stillChoosing(view)
+  if (!view.isAtCircle && waiting.length === 0) return null
+  const { players, you, inRound } = view
+  const seats = players.map((_, i) => (you + 1 + i) % players.length).filter((seat) => inRound.includes(seat))
+  return {
+    label: waiting.length > 0 ? waitingFor(view, waiting) : 'Everyone is ready',
+    seats: seats.map((seat) => ({
+      seat,
+      name: players[seat].name,
+      color: COLORS[seat],
+      isYou: seat === you,
+      isReady: !players[seat].isChoosing,
+      rituals: players[seat].active.map((each) => inPlay(seat, each)),
+    })),
   }
 }
 

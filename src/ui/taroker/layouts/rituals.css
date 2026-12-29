@@ -16,6 +16,8 @@
   object-fit: contain;
   object-position: 50% 100%;
 }
+/* On the altar it stands on its feet, wherever those are in its picture */
+.ritual-item > :is(img:first-of-type, .ritual-smoke) { translate: 0 var(--foot, 0); }
 .ritual-item > .ritual-glow { z-index: -1; }
 
 /* ---------- In play ---------- */

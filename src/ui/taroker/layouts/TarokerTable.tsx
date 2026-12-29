@@ -19,6 +19,7 @@ import { Pips, SkyName, Wins } from '../pieces'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
 import { Choice } from './Choice'
+import { Circle } from './Circle'
 import { AREA, columnsFor, type Columns } from './columns'
 import { Look, type Looking } from './Look'
 import { ritualArt, RitualItem, RitualSquare } from './Rituals'
@@ -33,8 +34,6 @@ export const AIM = '#d9a7ff'
 const POWER = '#ffb42e'
 /** Something this small can still be hit by a finger that lands beside it, in pixels. */
 const FINGER = 44
-/** Rituals in play at once. An empty place shows as one. */
-const PLACES = 3
 
 /** Players along the top, their hands in columns on the table, your fan and buttons below. See docs/TABLES.md. */
 export function TarokerTable({ data, actions, covered, screen }: TableProps) {
@@ -69,6 +68,10 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     const inUnits = (pixels: number) => pixels / screen.u
     setLooking({ id, at, isTap, x: inUnits((left + right) / 2 - table.left), above: inUnits(top - table.top), below: inUnits(bottom - table.top) })
   }
+
+  // The window belongs to a button at the circle or on the table, and one of them has just gone.
+  const isCircleUp = data.circle !== null
+  useEffect(() => setLooking(null), [isCircleUp])
 
   /** A Ritual that is used up closes its window. */
   const isThere = (at: LookedAt) => !('held' in at) || players.some(({ rituals }) => rituals.some(({ id }) => id === at.held.id))
@@ -189,7 +192,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
       style={screenStyle(screen)}
       inert={covered}
       onPointerOver={onOver}
@@ -241,7 +244,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
             <RitualSquare held={held} onLook={look} />
           </li>
         ))}
-        {Array.from({ length: Math.max(0, PLACES - you.rituals.length) }, (_, i) => (
+        {Array.from({ length: Math.max(0, data.places - you.rituals.length) }, (_, i) => (
           <li key={i} className="empty-place" />
         ))}
       </ul>
@@ -386,6 +389,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         </button>
       </div>
       {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
+      {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
       {looking && !choice && !altar && isThere(looking.at) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}
       {data.ending && (

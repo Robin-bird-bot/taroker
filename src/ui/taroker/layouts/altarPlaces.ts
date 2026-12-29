@@ -6,6 +6,11 @@ import type { Screen, Shape } from '../../table/screen'
  */
 
 const STONE = { wide: 216, high: 96 }
+/** Which of the three places are open, counted from the left: the middle one first. */
+const OPEN = [[], [1], [0, 1], [0, 1, 2]]
+export const openPlaces = (count: number) => OPEN[Math.max(0, Math.min(3, count))]
+/** The place that opens when there is room for one more. */
+export const newPlace = (count: number) => openPlaces(count).find((place) => !openPlaces(count - 1).includes(place))!
 /** In pixels of that picture: the middle of each place and how far down its items stand, and the tips of the candles. */
 const PLACES = [50, 108, 166]
 const FLOOR = 42

@@ -14,11 +14,11 @@ export const ritualArt = (name: string | number) => asset(`art/rituals/${name}.p
 const picture = (path: string) => `url("${asset(`art/${path}`)}")`
 const SQUARES = { potion: 'potion', tome: 'tome', relic: 'relic', bounty: 'bounty', sigil: 'sigil', specialty: 'spec' } as const
 
-/** The item itself. As large as the box it is in. Smoke rises from a Sigil. */
-export function RitualItem({ ritual, glows = false, children }: { ritual: RitualText; glows?: boolean; children?: ReactNode }) {
+/** The item itself. As large as the box it is in, or standing on the floor of it. Smoke rises from a Sigil. */
+export function RitualItem({ ritual, glows = false, stands = false, children }: { ritual: RitualText; glows?: boolean; stands?: boolean; children?: ReactNode }) {
   const isStill = useSettings().effects === 'off'
   const { type, color, art, smoke } = ritual
-  const style = { '--glow': color, '--rays': picture('rituals/glow.png'), ...(smoke && { '--smoke': picture(smoke) }) } as CSSProperties
+  const style = { '--glow': color, '--rays': picture('rituals/glow.png'), ...(smoke && { '--smoke': picture(smoke) }), ...(stands && { '--foot': `${ritual.foot}%` }) } as CSSProperties
   return (
     <span className={`ritual-item ${type} ${isStill ? 'still' : ''}`} style={style}>
       {glows && <i className="ritual-glow" />}

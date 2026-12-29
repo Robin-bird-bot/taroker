@@ -1,0 +1,96 @@
+/* The ritual circle, which covers the table while the last players choose. Its sizes come from circlePlaces.ts. */
+
+.circle {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+}
+/* The dark reaches past the table on every side */
+.circle::before {
+  content: '';
+  position: absolute;
+  inset: -20vh -50vw;
+  background: radial-gradient(ellipse 50% 60% at 50% 44%, #120c2a 0 24%, #0e0a22 24% 42%, #0a081a 42% 58%, #070713 58% 74%, #05060d 74% 100%);
+}
+.at-circle .menu-button { z-index: 31; }
+.circle > canvas {
+  position: absolute;
+  left: calc(50% - 50vw);
+  top: calc(50% - 50vh);
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.circle-ring, .circle-portal { position: absolute; }
+.circle-portal { z-index: 2; }
+
+.circle ul { margin: 0; padding: 0; list-style: none; }
+.circle li {
+  position: absolute;
+  z-index: 3;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.1 * var(--u));
+}
+.circle-player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+}
+.circle-player b {
+  color: var(--c);
+  font: calc(2.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+/* Still choosing: their portrait is dim, and dots blink over it */
+.circle li:not(.ready) .portrait { filter: brightness(0.62); }
+.circle-dots {
+  position: absolute;
+  left: 50%;
+  top: calc(-1.9 * var(--u));
+  translate: -50% 0;
+  display: flex;
+  gap: calc(0.7 * var(--u));
+}
+.circle-dots u {
+  width: calc(0.8 * var(--u));
+  height: calc(0.8 * var(--u));
+  background: #ffffff;
+  text-decoration: none;
+  animation: circle-dots 1.2s steps(1) infinite;
+}
+.circle-dots u:nth-child(2) { animation-delay: 0.2s; }
+.circle-dots u:nth-child(3) { animation-delay: 0.4s; }
+@keyframes circle-dots {
+  0% { opacity: 1; }
+  40% { opacity: 0.18; }
+}
+.circle li.ready .circle-dots { visibility: hidden; }
+
+.circle-rituals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.6 * var(--u));
+  min-width: var(--item);
+  min-height: var(--item);
+}
+.circle li.beside .circle-rituals {
+  position: absolute;
+  left: calc(100% + 1.6 * var(--u));
+  top: 50%;
+  translate: 0 -62%;
+}
+.circle-ritual { position: relative; display: block; }
+/* Room to tap */
+.circle-ritual::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) calc(-0.3 * var(--u)); }
+.circle-ritual:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); }
+
+.sideways .circle-player { gap: calc(0.4 * var(--u)); }
+.sideways .circle-player b { font-size: calc(1.6 * var(--f)); }
+/* No room above the one at the top */
+.sideways .circle-dots { position: static; translate: none; margin-top: calc(0.1 * var(--u)); }
+

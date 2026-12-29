@@ -8,6 +8,7 @@ import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
 import { tryOut } from '../store'
 import { ritualName, skyCard, tarotName } from '../words'
+import { setChoosingPace } from '../useChoosingBots'
 import { ATTACKS, clearRituals, endAs, giveRitual, giveTarot, nextUnder, openAltar, rivalPlays, withYourHand, yourTurn } from './tries'
 import '../../table/test-panel.css'
 
@@ -43,7 +44,9 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
       </div>
       <p>Rituals</p>
       <div>
-        <button onClick={() => go(openAltar)}>Open the altar</button>
+        {([['Open the altar', null], ['Altar, others ready first', 'before'], ['Altar, others ready last', 'after']] as const).map(([name, pace]) => (
+          <button key={name} onClick={() => (setChoosingPace(pace), go(openAltar))}>{name}</button>
+        ))}
         <button onClick={() => go(clearRituals)}>Clear Rituals</button>
       </div>
       <p>Get a Ritual</p>

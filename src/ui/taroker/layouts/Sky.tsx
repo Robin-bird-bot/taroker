@@ -27,6 +27,28 @@ export function TableSky({ sky, screen }: { sky: SkyInfo; screen: Screen }) {
 /** How often the stars behind the table change, in milliseconds. Slow on purpose: it is a quiet background. */
 const TWINKLE = 170
 
+/** Whether anything may move by itself in the background. */
+const holdsStill = (effects: string) => effects === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Only the stars, over the whole screen. */
+export function Stars({ hue, screen }: { hue: number; screen: Screen }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const { effects } = useSettings()
+  const { u: unit, width, height } = screen
+  useEffect(() => {
+    const element = canvas.current!
+    const size = Math.max(2, Math.round(unit * 0.24))
+    element.width = Math.ceil(window.innerWidth / size)
+    element.height = Math.ceil(window.innerHeight / size)
+    const still = holdsStill(effects)
+    drawTwinkles(element, null, hue, still ? null : performance.now())
+    if (still) return
+    const timer = setInterval(() => !document.hidden && drawTwinkles(element, null, hue, performance.now()), TWINKLE)
+    return () => clearInterval(timer)
+  }, [hue, unit, width, height, effects])
+  return <canvas ref={canvas} aria-hidden="true" />
+}
+
 /** The dark around the table: soft clouds in the Constellation's colour, brightest near the table, and small stars. */
 export function SkyBehind({ sky, screen }: { sky: SkyInfo | null; screen: Screen }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -43,7 +65,7 @@ export function SkyBehind({ sky, screen }: { sky: SkyInfo | null; screen: Screen
     element.height = Math.ceil(room.height / size)
     const edge = { left: (at.left - room.left) / size, top: (at.top - room.top) / size, right: (at.right - room.left) / size, bottom: (at.bottom - room.top) / size }
     const glow = sky && drawGlow(element.width, element.height, sky.hue, edge)
-    const still = effects === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = holdsStill(effects)
     drawTwinkles(element, glow, sky?.hue ?? 230, still ? null : performance.now())
     if (still) return
     const timer = setInterval(() => !document.hidden && drawTwinkles(element, glow, sky?.hue ?? 230, performance.now()), TWINKLE)

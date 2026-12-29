@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { chooseMove } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
-import type { TarokerState } from '../../games/taroker/state'
+import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
 import { isTarot } from './picks'
 
@@ -15,6 +15,8 @@ interface Saved {
   state: TarokerState
   /** How you keep your hand, as card keys and Tarot ids. Only how it is shown, so it is not part of the game. */
   order: string[]
+  /** Rituals you have just drawn and not turned over yet. */
+  closed: RitualId[]
 }
 const SAVE_VERSION = 4
 
@@ -25,10 +27,10 @@ interface Table extends Saved {
   isNew: boolean
 }
 
-const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order }) => {
+const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }) => {
   taroker.viewFor(state, YOU)
   taroker.waitingFor(state)
-  if (!Array.isArray(order)) throw new Error('No order')
+  if (!Array.isArray(order) || !Array.isArray(closed)) throw new Error('No order')
 })
 let table: Table | null = saved && { ...saved, id: 0, isNew: false }
 let games = 0
@@ -37,17 +39,28 @@ const listeners = new Set<() => void>()
 function set(next: Table | null) {
   table = next
   if (!table || table.state.phase === 'gameOver') clearSave('taroker')
-  else writeSave('taroker', SAVE_VERSION, { state: table.state, order: table.order } satisfies Saved)
+  else writeSave('taroker', SAVE_VERSION, { state: table.state, order: table.order, closed: table.closed } satisfies Saved)
   listeners.forEach((listener) => listener())
 }
 
-export const newGame = (opponents: number, seed = Math.floor(Math.random() * 2 ** 32)) =>
-  set({ state: createGame(NAMES.slice(0, opponents + 1), seed), order: [], id: ++games, isNew: true })
+export function newGame(opponents: number, seed = Math.floor(Math.random() * 2 ** 32)) {
+  const state = createGame(NAMES.slice(0, opponents + 1), seed)
+  set({ state, order: [], closed: state.players[YOU].rituals, id: ++games, isNew: true })
+}
 
 export const leaveGame = () => set(null)
 
 export function arrangeHand(order: string[]) {
   if (table) set({ ...table, order })
+}
+
+/** The Rituals that come with a new round are drawn face down. */
+function closedIn(state: TarokerState, { state: before, closed }: Table): RitualId[] {
+  if (state.round === before.round && state.tiebreak === before.tiebreak) return closed
+  return state.players[YOU].rituals.filter((id) => !before.players[YOU].rituals.includes(id))
+}
+export function turnOver(ritual: RitualId) {
+  if (table) set({ ...table, closed: table.closed.filter((id) => id !== ritual) })
 }
 
 /** Every move goes through the rules, whoever makes it. A refused move changes nothing. */
@@ -57,7 +70,13 @@ export function act(action: TarokerAction): boolean {
   if (!result.ok) return false
   // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet. Tarots stay as you had them.
   const isSame = result.state.round === table.state.round && result.state.tiebreak === table.state.tiebreak
-  set({ ...table, state: result.state, order: isSame ? table.order : table.order.filter(isTarot), isNew: false })
+  set({
+    ...table,
+    state: result.state,
+    order: isSame ? table.order : table.order.filter(isTarot),
+    closed: closedIn(result.state, table),
+    isNew: false,
+  })
   return true
 }
 
@@ -75,7 +94,9 @@ export function chooseRituals(seat: number) {
 
 /** For the Test panel only: puts the game into another position without a move. */
 export function tryOut(change: (state: TarokerState) => TarokerState) {
-  if (table) set({ ...table, state: change(table.state), isNew: false })
+  if (!table) return
+  const state = change(table.state)
+  set({ ...table, state, closed: closedIn(state, table), isNew: false })
 }
 
 const subscribe = (listener: () => void) => {

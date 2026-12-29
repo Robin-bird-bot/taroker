@@ -1,6 +1,7 @@
 import { isJoker } from '../../engine/cards'
 import { keyOf } from '../../games/taroker/cards'
-import { tarotOf } from '../../games/taroker/state'
+import { activeFrom } from '../../games/taroker/laying'
+import { ALTAR_PLACES, tarotOf } from '../../games/taroker/state'
 import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
 import { burnHand, kick, popTop, poseOf, throwTo } from '../feel/moves'
@@ -12,6 +13,7 @@ import type { Play } from '../table/useShow'
 import { COLORS } from './colors'
 import { playAlone, showAnswer } from './effects/alone'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
+import { burnAtCircle, closeCircle, openCircle, outOfPortal, readyUp } from './effects/circle'
 import { drawUp, glowIn } from './effects/hand'
 import { layOut } from './effects/layOut'
 import { countTo, playOnHand, suitsOf } from './effects/onHand'
@@ -22,7 +24,8 @@ import { afterEach, keptCards } from './effects/steps'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { faceOf, fanCard, inFan, onTable, pile, tarotFace, without, withPlayer, type SetScene } from './effects/table'
 import { handKey } from './spots'
-import { isAtAltar, type TarokerScene } from './tableData'
+import { newPlace } from './layouts/altarPlaces'
+import { isAtAltar, stillChoosing, type TarokerScene } from './tableData'
 import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scoring'
 
 /*
@@ -43,10 +46,32 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   let scene = from
   let rest: TarokerScene | undefined = undefined
 
+  /** The ritual circle is up, until everything the others chose has come out of it. */
+  const isAtCircle = stillChoosing(from).length > 0
+  if (isAtCircle) {
+    scene = await skippable(() => lightUp(from, to, set))
+    if (stillChoosing(to).length > 0) return
+  }
+
   const isAnswered = from.pending?.type === 'pick' && from.pending.seat === you
   const picks = isAnswered && level() ? takePicks() : null
   if (isNewRound) scene = await dealRound(from, after.get(at - 1)!, set)
   else if (isAtAltar(from)) scene = await skippable(() => leaveAltar(from, set))
+  if (stillChoosing(to).length > 0) {
+    set(to)
+    await skippable(openCircle)
+    settle(stage.element)
+    return
+  }
+  if (isAtCircle) {
+    // Everything that was chosen comes out first, for all to see. Then it starts to work.
+    const shown = to.log.slice(at).findIndex((entry) => entry.type !== 'ritual' || (entry.did !== 'placed' && entry.did !== 'away'))
+    const chosen = to.log.slice(at, shown < 0 ? undefined : at + shown) as Entry<'ritual'>[]
+    const before = scene
+    scene = await skippable(() => showChoices(before, set, chosen.filter(({ seat }) => seat !== you)))
+    at += chosen.length
+    known = 0
+  }
   else if (from.pending?.type === 'pick') {
     scene = { ...from, pending: null, isAltarDown: true }
     set(scene)
@@ -92,10 +117,39 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
     await layOut(to)
   } else if (isAtAltar(to)) {
     set(to)
-    await skippable(rise)
+    const { round, tiebreak } = to
+    await skippable(() => rise(isNewRound && tiebreak === 0 && round > 1 && round <= ALTAR_PLACES ? newPlace(round) : null))
   }
   settle(stage.element)
   return rest
+}
+
+/** Whoever got ready since then lights up at the circle. */
+async function lightUp(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
+  const still = stillChoosing(to)
+  let scene: TarokerScene = { ...from, isAtCircle: true }
+  for (const seat of stillChoosing(from).filter((each) => !still.includes(each))) {
+    scene = withPlayer(scene, seat, () => ({ isChoosing: false }))
+    set(scene)
+    await readyUp(seat)
+  }
+  return scene
+}
+/** What the others chose rises out of the portal, player by player, and the circle closes. */
+async function showChoices(from: TarokerScene, set: SetScene, chosen: Entry<'ritual'>[]): Promise<TarokerScene> {
+  let scene = from
+  for (const [i, { seat, ritual, did, with: attached, wrapped }] of chosen.entries()) {
+    if (did === 'away') scene = await burnAtCircle(scene, set, seat, ritual)
+    else {
+      const next = withPlayer(scene, seat, ({ active }) => ({ active: [...active, activeFrom({ id: ritual, with: attached, wrapped })] }))
+      await outOfPortal(scene, next, set, seat, ritual, chosen.length - i > 4)
+      scene = next
+    }
+  }
+  await closeCircle()
+  scene = { ...scene, isAtCircle: false }
+  set(scene)
+  return scene
 }
 
 /** A Tarot that is not part of a hand: put on one, aimed at a player, or played by itself. A rival's can be skipped. */

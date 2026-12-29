@@ -7,6 +7,7 @@ import type { AltarData, AltarPlace, HeldRitual, TableActions } from '../tableDa
 import type { SkyInfo } from '../words'
 import { SkyName } from '../pieces'
 import { altarLayout, type Box } from './altarPlaces'
+import { Held, ThrowAway } from './Held'
 import { ritualArt, RitualItem, RitualList } from './Rituals'
 import './altar.css'
 
@@ -14,15 +15,19 @@ const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
 const boxStyle = ({ x, y, wide, high }: Box): CSSProperties => ({ left: u(x), top: u(y), width: u(wide), height: u(high) })
 /** After a lost round you hold this many. Only a Sigil gives more. */
 const FULL_HAND = 5
+/** Begin turns over several, one after another. In milliseconds. */
+const BETWEEN = 130
 /** How wide the note over a place is. */
 const NOTE = { computer: 34, sideways: 30, upright: 30 }
+
+const COUNT = ['one Ritual', 'two Rituals', 'three Rituals']
 
 interface Props {
   altar: AltarData
   sky: SkyInfo | null
   screen: Screen
   ready: boolean
-  actions: Pick<TableActions, 'place' | 'takeBack' | 'throwAway' | 'begin'>
+  actions: Pick<TableActions, 'place' | 'takeBack' | 'throwAway' | 'turnOver' | 'begin'>
 }
 
 /** Where Rituals are played: those you hold above, the stone with its three places below. The game waits here, also after a reload. */
@@ -35,6 +40,19 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
   /** What is explained above the stone: a place with something on it, or why a Ritual cannot be placed. */
   const [note, setNote] = useState<{ x: number; parts: RitualText[]; text?: string } | null>(null)
   const isStill = useSettings().effects === 'off'
+  /** New Rituals that have been told to turn over, and how long each still waits. */
+  const [told, setTold] = useState(new Map<number, number>())
+  const open = (closed: HeldRitual[]) => {
+    const fresh = closed.filter(({ ritual }) => !told.has(ritual.id))
+    if (fresh.length > 0) setTold(new Map([...told, ...fresh.map(({ ritual }, i) => [ritual.id, i * BETWEEN] as const)]))
+  }
+  /** The first press turns over what still lies face down. */
+  const begin = () => {
+    clear()
+    const closed = held.filter(({ isClosed }) => isClosed)
+    if (closed.length > 0) open(closed)
+    else actions.begin()
+  }
 
   const clear = () => {
     setSure(null)
@@ -65,34 +83,32 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
     <div
       className={`altar ${layout.isMany ? 'many' : ''} ${held.length > FULL_HAND ? 'crowded' : ''} ${isOver ? 'over' : ''} ${isStill ? 'still' : ''}`}
       role="group"
-      aria-label="The altar: play up to three Rituals"
+      aria-label={`The altar: play up to ${COUNT[places.filter((place) => place !== 'locked').length - 1]}`}
       inert={!ready || isOver}
       onClick={(event) => event.target === event.currentTarget && clear()}
     >
       <ul className="altar-held" aria-label="Your Rituals" style={{ ...boxStyle(layout.held), '--item': u(layout.item), ...(column && { '--column': u(column) }), ...(row && { '--row': u(row) }) } as CSSProperties}>
-        {held.map((each) => {
-          const { ritual, isPlaced, refusal } = each
-          return (
-            <li key={ritual.id} data-held={ritual.id} className={`${ritual.type} ${isPlaced ? 'placed' : ''} ${refusal ? 'refused' : ''}`}>
-              <button className="altar-pick" aria-disabled={refusal !== null} disabled={isPlaced} onClick={() => pick(each)}>
-                <RitualItem ritual={ritual} glows />
-                <span>
-                  <b>{ritual.name}</b>
-                  {ritual.text}
-                </span>
-              </button>
-              {!isPlaced && <button className="altar-cross" aria-label={`Throw away ${ritual.name}`} aria-expanded={sure === ritual.id} onClick={() => askSure(ritual.id)} />}
-              {!isPlaced && sure === ritual.id && <ThrowAway onClick={() => (clear(), actions.throwAway(ritual.id))} />}
-            </li>
-          )
-        })}
+        {held.map((each, i) => (
+          <Held
+            key={each.ritual.id}
+            held={each}
+            index={i}
+            opensIn={told.get(each.ritual.id) ?? null}
+            isSure={sure === each.ritual.id}
+            onPick={() => pick(each)}
+            onOpen={() => open([each])}
+            onOpened={() => actions.turnOver(each.ritual.id)}
+            onAskSure={() => askSure(each.ritual.id)}
+            onThrowAway={() => (clear(), actions.throwAway(each.ritual.id))}
+          />
+        ))}
       </ul>
 
       <img className="altar-stone" src={ritualArt('altar')} alt="" style={boxStyle(layout.stone)} />
       {layout.flames.map((flame, i) => (
         <i
           key={i}
-          className={`candle ${i === 0 || places[i - 1] ? 'lit' : ''}`}
+          className={`candle ${i === 0 || (places[i - 1] && places[i - 1] !== 'locked') ? 'lit' : ''}`}
           style={{ ...boxStyle(flame), '--flame': `url("${ritualArt('flame')}")`, animationDelay: `${-170 * i}ms` } as CSSProperties}
         />
       ))}
@@ -108,7 +124,8 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
       )}
       {places.map((place, i) => (
         <div key={i} className="altar-place" data-place={i} style={{ ...boxStyle(layout.places[i]), '--item': '100%' } as CSSProperties}>
-          {place && (
+          {place === 'locked' && <img className="altar-lock" src={ritualArt('lock')} alt="A place that is still locked" />}
+          {place && place !== 'locked' && (
             <>
               <button
                 aria-label={place.isOld ? `${place.ritual.name}, still in play` : `Take back ${place.ritual.name}`}
@@ -120,7 +137,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
                   if (sure !== place.ritual.id) explain(place, i)
                 }}
               >
-                <RitualItem ritual={place.ritual}>
+                <RitualItem ritual={place.ritual} stands>
                   {place.small.map(({ id, art }) => (
                     <img key={id} className="ritual-small" src={ritualArt(art.replace(/^rituals\/|\.png$/g, ''))} alt="" />
                   ))}
@@ -131,7 +148,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
           )}
         </div>
       ))}
-      <button className="tb blue named altar-begin" style={boxStyle(layout.begin)} onClick={() => (clear(), actions.begin())}>
+      <button className="tb blue named altar-begin" style={boxStyle(layout.begin)} onClick={begin}>
         Begin
       </button>
 
@@ -167,12 +184,6 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
     </div>
   )
 }
-
-const ThrowAway = ({ onClick }: { onClick: () => void }) => (
-  <button className="altar-toss" autoFocus onClick={onClick}>
-    Throw away
-  </button>
-)
 
 /** Which Ritual it is attached to, wrapped around or finds. A click beside the list calls it off. */
 function Partners({ held: { ritual, partners }, onPick, onClose }: { held: HeldRitual; onPick: (id: number) => void; onClose: () => void }) {
