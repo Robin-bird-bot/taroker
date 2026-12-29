@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SKIES } from '../../data/skies'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import type { SkyNote } from '../../games/taroker/state'
+import { DEFAULTS, parseSettings } from '../settings'
 import { isCue } from '../feel/cues'
 import { ASCENDED, borderOf, isRare, SCENES } from '../feel/skies'
 import { placeOf } from '../feel/skies/spot'
@@ -11,6 +12,7 @@ import { screenFor } from '../table/screen'
 import { inShort } from './effects/skyDoes'
 import { feltPlace } from './layouts/columns'
 import { Look } from './layouts/Look'
+import { ViewWindow } from './layouts/View'
 import { SkyCard } from './pieces'
 import { skyCard } from './words'
 
@@ -93,5 +95,21 @@ describe('what a Constellation did, above a portrait', () => {
     expect(did({ did: 'stuck' })).toBe('Out')
     expect(did({ did: 'won', points: 100 })).toBe('100!')
     expect(did({ did: 'changed', cards: 4 })).toBe('')
+  })
+})
+
+describe('the eye button', () => {
+  it('has a slider for the hands, four steps for the sky and two kinds of planets, and on a phone the fan size', () => {
+    const [computer, phone] = (['computer', 'upright'] as const).map((shape) => renderToStaticMarkup(<ViewWindow shape={shape} onClose={() => {}} />))
+    for (const word of ['Hands', 'normal', 'low', 'super low', 'none', 'turning', 'still']) expect(computer).toContain(`>${word}<`)
+    expect(computer).toMatch(/aria-pressed="true">normal/)
+    expect(computer).toContain('value="100"')
+    expect(computer).not.toContain('Fan size')
+    expect(phone).toContain('Fan size')
+  })
+  it('is remembered', () => {
+    const chosen = { ...DEFAULTS, solidHands: 0.4, skyShows: 'super low' as const, planets: 'still' as const }
+    expect(parseSettings(JSON.stringify(chosen))).toEqual(chosen)
+    expect(parseSettings('{"skyShows":"loud","solidHands":"very"}')).toEqual(DEFAULTS)
   })
 })

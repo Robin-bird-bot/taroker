@@ -7,6 +7,7 @@ import { drawStars } from '../../feel/sky'
 import { isRare, loadSky } from '../../feel/skies'
 import { sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
+import { settings } from '../../settings'
 import { skyPlace } from '../layouts/columns'
 import { skyArt } from '../pieces'
 import { skyCard, type SkyInfo } from '../words'
@@ -178,6 +179,7 @@ export function writeName(element: HTMLElement, name: string) {
 /** The Constellation in the table lights up for a moment, when it changes a hand. */
 export function flashSky() {
   const inTable = find('.table-sky, .rare-sky')
-  if (inTable && !isSkipping()) move(inTable, [{ opacity: 1, filter: 'brightness(3)' }, { opacity: 1, filter: 'none' }], 620)
+  // Not when the player has turned the Constellation off.
+  if (inTable && !isSkipping() && settings().skyShows !== 'none') move(inTable, [{ opacity: 1, filter: 'brightness(3)' }, { opacity: 1, filter: 'none' }], 620)
 }
 export const skyLight = (hue: number) => `hsl(${hue} 85% 75%)`

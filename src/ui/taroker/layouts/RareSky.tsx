@@ -30,7 +30,7 @@ function moonPlace(isUp: boolean, width: number, height: number) {
 }
 
 export function RareSky({ sky, number, screen }: { sky: SkyInfo; number: number | null; screen: Screen }) {
-  const { effects } = useSettings()
+  const { effects, planets } = useSettings()
   const moon = useRef<HTMLCanvasElement>(null)
   const stars = useRef<HTMLCanvasElement>(null)
   const scene = useRef<HTMLCanvasElement>(null)
@@ -69,7 +69,7 @@ export function RareSky({ sky, number, screen }: { sky: SkyInfo; number: number 
     let isGone = false
     void loadSky(sky).then(() => !isGone && show(STILL_AT))
     return () => void (isGone = true)
-  }, [sky, unit, width, height, full.left, full.top, full.size, effects])
+  }, [sky, unit, width, height, full.left, full.top, full.size, effects, planets])
 
   const { left, top, width: wide, height: high } = skyPlace(screen, sky.box)
   // The moon's canvas has room around it for its light.

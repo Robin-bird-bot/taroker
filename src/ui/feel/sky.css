@@ -18,6 +18,7 @@
 /* Set into the table while the round lasts */
 .table-sky {
   position: absolute;
+  opacity: var(--sky-shows, 1);
   pointer-events: none;
   animation: sky-in 0.5s steps(6);
 }

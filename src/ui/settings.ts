@@ -7,6 +7,7 @@ export const CHOICES = {
   speed: ['slow', 'normal', 'fast'],
   logView: ['all', 'fights'],
   planets: ['turning', 'still'],
+  skyShows: ['normal', 'low', 'super low', 'none'],
 } as const
 
 export interface Settings {
@@ -24,13 +25,16 @@ export interface Settings {
   simpleLog: boolean
   /** The planets on the table: balls that turn, or Wyatt's flat pictures. */
   planets: (typeof CHOICES.planets)[number]
+  /** How strongly the Constellation shows on Taroker's table, and how solid the hands on it are, from 0.15 to 1. */
+  skyShows: (typeof CHOICES.skyShows)[number]
+  solidHands: number
   /** Which look is used. Only one of each exists so far, so there is no screen for these yet. */
   tarotStyle: string
   deckTheme: string
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = 'taroker.settings'
 

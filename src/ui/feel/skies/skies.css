@@ -6,6 +6,7 @@
   overflow: hidden;
   /* A world of its own: nothing in the picture can ever climb over the hands. */
   isolation: isolate;
+  opacity: var(--sky-shows, 1);
   pointer-events: none;
   animation: sky-in 0.5s steps(6);
 }

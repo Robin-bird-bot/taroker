@@ -32,6 +32,7 @@ import { ritualArt, RitualItem, RitualSquare } from './Rituals'
 import { TableBorder } from './RareSky'
 import { TableSky } from './Sky'
 import { useCardWindow } from './useCardWindow'
+import { EyeButton, useLook, ViewWindow } from './View'
 import './taroker-table.css'
 import './burdens.css'
 
@@ -68,6 +69,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   /** Cards that a finger has picked stand in a row above the hand. */
   const hasRow = isThumb && data.hand.some(({ picked }) => picked)
 
+  const [isViewing, setViewing] = useState(false)
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
   const look = (at: LookedAt | null, button: HTMLElement, isTap: boolean) => {
@@ -213,7 +215,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${effects === 'off' ? 'still' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
       data-tier={data.sky?.tier}
       data-sky={data.sky?.id}
-      style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80 } as CSSProperties}
+      style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80, ...useLook() } as CSSProperties}
       inert={covered}
       onPointerOver={onOver}
       onPointerLeave={() => !isDragging.current && stopAiming()}
@@ -299,6 +301,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       <button className="tb quiet help-button" aria-label="Poker hands" onClick={() => open('hands')}>
         ?
       </button>
+      <EyeButton isOpen={isViewing} onClick={() => (sound.pick(2), setViewing(!isViewing))} />
       <button className="tb quiet log-button" onClick={() => open('log')}>
         Log
       </button>
@@ -423,6 +426,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
       {looking && !choice && !altar && isThere(looking) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} comesTo={actions.comesTo} />}
+      {isViewing && <ViewWindow shape={shape} onClose={() => setViewing(false)} />}
       {data.timer && <TurnTimer {...data.timer} runs={!data.isBusy} above={altar ? '.altar-begin' : choice ? '.choice .box' : '.choices'} onOut={actions.timeUp} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />
