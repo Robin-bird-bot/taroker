@@ -83,3 +83,18 @@ What each stack costs, measured on its own in the same way, in points per round:
 **Far above the rest:** Corrupted Hanged Man (up to three hands in one turn), Celestial Fool (two Jokers) and Celestial Hermit (ten cards and every hand they allow).
 
 **Hardly ever worth their Burden to a computer player:** Fiery Chariot, Celestial Moon, Fiery Sun, Hexed Magician and Plagued World. Fiery Chariot gives at most 16 points for 3 stacks, and the second hand still counts as one of your hands.
+
+## Suggested changes, waiting for Wyatt
+Nothing of this is in the game. Each number change was tried in a copy of the game, in 340 to 450 games between computer players who all had its theme (2,600 games in total). "Now" and "after" are compared to fair, as above, and can be off by about 0.1, or 0.2 where a Tarot was used less than 100 times. "Used" is how many out of 100 players used it in a round.
+
+| Tarot | Change | Now | After | Used now | Used after |
+|---|---|---|---|---|---|
+| Corrupted Hanged Man | Still up to 3 hands, but no drawing in between | 1.96 | 1.15 | 4.3 | 4.2 |
+| Corrupted Hanged Man | Or: up to 2 hands, with drawing | 1.96 | 1.58 | 4.3 | 4.4 |
+| Celestial Fool | One face-down Joker instead of two | 1.60 | 1.22 to 1.29 | 4.3 | 4.5 to 4.8 |
+| Celestial Hermit | Draw 9 instead of 10 | 1.55 | 1.09 | 4.0 | 1.3 |
+| Hexed Magician | Discard 2 or more instead of 5 | 0.53 | 1.03 | 1.1 | 3.4 |
+| Fiery Sun | +2 for each card instead of +1 | 0.76 | 1.23 | 1.0 | 2.3 |
+| Fiery Chariot | +6 for each suit instead of +4, and 2 stacks instead of 3 | 0.87 | 1.39 | 0.2 | 0.9 |
+| Plagued World | Also draw 3 cards | 0.82 | 1.06 | 1.2 | 2.4 |
+| Celestial Moon | After putting them in order, draw 2 cards | 0.94 | 1.16 | 0.6 | 4.0 |
