@@ -96,3 +96,7 @@ The cards use the old suit names: Hearts = Pentagrams, Clubs = Cups, Spades = Sw
 - Inked: named by the Painted Tarots, but no card for it was found
 
 Burdens only come from the themed Tarots (images 130 to 201): Fiery gives Burned, Celestial Blind, Corrupted Corrupted, Plagued Infected, Hexed Hexed, Gooey Gooey, Diamond Shattered, Floral Wilted, Painted Inked.
+
+## Two themed Tarots that were missing from the text
+- 130 Fiery Justice: play on a hand. Hearts and Diamonds gain +2 value. If it's a High Card or Straight, add +6 to the hand. Gives you the Burned effect
+- 151 Corrupted Strength: attach to a hand, reverses the value of all ranks: K counts as 2, Q as 3, J as 4, 10 as 5, and so on to 2 as K. Gives you the Corrupted burden

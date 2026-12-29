@@ -125,18 +125,13 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 
 **Settled 27 December for these:** an armed card stays armed until it dies or the round ends. A Mine does nothing when the card dies while attacking, or to Lash Out or Death. Scout survives a Mine, because it cannot die attacking. The other player can still see the 2 red mana go, which rewards paying attention. "Right" is right on the screen for both sides. The Leech gets nothing when there is no card to its right, or a Joker. Avenger and Warm Up last for the round. Warm Up counts turns in the hand, not in the deck.
 
-**Settled 27 December, before phase 5 was built:**
-- **Nobody wins a round:** both players lost it. Each picks 1 of 5 cards, and Temperance and Judgement work for both.
-- **Scout** never dies attacking. After a tie where the attacker picks "Both die", the other card dies and Scout stays, with 1 attack and 2 defense less.
-- **Lash Out** earns no mana for anyone.
-- **Justice:** the card from the discard is already dead. If it loses the fight nothing more happens: it stays on the discard, and no perk or Tarot counts it as killed.
-
 **The other perks (27 December).** All 62 perks are built in the prototype. Only Thaw and Shrug Off are missing, and wait for spells. `src/data/warot-perks.json` has the exact text.
 
 *Settled by Wyatt:* the player chooses the target for Counter and the card for Backup. Tank gets its full shield as attack. A Lamb only dies for its owner's cards and keeps its numbers. An Ace in hand swaps with a 2 to 6 in play. Knight's Queen lasts for the round. Tyrant's -1 is for the King's own suit on both sides. Mighty lasts for that turn. Only the big perks have their own animation, the rest flash in their suit's colour.
 
 *Also settled:*
 - A Lamb is secret, like a Mine. The other player only learns that a perk was used
+- **Subterfuge is completely hidden from the other player.** No name, no log line (not even "swapped a card"), no animation, sound, flash or pause. What `viewFor` sends them is the same before and after, so nothing can be read from the network either. The owner still sees their own swap and their own log line. It also works on a card that is already face up. The Ace then stays face up too, so the other player can see it, but still nothing announces it. Bots prefer a face-down card without a shield
 - Using a perk takes the turn, like any card in play that is used. The exceptions are Mine, Subterfuge, Swift Shift, Mighty and Devouring
 - Linked replaces the card's defense with its neighbour's. It does not add it
 - Trap and Ambush lose their bonus after the first attack, and are then revealed for the round. Trap is then 5 below its normal defense
@@ -153,10 +148,3 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - **Devil:** a Jack, Queen or King gives 4 red mana instead of 2. Still once per turn, and it does not take the turn
 - **Four new perks for 4 to 10**, so every suit has 10: Revolutionary (Swords, +6 attack against face cards), Unyielding (Cups, +6 defense against face cards), Mage Hunter (Wands, +6 attack against cards changed by a perk), Sore Loser (Pentagrams, +5 attack for the round after a lost one). *Assumed:* face cards are Jack, Queen and King, not Ace. These do nothing against a shield. A round nobody wins does not count as lost for Sore Loser
 - **Devouring:** the Jack gets half the strength of the card it devours, rounded up, as attack and defense for the rest of the round. A 4 gives 2, a 10 gives 5, a King 7. A Joker gives 1. Still 1 red mana, once per turn, and it takes no turn
-
-**Settled 27 December, before phase 5b was built:**
-- **Counter** is an attack that earns no mana for anyone. Slippery can dodge it, Cautious saves an Ace from it, it sets off a Trap, and The Fool's luck applies
-- **Organize:** every card attacks once. Relentless, Commander and The Chariot do nothing in it
-- **A Lamb that dies in place of the card that was attacked** means that card was not killed. Relentless ends, Sanguine does not grow and The Chariot does not ask
-- **Asking for a draw:** each player has a button for it. When both have it on, the round ends and nobody wins it. It turns off again at the start of every round
-- **A round that goes nowhere:** once both decks and both hands are empty, 10 turns in a row without a card dying end the round, and nobody wins it

@@ -1,0 +1,70 @@
+# Taroker: Burdens
+
+Changed by Wyatt on 28 December 2026. These replace the Burden cards from April. Working version: `design/table-prototype.html`, Test, "Get a Burden". Readable code: `design/feel/taroker-burdens.js` and `taroker-themed-tarots.js`. It is a stand-in for the look and the numbers, not the engine.
+
+## In general
+- Themed Tarots give them. Everyone receives theirs together after the round, in one scene that shows every player who got any.
+- After every round each Burden loses one stack, before new ones arrive. A Burden with no stacks left is gone. A new game clears them all.
+- They stack. Each themed Tarot gives 1 to 4, printed on it and in `src/data/taroker-themed.json`. The odds below stop growing at 5, but more stacks still last longer.
+- They act on cards. What happens to a card lasts until the end of the round, because decks are shuffled again.
+- A card's value never goes below 0. Relic of Protection stops every loss. Stonewall does so for its ranks.
+- Hovering a card or a portrait opens a window that says what is wrong with it.
+
+| Burden (theme) | What it does | 1 stack | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Burned (Fiery) | Chance per card in hand each turn to catch fire. +2, but burnt and worth 0 if not played that turn | 18% | 30% | 42% | 54% | 65% |
+| Blind (Celestial) | Chance per card to be blind until the end of the turn. It can be played unseen | 10% | 17% | 24% | 30% | 36% |
+| Sanguine (Corrupted) | One random suit, chosen the first time and kept. Its cards are +1. Every turn they give +1 to cards of the suit beside them and take from the others beside them, for good | -1 | -2 | -3 | -4 | -5 |
+| Infected (Plagued) | Chance per card in hand each turn to be infected. -1, and 1 more every turn, in the hand and on the table | 8% | 14% | 19% | 24% | 29% |
+| Infected: spreading | Chance to reach each card beside it, every turn | 25% | 30% | 35% | 40% | 45% |
+| Cursed (Hexed) | Chance per card in hand each turn to change into another card, -1 each time | 20% | 35% | 48% | 60% | 60% |
+
+## Order at the start of a turn
+Fiery cards that were left burn up, infection worsens and spreads, new infections, Sanguine, Cursed, new fires.
+Blind is decided while cards are drawn at the end of the turn before, so a new card is never seen first. Blind cards already held go black at once and trade places with each other.
+
+## Playing blind cards
+The game shows "?" instead of the kind of hand. If the cards make no hand, the best hand among them counts and the rest are discarded. `viewFor` must not send the player their own blind cards.
+
+## What the odds cost
+Simulated, 12,000 rounds each, by a simple player: one stack of Burned, Infected or Blind costs very roughly 5 to 13% of a round's points, Cursed about 3%. Sanguine costs about 6% if cards are left where they fall, and pays about 5% if they are arranged well. The balance tool of phase 7 must check these again.
+
+## Curing
+- Sigils 39 to 43 remove the stacks of their Burden when they come into play, and block it while they stay.
+- Relic of Purity (245, new) cures everything. Corrupted Temperance cures everything after the round.
+- Sigil of Swiftmend (47): Burdens arrive the moment the Tarot is played, and all are gone after the round.
+- Bounty of Healing (102) draws a Tarot each time any player's Burden ends, however it ends.
+
+## Tarot decks
+Each player has their own: two sets of the 22, plus up to 10 themed cards. The themes are picked at the start of the game with five banners, any number of them, and count only for that player's deck. If the chosen themes hold more than 10 cards, take an even number from each at random. With fewer, take them all (one theme: 8). Later the shop lets players choose how many and which.
+
+## The 40 themed Tarots
+Texts, stacks and how each is played: `src/data/taroker-themed.json`. Art: `public/art/themed/`, 100 x 165 pixel cards, `move-<theme>.png` (16 frames, laid over the card) and `move-glare.png` for Celestial. The moving layers, and the Corrupted, Infected and Hexed layers on playing cards and portraits, are made from Wyatt's own pieces. `wheel.png` and `vortex.png` turn behind the Hexed and Corrupted entrances. The lightning-shaped rune is left out on purpose: two next to each other look like a Nazi emblem.
+
+Readings that the April texts left open, chosen in the prototype:
+- Plagued World and Plagued Death: the hand you give up may be played again.
+- Corrupted Hanged Man: the second and third hand do not use up a play.
+- Celestial Hermit: the whole thing uses one play. High Cards do not count. "Done" ends it and your own hand returns.
+- Fiery Lovers: the joined hand keeps both bonuses, all Tarots, and the name of the better hand.
+- Celestial Empress: a straight flush doubles its bonus, not its cards.
+- Hexed Fool: only rivals lose cards of that rank.
+- Plagued Hermit lasts until the round ends. Plagued Chariot infects its owner at once.
+- Corrupted Tower: up to four cards from the hand, making a real poker hand with one card already there. That card's points are not counted twice.
+
+## Names and explanations (Wyatt, 28 December)
+The Burden of Corrupted Tarots is called **Sanguine**, and that of Hexed Tarots **Cursed**. The others are Burned, Blind and Infected.
+
+| Theme | What it is about |
+|---|---|
+| Fiery | Focused on scoring, heating up your cards to increase your scored points |
+| Celestial | Grant premonition, letting you look into your deck and plan your hands ahead |
+| Corrupted | Bend the rules, twisting your hands into things they should not be |
+| Plagued | Offensive, rotting your rivals' hands and digging through discards |
+| Hexed | Risky, creating the potential for big plays, or big failures |
+
+- Sanguine: a suit becomes bloodthirsty, increasing its own value at the cost of cards with other suits next to it.
+- Infected: cards may become sick, losing 1 value every turn, and infecting their neighbors.
+- Cursed: cards may randomly change into others, losing value when they do.
+
+## Banners
+`public/art/burdens/figure-<theme>.png`, 96 x 180, 32 frames, 3.6 seconds: a figure from the cards that slowly rises and falls. Fiery Devil (thin, sharp flames stand in front of him), Celestial High Priestess, Corrupted Hierophant, Plagued Hermit, Hexed Magician. At the foot of each: Fiery flames in chunkier pixels, Celestial a starry night sky at the hem of her robe, Corrupted crimson smoke with eyes that open in it, Plagued ooze with bubbles that pop, Hexed a small vortex in each corner. The Celestial Priestess exists only on the banner. She is not a card.

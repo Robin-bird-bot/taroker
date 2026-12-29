@@ -13,21 +13,21 @@ Be the first player to win 3 rounds. The highest score wins the round, and the w
 - One Constellation deck.
 
 ## Setup
-Deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are dealt until the round starts.
+Each player picks any number of themes, which decides the themed Tarots in their own deck (`BURDENS.md`). Then deal each player 3 Tarots and 3 Rituals. Choose a dealer. No playing cards are dealt until the round starts.
 
 ## A round
 1. Everyone shuffles their playing deck.
 2. The dealer reveals the top Constellation. It affects everyone this round.
 3. Everyone draws 7 playing cards.
-4. **Ritual phase:** starting with the dealer and going clockwise, each player may throw away Rituals they do not want, then play up to 3. Rituals affect only the player who played them.
+4. **Ritual phase:** everyone at the same time, without seeing each other's choice. Throw away Rituals you do not want, then play as many as are allowed: 1 in the first round of a game, 2 in the second, 3 after that. When all have chosen, the choices are shown and take effect. Rituals affect only the player who played them, unless they say otherwise.
 5. **Game phase:** the dealer takes the first turn, then play passes to the left.
 6. **Scoring** once every player has played 3 hands.
-7. **Cleanup:** the dealer moves one to the left, draw Rituals (up to 5, or up to 3 for the winner), draw 1 Tarot, reshuffle, receive any burdens.
+7. **Cleanup:** the dealer moves one to the left, draw Rituals (up to 5, or up to 3 for the winner), draw 1 Tarot, reshuffle. Every Burden loses one stack, then everyone receives the Burdens their themed Tarots gave this round.
 
 ## On your turn
 Do one of these:
 - **Play a hand:** one poker hand, face up. 3 per round.
-- **Discard:** you get 2 discard turns per round. Each one can discard any number of cards, face down, and uses up one turn however many that is. Others see only how many.
+- **Discard:** you get 2 discard turns per round. Each one can discard any number of cards, and uses up one turn however many that is.
 
 Then redraw to 7.
 
@@ -59,7 +59,7 @@ Taroker uses tarot suits. Wyatt's older notes in `source/` use the standard name
 | 2 to 10 | face value |
 | Jack, Queen, King | 11, 12, 13 |
 | Ace | 11, whether used high or low in a straight |
-| Joker | the card it stands for; 10 if nothing says which rank it is: in a flush, as a high card, or when Jokers pair only with each other, also inside a full house |
+| Joker | the card it stands for; 10 if nothing says which rank it is, as in a flush, or when Jokers pair only with each other |
 
 ## Hands
 | Hand | Cards | Bonus |
@@ -95,9 +95,9 @@ Cards left in your hand score nothing.
   - *Relics*: bend the rules
   - *Tomes*: give certain ranks new effects
   - *Sigils*: stay until discarded, and count toward the 3-Ritual limit
-- **Burdens:** lasting penalties from powerful cards. **[?5]**
+- **Themed Tarots and Burdens:** stronger Tarots in five themes, each giving its player 1 to 4 stacks of a Burden after the round. See `BURDENS.md`.
 
-See `RITUALS.md` for every Ritual and the details.
+See `RITUALS.md` for every Ritual and the details, and `src/data/taroker-themed.json` for the 40 themed Tarots.
 
 ## Mistakes the old build made
 Write a test for each of these.
@@ -111,7 +111,7 @@ Write a test for each of these.
 1. Settled: 2 Jokers per deck.
 2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
 3. Settled: see Order for effects above.
-4. Settled for now: everyone has their own full deck of 22. Star levels and custom decks come later.
+4. Settled for now: everyone has their own deck, two sets of the 22 and up to 10 themed Tarots. Star levels and custom decks come later.
 5. Settled: Constellations in `source/taroker-constellation-cards-2026-12.md`, Rituals and Burdens in `source/taroker-rituals-and-burdens-2026-04.md`.
 6. Settled: High Priestess looks at the draw pile.
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?

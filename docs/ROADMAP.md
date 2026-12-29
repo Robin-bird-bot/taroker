@@ -104,9 +104,17 @@ See `docs/phases/phase-6a.md`.
 - [x] Bots that use Rituals
 
 ## Phase 6b: Burdens and the themed Tarots
-- [ ] Five Burdens to start with: Blind (Celestial Tarots), Corrupted (Corrupted), Hexed (Hexed), Burned (Fiery) and Infected (Plagued)
-- [ ] The themed Tarots that give them
-- [ ] The Rituals that deal with Burdens. Ten waited for this phase: images 39 to 47 and 102. The ones for Burdens that are not in the game (Shattering, Greenthumb, Gooeyness) keep waiting
+See `docs/phases/phase-6b.md`.
+- [ ] Two Warot fixes: Subterfuge is secret, and cards never ignore a click
+- [ ] Themes: five banners at the start of a game, and Tarot decks built from them
+- [ ] 40 themed Tarots
+- [ ] Five Burdens: Burned, Blind, Sanguine, Infected and Cursed
+- [ ] 8 more Rituals that deal with Burdens (88 in all). Sigils 44, 45 and 46 keep waiting for Burdens that are not in the game
+- [ ] Choosing Rituals at the same time, 1 then 2 then 3 of them, and the ritual circle
+- [ ] New relics and wax seal bounties, the new Ritual draw, and the window that shows which item is at work
+- [ ] Phone controls for both games
+- [ ] Rounds won as stars, and endings when someone else wins
+- [ ] Bots that use all of it
 
 ## Phase 6c: advanced Constellations
 - [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options
@@ -120,7 +128,7 @@ See `docs/phases/phase-6a.md`.
 
 ## Phase 8: Full visual design
 - [ ] Final look for menus, tables, preview, win and loss screens
-- [ ] Profiles: tarot characters to choose as a portrait, for the player and for opponents
+- [ ] Profile pictures: tarot characters as pixel sprites, in the front-facing style of the theme banners (see Profiles in `TABLES.md`)
 - [ ] Tutorials for both games
 - [ ] Music and sound
 - [ ] Can be installed to a phone's home screen

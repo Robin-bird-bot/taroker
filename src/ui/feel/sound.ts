@@ -322,11 +322,6 @@ export const sound = {
     tone(190 + i * 30, 0.11, { type: soft, v: 0.3, to: 92 })
     hiss(0.05, { f: 600, to: 240, v: 0.12, at: 0.02 })
   },
-  dagger: () => {
-    hiss(0.05, { f: 6500, to: 2200, v: 0.26 })
-    tone(120, 0.16, { type: soft, v: 0.42, to: 50 })
-    tone(1850, 0.26, { v: 0.03, at: 0.02, to: 1700 })
-  },
   page: (i: number) => hiss(0.09, { f: 2300 + i * 260, to: 5200, v: 0.15, kind: band }),
   dig: () => {
     hiss(0.16, { f: 900, to: 260, v: 0.32 })

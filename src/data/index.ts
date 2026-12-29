@@ -89,11 +89,15 @@ export interface RitualText {
   /** The colour it glows in. */
   color: string
   art: string
+  /** How far the picture ends above the bottom of its square, in percent. */
+  foot: number
   /** Sigils only: the smoke that rises from the stone, 24 pictures in one. */
   smoke?: string
 }
+/** These are about Burdens, and wait until those are in the game. */
+const WAITING = [39, 40, 41, 42, 43, 47, 102, 245]
 /** Taroker's Rituals that are in the game so far. */
-export const RITUALS = tarokerRituals as RitualText[]
+export const RITUALS = (tarokerRituals as RitualText[]).filter(({ id }) => !WAITING.includes(id))
 
 export const GAME_INFO: Record<Game, { name: string; subtitle: string; line: string; aceNote: string }> = {
   taroker: {

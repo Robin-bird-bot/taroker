@@ -1,6 +1,6 @@
 # Every Ritual in the game
 
-Made from the prototype. The number is the picture's name in `public/art/rituals/`.
+88 of them. The number is the picture's name in `public/art/rituals/`. The same texts are in `src/data/taroker-rituals.json`.
 
 ## Potions (20)
 - 85 **Potion of Heartiness**: All your Pentagrams gain +3.
@@ -45,7 +45,7 @@ Made from the prototype. The number is the picture's name in `public/art/rituals
 - 243 **Tome of Dimensions**: At the end of the round, keep any cards from your hand for the next round.
 - 244 **Tome of Monsters**: 2s, 3s and 4s in your hand are eaten and drawn again. +1 for each.
 
-## Relics (12)
+## Relics (13)
 - 59 **Relic of Chance**: Discard this card, then immediately draw the top two Ritual cards from your deck and play them.
 - 60 **Relic of Undeath**: When drawing, you may draw the top card of your discard pile.
 - 61 **Relic of Foresight**: At the start of this round, discard any of your first cards and draw new ones.
@@ -58,20 +58,28 @@ Made from the prototype. The number is the picture's name in `public/art/rituals
 - 68 **Relic of Expansion**: Hold 2 more cards.
 - 69 **Relic of Stars**: Discard the Constellation, look at the next three and choose one to replace it.
 - 70 **Relic of Protection**: Your cards cannot lose value.
+- 245 **Relic of Purity**: Cures all your Burdens.
 
-## Bounties (10)
+## Bounties (11)
 - 97 **Bounty of Kings**: Draw a Tarot whenever more than one King is played in a turn.
 - 98 **Bounty of Jokers**: Draw a Tarot for each Joker played by any player.
 - 99 **Bounty of Straights**: Draw a Tarot for every straight played by any player.
 - 100 **Bounty of Flushes**: Draw a Tarot for every flush played by any player.
 - 101 **Bounty of Highcard**: Draw a Tarot for each High Card you play.
+- 102 **Bounty of Healing**: Draw a Tarot whenever any player’s Burden ends.
 - 103 **Bounty of Tarots**: Draw a Tarot whenever a player plays more than one Tarot in a single turn.
 - 104 **Bounty of Vengeance**: Draw a Tarot whenever another player plays a Tarot on one of your hands.
 - 105 **Bounty of Royalty**: On your turn you may discard two face cards to draw a Tarot.
 - 106 **Bounty of Commons**: On your turn, if you discard number cards worth twenty or more in total, draw a Tarot.
 - 107 **Bounty of Defeat**: The player with the least points at the end of the round draws three Tarots.
 
-## Sigils (16)
+## Sigils (22)
+- 39 **Sigil of Burnguard**: Puts out your Burned stacks. You cannot be Burned.
+- 40 **Sigil of Blindguard**: Clears your Blind stacks. You cannot go Blind.
+- 41 **Sigil of Corruption**: Clears your Sanguine stacks. You cannot be Sanguine.
+- 42 **Sigil of Sickness**: Clears your Infected stacks. You cannot be Infected.
+- 43 **Sigil of Hexlessness**: Clears your Cursed stacks. You cannot be Cursed.
+- 47 **Sigil of Swiftmend**: Your Tarots give their Burdens at once, but all your Burdens are gone after the round.
 - 48 **Sigil of Eternatome**: Play with a Tome attached. It stays active until either it or this Sigil is discarded.
 - 49 **Sigil of Permapotion**: Play with a Potion attached. It stays active until either it or this Sigil is discarded.
 - 50 **Sigil of Rituals**: Draw an extra Ritual card each round.
@@ -97,9 +105,15 @@ Made from the prototype. The number is the picture's name in `public/art/rituals
 ## Not in the game yet
 - 74 **Tome of Treasures** upgrades the star level of a Tarot, so it waits for star levels (phase 6d)
 - 76 **Tome of Offerings** (Dryad Tome) was removed for good: it did the same as Relic of Time
-- 39 to 47 and 102 wait for Burdens (phase 6b)
+- 44, 45 and 46 are Sigils against Burdens that are not in the game (Shattering, Greenthumb, Gooeyness)
 
 ## Details
+- **How many may be in play:** 1 in the first round of a game, 2 in the second, 3 from the third on, for every player. Sigils already in play count.
+- **Everyone chooses at the same time, in secret.** Nothing takes effect until all have chosen. Then they take effect player by player, in turn order from the dealer.
+- **Sigils of Burnguard, Blindguard, Corruption, Sickness and Hexlessness** remove the stacks of their Burden as they come into play, and block that Burden while they stay. **Purity** cures all five at once and blocks nothing.
+- **Swiftmend:** its owner's themed Tarots give their Burden the moment they are played, and all the owner's Burdens are gone after the round.
+- **Healing** pays each time any player's Burden ends: by losing its last stack, by a Sigil, by Purity, Swiftmend or Corrupted Temperance. A new game clears Burdens without paying.
+- **Morphing** chooses its Potion after everyone has chosen. If no other player has a Potion in play, the Tome goes back to the hand and its place stays empty this round.
 - A Potion, Tome, Relic or Bounty lasts for the round. A Sigil stays until it is thrown away, which can be done at any time in the Ritual phase. Three Sigils leave no room for more.
 - **A changed hand** keeps its type and bonus. Only the values of its cards are counted again.
 - **Antisuit, Antirank:** gone for the whole game. **Traitors:** for the round. All three also remove those cards from the hand, which is then filled up again.
@@ -114,7 +128,7 @@ Made from the prototype. The number is the picture's name in `public/art/rituals
 - **Magic, the Phoenix and Ice** give points to the player, not to a hand. They show under the player's hands.
 - **Reflection** pays every time a type is repeated in the round.
 - An attached Tome that chooses something each round (Secrets, Nightmares) does it again every round, and Transport and Attraction get a new random rank. Traitors and Stonewall keep their first choice.
-- If you hold all 22 Tarots, there is none left to draw.
+- When a player's Tarot deck runs out, their used Tarots are shuffled into a new one. If there are none, nothing is drawn.
 - **Nightmares:** all players lose the rank, the one who played it too, from the deck and from the hand. Hands are filled up again.
 - **Expense:** the draw pile is shuffled so that face cards lie nearer the top: about 3 in 10 draws instead of a little over 2 in 10.
 - **Escape:** the extra cards go over the hand limit. Cards thrown out by a card power count too.

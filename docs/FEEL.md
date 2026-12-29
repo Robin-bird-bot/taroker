@@ -82,7 +82,7 @@ Keep it simple. Later tiers get stronger ones in phase 6.
 - With effects off, the result appears at once
 
 ## Taroker Rituals
-Code: `design/feel/taroker-rituals-altar-and-entrances.js` and `taroker-rituals-effects.js`. Pictures: `design/rituals-phase-6a/`.
+Code: `design/feel/taroker-rituals-altar-and-entrances.js` and `taroker-rituals-effects.js`. Pictures: `design/rituals-phase-6a/`, and the newer `design/phase-6b/`, which wins where they differ.
 
 - **The altar.** The table darkens and a stone slab rises with a rumble and lands with dust. The Rituals to choose from drop in one by one. Each is only the item, with a glow of slowly turning rays in its colour. Placing one lights the next candle. The Constellation's effect is carved into the stone's edge, and your fan stays in view.
 - **Entrances,** one after another once Begin is pressed. The item then flies to its square card at the bottom left.
@@ -92,7 +92,7 @@ Code: `design/feel/taroker-rituals-altar-and-entrances.js` and `taroker-rituals-
 | Potion | The bottle lifts, tips over and is drunk in three gulps. Its colour runs down into your cards |
 | Tome | The book rises and falls open, its pages turn, and the ranks it is about lift off the paper |
 | Relic | Falls out of the dark, slams down and cracks the stone. The screen shakes |
-| Bounty | The poster is slapped down and a spinning dagger pins it |
+| Bounty | Hot wax drips and pools, a brass stamp slams into it, and the seal is left glowing until it cools |
 | Sigil | Burns itself into the stone, white hot, inside a ring of runes, then cools |
 | Linen Wraps, Shovel, Map | They wrap the Relic, dig three times, or unroll to an X, before the other card's own entrance |
 
@@ -102,6 +102,40 @@ Code: `design/feel/taroker-rituals-altar-and-entrances.js` and `taroker-rituals-
 - **A card that changes** (Scouting, Nobility, Shapeshift, Shifting, Cardsmith) arrives with its old face, then turns over with a burst in the Ritual's colour. The player always sees what it was.
 - **Monsters:** the book jumps from low card to low card and bites each one. **Attraction:** a stream of sparks, the card shakes, then snaps across. **Nightmares, Antisuit, Antirank, Traitors:** the cards lift out of the hand and burn.
 - **With effects off or reduced motion** the smoke and glow stand still and the entrances are skipped.
+
+## Taroker: the ritual circle, themes and Burdens
+Code: `design/feel/taroker-ritual-circle.js`, `taroker-burdens.js`, `taroker-themed-tarots.js`.
+
+- **New Rituals:** white icons flick past (120 ms each), slow down on the right kind, then the item bursts out in its colour and its text types itself in under a second.
+- **A new place on the altar:** the lock shakes, snaps, drops and throws sparks.
+- **The circle:** it opens with a rumble, the portal swells, the players step in one by one. A light runs round the runes and the star turns the other way, one loop in 4.8 seconds. The portal bobs. A Ritual comes out as a white shape, takes its colours, hangs there with its name for about 0.8 seconds (0.4 when several are waiting), then flies to its owner. When all are ready the circle flares, the portal shrinks and bursts, and the table is back.
+- **A bounty entering play** takes about 2 seconds: four drops of wax, the stamp, the seal glowing and cooling.
+
+**A themed Tarot's entrance:** the card flies to its hand, its theme breaks out over it, then it does what it does.
+
+| Theme | Entrance |
+|---|---|
+| Fiery | Flames climb around the card and sparks fly up |
+| Celestial | Stars light one by one and lines join them into a constellation |
+| Corrupted | A vortex opens and tentacles with glowing suckers reach out of it |
+| Plagued | Ooze swells around the card, drips and splashes |
+| Hexed | A wheel of runes turns under the card and glyphs fly out |
+
+**Receiving Burdens,** once after the round, everyone together: the table goes dark, the portraits come up, the banner of each new Burden rolls down above its player, the Burden crawls down out of it and closes around the portrait with a slam. "Blocked" if a Sigil stops it. Several Burdens come one after another. Before that, every Burden already there loses a stack with a small "-1" over its badge.
+
+**When a Burden strikes,** at the start of a turn:
+
+| Burden | What happens |
+|---|---|
+| Burned | Fire climbs up the card. If it is left, it flares, crumbles to ash and stays black |
+| Blind | The card goes dark and an eye opens over it |
+| Sanguine | A tentacle whips from each card of the suit to the cards beside it |
+| Infected | A splash of ooze, and a glob that arcs over to the next card when it spreads. Three stages, worse as it loses more |
+| Cursed | The card bursts into runes and a different card stands there |
+
+**Winning:** light gathers, the new star fills and glows, and a copy flies to the stars beside the winner's name. If another player wins it says "Ash won the round" in Ash's colour, with the same glare.
+
+With effects off or reduced motion: no floating, no circle animation (players and their Rituals simply appear), and Burdens are shown but do not move.
 
 ## Warot
 - **Picking one of your cards in play:** it lifts off the table and floats over its shadow, tilting slowly round in one smooth, even circle of about 5 degrees

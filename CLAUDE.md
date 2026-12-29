@@ -6,10 +6,9 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 
 ## How to work with Wyatt
 - Never use plan mode or ask him to approve a plan. The phase brief in `docs/phases/` is the approval.
-- Ask questions at two times only: all together at the very start of a phase, or all together at the very end.
-- Interrupt mid-phase only when it is urgent: you are blocked on everything, the step costs money or cannot be undone, or a wrong guess would mean redoing most of the phase.
-- For anything else that comes up mid-phase, pick the simplest option that is easy to change, keep going, and list it under "Assumptions" in the end report.
-- Game rules are his decision. If a rule is missing, unclear or contradicts another, ask at the start. If you only find it mid-phase, build everything that does not depend on it and ask at the end. Never invent a rule or quietly pick one. Log answers in `docs/DECISIONS.md`.
+- Ask questions whenever something is unclear, also in the middle of a phase. Keep building the parts that do not depend on the answer.
+- For small things, pick the simplest option that is easy to change, keep going, and list it under "Assumptions" in the end report.
+- Game rules are his decision. If a rule is missing, unclear or contradicts another, ask. Never invent a rule or quietly pick one. Log answers in `docs/DECISIONS.md`.
 - Work on one phase of `docs/ROADMAP.md` at a time. Do not build ahead. Tick items off as they are finished.
 - He may unzip update packages into the project folder. Move their contents where they belong, then delete the leftovers.
 - Commit in small steps with clear messages.
@@ -19,7 +18,7 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - `docs/ROADMAP.md`: phases and what "done" means for each
 - `docs/phases/`: one brief per phase. Read the current one first
 - `docs/DECISIONS.md`: settled choices and open questions. Read the open questions before starting a phase
-- `docs/rules/TAROKER.md`, `docs/rules/WAROT.md`: the rules to build from
+- `docs/rules/TAROKER.md`, `docs/rules/WAROT.md`: the rules to build from. Taroker's Rituals and Burdens are in `RITUALS.md` and `BURDENS.md` beside them
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work

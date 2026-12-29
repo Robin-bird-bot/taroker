@@ -95,7 +95,7 @@
 | Old build | Start fresh and use the old Taroker only to look things up |
 | Tarot back design | The word Tarot over each game's sword |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
-| Taroker Tarot decks | Everyone has their own full deck of 22 for now. Customizing it, like a trading card game, comes with the shop |
+| Taroker Tarot decks | Everyone has their own: two sets of the 22, plus up to 10 themed Tarots from the themes they switched on. Customizing it further comes with the shop |
 | Constellation reveal | Stars appear in a dark sky, lines join them, and the figure glows into view |
 | Table during a Constellation | The table keeps its own colour. The figure is a shadow in it with its outline in the Constellation's colour, and the stars and lines in the table's own blue. Every figure is shown whole. Only Orion, who is cut at the waist, dissolves into loose pixels at the bottom. Only the starry background glows |
 | Tarot effects | Each of the 22 has its own short animation |
@@ -129,7 +129,7 @@
 | Warot: all perks | 10 for each suit on 4 to 10 (Thaw and Shrug Off wait for spells) and one for each suit on Ace, 2, 3, Jack, Queen and King. Exact text in `src/data/warot-perks.json` |
 | Warot: perk animations | Only the perks that do something big have their own. The rest flash in their suit's colour with their name |
 | Emperor | A crown drops on each King. Number cards only show what they lose |
-| Rounds won | The winner keeps the Constellation, shown as a tiny card by their portrait |
+| Rounds won | Three small stars beside the score. One fills in for each round won. Pointing at them, or tapping, shows the Constellations they were won under |
 | Warot opening cards | The table starts empty and both players choose their 3 cards. Clicking one puts it in the leftmost empty lane |
 | Warot 2s | Turn into a random card from 3 to Ace, for the rest of the game. The opponent does not see what |
 | Computer players' pace | In both games they pause to think before they act, so the player has time to follow and they feel human. Built in phase 3, described in `FEEL.md` |
@@ -145,12 +145,33 @@
 | Taroker: changed hands | Changing a card in a played hand never breaks it: it keeps its type and bonus, and only the card's value changes |
 | Taroker: Potion names | Spade Ale and Club Soda keep their names. Rules text uses the tarot suits |
 | Taroker: playing Rituals | A stone altar with three places rises at the start of the round, and a candle lights for each one filled. Afterwards your Rituals sit at the bottom left and flare when they do something |
-| Taroker: Ritual entrances | Potions are drunk, Tomes fall open and show their rank, Relics crash down, Bounties are pinned with a dagger, Sigils burn into the stone |
+| Taroker: Ritual entrances | Potions are drunk, Tomes fall open and show their rank, Relics crash down, Bounties are pressed into hot wax, Sigils burn into the stone |
 | Taroker: Ritual art | Pixel versions of Wyatt's own card pictures, in `public/art/rituals/` |
 | Taroker: how a Ritual is shown | **While choosing** (altar, lists): only the item, no card behind it, with a slowly turning glow in its colour. **On the altar:** only the item. **In play** (under a player, or at your bottom left): a plain square card with the item filling it. Its colour is its kind: Potion purple, Tome brown, Relic gold, Bounty red, Sigil black, Specialty grey |
 | Taroker: Sigils | A plain dark stone with the glowing symbol cut into it, and an animated pixel smoke rising from the symbol (`smoke-*.png`, 24 frames of 72 x 100) |
 | Taroker: star patterns | Stretched and turned to run through the whole figure, on the table, in the reveal and on the cards. Coordinates in `src/data/constellations.json` |
 | Taroker: Burdens | Start with five: Celestial, Corrupted, Hexed, Fiery and Plagued. The rest are left out for now |
+| Taroker: ritual circle | Small stars twinkle behind it, the same as around the table |
+| Warot: Subterfuge | The other player is told nothing and sees nothing |
+| Taroker: new Burdens | They change cards and stack. Each loses one stack a round. Themed Tarots give 1 to 4. `rules/BURDENS.md` |
+| Taroker: themes | Five banners at the start of the game. Any number can be switched on, for your own deck only. At most 10 themed cards among two sets of the 22 |
+| Taroker: Corrupted Priestess | The exception to "changed hands keep their type" |
+| Taroker: Corrupted Tower | Cards stack on one card of the hand. The preview shows the second hand laid out |
+| Taroker: themed Tarot art | Pixel versions of the April cards, animated. Wyatt sends base cards without the moving parts |
+| Taroker: themed Tarot entrances | One per theme |
+| Both games: hand layout | A round button beside the raised hand switches between the fan and straight rows. Straight: no card covers another. One row while cards stay a good size, then two or three. Remembered between games. See `rowsOf` and `cell` in the prototype |
+| Taroker: theme explanations | Pointing at a banner says what the theme is about and what its Burden does. On a phone, tapping it does. Wyatt's texts are in `rules/BURDENS.md` |
+| Taroker: Rituals in play | 1 in the first round of a game, 2 in the second, 3 from the third on, so it starts simple and grows |
+| Taroker: new Rituals | Kind icons flick past until each is tapped, then it is revealed and its text types itself in the item's colour. Ones already held are just there |
+| Taroker: items at work | A small window shows which item is waiting and what to choose. Wyatt asked for this one on purpose; the rule against instruction text still holds elsewhere |
+| Taroker: relics | Final, chosen by Wyatt one by one. Undeath, Fortune, Shadows, Foresight, Choice and the Relic Shovel come from his own pictures as 72 x 72 pixel art (Fortune is his coin pouch, 54 x 54). Chance, Time, Expansion, Purity, Swiftness, Stars, Linen Wraps, Relic Map, Restriction and Protection are in the pouch's style: about 46 pixels across, one ramp of six or seven colours for each material, clean bands of light from the upper left, a dark tinted outline, details placed as single pixels. Fortune's light pours from its mouth. Undeath has only a wisp of fire. Expansion is a brown pack with light only in the lines between flap, body and pocket. Protection's cracks glow a quiet red. Time's hands glow white on a dimmed face. Shadows is a hood with one purple eye and smoke. Choice is a moon-blue eye. On the Relic Map only the dotted trail and the red X are magic ink |
+| Taroker: choosing Rituals | Everyone chooses at the same time and in secret. After Begin, if anyone is still choosing, you wait at the ritual circle: the players sit round it, white dots over whoever is still choosing, and each new choice comes up out of the portal, shows its name and flies to its owner. If everyone is already done, the round starts at once. Nothing takes effect until all have chosen, then player by player in turn order from the dealer |
+| Taroker: Tome of Morphing | You choose the Potion to copy after everyone has chosen. If nobody has one, the Tome goes back to your hand. Agreed by Wyatt, 28 December |
+| Taroker: Ritual screen | Items waiting to be chosen float up and down and sway a little, each at its own pace. The shuffling kind icons are white |
+| Taroker: bounties | Wax seals, 60 x 60, each in its own dark, oily wax with a sheen of another colour. When one enters play, wax drips and pools and a brass stamp presses it. No posters |
+| Phone controls | Hold and slide to browse, let go to keep a card in focus, tap or drag it up to take it out. Details in `TABLES.md`. A Confirm button before a card goes from the hand into play |
+| Banners | The figures from the card art are final. The emblem banners and the redrawn figures are kept in `design/sprites/`, the redrawn ones as a start for profile pictures |
+| Taroker: someone else wins | Not "Round lost" or "Defeat" but "Ash won the round" (or the game), with the glare and the words in the winner's colour. Every ending shows the winning score and the three stars: light gathers, the new one fills and glows, and a copy flies to the stars beside the winner's name |
 
 ### Warot: picked while building phase 5
 Small gaps in the rules, filled with the simplest option. Each is easy to change.

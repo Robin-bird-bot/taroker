@@ -169,40 +169,92 @@ const relic: Entrance = async (id, [x, y], wide) => {
   drop(item)
 }
 
-/** The poster is slapped down, and a spinning dagger pins it. */
+/** A colour at half its brightness. */
+const darker = (color: string) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) / 2).toString(16).padStart(2, '0')).join('')}`
+
+/** Hot wax drips and pools, and a brass stamp leaves the seal in it. */
 const bounty: Entrance = async (id, [x, y], wide) => {
-  const { u } = stage
+  const color = glowOf(id)
+  const edge = darker(color)
+  const [startX, startY] = onCanvas([x, y])
+  const radius = (wide / pixel()) * 0.44
+  let isWax = true
+  let pool = 0
+  shot(1000, (cx) => {
+    if (!isWax || !pool) return
+    for (let down = -radius * 1.3; down < radius * 1.3; down += 2) {
+      for (let across = -radius * 1.3; across < radius * 1.3; across += 2) {
+        const angle = Math.atan2(down, across)
+        const far = Math.hypot(across, down) / (radius * pool * (1 + 0.09 * Math.sin(3 * angle + id) + 0.06 * Math.sin(5 * angle + id * 2)))
+        if (far >= 1) continue
+        const shines = far > 0.6 && far < 0.76 && angle > -2.7 && angle < -1.7
+        dot(cx, startX + across, startY + down, 2, far > 0.86 ? edge : shines ? '#fbe6d0' : color)
+      }
+    }
+  })
+  for (let i = 0; i < 4; i++) {
+    const aside = (i % 2 ? 1 : -1) * radius * 0.1 * i
+    shot(210, (cx, k) => {
+      const fallen = k * k
+      for (let q = 0; q < 7; q++) dot(cx, startX + aside, startY - (wide / pixel()) * 1.5 * (1 - fallen) - q * 3 * fallen, 8 - q, q === 1 ? '#fbe6d0' : color)
+    })
+    await nap(120)
+    pool = 0.4 + i * 0.2
+    sound.gulp(3 - i)
+    burst([x + aside * pixel(), y], { n: 7, colors: [color, '#ffb060'], speed: 1.5, up: 1.2, life: 18, spread: wide * 0.2 })
+  }
+  const size = wide * 1.15
+  const stamp = propAt('rituals/stamp.png', size, x, y - size * 0.42)
+  sound.swing(0.5)
+  move(
+    stamp,
+    [
+      { transform: `translate(0,${-wide * 2.4}px) rotate(-16deg) scale(1.5)`, opacity: 0 },
+      { transform: `translate(0,${-wide * 0.9}px) rotate(-7deg) scale(1.3)`, opacity: 1, offset: 0.6 },
+      { transform: 'none', opacity: 1 },
+    ],
+    330,
+    { easing: 'cubic-bezier(.6,0,1,.7)', fill: 'forwards' },
+  )
+  await nap(322)
+  isWax = false
   const item = itemAt(id, wide, x, y)
+  stamp.before(item)
+  sound.slam(0.7)
+  shake(3)
+  ring([x, y], color, (wide / pixel()) * 1.1, 3)
+  burst([x, y + wide * 0.12], { n: 26, colors: [color, '#ff9a4a', '#ffd9a0'], speed: 2.6, up: 0.7, life: 24, spread: wide * 0.7 })
   move(
     item,
     [
-      { transform: `translate(${-wide * 1.4}px,${-wide * 1.6}px) scale(1.9) rotate(-34deg)`, opacity: 0 },
-      { transform: 'scale(1.32) rotate(5deg)', opacity: 1, offset: 0.75 },
-      { transform: 'scale(1.4) rotate(3deg)', opacity: 1 },
+      { transform: 'scale(1.45)', filter: 'brightness(2.3) saturate(1.6)' },
+      { transform: 'scale(1.35)', filter: 'brightness(1.8) saturate(1.5)', offset: 0.4 },
+      { transform: 'scale(1.35)', filter: 'none' },
+    ],
+    760,
+    { fill: 'forwards' },
+  )
+  move(stamp, [{ transform: 'scale(1.08,.86)' }, { transform: 'none', offset: 0.35 }, { transform: 'rotate(4deg)', offset: 0.6 }, { transform: 'rotate(-3deg)' }], 240, { fill: 'forwards' })
+  await nap(250)
+  sound.flick()
+  move(
+    stamp,
+    [
+      { transform: 'rotate(-3deg)', opacity: 1 },
+      { transform: `translate(${wide * 0.2}px,${-wide * 1.1}px) rotate(12deg)`, opacity: 1, offset: 0.7 },
+      { transform: `translate(${wide * 0.3}px,${-wide * 1.5}px) rotate(16deg)`, opacity: 0 },
     ],
     260,
-    { fill: 'forwards', easing: 'ease-in' },
+    { fill: 'forwards', easing: 'ease-out' },
   )
-  sound.page(0)
-  await nap(250)
-  sound.land(1)
-  burst([x, y], { n: 14, colors: ['#d9a35c', '#fbe6b8'], speed: 2, up: 0.4, life: 22, spread: wide })
-  await nap(90)
-  const dagger = propAt('rituals/dagger.png', wide * 0.42, x + wide * 0.03, y - wide * 0.62)
-  const stuck = 'translate(0,0) rotate(9deg)'
-  sound.swing(0.3)
-  move(dagger, [{ transform: `translate(${46 * u}px,${-52 * u}px) rotate(760deg) scale(1.6)` }, { transform: stuck }], 260, { easing: 'cubic-bezier(.5,0,1,.8)', fill: 'forwards' })
-  await nap(256)
-  sound.dagger()
-  shake(2.6)
-  burst([x, y - wide * 0.2], { n: 18, colors: ['#eef3ff', '#ffe9a0', '#d9a35c'], speed: 3, up: 0.9, life: 22 })
-  move(item, [{ transform: 'scale(1.28,1.45) rotate(3deg)' }, { transform: 'scale(1.4) rotate(3deg)' }], 120, { fill: 'forwards' })
-  move(dagger, [9, -3, 15, 3, 12, 7, 9].map((angle) => ({ transform: `rotate(${angle}deg)` })), 340, { fill: 'forwards' })
-  await nap(470)
-  move(item, [{ transform: 'scale(1.4) rotate(3deg)' }, { transform: 'none' }], 170, { fill: 'forwards' })
-  move(dagger, [{ transform: stuck, opacity: 1 }, { transform: `translate(0,${-wide * 0.5}px) rotate(9deg)`, opacity: 0 }], 170, { fill: 'forwards', easing: 'steps(5)' })
+  const smoke = flame(() => burst([x, y - wide * 0.2], { n: 2, colors: ['#cbb9a8', '#8f8494'], speed: 0.4, up: 1.5, g: -0.02, life: 30, spread: wide * 0.6 }))
+  await nap(430)
+  smoke()
+  drop(stamp)
+  move(item, [{ transform: 'scale(1.35)' }, { transform: 'none' }], 170, { fill: 'forwards', easing: 'ease-in' })
   await nap(170)
-  drop(dagger, item)
+  sound.land(0.7)
+  drop(item)
 }
 
 /** White hot, it burns itself into the stone inside a ring of runes, and cools. */

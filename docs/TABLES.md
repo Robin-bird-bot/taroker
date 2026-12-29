@@ -30,7 +30,7 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
   - A glowing line shows between the two cards where it would go, always at the gap nearest the cursor, and those cards part a little. There is no glow where letting go would change nothing
   - Letting go moves the card there. Letting go well above the fan leaves it where it was. In Warot, taking a playing card out over the table turns this into placing it
   - Mouse: press on a card and move. A press without moving is still a click, which picks the card
-  - Touch: press and hold for about a third of a second, then drag. Sliding straight away still looks through the cards
+  - Touch: see "Phone controls" below
   - Holding a card at the end of a long hand scrolls the hand along
   - Dragging never picks or drops a card's selection
   - The order is kept all round. New cards join after the last playing card. It is only how the hand is shown, so it is kept on the device and is not a game action
@@ -39,7 +39,7 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
   - Moving the mouse from the fan to a button must not drop the fan, and pressing one keeps it raised
   - They stay in the same place when part of the hand is switched off
   - Switching a part off also deselects its cards
-- **Touch:** the first tap raises the fan. Sliding a finger looks through the cards. A tap picks a card. A tap elsewhere lowers it.
+- **Touch:** see "Phone controls" below.
 
 ### Turn, log and panels
 - **Whose turn it is:** that player's portrait frame turns white and thicker, with a small diamond beside their name in Taroker.
@@ -65,7 +65,7 @@ Players and opponents will later pick a tarot character as their profile, shown 
   - The table keeps its own colour. The figure lies in it as a dark shadow, with its outline in the Constellation's colour, both faint. The stars and lines are in the table's own blue
   - The figure is as large as fits, by height or width. `box` in `src/data/constellations.json` says where the figure is on its canvas
   - Only the starry background around the table glows, in the Constellation's colour: soft clouds in a few flat steps of pixels, brightest near the table, with twinkling stars
-  - The winner of a round keeps the Constellation. It shows as a tiny card by their portrait in place of a plain marker
+  - Rounds won are three small stars beside the score that fill in one at a time. Pointing at them, or tapping, opens a small window with the Constellations they were won under
 - **Cards the Constellation changes** carry a small chip in the hand, blue for a gain and red for a loss.
 - **Aiming a Tarot:** picking one that can go on a hand outlines the hands it can go on and dims the others. Click the hand, or drag the card there with the same arrow as in Warot. The Hanged Man aims at a player's portrait. A Tarot that goes "on or with" can instead be picked together with cards and played as part of the hand.
 - **Choosing cards** (Magician, High Priestess, Justice, Hanged Man, Sun): the cards lie in the middle over the darkened table. Click one to take it, or click any number to cross them out and press Done.
@@ -85,7 +85,7 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Sigil of Decksight** adds two see-through cards after your own. They cannot be picked or moved.
 - **At the altar** your fan and the Constellation's effect stay visible, because both decide which Rituals are worth playing.
 - **Card powers** (from Tomes, Sigils and Bounties): select a card that can do something and a small button with that Ritual's picture shows above the hand's name.
-- **Rituals in play:** yours go at the bottom left. Opponents' go under their names, or on the portrait's lower edge on an upright phone. Everyone's are always visible, and pointing at one or tapping it shows the full card.
+- **Rituals in play:** yours go at the bottom left. Opponents' go under their names, on an upright phone in a row below the score, never over the portrait. Everyone's are always visible, and pointing at one or tapping it shows the full card.
 
 ## Warot
 - **Three lanes** are drawn on the table as columns in slightly different shades, the middle one lightest.
@@ -95,20 +95,50 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Use** appears in the middle of a selected card that has an ability.
 - **Opening cards:** the table starts empty. One empty lane has a purple dashed outline: the leftmost, or another one the player clicked. Clicking a card in the fan puts it there. Dragging a card to any lane works too.
 - **Double tap or double click** a card in the fan to put it in the leftmost free lane.
-- **Marks on a card in play:** a shield, a lamb or a bomb in the middle. With two of these the shield goes small to the bottom right, so its number shows. In the corners an eye (the other player can see this card), a moon (Hidden), a mine or a red ! (Taunt).
-- **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, swipe it up out of the raised fan. **To draw:** click your deck.
+- **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, see "Phone controls". **To draw:** click your deck.
 - **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions.
 - **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one opens a big window beside it with its ability and each perk. On touch, one tap opens the window and a second tap opens all of that player's Tarots.
 - **Use on a Tarot:** pointing at Justice, Death or the Devil shows a red Use button on it with its mana cost as orbs, dimmed when it cannot be used. On touch the button is in the window.
 - **Choices:** the perk's name and a Skip button in the middle, a dashed outline on the lanes that can be picked, and hand cards that cannot be picked go dark.
 - **Perks used from the hand** (Ranged, Subterfuge, Shield Pack): select the card and the lanes it can be used on get the dashed outline. On a sideways phone the hand lowers after a card is picked.
-- **Ask for draw** is a button near Log and Menu. It says "Asked for draw" while yours is on, and turns gold and says "Accept draw" when the opponent asks.
 - **Mana** is a row of 4 orbs beside each player's Tarots.
+- **Numbers on perk cards** have no box behind them. A setting for easier reading, off by default, puts them on a dark box with a gold edge and in lighter colours (`.pbox` in the prototype).
 - **A card changed by a perk:** its attack and defense are on small tags at its bottom corners, only when they are not simply its rank. Pointing at it opens a window with the perk and what it does. On touch, hold the card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
-- **Menu** is beside Log on a computer and under it on a sideways phone. On an upright phone it is at the bottom left, clear of the opponent's mana. Items from phase 7 go beside it.
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.
 - Phase 6: more powerful reveals for Rising, Ascended, Planet and Anomaly Constellations.
-- Profiles: tarot characters to choose as a portrait, for the player and for opponents.
+- Profiles: tarot characters to choose as a portrait, for the player and for opponents. Wyatt wants these as pixel sprites that may be edited or redrawn from the cards. The style guide is the theme banners (`public/art/burdens/figure-<theme>.png`) and the redrawn figures in `design/sprites/front-<theme>.png`: facing front, centred, head in the upper half with dark space round it, shoulders sloping to the edges, a slow rise and fall.
+
+## Phone controls
+Wyatt's scheme, the same in both games. It applies whenever a finger is used, whatever the screen size. A mouse keeps its own controls.
+- **Look through the hand:** hold a finger on the fan and slide. Letting go leaves that card in focus, large and readable, with the fan still up. A tap elsewhere lowers the fan.
+- **Taroker, select:** tap the card in focus, or drag any card up out of the fan. It moves to a **row above the fan** that shows everything selected, right above the hand's name and the Play button.
+- **Taroker, unselect:** tap a card in the row, or drag it back into the fan. Where it is dropped is its new place in the hand, and that is also how cards are put in order on a phone.
+- **Warot:** with a card in focus, tap an open lane, or drag the card out to a lane. All open lanes light up while a card is in focus.
+- **Confirm:** in Warot the card waits in its lane with a Confirm button beside it. Tapping another open lane moves it there, tapping the waiting card takes it back. Taroker's Tarots that are aimed at a hand or a player also wait for Confirm. Playing a hand needs none: Play already is one.
+- **Sideways phone, Warot:** the raised fan would cover your own lanes, so when the finger lifts the fan drops back down and only the card in focus stays up.
+
+## Rituals: places, drawing, and the window
+- **Places open one at a time:** 1 Ritual may be in play in the first round of a game, 2 in the second, 3 from the third on. It holds for every player and starts again with a new game. Round 1 opens the middle place, round 2 the left and middle. A closed place has a chained lock (`rituals/lock.png`). When a new one opens, the lock shakes, snaps and bursts.
+- **New Rituals are drawn face down.** Each shows its kind's icons flicking past (`rituals/kinds.png`, 6 frames of 48 x 48: tome, potion, sigil, relic, bounty, misc). A click or tap slows the icons down until they stop on the right kind, then the item bursts out in its own colour and its text is typed out in that colour, in under a second, and cools to white. Rituals the player already held are simply there from the start, open.
+- Begin opens whatever is still closed. A second press starts the round. With effects off, everything is open at once.
+- **The icons are Wyatt's own** (`design/source/ritual-kind-icons.png` and `-2.png`), all in white (`rituals/kinds.png`).
+- **Waiting items float.** Each item in the row moves up and down by about 3% of its size and sways by up to 3 degrees, at its own pace (4.3 to 5.1 seconds). It stops under the pointer. Items already set on the altar stand still.
+- **Everyone chooses at once.** Nobody sees another player's choice before their own is made. The server must not send other players' Ritual choices to a player who has not pressed Begin.
+- **The ritual circle** (`rituals/circle.png`, 24 frames of 184 x 104, and `rituals/orb.png`, 24 frames of 48 x 48) shows after Begin while anyone is still choosing. The players sit round it, you in front. Dots blink over a player who is still choosing, and their portrait is dim. A choice rises out of the portal as a white shape, takes its colours, shows its name, and flies to its owner. When a player is ready their portrait lights and a line of light in their colour runs into the circle. Hovering or tapping an item at the circle shows its text. When all are ready the circle flares and the table returns. If nobody is still choosing, the circle is skipped.
+- **Then the effects run**, player by player in turn order from the dealer. Tome of Morphing chooses its Potion here; with none to copy it returns to the hand.
+- **Behind the circle** small stars twinkle, drawn by the same code as those around the table, in violet.
+- The prototype (`design/feel/taroker-ritual-circle.js`) invents the other players' choices and times, and always leaves one player choosing so that the circle can be seen. The real game must use the real times.
+- **The window.** Whenever a Ritual or a Tarot waits for a choice, a window shows its picture, its name and what to choose. It sits where it covers none of the things to choose from, and closes with the choice. The words are in the prototype (`using(...)`).
+- **Pictures** are centred on their cards. On the altar they stand on their feet instead.
+
+## Themes and Burdens
+Pictures: `design/phase-6b/`.
+- **Choosing themes:** five banners at the start of a game, any number on or off. An unlit one is grey. The last choice is remembered. Pointing at a banner, or tapping it, opens a window with what the theme is about and what its Burden does. Three and two in a row on an upright phone.
+- **A themed Tarot** looks like the others, with its own moving layer, its text, and under it the Burden and its stacks, such as "Burned x2".
+- **On a card in the hand or on the table:** a layer over the card (`burdens/card-*.png`, 16 frames, 1.28 seconds) and one small chip with everything Burdens add or take. A card with several shows all layers.
+- **On a player:** a layer around the edge of the portrait (`burdens/face-*.png`). With several they take turns every 2.6 seconds. Under it a badge for each Burden with its stacks, and the chosen suit for Sanguine.
+- **The window:** pointing at a card or a portrait says what is wrong with it, with the real odds for that player's stacks. On touch: hold a finger on it, or slide over the hand.
+- **The buttons beside the raised hand** also switch between the fan and straight rows (see "Both games: hand layout" in `DECISIONS.md`).

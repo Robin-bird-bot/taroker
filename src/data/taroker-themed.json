@@ -1,0 +1,402 @@
+[
+ {
+  "id": 100,
+  "theme": "fiery",
+  "name": "Fiery Justice",
+  "burden": "Burned",
+  "stacks": 1,
+  "play": "both",
+  "text": "Pentagrams and Wands gain +2. A High Card or straight gains +6.",
+  "art": "fiery-justice"
+ },
+ {
+  "id": 101,
+  "theme": "fiery",
+  "name": "Fiery Emperor",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "both",
+  "text": "Face cards gain +3. A hand of only face cards gains +10 instead.",
+  "art": "fiery-emperor"
+ },
+ {
+  "id": 102,
+  "theme": "fiery",
+  "name": "Fiery Devil",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "both",
+  "text": "Burn face cards from your hand here. +4 for each.",
+  "art": "fiery-devil"
+ },
+ {
+  "id": 103,
+  "theme": "fiery",
+  "name": "Fiery Chariot",
+  "burden": "Burned",
+  "stacks": 3,
+  "play": "mine",
+  "text": "Play two hands this turn. This one gains +4 for each suit found in both.",
+  "art": "fiery-chariot"
+ },
+ {
+  "id": 104,
+  "theme": "fiery",
+  "name": "Fiery Sun",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "both",
+  "text": "Pick a rank. Everyone discards it from their hand. +1 for each card.",
+  "art": "fiery-sun"
+ },
+ {
+  "id": 105,
+  "theme": "fiery",
+  "name": "Fiery Lovers",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "mine",
+  "text": "Join two of your hands. Pentagrams and Wands +3, Cups and Swords -3.",
+  "art": "fiery-lovers"
+ },
+ {
+  "id": 106,
+  "theme": "fiery",
+  "name": "Fiery Wheel",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "solo",
+  "text": "Pass Cups and Swords to a neighbor, who discards as many. Then draw back up.",
+  "art": "fiery-wheel"
+ },
+ {
+  "id": 107,
+  "theme": "fiery",
+  "name": "Fiery Fool",
+  "burden": "Burned",
+  "stacks": 2,
+  "play": "both",
+  "text": "Your top card burns here. Its rank gains +6 and its suit +3.",
+  "art": "fiery-fool"
+ },
+ {
+  "id": 110,
+  "theme": "celestial",
+  "name": "Celestial Justice",
+  "burden": "Blind",
+  "stacks": 2,
+  "play": "both",
+  "text": "Swords and Wands gain +2. Look at a card of your deck for each card here. Discard any.",
+  "art": "celestial-justice"
+ },
+ {
+  "id": 111,
+  "theme": "celestial",
+  "name": "Celestial Magician",
+  "burden": "Blind",
+  "stacks": 1,
+  "play": "solo",
+  "text": "Look at your next six cards. Discard three.",
+  "art": "celestial-magician"
+ },
+ {
+  "id": 112,
+  "theme": "celestial",
+  "name": "Celestial Hermit",
+  "burden": "Blind",
+  "stacks": 4,
+  "play": "solo",
+  "text": "Set your hand aside and draw 10. Play every hand you can, all in one turn. No High Cards.",
+  "art": "celestial-hermit"
+ },
+ {
+  "id": 113,
+  "theme": "celestial",
+  "name": "Celestial Moon",
+  "burden": "Blind",
+  "stacks": 1,
+  "play": "solo",
+  "text": "Turn over cards until a Wand or Sword. Put them back in any order.",
+  "art": "celestial-moon"
+ },
+ {
+  "id": 114,
+  "theme": "celestial",
+  "name": "Celestial Star",
+  "burden": "Blind",
+  "stacks": 2,
+  "play": "solo",
+  "text": "Trade any cards for new ones. Keep them, or take yours back.",
+  "art": "celestial-star"
+ },
+ {
+  "id": 115,
+  "theme": "celestial",
+  "name": "Celestial Empress",
+  "burden": "Blind",
+  "stacks": 3,
+  "play": "solo",
+  "text": "This turn a flush can be any size. A straight flush needs four, and its bonus doubles.",
+  "art": "celestial-empress"
+ },
+ {
+  "id": 116,
+  "theme": "celestial",
+  "name": "Celestial Judgement",
+  "burden": "Blind",
+  "stacks": 3,
+  "play": "solo",
+  "text": "Draw 5 cards. Add any that fit to your played hands.",
+  "art": "celestial-judgement"
+ },
+ {
+  "id": 117,
+  "theme": "celestial",
+  "name": "Celestial Fool",
+  "burden": "Blind",
+  "stacks": 2,
+  "play": "solo",
+  "text": "Two face-down cards act as Jokers. Once played, swap them out to keep the real card.",
+  "art": "celestial-fool"
+ },
+ {
+  "id": 120,
+  "theme": "corrupted",
+  "name": "Corrupted Justice",
+  "burden": "Sanguine",
+  "stacks": 1,
+  "play": "both",
+  "text": "Cups and Swords gain +2. Pentagrams and Wands do too if there are as many, or lose 2.",
+  "art": "corrupted-justice"
+ },
+ {
+  "id": 121,
+  "theme": "corrupted",
+  "name": "Corrupted Priestess",
+  "burden": "Sanguine",
+  "stacks": 3,
+  "play": "mine",
+  "text": "Swap up to four cards with your hand. +10 if the type changes.",
+  "art": "corrupted-priestess"
+ },
+ {
+  "id": 122,
+  "theme": "corrupted",
+  "name": "Corrupted Hanged Man",
+  "burden": "Sanguine",
+  "stacks": 4,
+  "play": "solo",
+  "text": "After each hand this turn, draw and play another type for free. Up to 3 hands.",
+  "art": "corrupted-hanged-man"
+ },
+ {
+  "id": 123,
+  "theme": "corrupted",
+  "name": "Corrupted Tower",
+  "burden": "Sanguine",
+  "stacks": 3,
+  "play": "mine",
+  "text": "Build a second hand through one of its cards. Its points are added.",
+  "art": "corrupted-tower"
+ },
+ {
+  "id": 124,
+  "theme": "corrupted",
+  "name": "Corrupted Hierophant",
+  "burden": "Sanguine",
+  "stacks": 2,
+  "play": "solo",
+  "text": "Draw 3 Rituals. Discard any to draw 2 cards for each.",
+  "art": "corrupted-hierophant"
+ },
+ {
+  "id": 125,
+  "theme": "corrupted",
+  "name": "Corrupted Strength",
+  "burden": "Sanguine",
+  "stacks": 2,
+  "play": "both",
+  "text": "Turns ranks upside down. A King counts 2 and a 2 counts 13.",
+  "art": "corrupted-strength"
+ },
+ {
+  "id": 126,
+  "theme": "corrupted",
+  "name": "Corrupted Temperance",
+  "burden": "Sanguine",
+  "stacks": 1,
+  "play": "mine",
+  "text": "+5 for each of your Burdens. They are all cured after the round.",
+  "art": "corrupted-temperance"
+ },
+ {
+  "id": 127,
+  "theme": "corrupted",
+  "name": "Corrupted Fool",
+  "burden": "Sanguine",
+  "stacks": 2,
+  "play": "both",
+  "text": "Jokers are worth 0, but give +5 to the suits of the cards beside them.",
+  "art": "corrupted-fool"
+ },
+ {
+  "id": 130,
+  "theme": "plagued",
+  "name": "Plagued Justice",
+  "burden": "Infected",
+  "stacks": 3,
+  "play": "both",
+  "text": "Cups and Pentagrams gain +2. Draw a card for every hand in play.",
+  "art": "plagued-justice"
+ },
+ {
+  "id": 131,
+  "theme": "plagued",
+  "name": "Plagued Hermit",
+  "burden": "Infected",
+  "stacks": 2,
+  "play": "both",
+  "text": "All cards lose 2. This round, take an extra card or a discarded one whenever you draw.",
+  "art": "plagued-hermit"
+ },
+ {
+  "id": 132,
+  "theme": "plagued",
+  "name": "Plagued Priestess",
+  "burden": "Infected",
+  "stacks": 2,
+  "play": "both",
+  "text": "Put up to four of your cards here. The hand loses their value.",
+  "art": "plagued-priestess"
+ },
+ {
+  "id": 133,
+  "theme": "plagued",
+  "name": "Plagued World",
+  "burden": "Infected",
+  "stacks": 1,
+  "play": "mine",
+  "text": "Give up a hand of two or more and play it again. Your used Plagued Tarots return to your deck.",
+  "art": "plagued-world"
+ },
+ {
+  "id": 134,
+  "theme": "plagued",
+  "name": "Plagued Devil",
+  "burden": "Infected",
+  "stacks": 3,
+  "play": "solo",
+  "text": "Discard a card above 5. Take back a discarded card for each point above 5.",
+  "art": "plagued-devil"
+ },
+ {
+  "id": 135,
+  "theme": "plagued",
+  "name": "Plagued Chariot",
+  "burden": "Infected",
+  "stacks": 1,
+  "play": "both",
+  "text": "+5. If its owner has no Burdens, they are Infected now and keep this card.",
+  "art": "plagued-chariot"
+ },
+ {
+  "id": 136,
+  "theme": "plagued",
+  "name": "Plagued Death",
+  "burden": "Infected",
+  "stacks": 3,
+  "play": "mine",
+  "text": "Give up a hand and play it again. Its ranks leave every played hand.",
+  "art": "plagued-death"
+ },
+ {
+  "id": 137,
+  "theme": "plagued",
+  "name": "Plagued Fool",
+  "burden": "Infected",
+  "stacks": 2,
+  "play": "both",
+  "text": "Takes the place of a card and its points, until its owner puts that rank back.",
+  "art": "plagued-fool"
+ },
+ {
+  "id": 140,
+  "theme": "hexed",
+  "name": "Hexed Justice",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "both",
+  "text": "Swords and Pentagrams gain +2. A rival loses a random card for each Cup and Wand.",
+  "art": "hexed-justice"
+ },
+ {
+  "id": 141,
+  "theme": "hexed",
+  "name": "Hexed Moon",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "both",
+  "text": "Pick a card. It gains +8, and others of its suit lose 5.",
+  "art": "hexed-moon"
+ },
+ {
+  "id": 142,
+  "theme": "hexed",
+  "name": "Hexed Hierophant",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "mine",
+  "text": "After the last turn, swap its Swords and Pentagrams with your hand. The type stays.",
+  "art": "hexed-hierophant"
+ },
+ {
+  "id": 143,
+  "theme": "hexed",
+  "name": "Hexed Magician",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "solo",
+  "text": "Discard 5 or more. Then draw until you guess the suit.",
+  "art": "hexed-magician"
+ },
+ {
+  "id": 144,
+  "theme": "hexed",
+  "name": "Hexed Emperor",
+  "burden": "Cursed",
+  "stacks": 1,
+  "play": "solo",
+  "text": "Put your next five Tarots in any order.",
+  "art": "hexed-emperor"
+ },
+ {
+  "id": 145,
+  "theme": "hexed",
+  "name": "Hexed Hanged Man",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "both",
+  "text": "Bet a card on the suit of your next one. Each right guess draws two.",
+  "art": "hexed-hanged-man"
+ },
+ {
+  "id": 146,
+  "theme": "hexed",
+  "name": "Hexed Star",
+  "burden": "Cursed",
+  "stacks": 2,
+  "play": "both",
+  "text": "After the round, +10 if no other hand has its type. If one does, that hand loses 5.",
+  "art": "hexed-star"
+ },
+ {
+  "id": 147,
+  "theme": "hexed",
+  "name": "Hexed Fool",
+  "burden": "Cursed",
+  "stacks": 3,
+  "play": "solo",
+  "text": "A Joker. The rank it becomes leaves every rival’s hand and table.",
+  "art": "hexed-fool"
+ }
+]
