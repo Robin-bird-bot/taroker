@@ -195,6 +195,28 @@ describe('choosing at the same time', () => {
       }
     }
   })
+  it.each([2, 3, 4])('goes on to the first turn with none, one, two or three Rituals each, with %i players', (seats) => {
+    // Potions and Bounties, which ask nothing.
+    const plain = [85, 97, 104]
+    for (const count of [0, 1, 2, 3]) {
+      let state: TarokerState = { ...altarStart(seats, count + 1), round: 3 }
+      for (let seat = 0; seat < seats; seat++) state = holdRituals(state, seat, plain)
+      for (let seat = 0; seat < seats; seat++) {
+        for (const ritual of plain.slice(0, count)) state = act(state, { type: 'place', seat, ritual })
+        state = act(state, { type: 'begin', seat })
+      }
+      expect([state.phase, state.pending, missing(state)]).toEqual(['playing', null, null])
+      expect(state.players.map(({ active }) => active.length)).toEqual(Array(seats).fill(count))
+    }
+    // And everyone with another number.
+    let state: TarokerState = { ...altarStart(seats, 9), round: 3 }
+    for (let seat = 0; seat < seats; seat++) state = holdRituals(state, seat, plain)
+    for (let seat = seats - 1; seat >= 0; seat--) {
+      for (const ritual of plain.slice(0, seat)) state = act(state, { type: 'place', seat, ritual })
+      state = act(state, { type: 'begin', seat })
+    }
+    expect([state.phase, ...state.players.map(({ active }) => active.length), missing(state)]).toEqual(['playing', ...Array.from({ length: seats }, (_, seat) => seat), null])
+  })
   it('shows everything at once, and starts it player by player from the dealer', () => {
     let state: TarokerState = { ...altarWith([TRAITORS]), dealer: 1, turn: 1 }
     state = holdRituals(holdRituals(state, 1, [58]), 2, [HEARTINESS])

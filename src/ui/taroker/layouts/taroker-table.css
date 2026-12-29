@@ -319,7 +319,13 @@
   top: calc(100% - (var(--bottom) + 0.2) * var(--u));
   padding: calc(0.3 * var(--u)) calc(1.4 * var(--u));
   background: var(--bg);
-  font: calc(1.9 * var(--f)) / 1 Alagard, DotGothic, serif;
+  font: calc(1.9 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  /* What does not fit on one line goes on two */
+  width: max-content;
+  max-width: calc(100% - 2 * var(--u));
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 /* ---------- Your buttons ---------- */

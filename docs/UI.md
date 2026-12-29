@@ -56,13 +56,16 @@ Design every screen for a computer, a phone held sideways and a phone held uprig
 What the tables look like is in `docs/TABLES.md`. Pieces that both tables use are in `src/ui/table/`:
 - `screen.ts`: which of the three shapes the screen is, and how big `u` is
 - `TableTop.tsx`, `Portrait.tsx`: the table and its edge, and a player's picture
-- `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at. `order.ts` keeps the player's own order as cards come and go
+- `Fan.tsx`: your hand. `fanLayout.ts` holds its sizes and works out where each card goes and which one is pointed at. `rowLayout.ts` does the same for straight rows, and for the row of cards that a finger has taken out. `order.ts` keeps the player's own order as cards come and go
+- `thumb.ts`: whether a finger or a mouse is in use. Whatever touched the screen last decides, not the size of the screen
+- `press.ts`: which card a press was meant for. Use it for anything on the table that can be clicked while things move, never the browser's own click
+- `Confirm.tsx`: the button that settles where a card goes. `Ending.tsx`: the end of a game. `Star.tsx`: a round won
 - `Panel.tsx`: a box in the middle of the darkened game that scrolls when it is too long, and `LogPanel`, the log. Each game writes its own log lines. `MenuPanel.tsx` is the menu
 - `useShow.ts`: keeps the table on the old picture while a move is played out, then moves on to the new one
 
 Each game's table is split in two so its layout can be swapped without touching the game. For Taroker:
 - `src/ui/taroker/tableData.ts` works out everything there is to show (`TableData`) and lists what a player can do (`TableActions`). `useTable.ts` turns taps into moves
-- `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, column sizes in `columns.ts`, the altar in `Altar.tsx` with its places in `altarPlaces.ts`, and what a Ritual asks in `Choice.tsx`. They only draw. A test fails if a layout imports rules or makes moves itself
+- `src/ui/taroker/layouts/` holds what is drawn: `TarokerTable.tsx`, the opened hand in `OpenHand.tsx`, column sizes in `columns.ts`, the altar in `Altar.tsx`, the ritual circle in `Circle.tsx` and the banners in `Banners.tsx`, each with its places in a file beside it, Burdens in `Burdens.tsx`, the window that opens when you point at something in `Look.tsx`, the box that says what is at work in `AtWork.tsx`, and what a card asks in `Choice.tsx`. They only draw. A test fails if a layout imports rules or makes moves itself
 - `src/ui/taroker/Panels.tsx` holds what opens over the table: the menu, the hand list, the log and the piles
 
 To swap: write a new component in `layouts/` that takes `TableProps`, then change the one import at the top of `TarokerGame.tsx`.
@@ -74,6 +77,7 @@ Warot's table is built the same way in `src/ui/warot/`. Its layout is `layouts/W
 - What a move looks like is in each game's `shows.ts`, and Taroker's scoring show is in `scoring.ts`. Each gets the table from before the move and after it. The rules have already finished
 - Each Tarot's animation is in `src/ui/taroker/effects/`: `alone.ts` for those played by themselves, `onHand.ts` for those that go on a hand, and `reveal.ts` for the Constellation. `strike.ts` shows a hand's cards gaining or losing. The numbers come from the rules' own steps, never from the animation
 - What Rituals do is in the same folder: `altar.ts` (rising, placing, leaving), `entrances.ts` (how each type comes into play), `powers.ts` (card powers), `rituals.ts` (when one pays or changes something) and `steps.ts` (one move shown one thing at a time)
+- Themes are there too: `themed.ts` (what each of the 40 themed Tarots does), `themeShow.ts` (what breaks out around it), `strikes.ts` (what Burdens do to cards, before a turn and while drawing), `receiving.ts` (Burdens arriving, fading and being cured), `sight.ts` (cards going dark), `banners.ts` and `circle.ts`
 - `src/ui/taroker/dev/` is the Test panel. It is left out of the real site: only a computer running `npm run dev` has it, in the menu during a Taroker game
 - `run.ts` is the clock. `stopShows()` ends everything at once and leaves nothing behind. Turning the phone, leaving and a new game all call it
 - Effects read the table by its `data-` names, such as `data-pile="draw"` and `data-hand="0-1"`. A new layout has to keep those
@@ -86,12 +90,16 @@ Phones have no hover, so nothing may depend on it.
 
 | | Mouse | Touch |
 |---|---|---|
-| Preview a card | hover, after a short delay | slide a finger across your hand. Elsewhere, press and hold, or tap a card you cannot play |
-| Select a card | click | tap (it lifts and shows its preview) |
-| Play or discard | button | button |
-| Move a card in your hand | press and drag | press and hold, then drag |
+| Preview a card | hover, after a short delay | hold a finger on your hand and slide. The card you let go of stays in focus. Elsewhere, press and hold, or tap |
+| Select a card, Taroker | click | tap the card in focus, or drag any card up. It goes to the row above the hand |
+| Unselect | click again | tap it in the row, or drag it back into the hand |
+| Play a card, Warot | click it, then a lane | with a card in focus tap a lane, or drag it there. Then Confirm |
+| Play or discard | button | button. Tarots aimed at a hand or a player wait for Confirm |
+| Move a card in your hand | press and drag | drag it out, and back in where you want it |
 
-From the keyboard, Shift and an arrow key moves a card. Dragging only ever rearranges the hand. It is never the only way to do anything in the game.
+The finger's way is in `docs/TABLES.md` under "Phone controls". A round button switches the hand between a fan and straight rows. It is remembered, and holds for both games.
+
+From the keyboard, Shift and an arrow key moves a card. Dragging is never the only way to do anything in the game.
 
 ## Clear for everyone
 - Suits and effects are never shown by colour alone.
