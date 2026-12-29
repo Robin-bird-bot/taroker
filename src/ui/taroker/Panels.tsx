@@ -27,7 +27,7 @@ export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, on
   const shared = { screen, onClose }
   switch (panel) {
     case 'menu':
-      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} onTest={TestPanel ? () => onOpen('test') : undefined} />
+      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} isAsking onTest={TestPanel ? () => onOpen('test') : undefined} />
     case 'test':
       return (
         TestPanel && (

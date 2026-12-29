@@ -34,7 +34,7 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
-.altar-lock, .kinds, .circle > canvas { image-rendering: pixelated; }
+.altar-lock, .kinds, .circle > canvas, .taroker-setup > canvas { image-rendering: pixelated; }
 /* The ritual circle: 24 pictures of light running round the runes, and 24 of the portal in its middle */
 .circle-ring, .circle-portal {
   background-size: 2400% 100%;

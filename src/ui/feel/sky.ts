@@ -40,6 +40,30 @@ export function drawStars(canvas: HTMLCanvasElement, { stars, lines }: Stars, al
   })
 }
 
+/** A small drawing of a Constellation, `high` pixels tall and as wide as it needs to be. Every third star is a large one. */
+export function drawOutline(canvas: HTMLCanvasElement, { stars, lines }: Stars, high: number) {
+  const cx = canvas.getContext('2d')
+  if (!cx) return
+  const [across, down] = [stars.map(([x]) => x), stars.map(([, y]) => y)]
+  const [left, top] = [Math.min(...across), Math.min(...down)]
+  const scale = (high - 6) / (Math.max(...down) - top)
+  canvas.width = Math.round((Math.max(...across) - left) * scale) + 8
+  canvas.height = high
+  const spots = stars.map(([x, y]) => [Math.round((x - left) * scale) + 4, Math.round((y - top) * scale) + 3])
+  cx.fillStyle = '#8a86c8'
+  for (const [from, to] of lines) {
+    const [[x0, y0], [x1, y1]] = [spots[from], spots[to]]
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))
+    for (let i = 0; i <= steps; i++) cx.fillRect(Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), 1, 1)
+  }
+  cx.fillStyle = '#ffffff'
+  spots.forEach(([x, y], i) => {
+    const reach = i % 3 === 0 ? 2 : 1
+    cx.fillRect(x - reach, y, reach * 2 + 1, 1)
+    cx.fillRect(x, y - reach, 1, reach * 2 + 1)
+  })
+}
+
 /** Which of two neighbouring colours a pixel gets, so that steps between them look ragged. 4 x 4 pixels, repeated. */
 export const RAGGED = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((step) => step / 16)
 /** A number from 0 to 1 that always belongs to the same place. */

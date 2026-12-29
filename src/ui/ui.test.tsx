@@ -93,7 +93,7 @@ describe('settings', () => {
 
 describe('addresses', () => {
   it('lead back to the same screen', () => {
-    for (const path of ['#/', '#/settings', '#/play/warot', '#/cards/warot/playing', '#/cards/taroker/tarots/moon']) {
+    for (const path of ['#/', '#/settings', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/cards/warot/playing', '#/cards/taroker/tarots/moon']) {
       expect(routePath(parseRoute(path))).toBe(path)
     }
   })

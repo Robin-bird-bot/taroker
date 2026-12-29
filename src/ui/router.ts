@@ -3,10 +3,13 @@ import { GAMES, type Game } from '../data'
 
 /** Every screen has its own address after the #, so the phone's back gesture works. */
 export type CardSet = 'tarots' | 'playing'
+const SETUP_PAGES = ['players', 'rules', 'tarots', 'rituals', 'sky'] as const
+export type SetupPage = (typeof SETUP_PAGES)[number]
 export type Route =
   | { screen: 'menu' }
   | { screen: 'settings' }
-  | { screen: 'play'; game: Game }
+  /** With `setup`, Taroker's settings for a new game: all windows, or the page of one of them. */
+  | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
 
 const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
@@ -14,7 +17,7 @@ const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 export function parseRoute(hash: string): Route {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
   if (screen === 'settings') return { screen }
-  if (screen === 'play' && isGame(game)) return { screen, game }
+  if (screen === 'play' && isGame(game)) return game === 'taroker' && set === 'setup' ? { screen, game, setup: SETUP_PAGES.find((page) => page === card) ?? 'all' } : { screen, game }
   if (screen === 'cards') {
     return {
       screen,
@@ -29,7 +32,7 @@ export function parseRoute(hash: string): Route {
 export function routePath(route: Route): string {
   if (route.screen === 'menu') return '#/'
   if (route.screen === 'settings') return '#/settings'
-  if (route.screen === 'play') return `#/play/${route.game}`
+  if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')
   return ['#/cards', route.game, route.set, route.card].filter(Boolean).join('/')
 }
 
@@ -38,7 +41,7 @@ const listeners = new Set<() => void>()
 const depth = (): number => history.state?.depth ?? 0
 
 export function go(route: Route, { replace = false } = {}) {
-  const state = { depth: replace ? depth() : depth() + 1 }
+  const state = { depth: replace ? depth() : depth() + 1, from: replace ? history.state?.from : location.hash }
   if (replace) history.replaceState(state, '', routePath(route))
   else history.pushState(state, '', routePath(route))
   listeners.forEach((listener) => listener())
@@ -48,6 +51,12 @@ export function go(route: Route, { replace = false } = {}) {
 export function goBack(parent: Route) {
   if (depth() > 0) history.back()
   else go(parent, { replace: true })
+}
+
+/** Leaves this screen for good. When the next one is the one we came from, that is one step back, so that no screen is there twice. */
+export function goOn(route: Route) {
+  if (depth() > 0 && history.state.from === routePath(route)) history.back()
+  else go(route, { replace: true })
 }
 
 const subscribe = (listener: () => void) => {

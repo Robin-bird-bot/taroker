@@ -10,7 +10,7 @@ import { useDeckImages } from '../cards/looks'
 import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { fetchThemePictures } from './effects/themeShow'
-import { goBack } from '../router'
+import { go, goBack, type SetupPage } from '../router'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -21,10 +21,10 @@ import { SkyBehind } from './layouts/Sky'
 import { TarokerTable as Table } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
 import { burdenArt } from './pieces'
-import { Setup } from './Setup'
+import { Setup } from './setup/Setup'
 import { playTaroker } from './shows'
 import { sceneOf } from './sight'
-import { act, leaveGame, newGame, useTaroker, YOU } from './store'
+import { act, newGame, useTaroker, YOU } from './store'
 import { isAtAltar, stillChoosing, type PanelName, type TarokerScene } from './tableData'
 import { isChoosingTime, useChoosingBots } from './useChoosingBots'
 import { useTable } from './useTable'
@@ -32,7 +32,7 @@ import './taroker.css'
 import '../feel/tarots.css'
 import '../feel/burdens.css'
 
-export function TarokerGame() {
+export function TarokerGame({ setup }: { setup?: SetupPage | 'all' }) {
   const game = useTaroker()
 
   // Fetch every card picture up front, so none pops in late on a slow connection.
@@ -46,13 +46,14 @@ export function TarokerGame() {
     // Only needed once per visit.
   }, [])
 
-  return game ? (
+  // A game that is going on waits while the settings for a new one are open.
+  return game && !setup ? (
     <>
       <Playing key={game.id} state={game.state} order={game.order} closed={game.closed} />
       <Wardrobe />
     </>
   ) : (
-    <Setup />
+    <Setup page={setup === 'all' || !setup ? null : setup} />
   )
 }
 
@@ -126,7 +127,7 @@ function Playing({ state, order, closed }: { state: TarokerState; order: string[
           screen={screen}
           onClose={close}
           onOpen={(panel) => setOpen({ panel })}
-          onNewGame={leaveGame}
+          onNewGame={() => go({ screen: 'play', game: 'taroker', setup: 'all' })}
           onLeave={() => goBack({ screen: 'menu' })}
         />
       )}

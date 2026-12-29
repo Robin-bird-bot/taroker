@@ -44,8 +44,8 @@ describe('saving', () => {
     const { taroker, warot } = await reload()
     taroker.newGame(1, STANDARD, 3)
     warot.newGame(3)
-    taroker.leaveGame()
-    expect(Object.keys(kept)).toEqual(['taroker.game.warot'])
+    warot.leaveGame()
+    expect(Object.keys(kept)).toEqual(['taroker.game.taroker'])
   })
   it.each([
     ['an older version', '{"version":0,"data":{}}'],

@@ -25,7 +25,7 @@ function Screen() {
     case 'menu':
       return <MainMenu />
     case 'play':
-      return route.game === 'taroker' ? <TarokerGame /> : <WarotGame />
+      return route.game === 'taroker' ? <TarokerGame setup={route.setup} /> : <WarotGame />
     case 'cards':
       return <Gallery game={route.game} set={route.set} cardId={route.card} />
     case 'settings':

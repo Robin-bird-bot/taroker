@@ -44,8 +44,9 @@ export function MainMenu() {
   // The message has been read once this screen is left.
   useEffect(() => () => forgetDropped(), [])
   const play = (game: Game, isNew: boolean) => {
-    // Taroker asks how many opponents first, and Warot deals at once.
-    if (isNew) (game === 'taroker' ? taroker : warot).leaveGame()
+    // Taroker has settings to choose first, and its game goes on until the new one begins. Warot deals at once.
+    if (game === 'taroker') return go({ screen: 'play', game, ...((isNew || !canContinue.taroker) && { setup: 'all' }) })
+    if (isNew) warot.leaveGame()
     go({ screen: 'play', game })
   }
   return (

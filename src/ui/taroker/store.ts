@@ -57,8 +57,6 @@ export function newGame(opponents: number, settings: GameSettings = STANDARD, se
   set({ state, order: [], closed: state.players[YOU].rituals, id: ++games })
 }
 
-export const leaveGame = () => set(null)
-
 export function arrangeHand(order: string[]) {
   if (!table) return
   const result = taroker.applyAction(table.state, { type: 'arrange', seat: YOU, order: orderFor(table.state, YOU, order) })

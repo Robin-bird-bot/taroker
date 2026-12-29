@@ -1,7 +1,6 @@
 /* Taroker's colours, symbols and panels. Frames and buttons are in ../table/table.css, and where things go
    on the table is in layouts/. */
-.taroker-table,
-.taroker-setup {
+.taroker-table {
   --bg: #0a0e1b;
   --felt: #18213f;
   --line: #35477f;
@@ -68,61 +67,3 @@
   clip-path: none;
 }
 .upright .sky-panel { width: calc(44 * var(--u)); }
-/* ---------- Before the game ---------- */
-.setup {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  align-content: safe center;
-  justify-items: center;
-  gap: 20px;
-  padding: 8px var(--in-right) var(--in-bottom) var(--in-left);
-  overflow: hidden auto;
-  text-align: center;
-}
-.setup h2 {
-  font: 24px / 1 Alagard, DotGothic, serif;
-}
-.setup p {
-  max-width: 44em;
-}
-.setup-choices {
-  display: flex;
-  gap: 12px;
-}
-.setup-choices button {
-  width: min(200px, 28vw);
-  min-height: 100px;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  background: var(--red);
-}
-.setup-choices .count {
-  font: 48px / 1 EditUndo, DotGothic, monospace;
-}
-.setup-choices .names {
-  font: 16px / 1 Alagard, DotGothic, serif;
-}
-@media (hover: hover) {
-  .setup-choices button:hover { background: #e0251a; }
-}
-@media (orientation: portrait) {
-  .setup-choices {
-    flex-direction: column;
-    width: min(100%, 420px);
-  }
-  .setup-choices button {
-    width: 100%;
-    min-height: 88px;
-  }
-}
-@media (min-width: 1000px) and (min-height: 600px) {
-  .setup { gap: 36px; }
-  .setup h2 { font-size: 40px; }
-  .setup-choices { gap: 20px; }
-  .setup-choices button { width: 300px; min-height: 180px; gap: 16px; }
-  .setup-choices .count { font-size: 72px; }
-  .setup-choices .names { font-size: 24px; }
-}
