@@ -16,20 +16,26 @@ const isPlayed = ({ log }: TarokerView) => log.findLast(({ type }) => type === '
 /** The cards in hand that this turn does not need any more. */
 const free = (view: TarokerView): TableCard[] => (isPlayed(view) || view.players[view.you].handsLeft === 0 ? view.hand : without(view.hand, handsNow(view)[0]?.cards.map(({ card }) => card) ?? []))
 const keys = (cards: readonly TableCard[]) => cards.map(keyOf)
+/** Low cards that match nothing in the hand. */
+const useless = (view: TarokerView, cards: readonly TableCard[]) =>
+  keys(cards.filter((card) => cardWorth(view, card) < 9 && view.hand.every((other) => !isReal(other) || !isReal(card) || other.rank !== card.rank)))
 const key = (each: ScoredCard | undefined) => (each ? [keyOf(each.card)] : [])
 
 const ASKED: Partial<Record<TarotId, (view: TarokerView, pending: TarotQuestion, hand: TarokerView['players'][number]['played'][number] | undefined) => string[]>> = {
   'fiery-devil': (view) => keys(facesToBurn(view, free(view))),
-  'fiery-sun': (view) => [rankToBurn(view, isPlayed(view) ? [] : handsNow(view)[0]?.cards.map(({ card }) => card))],
+  'fiery-sun': (view, { on }, hand) => {
+    const index = on ? view.players[on.seat].played.findIndex(({ id }) => id === on.id) : -1
+    return hand ? [rankToBurn(view, { seat: on!.seat, hand, index, left: view.hand }).rank] : []
+  },
   'fiery-lovers': (view, { options }) => {
     const other = (id: string) => view.players[view.you].played.find((each) => each.id === Number(id))!
     return highest(options, (id) => joined(other(id).cards)).slice(0, 1)
   },
   'fiery-wheel': (view, { step, options }) => (step === 'who' ? highest(options, (seat) => threat(view, Number(seat))).slice(0, 1) : keys(looseCards(view))),
   // Look into the deck: what does not help goes away, and the best comes first.
-  'celestial-justice': (view, { cards }) => keys(cards.filter((card) => cardWorth(view, card) < 9 && view.hand.every((other) => !isReal(other) || !isReal(card) || other.rank !== card.rank))),
+  'celestial-justice': (view, { cards }) => useless(view, cards),
   'celestial-magician': (view, { cards }) => keys([...cards].sort((a, b) => useOf(view, a) - useOf(view, b))),
-  'celestial-moon': (view, { cards }) => keys(highest(cards, (card) => useOf(view, card))),
+  'celestial-moon': (view, { step, cards }) => (step === 'throw' ? useless(view, cards) : keys(highest(cards, (card) => useOf(view, card)))),
   'celestial-star': (view, { step, cards, memo }) => {
     if (step === 'trade') return keys(without(view.hand, worthKeeping(view)))
     const kept = view.hand.filter((card) => !memo.includes(keyOf(card)))
@@ -59,7 +65,7 @@ const ASKED: Partial<Record<TarotId, (view: TarokerView, pending: TarotQuestion,
     const low = highest((hand?.cards ?? []).filter(({ card }) => options.includes(keyOf(card))), (each) => -each.points)
     return low.filter((each, i) => mine[i] && (isJoker(mine[i]) ? 10 : cardWorth(view, mine[i])) > each.points).map(({ card }) => keyOf(card))
   },
-  'hexed-magician': (view, { step, options }) => (step === 'guess' ? [likelySuit(view, options as Suit[])] : keys(highest(without(view.hand, worthKeeping(view)), (card) => -cardWorth(view, card)))),
+  'hexed-magician': (view, { options }) => [likelySuit(view, options as Suit[])],
   'hexed-emperor': (_, { options }) => highest(options, (held) => -TASTE.indexOf(tarotOf(held as TarotId))),
   'hexed-hanged-man': (view, { step, on, options, cards }, hand) => {
     const isMine = on?.seat === view.you

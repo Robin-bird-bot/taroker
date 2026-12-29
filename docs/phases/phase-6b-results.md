@@ -84,8 +84,8 @@ What each stack costs, measured on its own in the same way, in points per round:
 
 **Hardly ever worth their Burden to a computer player:** Fiery Chariot, Celestial Moon, Fiery Sun, Hexed Magician and Plagued World. Fiery Chariot gives at most 16 points for 3 stacks, and the second hand still counts as one of your hands.
 
-## Suggested changes, waiting for Wyatt
-Nothing of this is in the game. Each number change was tried in a copy of the game, in 340 to 450 games between computer players who all had its theme (2,600 games in total). "Now" and "after" are compared to fair, as above, and can be off by about 0.1, or 0.2 where a Tarot was used less than 100 times. "Used" is how many out of 100 players used it in a round.
+## Suggested changes
+Wyatt chose on 29 December; see the last table. Each number change was tried in a copy of the game, in 340 to 450 games between computer players who all had its theme (2,600 games in total). "Now" and "after" are compared to fair, as above, and can be off by about 0.1, or 0.2 where a Tarot was used less than 100 times. "Used" is how many out of 100 players used it in a round.
 
 | Tarot | Change | Now | After | Used now | Used after |
 |---|---|---|---|---|---|
@@ -98,3 +98,17 @@ Nothing of this is in the game. Each number change was tried in a copy of the ga
 | Fiery Chariot | +6 for each suit instead of +4, and 2 stacks instead of 3 | 0.87 | 1.39 | 0.2 | 0.9 |
 | Plagued World | Also draw 3 cards | 0.82 | 1.06 | 1.2 | 2.4 |
 | Celestial Moon | After putting them in order, draw 2 cards | 0.94 | 1.16 | 0.6 | 4.0 |
+
+### What was chosen
+In the game since 29 December. Measured the same way, in 260 games per theme.
+
+| Tarot | Change | Before | Now | Used before | Used now |
+|---|---|---|---|---|---|
+| Celestial Hermit | Every kind of hand once, High Card included | 1.55 | 1.84 | 4.0 | 4.2 |
+| Fiery Chariot | Second hand free, 3 cards in between | 0.87 | 1.68 | 0.2 | 4.1 |
+| Fiery Sun | Burns a rank everywhere, +2 for each | 0.76 | 1.59 | 1.0 | 4.2 |
+| Celestial Moon | +3 on the cards shown, any discarded for free | 0.94 | 1.12 | 0.6 | 3.0 |
+| Hexed Magician | Whole hand, until two right guesses | 0.53 | 1.10 | 1.1 | 3.7 |
+| Plagued World | Also draws 3 cards | 0.82 | 0.94 | 1.2 | 1.0 |
+
+Celestial Fool (1.60) and Corrupted Hanged Man (1.96) stay as they are.

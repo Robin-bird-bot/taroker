@@ -49,7 +49,7 @@ export function bestPlan(view: TarokerView): Plan {
 
   const singles = inOrder.some((id) => rulesOf(id).highCardOnly) ? options.filter((hand) => hand.hand === 'high-card') : []
   // With two hands in a turn, what is left over has to make the other one.
-  const goesOn = playsTwo(view) || view.soFar.trance === true
+  const goesOn = playsTwo(view) || view.soFar.trance === true || (view.soFar.double === true && view.soFar.hands === 0)
   let best: Plan & { value: number } = { hand: options[0], tarots: [], total: 0, value: -Infinity }
   for (const hand of new Set([...options.slice(0, 8), ...singles])) {
     const tarots: HeldTarot[] = []

@@ -382,19 +382,16 @@ export interface SoFar {
   tarots: number
   /** How many cards were in the discard pile when it began, less those taken out since. */
   discards: number
-  /** The suits in each hand played. */
-  suits: Suit[][]
-  /** Fiery Chariot: hands that can be played on top of the usual ones, and the Tarots that wait for the one after `first`. */
-  more?: number
-  pairs?: { held: HeldTarot; on: HandRef; first: number }[]
-  /** Corrupted Hanged Man: the kinds of hand played since. Each next one is free, and has to be another kind. */
+  /** Fiery Chariot: the second hand of the turn is free. */
+  double?: true
+  /** Corrupted Hanged Man and Celestial Hermit: the kinds of hand played since. Each next one has to be another kind. */
   chain?: HandId[]
   /** Celestial Hermit: any number of hands, all together for one. */
   trance?: true
   /** Celestial Empress: a flush can be any size. */
   empress?: true
 }
-export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0, suits: [] }
+export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0 }
 
 /** The state with one player changed. */
 export const withPlayer = (state: TarokerState, seat: Seat, change: (player: Player) => Partial<Player>): TarokerState => ({

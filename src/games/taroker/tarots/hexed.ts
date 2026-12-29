@@ -93,17 +93,14 @@ export const HEXED: Record<(typeof THEMED_TAROTS)['hexed'][number], TarotEffect>
   },
   'hexed-magician': {
     play: 'alone',
-    problem: (view) => (view.players[view.you].cardsInHand < 5 ? 'You need five cards to discard.' : needsDeck(view)),
-    use(state, seat, _, held) {
-      const { hand } = state.players[seat]
-      return ask(state, { by: seat, held }, 'hand', hand.map(keyOf), [5, hand.length], { step: 'discard' })
-    },
+    problem: (view) => (view.players[view.you].cardsInHand === 0 ? 'You have no cards to discard.' : needsDeck(view)),
+    use: (state, seat, _, held) => ask(throwOut(state, seat, state.players[seat].hand.map(keyOf), false), { by: seat, held }, 'suits', [...SUITS], [1, 1], { step: 'first' }),
     picked(state, { seat, held, step }, picks) {
-      const again = (next: TarokerState) => (hasDeck(next, seat) ? ask(next, { by: seat, held }, 'suits', [...SUITS], [1, 1], { step: 'guess' }) : next)
-      if (step === 'discard') return again(throwOut(state, seat, picks, false))
       const { next, card, isRight } = guess(state, seat, picks[0] as Suit)
       const after = noteTarot(takeIn(next, seat, [card]), seat, 'hexed-magician', 1, { suit: picks[0] as Suit, isRight, own: { cards: [card] } })
-      return isRight ? after : again(after)
+      // The first right guess leads to the second, and that one is the last.
+      if ((isRight && step === 'second') || !hasDeck(after, seat)) return after
+      return ask(after, { by: seat, held }, 'suits', [...SUITS], [1, 1], { step: isRight ? 'second' : step })
     },
   },
   'hexed-emperor': {

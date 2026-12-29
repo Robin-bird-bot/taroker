@@ -45,8 +45,25 @@ export const facesToBurn = (view: TarokerView, free: TableCard[]) => {
   const faces = free.filter((card) => isReal(card) && isFace(card))
   return view.players[view.you].handsLeft < 1 ? faces : without(faces, worthKeeping({ ...view, hand: free }).filter((card) => isReal(card) && countOf(free, card.rank) > 1))
 }
-/** The rank that everyone has to discard: the highest that this bot does not hold. */
-export const rankToBurn = (view: TarokerView, hand = view.hand): Rank => top([...RANKS], (rank) => rankPoints(rank) - 14 * countOf(hand, rank))!
+/** The rank that Fiery Sun burns everywhere, and what that brings: 2 for each card, less what is lost of the bot's own and more for what others lose. */
+export function rankToBurn(view: TarokerView, { seat, hand, index, left }: Place): { rank: Rank; value: number } {
+  const all = RANKS.map((rank) => {
+    const isGone = (card: TableCard) => isReal(card) && card.rank === rank
+    const onNew = index === undefined ? hand.cards.filter(({ card }) => isGone(card)) : []
+    let burnt = onNew.length + countOf(left, rank) + waiting(view).length * 0.5
+    let change = -onNew.reduce((sum, { points }) => sum + points, 0) - (later(view, { seat, hand, index, left }) > 0 ? 6 * countOf(left, rank) : 0)
+    for (const other of view.inRound) {
+      view.players[other].played.forEach(({ cards, faceDown }, i) => {
+        const count = faceDown ? 0 : cards.filter(({ card }) => isGone(card)).length
+        if (count === 0) return
+        burnt += count
+        change += withoutCards(view, other, i, isGone)
+      })
+    }
+    return { rank, value: 2 * burnt * weightOf(view, seat) + change + waiting(view).length * 0.5 * LOST + rankPoints(rank) / 20 }
+  })
+  return top(all, ({ value }) => value)!
+}
 /** The hand to join another with: the one where the suits count for most. */
 const LOOSE: Suit[] = ['cups', 'swords']
 export const joined = (cards: readonly ScoredCard[]) => cards.reduce((sum, each) => sum + (suitOf(each) === undefined ? 0 : LOOSE.includes(suitOf(each)!) ? -Math.min(3, each.points) : 3), 0)
@@ -58,7 +75,7 @@ export function crossing(view: TarokerView, cards: readonly ScoredCard[], free: 
   let best = { points: 0, picks: [] as TableCard[] }
   for (const { card } of cards) {
     if (isJoker(card)) continue
-    const [made] = handsNow({ ...view, soFar: { ...view.soFar, chain: undefined, trance: undefined } }, [card, ...free]).filter((hand) => hand.cards.length > 1 && hand.cards.some((each) => each.card === card))
+    const [made] = handsNow({ ...view, soFar: { ...view.soFar, chain: undefined } }, [card, ...free]).filter((hand) => hand.cards.length > 1 && hand.cards.some((each) => each.card === card))
     if (!made) continue
     const bringing = made.total - made.cards.find((each) => each.card === card)!.points
     if (bringing > best.points) best = { points: bringing, picks: made.cards.flatMap((each) => (each.card === card ? [] : [each.card])).slice(0, 4) }
@@ -70,7 +87,7 @@ export function swapped(view: TarokerView, hand: Place['hand'], free: TableCard[
   const there = hand.cards.map(({ card }) => card)
   let best = { gain: 0, out: [] as TableCard[], into: [] as TableCard[] }
   if (there.some((card) => card.stand)) return best
-  for (const made of handsNow({ ...view, soFar: { ...view.soFar, chain: undefined, trance: undefined } }, [...there, ...free])) {
+  for (const made of handsNow({ ...view, soFar: { ...view.soFar, chain: undefined } }, [...there, ...free])) {
     if (made.cards.length !== there.length) continue
     const now = made.cards.map(({ card }) => card)
     const [out, into] = [without(there, now), without(now, there)]
@@ -115,15 +132,7 @@ const giveUp = (_: TarokerView, { index, hand }: Place) => (index === undefined 
 /** What a Tarot on a hand brings apart from what it adds to that hand. What it does to others is weighed here already. */
 export const MORE: Partial<Record<TarotId, (view: TarokerView, place: Place) => number>> = {
   'fiery-devil': (view, { seat, left }) => 4 * facesToBurn(view, left).length * weightOf(view, seat),
-  'fiery-chariot': (view, place) => {
-    if (later(view, place) < 1 || place.index !== undefined) return -99
-    const [next] = handsNow(view, place.left)
-    if (!next) return -99
-    const suits = new Set(place.hand.cards.map(suitOf))
-    // The second hand comes out of what is left over, while a turn later there would be seven cards again.
-    return 4 * [...new Set(next.cards.map(suitOf))].filter((suit) => suit && suits.has(suit)).length - Math.max(0, GOOD_ENOUGH - next.total)
-  },
-  'fiery-sun': (view, { seat }) => waiting(view).length * 0.5 * (LOST + Math.max(0, weightOf(view, seat))),
+  'fiery-sun': (view, place) => rankToBurn(view, place).value,
   'fiery-lovers': (view, { index }) =>
     Math.max(-99, ...view.players[view.you].played.flatMap(({ cards, faceDown }, i) => (i === index || faceDown || cards.length === 0 ? [] : [joined(cards)]))),
   'fiery-fool': (view, { seat, hand: { cards } }) => {
@@ -200,10 +209,15 @@ function hexedAway(view: TarokerView, { cards }: HandScore): number {
 
 /** What a Tarot that is played by itself would bring right now. `best` is what the best hand scores as it is. */
 export const ALONE: Partial<Record<TarotId, (view: TarokerView, best: number) => number>> = {
+  // The second hand comes out of what the first one leaves and three more cards.
+  'fiery-chariot': (view) => {
+    const [first] = handsNow(view)
+    return first ? Math.max(12, bestTotal(view, without(view.hand, first.cards.map(({ card }) => card))) + 5) : 0
+  },
   'fiery-wheel': (view, best) => (best < GOOD_ENOUGH + 6 ? (DRAWN + LOST) * looseCards(view).length : 0),
   'celestial-magician': (view) => (view.players[view.you].handsLeft > 1 ? 5 : 0),
   'celestial-hermit': () => 62 - ANOTHER,
-  'celestial-moon': (view) => (view.players[view.you].handsLeft > 1 ? 2 : 0),
+  'celestial-moon': (view) => (view.players[view.you].handsLeft > 1 ? 6 : 0),
   'celestial-star': (_, best) => Math.min(14, (GOOD_ENOUGH + 8 - best) * 0.7),
   'celestial-empress': (view, best) => bestTotal({ ...view, soFar: { ...view.soFar, empress: true } }, view.hand) - best,
   'celestial-judgement': (view) => {
@@ -215,7 +229,8 @@ export const ALONE: Partial<Record<TarotId, (view: TarokerView, best: number) =>
   'corrupted-hanged-man': (_, best) => (best < 14 ? 0 : 38),
   'corrupted-hierophant': (_, best) => Math.min(16, Math.max(4, GOOD_ENOUGH + 14 - best)),
   'plagued-devil': (view) => dug(view).gain,
-  'hexed-magician': (view, best) => (view.players[view.you].discardsLeft === 0 ? Math.min(9, (20 - best) * 0.8) : 0),
+  // About eight new cards for the whole hand.
+  'hexed-magician': (_, best) => Math.min(14, 25 - best),
   'hexed-emperor': (view) => (view.tarotsToDraw >= 5 ? 3 : 0),
   'hexed-fool': (view, best) => {
     const [with_] = handsNow(view, [...view.hand, JOKERS[0]])

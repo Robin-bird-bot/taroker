@@ -33,13 +33,13 @@ const thrown = ({ cards }: Entry<'chose'>, whose: string) => (cards === 0 ? `kep
 /** What came of a themed Tarot. `whose` is "your" or "their", and `who` a player it was about. */
 const THEMED: Partial<Record<TarotId, (entry: Entry<'chose'>, whose: string, who: string) => string>> = {
   'fiery-devil': ({ cards }) => `burned ${plural(cards, 'face card')}`,
-  'fiery-sun': ({ cards, rank }) => `picked ${rankWord(rank!, 2)}: ${cardsOf(cards)} discarded`,
+  'fiery-sun': ({ cards, rank }) => `burned every ${rankWord(rank!, 1)}: ${cardsOf(cards)}`,
   'fiery-lovers': () => 'joined two hands into one',
   'fiery-wheel': ({ cards }, _, who) => `passed ${cardsOf(cards)} to ${who}`,
   'fiery-fool': (_, whose) => `burned the top card of ${whose} deck`,
   'celestial-justice': thrown,
   'celestial-magician': thrown,
-  'celestial-moon': ({ cards }, whose) => `put the next ${cardsOf(cards)} of ${whose} deck in order`,
+  'celestial-moon': ({ cards }, whose) => (cards === 0 ? `put the next cards of ${whose} deck in order` : `discarded ${cardsOf(cards)} from ${whose} deck`),
   'celestial-star': ({ cards }, whose) => (cards === 0 ? `took ${whose} own cards back` : `traded ${cardsOf(cards)}`),
   'celestial-judgement': ({ cards }, whose) => (cards === 0 ? 'added no cards' : `added ${cardsOf(cards)} to ${whose} hands`),
   'celestial-fool': () => 'swapped a face-down Joker for the real card',

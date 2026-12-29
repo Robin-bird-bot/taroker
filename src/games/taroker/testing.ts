@@ -181,7 +181,9 @@ export function missing(state: TarokerState): string | null {
       own(burning, by)
     }
   })
-  if (state.players.some(({ draw }) => draw.some(({ marks }) => marks))) return 'a card in a draw pile still has marks'
+  // Only Celestial Moon shines on cards that are still to come.
+  const isMarked = ({ marks = {} }: TableCard) => Object.keys(marks).some((mark) => mark !== 'shone')
+  if (state.players.some(({ draw }) => draw.some(isMarked))) return 'a card in a draw pile still has marks'
   if (state.players.some(({ draw, discards }) => [...draw, ...discards].some(({ veil, stand }) => veil !== undefined || stand))) return 'a card in a pile is still face down'
   if (state.phase !== 'playing' && state.players.some(({ aside }) => aside.length > 0)) return 'a hand is still set aside'
   if (state.players.some(({ discards, away, played }) => [...discards, ...away, ...played.flatMap((hand) => hand.cards.map(({ card }) => card))].some(isBlind))) return 'a card outside a hand is blind'

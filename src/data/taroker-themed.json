@@ -35,8 +35,8 @@
   "name": "Fiery Chariot",
   "burden": "Burned",
   "stacks": 3,
-  "play": "mine",
-  "text": "Play two hands this turn. This one gains +4 for each suit found in both.",
+  "play": "solo",
+  "text": "Play two hands this turn. The second one is free. Draw 3 cards in between.",
   "art": "fiery-chariot"
  },
  {
@@ -46,7 +46,7 @@
   "burden": "Burned",
   "stacks": 2,
   "play": "both",
-  "text": "Pick a rank. Everyone discards it from their hand. +1 for each card.",
+  "text": "Pick a rank. It burns in every hand, also on the table. +2 for each.",
   "art": "fiery-sun"
  },
  {
@@ -106,7 +106,7 @@
   "burden": "Blind",
   "stacks": 4,
   "play": "solo",
-  "text": "Set your hand aside and draw 10. Play every hand you can, all in one turn. No High Cards.",
+  "text": "Set your hand aside and draw 10. Play as many different kinds of hand as you can, all in one turn.",
   "art": "celestial-hermit"
  },
  {
@@ -116,7 +116,7 @@
   "burden": "Blind",
   "stacks": 1,
   "play": "solo",
-  "text": "Turn over cards until a Wand or Sword. Put them back in any order.",
+  "text": "Turn over cards until a Wand or Sword. They gain +3. Discard any, put the rest back in any order.",
   "art": "celestial-moon"
  },
  {
@@ -276,7 +276,7 @@
   "burden": "Infected",
   "stacks": 1,
   "play": "mine",
-  "text": "Give up a hand of two or more and play it again. Your used Plagued Tarots return to your deck.",
+  "text": "Give up a hand of two or more and play it again. Draw 3 cards. Your used Plagued Tarots return to your deck.",
   "art": "plagued-world"
  },
  {
@@ -356,7 +356,7 @@
   "burden": "Cursed",
   "stacks": 2,
   "play": "solo",
-  "text": "Discard 5 or more. Then draw until you guess the suit.",
+  "text": "Discard your whole hand. Draw until you guess the suit right twice.",
   "art": "hexed-magician"
  },
  {

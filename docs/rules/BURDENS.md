@@ -45,7 +45,7 @@ Texts, stacks and how each is played: `src/data/taroker-themed.json`. Art: `publ
 Readings that the April texts left open, chosen in the prototype:
 - Plagued World and Plagued Death: the hand you give up may be played again.
 - Corrupted Hanged Man: the second and third hand do not use up a play.
-- Celestial Hermit: the whole thing uses one play. High Cards do not count. "Done" ends it and your own hand returns.
+- Celestial Hermit: the whole thing uses one play. Every kind of hand can be played once, a High Card too (Wyatt, 29 December). "Done" ends it and your own hand returns.
 - Fiery Lovers: the joined hand keeps both bonuses, all Tarots, and the name of the better hand.
 - Celestial Empress: a straight flush doubles its bonus, not its cards.
 - Hexed Fool: only rivals lose cards of that rank.

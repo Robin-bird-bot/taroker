@@ -6,8 +6,8 @@ import { placeOf, type HandId } from '../hands'
 import { noteTarot, withPlayer, type HandRef, type PlayedHand, type TarokerState } from '../state'
 import type { THEMED_TAROTS } from '../themes'
 import type { Landed, TarotEffect } from './effect'
-import { ask, changeHand, changeTarot, handOf, landedOf, oneOf, putUnder, rob, settlePoints } from './onHand'
-import { needsDeck, twoSuits } from './parts'
+import { ask, changeHand, changeTarot, handOf, landedOf, oneOf, purge, putUnder, rob, settlePoints } from './onHand'
+import { needsDeck, needsFreshTurn, twoSuits } from './parts'
 
 /* Fiery Tarots: about scoring. They leave Burned behind. */
 
@@ -80,23 +80,20 @@ export const FIERY: Record<(typeof THEMED_TAROTS)['fiery'][number], TarotEffect>
     hand: (_, { burned = 0 }) => 4 * burned,
   },
   'fiery-chariot': {
-    play: 'on-or-with',
-    mine: true,
-    lands(state, { held, on, isNew }) {
-      const { hands, more = 0, pairs = [] } = state.soFar
-      // It is about two hands of this turn: the one it is played with, or the last one so far, and the next.
-      const first = isNew ? hands : Math.max(0, hands - 1)
-      return { ...state, soFar: { ...state.soFar, more: more + 1, pairs: [...pairs, { held, on, first }] } }
-    },
-    pairs: (first, second) => 4 * first.filter((suit) => second.includes(suit)).length,
+    play: 'alone',
+    problem: needsFreshTurn,
+    use: (state) => ({ ...state, soFar: { ...state.soFar, double: true } }),
   },
   'fiery-sun': {
     play: 'on-or-with',
     lands: (state, at) => ask(state, at, 'ranks', [...RANKS]),
     picked(state, pending, picks) {
       const [rank] = picks as Rank[]
-      const [next, count] = rob(state, state.inRound, (card) => !isJoker(card) && card.rank === rank)
-      return settlePoints(noteTarot(next, pending.seat, 'fiery-sun', count, { rank, points: count }), landedOf(pending), count)
+      const burns = (card: TableCard) => !isJoker(card) && card.rank === rank
+      const [robbed, held] = rob(state, state.inRound, burns)
+      const [purged, lying] = purge(robbed, state.inRound, ({ card }) => burns(card))
+      const points = 2 * (held + lying)
+      return settlePoints(noteTarot(purged, pending.seat, 'fiery-sun', held + lying, { rank, points }), landedOf(pending), points)
     },
   },
   'fiery-lovers': {

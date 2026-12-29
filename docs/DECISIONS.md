@@ -95,6 +95,12 @@
 | 2026-12-28 | Taroker: whoever wins a tiebreak keeps its Constellation |
 | 2026-12-28 | Taroker: with an empty hand on your turn you lose a discard turn, or a hand if none are left |
 | 2026-12-28 | Warot: after a draw both agreed on, both keep the cards in their hand |
+| 2026-12-29 | Celestial Moon: the cards it shows gain +3, and any of them may be discarded for free |
+| 2026-12-29 | Plagued World also draws 3 cards. It should get better with decks that players put together themselves |
+| 2026-12-29 | Fiery Chariot: two hands this turn, the second one free, with 3 cards drawn in between. So it differs from Chariot II |
+| 2026-12-29 | Hexed Magician: discard your whole hand, then draw until you have guessed the suit right twice. Fiery Sun: the rank burns in every hand and on the table, +2 for each |
+| 2026-12-29 | Celestial Hermit: every kind of hand once, High Card included. Celestial Fool and Corrupted Hanged Man stay as they are |
+| 2026-12-29 | Warot: after an agreed draw with an empty deck you play on as long as you have cards in your hand |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -318,9 +324,12 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - With Relic of Protection, the window of a card says that a Ritual keeps it from losing points
 
 **Themed Tarots**
-- Fiery Chariot: "both" are the two hands of that turn. The second one costs a hand, and Done skips it for free
+- Fiery Chariot is played before your first hand of the turn. The 3 cards come right after that hand, and Done skips the second one. With a Ritual that gives two hands each turn, it only makes the second one free
 - Fiery Wheel: the neighbour discards as many at random, out of the cards they had. Fiery Lovers: the joined hand has the name of the stronger of the two
-- Fiery Sun, Fiery Wheel and other Tarots that make somebody discard never touch cards that are already played
+- Fiery Sun also burns the rank in the hand it lies on, which keeps its type. It cannot reach a hand that lies face down. Fiery Wheel and other Tarots that make somebody discard never touch cards that are already played
+- Celestial Moon: the 3 points stay with a card until the round is over, wherever it goes. Shown twice, it gains 6. Discarding them is no discard turn
+- Celestial Hermit: a kind of hand you have played before that turn may be played again, but only once during it
+- Hexed Magician: the first right guess may be followed by any number of wrong ones. An empty deck ends it
 - Celestial Hermit and Corrupted Hanged Man can only be played before your first hand of the turn, and not together. The Hermit uses up its hand at once
 - Celestial Star: new cards you do not keep are discarded. Celestial Judgement: you choose which fitting cards are added, and the game puts each where it adds most
 - Celestial Fool: a real Joker in your hand stays open. To swap a face-down one back you need the rank it stands for, and the suit if it stands for one
@@ -352,5 +361,3 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 
 ## Open
 - Needed before star levels are added: Taroker question 7
-- Warot: after an agreed draw with an empty deck but cards in your hand, do you play on? Now you do
-- Taroker: which of the suggested changes to the strongest and weakest themed Tarots to make

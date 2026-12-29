@@ -83,7 +83,7 @@ export const fullScore = ({ gains }: Pick<Player, 'gains'>, hands: readonly Tabl
 
 /** What the hand a player plays next is played under. `soFar` is what they did in this turn, if it is theirs. */
 export function settingOf({ active, burdens, played, lastTurn, handsLeft }: Pick<Player, 'active' | 'burdens' | 'played' | 'lastTurn' | 'handsLeft'>, soFar: SoFar = NEW_TURN): Setting {
-  const { empress, chain, trance } = soFar
+  const { empress, chain } = soFar
   return {
     works: worksOf(active),
     burdens,
@@ -91,7 +91,7 @@ export function settingOf({ active, burdens, played, lastTurn, handsLeft }: Pick
     isLast: handsLeft === costOf({ turn: 0, soFar, players: [{ active, handsLeft }] }),
     follows: lastTurn === 'hand',
     ...(empress && { empress }),
-    ...((chain || trance) && { bars: { chain, trance } }),
+    ...(chain && { bars: { chain } }),
   }
 }
 
@@ -304,7 +304,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     phase,
     turn,
     // Which hands and Kings they were would give away a hand that lies face down.
-    soFar: turn === seat ? soFar : { ...soFar, kings: 0, suits: [], ...(soFar.chain && { chain: [] }) },
+    soFar: turn === seat ? soFar : { ...soFar, kings: 0, ...(soFar.chain && { chain: [] }) },
     pending: pending && pendingFor(state, pending, seat),
     constellation: state.constellation,
     handSize: handSizeOf(you, state.constellation),

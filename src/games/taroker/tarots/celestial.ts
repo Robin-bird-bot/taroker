@@ -1,6 +1,6 @@
 import { cardId, isJoker, RANKS } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
-import { keyOf, lift, type TableCard } from '../cards'
+import { keyOf, lift, mark, type TableCard } from '../cards'
 import { drawCards, dropCards, takeIn } from '../drawing'
 import { valued } from '../hands'
 import { swap } from '../rituals/onTheTable'
@@ -78,7 +78,7 @@ export const CELESTIAL: Record<(typeof THEMED_TAROTS)['celestial'][number], Taro
     problem: (view) => needsFreshTurn(view) ?? needsDeck(view),
     use(state, seat) {
       const next = withPlayer(state, seat, ({ hand, handsLeft }) => ({ aside: hand, hand: [], handsLeft: handsLeft - 1 }))
-      return drawCards({ ...next, soFar: { ...next.soFar, trance: true } }, seat, 10)
+      return drawCards({ ...next, soFar: { ...next.soFar, trance: true, chain: [] } }, seat, 10)
     },
   },
   'celestial-moon': {
@@ -87,11 +87,17 @@ export const CELESTIAL: Record<(typeof THEMED_TAROTS)['celestial'][number], Taro
     use(state, seat, _, held) {
       const { draw } = state.players[seat]
       const last = draw.findIndex((card) => !isJoker(card) && (card.suit === 'wands' || card.suit === 'swords'))
-      const cards = last < 0 ? draw : draw.slice(0, last + 1)
-      return ask(state, { by: seat, held }, 'deck', cards.map(keyOf), [cards.length, cards.length], { isOrder: true })
+      const cards = (last < 0 ? draw : draw.slice(0, last + 1)).map((card) => mark(card, { shone: (card.marks?.shone ?? 0) + 1 }))
+      const shone = withPlayer(state, seat, () => ({ draw: [...cards, ...draw.slice(cards.length)] }))
+      return ask(shone, { by: seat, held }, 'deck', cards.map(keyOf), [0, cards.length], { step: 'throw' })
     },
-    picked: (state, { seat }, picks) =>
-      noteTarot(withPlayer(state, seat, ({ draw }) => ({ draw: [...named(draw, picks), ...draw.slice(picks.length)] })), seat, 'celestial-moon', picks.length),
+    picked(state, { seat, held, step, options }, picks) {
+      if (step === 'order') return noteTarot(withPlayer(state, seat, ({ draw }) => ({ draw: [...named(draw, picks), ...draw.slice(picks.length)] })), seat, 'celestial-moon', 0)
+      const left = options.filter((key) => !picks.includes(key))
+      const thrown = throwAway(state, seat, named(state.players[seat].draw, picks))
+      const next = picks.length > 0 || left.length < 2 ? noteTarot(thrown, seat, 'celestial-moon', picks.length) : thrown
+      return left.length < 2 ? next : ask(next, { by: seat, held }, 'deck', left, [left.length, left.length], { isOrder: true, step: 'order' })
+    },
   },
   'celestial-star': {
     play: 'alone',

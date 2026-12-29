@@ -87,7 +87,8 @@ export const PLAGUED: Record<(typeof THEMED_TAROTS)['plagued'][number], TarotEff
       const { usedTarots, tarotDeck } = next.players[by]
       const back = usedTarots.filter((held) => themeOf(tarotOf(held)) === 'plagued')
       const [deck, seed] = shuffle([...tarotDeck, ...back], next.seed)
-      return noteTarot(withPlayer({ ...next, seed }, by, () => ({ usedTarots: usedTarots.filter((held) => !back.includes(held)), tarotDeck: deck })), by, 'plagued-world', back.length)
+      const ready = withPlayer({ ...next, seed }, by, () => ({ usedTarots: usedTarots.filter((held) => !back.includes(held)), tarotDeck: deck }))
+      return noteTarot(drawCards(ready, by, 3), by, 'plagued-world', back.length)
     },
   },
   'plagued-devil': {

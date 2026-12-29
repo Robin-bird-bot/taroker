@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { act, backToMe, cards, choose, hold, missing, myTurn, named, refusal, stack, table, totals, useTarot } from '../testing'
+import { drawCards } from '../drawing'
 import { playAction, taroker } from '../rules'
+import { scoreHand } from '../scoring'
 import type { TarokerState } from '../state'
 
 const [ME, ASH] = [0, 1]
@@ -23,30 +25,45 @@ it('Celestial Magician: you discard three of your next six cards', () => {
 })
 
 describe('Celestial Hermit', () => {
-  const begun = () => useTarot(hold(stack(myTurn(), ME, '9c 9s 8c 8s 2p 4w 6w Jp Qw As'), ME, 'Kc 3c', ['celestial-hermit']), 'celestial-hermit')
-  it('sets your hand aside, and you play what ten new cards allow, all for one turn', () => {
-    let state = stack(hold(myTurn(), ME, 'Kc 3c', ['celestial-hermit']), ME, '9c 9s 8c 8s 2p 4w 6w Jp Qw As')
-    state = useTarot(state, 'celestial-hermit')
+  const begun = () => useTarot(stack(hold(myTurn(), ME, 'Kc 3c', ['celestial-hermit']), ME, '9c 9s 8c 8s 2p 4w 6w Jp Qw As'), 'celestial-hermit')
+  it('sets your hand aside, and you play every kind of hand once with ten new cards, all for one turn', () => {
+    let state = begun()
     expect([mine(state).hand.length, named(mine(state).aside), mine(state).handsLeft]).toEqual([10, 'cups-K cups-3', 2])
-    expect(refusal(state, playAction(ME, cards('As')))).toBe('No High Cards this turn.')
-    state = act(act(state, playAction(ME, cards('9c 9s'))), playAction(ME, cards('8c 8s')))
-    expect([state.turn, mine(state).handsLeft, mine(state).hand.length]).toEqual([ME, 2, 6])
+    state = act(state, playAction(ME, cards('9c 9s')))
+    expect(refusal(state, playAction(ME, cards('8c 8s')))).toBe('Play another kind of hand.')
+    state = act(state, playAction(ME, cards('As')))
+    expect(refusal(state, playAction(ME, cards('Qw')))).toBe('Play another kind of hand.')
+    expect([state.turn, mine(state).handsLeft, mine(state).hand.length]).toEqual([ME, 2, 7])
     state = act(state, { type: 'done', seat: ME })
-    expect([state.turn, totals(state, ME), mine(state).discards.length, mine(state).aside]).toEqual([ASH, [18, 16], 6, []])
+    expect([state.turn, totals(state, ME), mine(state).discards.length, mine(state).aside]).toEqual([ASH, [18, 11], 7, []])
     expect([named(mine(state).hand.slice(0, 2)), mine(state).hand.length, missing(state)]).toEqual(['cups-K cups-3', 7, null])
   })
   it('can only begin a turn, and has no room for a discard', () => {
     expect(refusal(begun(), { type: 'discard', seat: ME, cards: [named(mine(begun()).hand.slice(0, 1))] })).toMatch(/done/)
-    const state = act(hold(myTurn(), ME, 'Kc Ks 9c 9w', ['fiery-chariot', 'celestial-hermit']), playAction(ME, cards('Kc Ks'), 'pair', ['fiery-chariot']))
+    const state = act(useTarot(hold(myTurn(), ME, 'Kc Ks 9c 9w', ['fiery-chariot', 'celestial-hermit']), 'fiery-chariot'), playAction(ME, cards('Kc Ks')))
     expect(refusal(state, { type: 'tarot', seat: ME, tarot: 'celestial-hermit' })).toMatch(/start of your turn/)
   })
 })
 
-it('Celestial Moon: you put the cards up to a Wand or a Sword in any order', () => {
-  let state = useTarot(stack(myTurn(), ME, '2c 3p 4w 5c'), 'celestial-moon')
-  expect(state.pending).toMatchObject({ isOrder: true, options: ['cups-2', 'pentagrams-3', 'wands-4'] })
-  state = choose(state, 'wands-4', 'cups-2', 'pentagrams-3')
-  expect(named(mine(state).draw.slice(0, 4))).toBe('wands-4 cups-2 pentagrams-3 cups-5')
+describe('Celestial Moon', () => {
+  const shown = () => useTarot(stack(hold(myTurn(), ME, ''), ME, '2c 3p 4w 5c'), 'celestial-moon')
+  it('shows the cards up to a Wand or a Sword. You discard any, and put the rest back in any order', () => {
+    expect(shown().pending).toMatchObject({ min: 0, max: 3, options: ['cups-2', 'pentagrams-3', 'wands-4'] })
+    let state = choose(shown(), 'pentagrams-3')
+    expect([state.pending, mine(state).discardsLeft]).toMatchObject([{ isOrder: true, options: ['cups-2', 'wands-4'] }, 2])
+    state = choose(state, 'wands-4', 'cups-2')
+    expect([named(mine(state).draw.slice(0, 3)), named(mine(state).discards)]).toEqual(['wands-4 cups-2 cups-5', 'pentagrams-3'])
+  })
+  it('gives each of them 3 points for the rest of the round', () => {
+    let state = choose(choose(shown()), 'cups-2', 'pentagrams-3', 'wands-4')
+    state = drawCards(state, ME, 4)
+    // 2, 3 and 4 with 3 more each. The 5 was not shown.
+    expect(mine(state).hand.map((card) => scoreHand([card])!.total)).toEqual([5, 6, 7, 5])
+    expect(scoreHand([mine(state).hand[0]])!.steps.at(-1)).toMatchObject({ by: { kind: 'tarot', id: 'celestial-moon' }, cards: [3] })
+  })
+  it('asks for no order when one is left', () => {
+    expect(choose(shown(), 'cups-2', 'pentagrams-3').pending).toBeNull()
+  })
 })
 
 describe('Celestial Star', () => {

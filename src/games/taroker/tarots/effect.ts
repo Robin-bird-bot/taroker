@@ -1,4 +1,4 @@
-import type { Rank, Suit } from '../../../engine/cards'
+import type { Rank } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import type { CardFacts, TableCard } from '../cards'
 import type { HandId } from '../hands'
@@ -92,8 +92,6 @@ export interface TarotEffect {
   picked?: (state: TarokerState, pending: TarotPick, picks: string[]) => TarokerState | string
   /** The cards to show with its question. Without them it shows what the options stand for. */
   shows?: (state: TarokerState, pending: TarotPick) => TableCard[] | undefined
-  /** What it settles on when its player plays a second hand in the turn: the suits of both. */
-  pairs?: (first: Suit[], second: Suit[]) => number
   /** What it does after the last turn of the round. Those with a lower `lateOrder` go first. */
   late?: (state: TarokerState, at: Landed) => TarokerState
   lateOrder?: number

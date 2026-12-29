@@ -30,19 +30,20 @@ it('Hexed Hierophant: after the last turn you swap its Swords and Pentagrams, an
 })
 
 describe('Hexed Magician', () => {
-  it('discards five or more, and then draws until you guess the suit', () => {
-    let state = useTarot(stack(hold(myTurn(), ME, '2c 3c 4c 5c 6c Kp', ['hexed-magician']), ME, '9c 8s 7w'), 'hexed-magician')
-    expect(refusal(state, { type: 'choose', seat: ME, picks: ['cups-2'] })).toBe('Pick 5 to 6.')
-    state = choose(state, 'cups-2', 'cups-3', 'cups-4', 'cups-5', 'cups-6')
+  it('discards your whole hand, and then draws until you have guessed the suit right twice', () => {
+    let state = useTarot(stack(hold(myTurn(), ME, '2c 3c Kp', ['hexed-magician']), ME, '9c 8s 7w 6w 5w'), 'hexed-magician')
+    expect([named(mine(state).discards), mine(state).hand, mine(state).discardsLeft]).toEqual(['cups-2 cups-3 pentagrams-K', [], 2])
     state = choose(state, 'swords')
-    expect([state.pending?.type, state.log.at(-1)]).toMatchObject(['pick', { type: 'chose', suit: 'swords', isRight: false }])
+    expect(state.log.at(-1)).toMatchObject({ type: 'chose', suit: 'swords', isRight: false })
     state = choose(state, 'swords')
-    expect([state.pending, named(mine(state).hand), state.turn]).toEqual([null, 'pentagrams-K cups-9 swords-8', ME])
+    expect(state.pending).toMatchObject({ step: 'second' })
+    state = choose(choose(state, 'cups'), 'wands')
+    expect([state.pending, named(mine(state).hand), state.turn]).toEqual([null, 'cups-9 swords-8 wands-7 wands-6', ME])
     // The others hear what was guessed, but not which card came.
     expect(JSON.stringify(taroker.viewFor(state, ASH).log.at(-1))).not.toContain('"rank"')
   })
-  it('needs five cards', () => {
-    expect(refusal(hold(myTurn(), ME, '2c 3c 4c 5c', ['hexed-magician']), { type: 'tarot', seat: ME, tarot: 'hexed-magician' })).toMatch(/five cards/)
+  it('needs a card to discard', () => {
+    expect(refusal(hold(myTurn(), ME, '', ['hexed-magician']), { type: 'tarot', seat: ME, tarot: 'hexed-magician' })).toMatch(/no cards/)
   })
 })
 

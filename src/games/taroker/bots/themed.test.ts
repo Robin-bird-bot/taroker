@@ -93,9 +93,8 @@ describe('bots know when these pay', () => {
     const action = move(state)
     return (action.type === 'tarot' && action.tarot === tarot) || (action.type === 'play' && action.tarots?.includes(tarot) === true)
   }
-  it('Fiery Chariot, with two good hands that share their suits', () => {
+  it('Fiery Chariot, with two good hands', () => {
     expect(uses(under([39], 'Kc Ks Qc Qs Jc Js 2p', ['fiery-chariot']), 'fiery-chariot')).toBe(true)
-    expect(uses(noDiscards(hold(myTurn(), ME, 'Kc Ks 7w 5p 3c', ['fiery-chariot'])), 'fiery-chariot')).toBe(false)
   })
   it('Fiery Sun, when burning does not hurt', () => expect(uses(under([39], 'Kc Ks 7w 5p 3c', ['fiery-sun']), 'fiery-sun')).toBe(true))
   it('Celestial Moon and Magician, when they cannot go blind', () => {
@@ -128,11 +127,9 @@ describe('bots answer what themed Tarots ask', () => {
     expect(answers(act(stack(start, ME, 'Kw Kp 9c'), { type: 'tarot', seat: ME, tarot: 'celestial-star' })).picks.at(-1)).toEqual(['new'])
     expect(answers(act(stack(start, ME, '2w 4p 9c'), { type: 'tarot', seat: ME, tarot: 'celestial-star' })).picks.at(-1)).toEqual(['old'])
   })
-  it('guess the suit they have seen coming', () => {
-    const state = { ...myTurn() }
-    const known = act(hold(stack(state, ME, '4p'), ME, '9c 7w 5p 3c 2s 6s', ['hexed-magician']), { type: 'tarot', seat: ME, tarot: 'hexed-magician' })
-    expect(known.pending).toMatchObject({ of: 'hand' })
-    expect(answers(known).state.pending).toBeNull()
+  it('guess the suits for Hexed Magician until they were right twice', () => {
+    const { state, picks } = answers(useTarot(hold(myTurn(), ME, '9c 7w 5p 3c 2s 6s', ['hexed-magician']), 'hexed-magician'))
+    expect([state.pending, picks.length >= 2]).toEqual([null, true])
   })
   it.each(THEMED_IDS)('%s: whatever it asks, there is an answer, and no card gets lost', (tarot) => {
     for (const seat of [ME, ASH]) {

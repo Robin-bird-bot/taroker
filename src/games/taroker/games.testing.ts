@@ -8,7 +8,7 @@ import { missing } from './testing'
 import { THEMED_IDS } from './themes'
 
 /** Bots hardly ever find these worth their Burden. `bots/themed.test.ts` checks that they know when they are. */
-const SELDOM: TarotId[] = ['fiery-chariot', 'fiery-sun', 'celestial-moon', 'celestial-justice', 'celestial-judgement', 'hexed-magician', 'plagued-world']
+const SELDOM: TarotId[] = ['celestial-moon', 'celestial-justice', 'celestial-judgement', 'plagued-world']
 
 /** Bots play whole games. Every card is counted after every single action, and every score is added up again. */
 export function checkGames(seats: number, games: number, first = 1) {

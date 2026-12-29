@@ -542,6 +542,6 @@ function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean
   if (cards > 0 || along) return say('Not a hand', note)
   if (yourTurn && (busy || view.pending)) return say('')
   if (yourTurn && view.hand.length === 0) return say('No cards left', 'Discard to pass')
-  if (yourTurn && canPlayMore(view)) return say(view.soFar.trance ? 'Play any hands' : view.soFar.chain ? 'Another kind of hand' : 'Second hand')
+  if (yourTurn && canPlayMore(view)) return say(view.soFar.chain ? 'Another kind of hand' : 'Second hand')
   return say(yourTurn ? 'Pick cards' : `${view.players[view.turn].name}'s turn`)
 }

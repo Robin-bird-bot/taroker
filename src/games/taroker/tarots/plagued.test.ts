@@ -39,10 +39,11 @@ it('Plagued Priestess: the hand loses the value of the cards you put there', () 
 })
 
 describe('Plagued World', () => {
-  it('gives up a hand so that you can play it again, and used Plagued Tarots go back in your deck', () => {
+  it('gives up a hand so that you can play it again, draws 3 cards, and used Plagued Tarots go back in your deck', () => {
     const before = table(myTurn(), ME, 'Kc Kp', ['star'])
     const state = useTarot(before, 'plagued-world', ME)
     expect([mine(state).played, named(mine(state).discards), mine(state).handsLeft - mine(before).handsLeft]).toEqual([[], 'cups-K pentagrams-K', 1])
+    expect(mine(state).hand.length - mine(before).hand.length).toBe(3)
     // The World itself is back in the deck too. The Star is not Plagued.
     expect([mine(state).tarotDeck.includes('plagued-world'), mine(state).usedTarots]).toEqual([true, ['star']])
     expect(missing(state)).toBeNull()

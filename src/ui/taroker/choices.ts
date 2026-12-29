@@ -142,7 +142,7 @@ const OFFERS: Record<string, string> = {
   bet: 'The bet card', drawn: 'What you drew',
 }
 /** What is picked for these is thrown away, so it is crossed out. */
-const THROWS = ['celestial-justice', 'celestial-magician', 'hexed-magician']
+const THROWS = ['celestial-justice', 'celestial-magician', 'celestial-moon']
 
 /** What the cards picked so far come to, where that is not plain to see. Corrupted Tower: the hand they make with one of the cards there. */
 export function comesTo(view: TarokerView, picks: string[]): { text: string; isNo: boolean } | null {

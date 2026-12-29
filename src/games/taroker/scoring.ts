@@ -83,6 +83,9 @@ function penalty({ hand, size, empress }: Part): number {
 const isStraightFlush = (hand: HandId) => hand === 'straight-flush' || hand === 'royal-flush'
 const bonusOf = ({ hand, empress }: Part) => HAND[hand].bonus * (empress && isStraightFlush(hand) ? 2 : 1)
 
+/** What Celestial Moon gave a card. */
+const shineOf = ({ marks }: TableCard) => 3 * (marks?.shone ?? 0)
+
 /** A Constellation counts a Joker as the card it stands for. Tarots only see its face, which has no rank or suit. */
 const asPlayed = ({ card, as }: Arrangement['cards'][number]): CardFacts => (isJoker(card) ? (as ?? {}) : card)
 const asPrinted = ({ card }: Arrangement['cards'][number]): CardFacts => (isJoker(card) ? {} : card)
@@ -133,6 +136,8 @@ export function score({ hand, cards }: Arrangement, conditions: Conditions = {})
   const byRitual = (id: RitualId): ScoreSource => ({ kind: 'ritual', id })
   for (const { id } of having(works, 'card')) changeCards(byRitual(id), cards.map(({ card }, i) => RITUALS[id].card!(card, fromSky[i] < 0)), false)
 
+  changeCards({ kind: 'tarot', id: 'celestial-moon' }, cards.map(({ card }) => shineOf(card)), false)
+
   const faces = cards.map(asPrinted)
   const facts = { hand, cards: cards.map(({ card }) => card), faces, burdens: burdens.length }
   const by = (id: TarotId): ScoreSource => ({ kind: 'tarot', id })
@@ -168,11 +173,10 @@ export type Setting = Pick<Conditions, 'works' | 'burdens' | 'isLast' | 'follows
   /** The kinds of hand they have played this round. */
   before?: readonly HandId[]
   /** Why a kind of hand may not be played now, if so. */
-  bars?: Pick<SoFar, 'chain' | 'trance'>
+  bars?: Pick<SoFar, 'chain'>
 }
 /** Why this kind of hand cannot be played in this turn, or null when it can. */
-export const barred = ({ chain, trance }: Pick<SoFar, 'chain' | 'trance'>, hand: HandId): string | null =>
-  trance && hand === 'high-card' ? 'No High Cards this turn.' : chain?.includes(hand) ? 'Play another kind of hand.' : null
+export const barred = ({ chain }: Pick<SoFar, 'chain'>, hand: HandId): string | null => (chain?.includes(hand) ? 'Play another kind of hand.' : null)
 
 /**
  * Every hand a set of cards can make, best score first. Each kind of hand is listed once, with its Jokers as
@@ -213,7 +217,7 @@ export function legalHands(cards: readonly TableCard[], sky?: ConstellationId, s
 }
 
 /**
- * What the Constellation and Potions add to one card you are holding, or take away. 0 for a change that depends on
+ * What the Constellation, Potions and Celestial Moon add to one card you are holding, or take away. 0 for a change that depends on
  * the hand it ends up in, such as Andromeda's.
  */
 export function changeInHand(card: TableCard, sky: ConstellationId, works: readonly Work[] = []): number {
@@ -225,7 +229,7 @@ export function changeInHand(card: TableCard, sky: ConstellationId, works: reado
     if (change < 0 && isSafe(card, works)) change = 0
   }
   const loses = change < 0
-  return having(works, 'card').reduce((sum, { id }) => sum + RITUALS[id].card!(card, loses), change)
+  return having(works, 'card').reduce((sum, { id }) => sum + RITUALS[id].card!(card, loses), change) + shineOf(card)
 }
 
 /** All that Burdens do to one card, for whoever holds it or has played it. `isAsh` when they leave nothing of it. */

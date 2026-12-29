@@ -21,7 +21,7 @@ export type TableCard = PlayingCard & {
   marks?: Marks
 }
 
-/** What Burdens have done to a card, until the decks are shuffled again. A card with nothing on it has no `marks`. */
+/** What Burdens and Celestial Moon have done to a card, until the decks are shuffled again. A card with nothing on it has no `marks`. */
 export interface Marks {
   /** It caught fire. Left in the hand, it burns up when its player's next turn starts. */
   fire?: true
@@ -36,6 +36,8 @@ export interface Marks {
   /** What Sanguine cards beside it gave it and took from it, all in all. */
   fed?: number
   bled?: number
+  /** How many times Celestial Moon has shone on it. It gains points for each. */
+  shone?: number
 }
 /** The card with something changed about its marks. */
 export function mark({ marks, ...card }: TableCard, change: { [Mark in keyof Marks]: Marks[Mark] | undefined }): TableCard {
@@ -73,7 +75,7 @@ export function lift({ from, marks }: TableCard, real: string): TableCard {
 /** What the card really is. */
 export const turnBack = (card: TableCard): TableCard => (card.was === undefined ? card : turnInto(card, BY_ID.get(card.was)!))
 
-/** The card without anything Burdens did to it. One that was cursed is what it really is again. */
+/** The card without anything that was done to it this round. One that was cursed is what it really is again. */
 export function clean(card: TableCard): TableCard {
   const { marks, ...rest } = card
   return marks === undefined ? card : marks.cursed ? turnBack(rest) : rest

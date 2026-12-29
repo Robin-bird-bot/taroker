@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act, cards, choose, hold, missing, myTurn, named, refusal, stack, table, totals, useTarot } from '../testing'
 import { playAction } from '../rules'
+import { withPlayer } from '../state'
 
 const [ME, ASH, VESPER] = [0, 1, 2]
 
@@ -42,34 +43,36 @@ describe('Fiery Devil', () => {
 })
 
 describe('Fiery Chariot', () => {
-  const first = () => act(hold(myTurn(), ME, 'Kc Ks 9c 9w 2p', ['fiery-chariot']), playAction(ME, cards('Kc Ks'), 'pair', ['fiery-chariot']))
-  it('makes room for a second hand in the turn, and gives 4 for each suit found in both', () => {
-    const between = first()
-    expect([between.turn, named(between.players[ME].hand), totals(between, ME)]).toEqual([ME, 'cups-9 wands-9 pentagrams-2', [26]])
+  const begun = () => useTarot(stack(hold(myTurn(), ME, 'Kc Ks 9c 9w 2p', ['fiery-chariot']), ME, '2c 3c 4w 5s'), 'fiery-chariot')
+  it('makes room for a second hand that is free, with three more cards in between', () => {
+    const between = act(begun(), playAction(ME, cards('Kc Ks')))
+    expect([between.turn, named(between.players[ME].hand), between.players[ME].handsLeft]).toEqual([ME, 'cups-9 wands-9 pentagrams-2 cups-2 cups-3 wands-4', 2])
     const state = act(between, playAction(ME, cards('9c 9w')))
-    expect([state.turn, totals(state, ME), state.players[ME].handsLeft]).toEqual([ASH, [30, 18], 1])
+    expect([state.turn, totals(state, ME), state.players[ME].handsLeft, state.players[ME].hand.length, missing(state)]).toEqual([ASH, [26, 18], 2, 7, null])
   })
-  it('costs nothing when you stop after one', () => {
-    const state = act(first(), { type: 'done', seat: ME })
+  it('costs no more when you stop after one', () => {
+    const state = act(act(begun(), playAction(ME, cards('Kc Ks'))), { type: 'done', seat: ME })
     expect([state.turn, totals(state, ME), state.players[ME].handsLeft]).toEqual([ASH, [26], 2])
   })
-  it('counts the two hands of this turn when it goes on an older one', () => {
-    let state = useTarot(hold(table(myTurn(), ME, '5p 5w'), ME, 'Kc Ks 9c 9s 2p', ['fiery-chariot']), 'fiery-chariot', ME)
-    state = act(act(state, playAction(ME, cards('Kc Ks'))), playAction(ME, cards('9c 9s')))
-    expect(totals(state, ME)).toEqual([18, 26, 18])
+  it('gives a second hand in the last turn as well', () => {
+    const last = act(withPlayer(begun(), ME, () => ({ handsLeft: 1 })), playAction(ME, cards('Kc Ks')))
+    expect([last.turn, last.players[ME].handsLeft]).toEqual([ME, 0])
+    expect(totals(act(last, playAction(ME, cards('9c 9w'))), ME)).toEqual([26, 18])
   })
-  it('only goes on your own hands', () => {
-    const state = hold(table(myTurn(), ASH, 'Ap Ac'), ME, '2p', ['fiery-chariot'])
-    expect(refusal(state, { type: 'tarot', seat: ME, tarot: 'fiery-chariot', on: { seat: ASH, hand: 0 } })).toMatch(/your own/)
+  it('is played at the start of a turn, and once', () => {
+    const between = act(hold(begun(), ME, 'Kc Ks 9c 9w', ['fiery-chariot#2']), playAction(ME, cards('Kc Ks')))
+    for (const state of [between, hold(begun(), ME, 'Kc Ks', ['fiery-chariot#2'])]) {
+      expect(refusal(state, { type: 'tarot', seat: ME, tarot: 'fiery-chariot#2' })).toMatch(/start of your turn/)
+    }
   })
 })
 
-it('Fiery Sun: everyone discards a rank, and the hand gains 1 for each card', () => {
-  let state = hold(hold(hold(table(myTurn(), ME, 'Ap Ac'), ASH, '9s 9w 4c'), VESPER, '9p 3p'), ME, '9c 2p', ['fiery-sun'])
+it('Fiery Sun: a rank burns in every hand and on the table, and the hand gains 2 for each card', () => {
+  let state = hold(hold(hold(table(table(myTurn(), ME, 'Ap Ac'), ASH, '9c 9p 4s 4p'), ASH, '9s 9w 4c'), VESPER, '3p'), ME, '9c 2p', ['fiery-sun'])
   state = choose(useTarot(state, 'fiery-sun', ME), '9')
-  expect(totals(state, ME)).toEqual([26])
+  // Two on the table, two in Ash's hand and one in yours.
+  expect([totals(state, ME), totals(state, ASH), state.players[ASH].played[0].hand]).toEqual([[32], [8], 'two-pair'])
   expect(state.players.map(({ hand }) => named(hand))).toEqual(['pentagrams-2', 'cups-4', 'pentagrams-3'])
-  expect(missing(state)).toBeNull()
 })
 
 describe('Fiery Lovers', () => {

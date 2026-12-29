@@ -49,12 +49,12 @@ const [PUT_BACK, GUESS]: Wants[] = [({ min }) => `Choose ${cards(min)} from your
 /** What a themed Tarot wants from you while it waits. Those that ask more than once have a line for each step. */
 const TAROT_WANTS: Partial<Record<TarotId, Wants | Record<string, Wants>>> = {
   'fiery-devil': 'Choose face cards to burn',
-  'fiery-sun': 'Choose a rank. Everyone discards it from their hand',
+  'fiery-sun': 'Choose a rank. It burns in every hand, also on the table',
   'fiery-lovers': 'Choose the hand to join it with',
   'fiery-wheel': { cards: 'Choose Cups and Swords to pass on', who: 'Choose who gets them' },
   'celestial-justice': 'Your next cards. Choose any to discard',
   'celestial-magician': ({ min }) => `Your next cards. Choose ${min} to discard`,
-  'celestial-moon': 'Choose two cards to swap them. The first one is drawn next',
+  'celestial-moon': { throw: 'These gain 3 points. Choose any to discard', order: 'Choose two cards to swap them. The first one is drawn next' },
   'celestial-star': { trade: 'Choose any cards to trade for new ones', keep: 'Keep the new cards, or take yours back' },
   'celestial-judgement': 'Choose which cards to add to your hands. The rest is discarded',
   'corrupted-priestess': { table: ({ max }) => `Choose up to ${cards(max)} to swap`, hand: PUT_BACK },
@@ -66,7 +66,7 @@ const TAROT_WANTS: Partial<Record<TarotId, Wants | Record<string, Wants>>> = {
   'plagued-fool': 'Choose the card it takes the place of',
   'hexed-moon': 'Choose the card that gains 8. Others of its suit lose 5',
   'hexed-hierophant': { table: 'Choose Swords and Pentagrams to swap with your hand', hand: PUT_BACK },
-  'hexed-magician': { discard: 'Choose 5 or more cards to discard', guess: GUESS },
+  'hexed-magician': { first: GUESS, second: 'Right! Guess it once more' },
   'hexed-emperor': 'Choose two Tarots to swap them. The first one is drawn next',
   'hexed-hanged-man': { bet: 'Choose the card to bet', guess: GUESS, more: 'Right! Guess again, or stop here', lose: 'Wrong. Choose what you lose' },
 }
