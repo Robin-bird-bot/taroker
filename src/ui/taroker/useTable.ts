@@ -13,7 +13,7 @@ import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
 import { tierOf } from './scoring'
 import { keepThemes, lastThemes } from './themeChoice'
-import { act, arrangeHand, turnOver } from './store'
+import { act, arrangeHand, runOut, turnOver } from './store'
 import { viewOf } from './sight'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
 
@@ -23,7 +23,7 @@ export function useTable(
   busy: boolean,
   order: string[],
   closed: RitualId[],
-  others: Pick<TableActions, 'next' | 'openPanel' | 'openHand'>,
+  { closeAll, ...others }: Pick<TableActions, 'next' | 'openPanel' | 'openHand'> & { closeAll: () => void },
 ): { data: TableData; actions: TableActions } {
   const view = viewOf(scene)
   const [selection, setSelection] = useState(NOTHING)
@@ -59,11 +59,14 @@ export function useTable(
       requestAnimationFrame(() => kick(find('.choices > :is(span, [aria-pressed="true"])'), 1.12, 220))
     }
   }
-  const play = () => {
-    const { alone, along } = planFor(view, selection)
-    if (alone) return move({ type: 'tarot', seat: view.you, tarot: alone })
+  const pickedHand = () => {
+    const { along } = planFor(view, selection)
     const isFaceDown = selection.faceDown === true && canHide(view) && along.length === 0
-    move(playAction(view.you, pickedCards(view, selection), possibleHands(view, selection).playing?.hand, along, isFaceDown))
+    return playAction(view.you, pickedCards(view, selection), possibleHands(view, selection).playing?.hand, along, isFaceDown)
+  }
+  const play = () => {
+    const { alone } = planFor(view, selection)
+    move(alone ? { type: 'tarot', seat: view.you, tarot: alone } : pickedHand())
   }
   const use = (by: PowerId, how: PowerUse) => move({ type: 'power', seat: view.you, ...(typeof by === 'number' ? { ritual: by } : { tarot: by }), ...how })
   const power = (by: PowerId | null) => {
@@ -115,8 +118,9 @@ export function useTable(
     if (done) select({ ...NOTHING, picked })
     else sound.drop()
   }
+  const data = tableData(scene, selection, order, busy, closed, themes)
   return {
-    data: tableData(scene, selection, order, busy, closed, themes),
+    data,
     actions: {
       ...others,
       pick,
@@ -125,6 +129,12 @@ export function useTable(
         select({ ...newest.current, chosen: id as HandId })
       },
       play,
+      // Whatever is open closes, and what you have picked is played if Play could be pressed for a hand.
+      timeUp: () => {
+        closeAll()
+        runOut(data.canPlay && planFor(view, selection).alone === null ? pickedHand() : null)
+        select(NOTHING)
+      },
       discard: () => move(canPlayMore(view) ? { type: 'done', seat: view.you } : discardAction(view.you, pickedCards(view, selection))),
       turnDown: () => {
         sound.tap()

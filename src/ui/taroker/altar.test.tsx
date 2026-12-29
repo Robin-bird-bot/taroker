@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { taroker } from '../../games/taroker/rules'
+import { createGame, taroker } from '../../games/taroker/rules'
+import { STANDARD, type GameSettings } from '../../games/taroker/settings'
 import { withPlayer, type RitualId, type TarokerState } from '../../games/taroker/state'
 import { act, altarWith, choose, holdRituals, newRound, playRituals, throughAltar, withRituals } from '../../games/taroker/testing'
 import { screenFor } from '../table/screen'
@@ -19,10 +20,10 @@ const altarOf = (state: TarokerState, seat = 0) => tableData(taroker.viewFor(sta
 /** What lies on each place. */
 const laidOn = (altar: ReturnType<typeof altarOf>) => altar!.places.map((place) => (place && place !== 'locked' ? place : null))
 const draw = (state: TarokerState, screen = SCREENS[0]) => renderToStaticMarkup(<Altar altar={altarOf(state)!} sky={null} screen={screen} ready actions={actions} />)
-const SOME: RitualId[] = [85, 75, 59, 97, 48, 71, 72]
+const SOME: RitualId[] = [85, 75, 59, 97, 48, 71, 72, 58, 61, 90, 50, 69]
 
 describe('the altar', () => {
-  it.each([0, 1, 2, 3, 4, 5, 6, 7])('with %i Rituals to choose from, on every screen', (count) => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12])('with %i Rituals to choose from, on every screen', (count) => {
     const state = altarWith(SOME.slice(0, count))
     for (const screen of SCREENS) {
       const html = draw(state, screen)
@@ -31,15 +32,21 @@ describe('the altar', () => {
       expect(html.match(/class="candle lit"/g)).toHaveLength(1)
     }
   })
-  it.each([0, 1, 3, 4, 5, 6, 7])('%i Rituals, the stone, its places and Begin all fit, and nothing covers anything else', (count) => {
+  it.each([0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 12])('%i Rituals, the stone, its places and Begin all fit, and nothing covers anything else', (count) => {
     for (const { shape, width, height } of SCREENS) {
-      const { held, stone, places, carved, begin, item } = altarLayout({ shape, width, height }, count)
+      const { held, stone, places, carved, begin, item, perRow } = altarLayout({ shape, width, height }, count)
       const inside = ({ x, y, wide, high }: Box) => x >= -0.01 && y >= -0.01 && x + wide <= width + 0.01 && y + high <= height + 0.01
       expect([shape, [held, ...places, carved, begin].map(inside)]).toEqual([shape, Array(6).fill(true)])
-      for (const place of places) expect(held.y + (shape === 'upright' ? held.high : item)).toBeLessThanOrEqual(place.y + 0.01)
+      for (const place of places) expect(held.y + (shape === 'upright' || perRow ? held.high : item)).toBeLessThanOrEqual(place.y + 0.01)
       expect(begin.y).toBeGreaterThanOrEqual(places[0].y + places[0].high)
       expect(stone.wide).toBeLessThanOrEqual(width)
     }
+  })
+  it('has seven or more in rows, two of them on a computer', () => {
+    const [computer, sideways, upright] = (['computer', 'sideways', 'upright'] as const).map((shape) => SCREENS.find((screen) => screen.shape === shape)!)
+    expect([6, 7, 8, 9, 10].map((count) => altarLayout(computer, count).perRow)).toEqual([null, 4, 4, 5, 5])
+    expect([6, 7, 10].map((count) => altarLayout(sideways, count).perRow)).toEqual([null, 4, 4])
+    expect(altarLayout(upright, 10).perRow).toBe(null)
   })
   it('is there for everyone until they begin, each with their own', () => {
     const state = act(altarWith([85, 75]), { type: 'place', seat: 0, ritual: 85 })
@@ -66,6 +73,17 @@ describe('the altar', () => {
     expect(altarOf(first)!.places.map((place) => (place === 'locked' ? place : place?.ritual.id))).toEqual(['locked', 75, 'locked'])
     expect(draw(first).match(/altar-lock/g)).toHaveLength(2)
     expect(draw(first).match(/class="candle lit"/g)).toHaveLength(2)
+  })
+  it('has as many places as the game was set to', () => {
+    const with_ = (change: Partial<GameSettings>, round = 1) => altarOf({ ...altarWith([85, 75, 97]), round, settings: { ...STANDARD, ...change } })!.places
+    expect(with_({ places: 'open' })).toEqual([null, null, null])
+    expect(with_({ places: 'open', locked: 1 })).toEqual([null, null, 'locked'])
+    expect(with_({ locked: 2 }, 5)).toEqual(['locked', null, 'locked'])
+  })
+  it('is gone for good, with everything about it, in a game without Rituals', () => {
+    const state = createGame(['You', 'Ash'], 4, { ...STANDARD, rituals: false, burdens: 'off' })
+    const data = tableData(taroker.viewFor(state, 0), NOTHING, [], false)
+    expect([state.phase, data.altar, data.places, data.rituals]).toEqual(['playing', null, 0, []])
   })
   it('shows a Ritual you have just drawn face down, and nothing of what it is', () => {
     const state = altarWith([85, 75, 97])

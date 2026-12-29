@@ -122,8 +122,8 @@ See `docs/phases/phase-6c.md`.
 - [ ] 25 Rising and 25 Ascended Constellations: rules, cards, reveals, tables, borders, music
 - [ ] 12 Planets and 6 Anomalies, and Cloudy Sky as a basic one
 - [ ] Four ways the chances move, four levels, own odds
-- [ ] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
-- [ ] Turn timer
+- [x] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
+- [x] Turn timer
 - [ ] The ritual circle shows what everyone picked
 - [ ] Hand guide, and the eye button
 - [ ] Bots that can play under every Constellation and every setting

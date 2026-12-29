@@ -189,6 +189,46 @@
 .upright .crowded .altar-pick { min-height: max(44px, var(--row, 0px)); touch-action: pan-y; }
 .sideways .crowded .altar-pick { font-size: calc(1.1 * var(--f)); }
 
+/* Seven or more: rows, with the words beside each. A sideways phone scrolls */
+.rows .altar-held {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.rows .altar-held > li { height: var(--row); }
+.rows .altar-held .altar-pick {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: calc(1.2 * var(--u));
+  padding-right: var(--u);
+  font-size: calc(1.55 * var(--f));
+  text-align: left;
+}
+.rows .altar-held .altar-pick > span:last-child {
+  min-width: 0;
+  padding: calc(0.8 * var(--u)) 0 0;
+}
+.rows .altar-held .altar-pick b { font-size: calc(2 * var(--f)); }
+.rows .altar-held .altar-cross { left: 0; right: auto; }
+.rows .altar-held .altar-toss { left: 22%; }
+.sideways .rows .altar-held {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+.sideways .rows .altar-held .altar-cross {
+  width: calc(2.3 * var(--u));
+  height: calc(2.3 * var(--u));
+}
+.sideways .rows .altar-held .altar-pick {
+  gap: calc(0.8 * var(--u));
+  font-size: calc(1.22 * var(--f));
+  line-height: 1.15;
+  touch-action: pan-y;
+}
+.sideways .rows .altar-held .altar-pick > span:last-child { padding-top: 0; }
+.sideways .rows .altar-held .altar-pick b { font-size: calc(1.5 * var(--f)); }
+
 /* ---------- The stone ---------- */
 .altar-stone { max-width: none; }
 .altar-sky {

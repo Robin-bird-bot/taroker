@@ -4,6 +4,7 @@ import { createGame, taroker, type TarokerAction } from '../../games/taroker/rul
 import { keyOf } from '../../games/taroker/cards'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
+import { whenTimeIsUp } from '../../games/taroker/timeUp'
 import { clearSave, readSave, writeSave } from '../saves'
 import { orderFor } from './handOrder'
 import { isTarot } from './picks'
@@ -93,6 +94,12 @@ export function act(action: TarokerAction): boolean {
     closed: closedIn(result.state, table),
   })
   return true
+}
+
+/** Your time is up. The rules say what happens then: `wanted` is the hand you had picked, if it was one. */
+export function runOut(wanted: TarokerAction | null) {
+  const action = table && whenTimeIsUp(table.state, YOU, wanted)
+  if (action) act(action)
 }
 
 /** Everything a computer player does at their altar, all at once, ending with Begin. Nobody sees any of it. */

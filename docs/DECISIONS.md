@@ -379,5 +379,12 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Switching off every single Ritual is the same as Rituals off: there is no altar
 - Rituals to pick from can be more than are left in the game. Then you get what there is
 
+**Turn timer**
+- During a question the time runs as well, also against computer players. When it is up, the first allowed answer is given: as few cards as may be picked, from the left
+- It keeps running while a panel such as the log or the menu is open, or the window is hidden. Panels close when the time is up
+- A question on your turn is part of that turn and gets no time of its own. A question at another moment does
+- When a second hand in one turn is free, it is only an offer, so time running out means Done. A second hand that a Ritual makes you play is played, like any other
+- Choosing your themes has no timer
+
 ## Open
 - Needed before star levels are added: Taroker question 7

@@ -8,7 +8,7 @@ import { handsPerTurn } from '../../games/taroker/drawing'
 import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
-import { ALTAR_PLACES, placesIn } from '../../games/taroker/settings'
+import { ALTAR_PLACES, hasAltar, placesIn } from '../../games/taroker/settings'
 import { tarotOf, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import type { TarokerView } from '../../games/taroker/view'
@@ -205,6 +205,8 @@ export interface TableData {
   rituals: RitualText[]
   /** How many of your Rituals can be in play in this round. */
   places: number
+  /** The turn timer, if this game has one. `turn` changes with every play and discard, and is null while others are waited for. */
+  timer: { seconds: number; turn: string | null } | null
   /** The themes to choose from, before the first round of a game. */
   banners: BannerData | null
   /** The altar, while you choose your Rituals. */
@@ -232,6 +234,8 @@ export interface TableActions {
   /** Chooses another of the hands the picked cards can make. */
   choose: (id: string) => void
   play: () => void
+  /** The turn timer has run out. */
+  timeUp: () => void
   /** Discards the picked cards, or lets the second hand of a turn go. */
   discard: () => void
   /** Turns "face down" on or off for the hand you are about to play. */
@@ -348,6 +352,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     banners: view.phase === 'themes' && view.themes === null ? { themes: THEME_TEXTS, chosen: themes } : null,
     altar: altar(view, seen, closed),
     places: placesFor(view),
+    timer: view.settings.timer > 0 ? { seconds: view.settings.timer, turn: turnOf(view) } : null,
     circle: circle(view),
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: handsOf(view) },
@@ -360,8 +365,17 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   }
 }
 
+/** What your time is running for: the altar, this step of your turn, or a question that comes at another time. */
+function turnOf({ you, players, round, tiebreak, phase, pending, turn, log }: TarokerScene): string | null {
+  const { isChoosing, played, handsLeft, discardsLeft } = players[you]
+  const isMine = phase === 'playing' && turn === you
+  if (pending ? pending.seat === you && !isMine : false) return `asked ${round} ${tiebreak} ${log.length}`
+  if (phase === 'rituals' && !pending) return isChoosing ? `altar ${round} ${tiebreak}` : null
+  return isMine && (!pending || pending.seat === you) ? `turn ${round} ${tiebreak} ${played.length} ${handsLeft} ${discardsLeft}` : null
+}
+
 /** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */
-export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'settings'>) => Math.max(placesIn(view), view.players[view.you].active.length)
+export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'settings'>) => Math.max(hasAltar(view.settings) ? placesIn(view) : 0, view.players[view.you].active.length)
 
 const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
 /** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */

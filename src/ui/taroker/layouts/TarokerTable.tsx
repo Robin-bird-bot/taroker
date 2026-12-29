@@ -14,6 +14,7 @@ import { Pile } from '../../table/Pile'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { thumb, useThumb } from '../../table/thumb'
+import { TurnTimer } from '../../table/TurnTimer'
 import { held, type LookedAt, type OnLook } from '../looking'
 import { burdenArt, Pips, SkyName, Wins } from '../pieces'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
@@ -264,11 +265,14 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
           <li key={i} className="empty-place" />
         ))}
       </ul>
-      <button className="rituals-button" aria-label={`Rituals you hold: ${data.rituals.length}`} onClick={() => open('rituals')}>
-        <img src={ritualArt('altar')} alt="" />
-        Rituals
-        <b>{data.rituals.length}</b>
-      </button>
+      {/* A game can be played without Rituals */}
+      {data.places + data.rituals.length > 0 && (
+        <button className="rituals-button" aria-label={`Rituals you hold: ${data.rituals.length}`} onClick={() => open('rituals')}>
+          <img src={ritualArt('altar')} alt="" />
+          Rituals
+          <b>{data.rituals.length}</b>
+        </button>
+      )}
 
       <button className="legend" onClick={() => open('sky')} disabled={!data.sky}>
         {data.round}
@@ -413,6 +417,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
       {looking && !choice && !altar && isThere(looking) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} comesTo={actions.comesTo} />}
+      {data.timer && <TurnTimer {...data.timer} runs={!data.isBusy} above={altar ? '.altar-begin' : choice ? '.choice .box' : '.choices'} onOut={actions.timeUp} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />
       )}

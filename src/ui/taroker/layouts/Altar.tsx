@@ -82,7 +82,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
   const { column, row } = layout.held
   return (
     <div
-      className={`altar ${layout.isMany ? 'many' : ''} ${held.length > FULL_HAND ? 'crowded' : ''} ${isOver ? 'over' : ''} ${isStill ? 'still' : ''}`}
+      className={`altar ${layout.isMany ? 'many' : ''} ${layout.perRow ? 'rows' : ''} ${held.length > FULL_HAND ? 'crowded' : ''} ${isOver ? 'over' : ''} ${isStill ? 'still' : ''}`}
       role="group"
       aria-label={`The altar: play up to ${COUNT[places.filter((place) => place !== 'locked').length - 1]}`}
       inert={!ready || isOver}

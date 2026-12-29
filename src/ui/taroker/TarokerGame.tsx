@@ -108,6 +108,7 @@ function Playing({ state, order, closed }: { state: TarokerState; order: string[
     },
     openPanel: (panel) => setOpen({ panel }),
     openHand: (hand) => setOpen({ hand }),
+    closeAll: close,
   })
   const owner = open && 'hand' in open ? data.players.find(({ hands }) => hands.some(({ id }) => id === open.hand)) : undefined
   const hand = owner?.hands.find(({ id }) => open && 'hand' in open && id === open.hand)

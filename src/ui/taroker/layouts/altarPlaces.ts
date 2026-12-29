@@ -34,6 +34,12 @@ const FEW: Record<Shape, Sizes> = {
 /** More than this many need more room, and get smaller. */
 const FEW_ARE: Record<Shape, number> = { computer: 4, sideways: 3, upright: 3 }
 const MANY: Record<Shape, Partial<Sizes>> = { computer: { item: 13.5 }, sideways: { item: 7.4, top: 2.3, stone: 52, placed: 8.6 }, upright: {} }
+/** From this many on they stand in rows with their words beside them: two rows on a computer, and as many as it takes on a sideways phone, which scrolls. */
+const LOTS = 7
+const ROWS = { computer: { item: 11, top: 5.4, high: 20 }, sideways: { item: 6.4, top: 1.4, high: 8.6 } }
+const PER_ROW = 4
+/** Two rows get all the room there is on a sideways phone. With more, the next one peeps out below them. */
+const TWO = 9.3
 /** The lowest a row of the list can be, for a finger. */
 const LOWEST_ROW = 6.1
 /** The widest column. */
@@ -50,6 +56,8 @@ export interface AltarLayout {
   /** The room for the Rituals to choose from. Side by side in columns, or below each other on an upright phone. */
   held: Box & { column: number | null; row: number | null }
   isMany: boolean
+  /** How many of them stand in each row, when there is more than one row. */
+  perRow: number | null
   stone: Box
   /** The three places. Each box is the item that stands there. */
   places: Box[]
@@ -73,11 +81,25 @@ export function altarLayout({ shape, width, height }: Pick<Screen, 'shape' | 'wi
   const listed = floor - placed - 10 - top
   // With more than fit, the last one shows only half. So everyone sees that the list goes on.
   const row = isUpright && count * LOWEST_ROW > listed ? listed / (Math.floor(listed / LOWEST_ROW - 0.5) + 0.5) : null
+  const lots = count >= LOTS && !isUpright ? ROWS[shape as 'computer'] : null
+  if (lots) {
+    const perRow = shape === 'computer' ? Math.ceil(count / 2) : PER_ROW
+    const across = width - (shape === 'computer' ? 4 : 3)
+    const rows = Math.ceil(count / perRow)
+    const row = shape === 'sideways' && rows === 2 ? TWO : lots.high
+    return {
+      ...altarLayout({ shape, width, height }, LOTS - 1),
+      item: lots.item,
+      held: { x: (width - across) / 2, y: lots.top, wide: across, high: Math.min(rows * row, y - lots.top), column: across / perRow, row },
+      perRow,
+    }
+  }
   const column = isUpright ? null : Math.min(COLUMN[shape as 'computer'], (width - (shape === 'computer' ? 4 : 3)) / Math.max(1, count))
   return {
     item: isUpright && isMany ? Math.min(8.4, (row ?? listed / count) - 1.2) : item,
     held: { x: isUpright ? 1.5 : (width - column! * count) / 2, y: top, wide: isUpright ? width - 3 : column! * count, high: isUpright ? listed : y - top, column, row },
     isMany,
+    perRow: null,
     stone: { x: left, y, wide, high },
     places: PLACES.map((x) => ({ x: left + x * c - placed / 2, y: floor - placed, wide: placed, high: placed })),
     flames: CANDLES.map(([x, up]) => ({ x: left + (x - FLAME.left) * c, y: y + (up - FLAME.up) * c, wide: FLAME.wide * c, high: FLAME.high * c })),

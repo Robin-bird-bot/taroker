@@ -1,0 +1,37 @@
+/* How much of your turn is left: a thin bar right above the buttons. It stays in sight while you are asked something. */
+.turn-timer {
+  position: absolute;
+  z-index: 27;
+  height: calc(0.8 * var(--u));
+  margin-top: calc(-1.5 * var(--u));
+  background: #07070f;
+  box-shadow: 0 0 0 calc(0.2 * var(--u)) #07070f;
+  pointer-events: none;
+}
+.turn-timer[hidden] { display: none; }
+.turn-timer i {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+}
+.turn-timer.low i { background: #e0402e; }
+.turn-timer b {
+  --o: calc(0.2 * var(--u));
+  position: absolute;
+  right: calc(100% + var(--u));
+  top: 50%;
+  translate: 0 -50%;
+  font: calc(2 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  color: var(--hot);
+  white-space: nowrap;
+  text-shadow: var(--o) 0 0 #07070f, calc(-1 * var(--o)) 0 0 #07070f, 0 var(--o) 0 #07070f, 0 calc(-1 * var(--o)) 0 #07070f;
+}
+.turn-timer.low b { color: #ff6a55; }
+/* Its time was up: only words are left, over the box */
+.turn-timer.out { background: none; box-shadow: none; }
+.turn-timer.out i { visibility: hidden; }
+.turn-timer.out b {
+  right: 50%;
+  translate: 50% -50%;
+  font-family: Alagard, DotGothic, serif;
+}
