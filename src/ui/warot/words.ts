@@ -37,7 +37,7 @@ export function fightText({ winner, sides, shield, tie, how }: FightEntry, { sho
 }
 
 /** Why a round ended that nobody lost. */
-export const DRAWS = { asked: 'You both asked for a draw', quiet: 'Nobody could win it' }
+export const DRAWS = { asked: 'A draw. You both keep your hands', quiet: 'Nobody could win it' }
 
 /** Why the round or the game is over. */
 export function endReason({ winner, champion, phase, players, you, log }: WarotView): string {

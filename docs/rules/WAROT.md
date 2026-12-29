@@ -14,6 +14,7 @@ Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards 
 3. Players take turns until one has no cards left in play. That player loses the round.
 4. The loser discards the cards left in their hand. The winner puts their cards from play and from hand on the bottom of their deck.
    If both players lose their last card at the same moment, nobody wins the round and both discard their hands. A player with no deck left then loses the game; if neither has one, the game is a draw. Otherwise a coin flip decides who goes first next.
+   Both players can also agree on a draw. Then nobody wins the round, the cards in play are discarded, and both keep the cards in their hand. For the next round they draw up to 7.
 5. If the loser has no cards left in their deck, they lose the game. Otherwise start the next round. The loser picks who goes first.
 
 The first round's first turn is a coin flip. A player whose deck runs out in the middle of a round keeps playing until the round ends. A player who starts a round with fewer than 7 cards plays with what they have.

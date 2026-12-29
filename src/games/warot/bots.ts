@@ -298,7 +298,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   /** Is it better off if nobody wins this round? */
   const wantsDraw = () => {
     const [mineLeft, theirsLeft] = [mine.length + view.hand.length, theirs + them.cardsInHand]
-    if (view.quiet > QUIET_TURNS / 2 || idle > TOO_IDLE) return me.cardsInDeck > 0 || them.cardsInDeck === 0 || idle > 3 * TOO_IDLE
+    if (view.quiet > QUIET_TURNS / 2 || idle > TOO_IDLE) return me.cardsInDeck + view.hand.length > 0 || them.cardsInDeck + them.cardsInHand === 0 || idle > 3 * TOO_IDLE
     return me.cardsInDeck > 0 && isLast && view.hand.length === 0 && theirsLeft > mineLeft + 2
   }
 

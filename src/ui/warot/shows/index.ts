@@ -216,18 +216,20 @@ const backOf = () => find('[data-pile="you-deck"] img')?.getAttribute('src') ?? 
 const unmarked = (held: HeldCard): HeldCard => (held.open || held.hidden ? { ...held, open: false, hidden: false, numbers: null } : held)
 
 async function dealRound(t: Telling, news: LogEntry[]) {
-  const { to, sideOf } = t
+  const { from, to, sideOf } = t
+  // After a draw you agreed on, both of you still hold cards. Only the others come from the deck.
+  const kept = new Set(from.hand.map(({ key }) => key))
   t.emptyPurses()
   t.show(
     t.outcome({
       hand: to.hand.map(unmarked),
-      players: to.players.map((player, seat) => ({ ...player, tower: null, mana: t.outcome().players[seat].mana, cardsInDeck: player.cardsInDeck + player.cardsInHand })),
+      players: to.players.map((player, seat) => ({ ...player, tower: null, mana: t.outcome().players[seat].mana, cardsInDeck: player.cardsInDeck + player.cardsInHand - from.players[seat].cardsInHand })),
     }),
   )
   const leave = (seat: number) => () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
-  const theirs = theirCards()
+  const theirs = theirCards().slice(from.players[1 - to.you].cardsInHand)
   await Promise.all([
-    drawIn(inFan().map((element) => ({ element })), pileOf('you', 'deck'), backOf(), leave(to.you)),
+    drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf(), leave(to.you)),
     theirs.length > 0 && drawIn(theirs.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf(), leave(1 - to.you)),
   ])
 
@@ -389,10 +391,15 @@ function newCurses({ from, to, sideOf }: Telling) {
 
 // ---------- The end of a round ----------
 
-/** Whoever won keeps their cards on the table until the next round. If it is not you, your hand is destroyed. */
+/** Whoever won keeps their cards on the table until the next round. If it is not you, your hand is destroyed, unless you both agreed on a draw. */
 async function endRound(t: Telling): Promise<WarotScene> {
   const { from, to } = t
   const { you, winner } = to
+  if (to.hand.length > 0) {
+    const kept: WarotScene = { ...to, say: '' }
+    t.show(kept)
+    return kept
+  }
   const scene: WarotScene = {
     ...to,
     say: '',

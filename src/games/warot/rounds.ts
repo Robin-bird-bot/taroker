@@ -19,10 +19,11 @@ function eachTarot(state: WarotState, seat: Seat, moment: 'roundStarts' | 'turnS
   return TAROT_IDS.filter((id) => owned.has(id)).reduce((next, id) => (TAROTS[id] as TarotEffect)[moment]?.(next, seat) ?? next, state)
 }
 
-/** Starts a round: both draw a hand, then put down their opening cards at the same time. `turn` says who goes first. */
+/** Starts a round: both fill their hand, then put down their opening cards at the same time. `turn` says who goes first. */
 export function deal(state: WarotState): WarotState {
   const players = state.players.map((player): Player => {
-    const { hand, pile } = drawTo(HAND_SIZE, [], player.deck.map(plain))
+    // After a draw they agreed on, there are still cards in the hand.
+    const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(plain))
     return {
       ...player, hand, deck: pile, lost: player.lost.map(plain), lanes: Array.from({ length: lanesFor(player) }, () => null),
       mana: NO_MANA, tower: null, used: [], begun: false, rally: null, asksDraw: false, todo: [],
@@ -88,17 +89,18 @@ export function checkRound(state: WarotState): WarotState | null {
   return empty[0] || empty[1] ? endRound(state, empty[0] ? 1 : 0) : null
 }
 
-/** A round nobody wins is lost for both. If they agreed on that, their cards in play are lost as well. */
+/** A round nobody wins is lost for both, with their cards in play. If they agreed on that, they keep the cards in their hand. */
 export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' | 'quiet'): WarotState {
   const players = state.players.map((player, seat): Player => {
     const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null, asksDraw: false, sore: winner !== null && seat !== winner }
     if (seat === winner) return { ...after, deck: [...player.deck, ...[...inPlay(player), ...player.hand].map(plain)] }
+    if (draw === 'asked') return { ...after, hand: player.hand.map(plain), lost: [...player.lost, ...inPlay(player)] }
     return { ...after, lost: [...player.lost, ...inPlay(player), ...player.hand] }
   })
   // What was Hidden stays hidden until the next round begins. Everything else on the cards is over.
   const settled = players.map((player) => ({ ...player, lost: player.lost.map((held) => mark(plain(held), { hidden: held.marks?.hidden })) }))
-  // Losing a round with no cards left in the deck loses the game. If both do, it is a draw.
-  const out = settled.map((player, seat) => seat !== winner && player.deck.length === 0)
+  // Losing a round with no cards left in the deck loses the game. If both do, it is a draw. Cards somebody kept can still be played.
+  const out = settled.map((player, seat) => seat !== winner && player.deck.length + player.hand.length === 0)
   const isOver = out[0] || out[1]
   return note(
     { ...state, players: settled, winner, pending: null, tasks: [], phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null },

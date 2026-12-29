@@ -247,7 +247,7 @@ describe('asking for a draw', () => {
     expect(draw(dataOf(theirs))).toContain('Accept draw')
     expect(dataOf(theirs).message.text).toBe('Ash asks for a draw')
     const over = act(theirs, { type: 'askDraw', seat: 0, on: true })
-    expect(dataOf(over)).toMatchObject({ draw: null, ending: { won: null, note: 'You both asked for a draw' } })
+    expect(dataOf(over)).toMatchObject({ draw: null, ending: { won: null, note: 'A draw. You both keep your hands' } })
   })
 })
 

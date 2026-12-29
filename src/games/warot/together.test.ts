@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { logFor } from './log'
 import { MANA_LIMIT } from './mana'
-import { warot } from './rules'
+import { legalActions, warot } from './rules'
 import { QUIET_TURNS, type WarotState } from './state'
 import { act, asked, attack, card, choose, everyCard, lanesOf, lastFight, names, pair, pass, playCard, refuse, seen, table, use, useHand, useTarot, type Side } from './testing'
 
@@ -222,9 +222,34 @@ describe('asking for a draw', () => {
     expect(warot.viewFor(one, 0).players[1].asksDraw).toBe(true)
     const state = ask(one, 0)
     expect(state).toMatchObject({ phase: 'roundEnd', winner: null })
-    expect(lost(state)).toEqual([['swords-K', 'swords-4'], ['cups-3', 'cups-5']])
+    // The cards in play are lost, and the hands are kept.
+    expect(lost(state)).toEqual([['swords-K'], ['cups-3']])
+    expect(state.players.map(({ hand }) => names(hand))).toEqual([['swords-4'], ['cups-5']])
     expect(state.log.at(-1)).toMatchObject({ type: 'roundEnd', winner: null, draw: 'asked' })
     expect(state.players.map(({ asksDraw, sore }) => [asksDraw, sore])).toEqual([[false, false], [false, false]])
+  })
+  it('fills the hands that were kept up to 7 for the next round, and no card is lost on the way', () => {
+    const many = table({ lanes: ['KS'], hand: ['4S', '5S'] }, { lanes: ['3C'], hand: ['3P', '4P', '5P', '6P', '7P', '8P', '9P', '10P'] })
+    const over = ask(ask(many, 1), 0)
+    let state = act(over, { type: 'nextRound' })
+    for (let i = 0; i < 40 && state.phase === 'between'; i++) state = act(state, legalActions(state, warot.waitingFor(state)[0])[0])
+    expect(state.phase).toBe('placing')
+    const [mine, rivals] = state.players.map(({ hand }) => names(hand))
+    expect(mine.slice(0, 2)).toEqual(['swords-4', 'swords-5'])
+    // There is no limit to a hand, so whoever kept more than 7 draws nothing.
+    expect([mine.length, rivals.length]).toEqual([Math.min(7, 2 + over.players[0].deck.length), 8])
+    const keys = (of: WarotState, seat: number) => everyCard(of, seat).map(({ key }) => key).sort()
+    for (const seat of [0, 1]) expect(keys(state, seat)).toEqual(keys(many, seat))
+  })
+  it('does not end the game for someone who still has cards in their hand', () => {
+    const last = (hand: string[]) => ask(ask(table({ lanes: ['KS'], hand, deck: [] }, { lanes: ['3C'] }), 1), 0)
+    expect(last(['4S'])).toMatchObject({ phase: 'roundEnd', champion: null })
+    expect(last([])).toMatchObject({ phase: 'gameOver', champion: 1 })
+  })
+  it('takes off what happened to the cards that are kept', () => {
+    const plainly = table({ lanes: ['KS'], hand: ['4S'] }, { lanes: ['3C'] })
+    const glowing = { ...plainly, players: plainly.players.map((player) => ({ ...player, hand: player.hand.map((held) => ({ ...held, marks: { glowing: true as const } })) })) }
+    expect(ask(ask(glowing, 1), 0).players[0].hand.map(({ marks }) => marks)).toEqual([undefined])
   })
   it('can be taken back, and waits until nothing is being shown or asked', () => {
     expect(ask(ask(ask(start, 1), 1, false), 0).phase).toBe('playing')
