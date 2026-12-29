@@ -57,7 +57,7 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
   return (
     <div
       ref={box}
-      className={`box look${isTwo ? ' two' : ''}`}
+      className={`box look${isTwo ? ' two' : ''}${isTap ? '' : ' hovering'}`}
       role="status"
       style={{
         width: u(wide),

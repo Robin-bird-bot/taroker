@@ -160,6 +160,8 @@ button.ritual-row:focus-visible { outline: calc(0.35 * var(--u)) solid var(--pap
   z-index: 34;
   padding: calc(0.8 * var(--u)) calc(1.2 * var(--u));
 }
+/* It may cover what the mouse goes to next, such as the banner beside this one */
+.look.hovering { pointer-events: none; }
 .look .ritual-row > .ritual-item { --item: calc(6.5 * var(--u)); }
 .look-won { display: flex; justify-content: center; }
 .look-won .sky-card { flex: 1; }

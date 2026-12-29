@@ -243,9 +243,10 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   // The cards as they were in your hand, before they leave it.
   const cards: ShowCard[] = isYou
     ? [
-        ...hand.cards.flatMap(({ card }) => {
+        // All of them, also one that a big hand has scrolled out of sight: the points go by their places.
+        ...hand.cards.map(({ card }) => {
           const element = fanCard(unseen[keyOf(card)] ?? keyOf(card))
-          return element ? [{ element: markedFace(card, from.players[seat]), from: poseOf(element), color: isJoker(card) ? WHITE : SUIT_COLORS[card.suit] }] : []
+          return { element: markedFace(card, from.players[seat]), from: element && poseOf(element), color: isJoker(card) ? WHITE : SUIT_COLORS[card.suit] }
         }),
         ...along.map((tarot) => {
           const element = fanCard(tarot)

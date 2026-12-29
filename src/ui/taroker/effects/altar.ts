@@ -205,7 +205,9 @@ export async function arrive(from: TarokerScene, set: SetScene, laid: Entry<'rit
   const playing = laid.map(({ ritual: id, with: attached, wrapped }) => ({ id, with: attached, wrapped }))
   // A Specialty that Relic of Chance plays is used up at once.
   const active = playing.filter(({ id }) => !RITUALS[id].finds).map(activeFrom)
-  const scene: TarokerScene = { ...withPlayer(from, seat, (player) => ({ active: [...player.active, ...active] })), log, note: undefined }
+  // With effects off the table can be ahead already, and then they are there.
+  const others = from.players[seat].active.filter(({ id }) => !active.some((each) => each.id === id))
+  const scene: TarokerScene = { ...withPlayer(from, seat, () => ({ active: [...others, ...active] })), log, note: undefined }
   if (!level()) {
     set(scene)
     sound.tap()
