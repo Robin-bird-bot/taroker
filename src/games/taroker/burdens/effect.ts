@@ -16,4 +16,9 @@ export interface BurdenEffect {
   /** What a card is worth more because of it, and what it loses. A card that is protected loses nothing. */
   gives?: (card: TableCard, burden: Burden | undefined) => number
   takes?: (card: TableCard, points: number) => number
+  /**
+   * The card once this Burden has been cured: what it took is given back, and what it gave stays. A card that `lies` in
+   * a hand on the table also keeps the face it was played with, so that a cure never breaks up a hand.
+   */
+  heals: (card: TableCard, lies: boolean) => TableCard
 }

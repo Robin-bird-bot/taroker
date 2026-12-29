@@ -5,7 +5,7 @@ import { worksFor } from '../drawing'
 import { having, RITUALS, worksOf } from '../rituals'
 import { note, withPlayer, type Burden, type BurdenNote, type RitualId, type TarokerState } from '../state'
 import { THEMES, type Theme } from '../themes'
-import { burdenOf, openEyes } from '.'
+import { burdenOf, healAll, openEyes } from '.'
 
 /* How Burdens come and go. */
 
@@ -58,10 +58,12 @@ function paid(state: TarokerState, count: number): TarokerState {
   }
   return state
 }
-/** A Ritual takes away these Burdens, or all of them. What they did to cards this round stays. */
+/** A Ritual takes away these Burdens, or all of them, and heals the cards of whoever had them. */
 export function cure(state: TarokerState, seat: Seat, by: RitualId, which: readonly Theme[] = THEMES): TarokerState {
   const cured = state.players[seat].burdens.filter(({ id }) => which.includes(id))
-  return paid(cured.reduce((next, burden) => end(next, seat, burden, 'cured', by), state), cured.length)
+  if (cured.length === 0) return state
+  const free = cured.reduce((next, burden) => end(next, seat, burden, 'cured', by), state)
+  return paid(healAll(free, seat, cured.map(({ id }) => id)), cured.length)
 }
 
 /** Corrupted Temperance on one of their hands: they are rid of every Burden when the round is over. */

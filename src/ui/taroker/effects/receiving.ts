@@ -1,4 +1,6 @@
 import type { Suit } from '../../../engine/cards'
+import { healCard } from '../../../games/taroker/burdens'
+import { isBlind, keyOf, type TableCard } from '../../../games/taroker/cards'
 import type { Theme } from '../../../games/taroker/themes'
 import { float, kick, shake } from '../../feel/moves'
 import { burst, ring, shot, WHITE } from '../../feel/particles'
@@ -13,7 +15,7 @@ import type { TarokerScene } from '../tableData'
 import { burdenName, themeCard } from '../words'
 import { flareOf } from './items'
 import type { Entry } from './strike'
-import { portrait, sizeNow, withPlayer, type SetScene } from './table'
+import { fanCard, portrait, sizeNow, withPlayer, type SetScene } from './table'
 
 /* How Burdens come and go. After a round the old ones lose a stack, and then the new ones arrive for everyone together. */
 
@@ -52,7 +54,7 @@ export async function fade(scene: TarokerScene, set: SetScene, notes: Note[]): P
 export async function atOnce(from: TarokerScene, set: SetScene, notes: Note[]): Promise<TarokerScene> {
   const [{ seat, did, by }] = notes
   if (by) flareOf(from, seat, by)
-  let scene = from
+  let scene = did === 'cured' ? healed(from, notes) : from
   for (const note of notes) {
     if (did === 'got') scene = gained(scene, note)
     else if (did !== 'blocked') scene = withPlayer(scene, seat, ({ burdens }) => ({ burdens: burdens.filter(({ id }) => id !== note.burden) }))
@@ -86,8 +88,24 @@ export async function atOnce(from: TarokerScene, set: SetScene, notes: Note[]): 
   float(at, did === 'blocked' ? 'Blocked' : did === 'got' ? burdenName(notes[0].burden) : 'Cured', did === 'got' ? 'bad' : 'fx', 0.8)
   kick(face, 1.16, 280)
   await nap(260 + notes.length * 110)
+  const better = did === 'cured' ? scene.hand.filter((card, i) => card !== from.hand[i]) : []
   set(scene)
+  for (const card of better) {
+    const element = fanCard(keyOf(card))
+    if (!element) continue
+    burst(middle(element), { n: 12, colors: [WHITE, ...notes.map(({ burden }) => themeCard(burden).color)], speed: 1.7, up: 1.2, g: -0.02, life: 32, spread: element.getBoundingClientRect().width * 0.6 })
+    kick(element.firstElementChild, 1.09, 220)
+  }
+  if (better.length > 0) await nap(240)
   return scene
+}
+
+/** What a cure does to the cards on the screen. What you cannot see turns up after this, and the hands on the table are counted again. */
+function healed(scene: TarokerScene, notes: Note[]): TarokerScene {
+  const cured = notes.map(({ burden }) => burden).filter((id) => id !== 'celestial')
+  const heal = (lies: boolean) => (card: TableCard) => (isBlind(card) ? card : healCard(card, cured, lies))
+  const next = notes[0].seat === scene.you ? { ...scene, hand: scene.hand.map(heal(false)) } : scene
+  return withPlayer(next, notes[0].seat, ({ played }) => ({ played: played.map((hand) => ({ ...hand, cards: hand.cards.map((scored) => ({ ...scored, card: heal(true)(scored.card) })) })) }))
 }
 
 /** The scene with one more Burden, or more of one. */

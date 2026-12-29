@@ -6,7 +6,7 @@ Changed by Wyatt on 28 December 2026. These replace the Burden cards from April.
 - Themed Tarots give them. Everyone receives theirs together after the round, in one scene that shows every player who got any.
 - After every round each Burden loses one stack, before new ones arrive. A Burden with no stacks left is gone. A new game clears them all.
 - They stack. Each themed Tarot gives 1 to 4, printed on it and in `src/data/taroker-themed.json`. The odds below stop growing at 5, but more stacks still last longer.
-- They act on cards. What happens to a card lasts until the end of the round, because decks are shuffled again.
+- They act on cards. What happens to a card lasts until the end of the round, because decks are shuffled again, or until the Burden is cured.
 - A card's value never goes below 0. Relic of Protection stops every loss. Stonewall does so for its ranks.
 - Hovering a card or a portrait opens a window that says what is wrong with it.
 
@@ -30,6 +30,7 @@ The game shows "?" instead of the kind of hand. If the cards make no hand, the b
 Simulated, 12,000 rounds each, by a simple player: one stack of Burned, Infected or Blind costs very roughly 5 to 13% of a round's points, Cursed about 3%. Sanguine costs about 6% if cards are left where they fall, and pays about 5% if they are arranged well. The balance tool of phase 7 must check these again.
 
 ## Curing
+- A cure also heals the cards of whoever is cured, in the hand, in their piles and in hands on the table (Wyatt, 28 December). Burnt cards count again, infection and everything Sanguine took is gone, blind cards can be seen, and a cursed card in the hand is what it was again. Fires in the hand go out. *Assumed:* in a hand on the table a cursed card keeps its new face and only gets its points back, so a cure never breaks up a hand, and a card that was played on fire keeps its +2.
 - Sigils 39 to 43 remove the stacks of their Burden when they come into play, and block it while they stay.
 - Relic of Purity (245, new) cures everything. Corrupted Temperance cures everything after the round.
 - Sigil of Swiftmend (47): Burdens arrive the moment the Tarot is played, and all are gone after the round.

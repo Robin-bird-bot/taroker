@@ -1,5 +1,5 @@
 import { isJoker } from '../../../engine/cards'
-import { BURDENS, burdenOf, goBlind, strikeAll } from '../../../games/taroker/burdens'
+import { BURDENS, burdenOf, goBlind, healAll, strikeAll } from '../../../games/taroker/burdens'
 import { owe, receive } from '../../../games/taroker/burdens/stacks'
 import { keyOf, type TableCard } from '../../../games/taroker/cards'
 import type { ConstellationId } from '../../../games/taroker/constellations'
@@ -195,8 +195,8 @@ export function endAs(state: TarokerState, won: boolean, isGame: boolean): Tarok
 
 /** One more stack of a Burden, for you or for somebody else. */
 export const giveBurden = (state: TarokerState, id: Theme, seat = YOU, stacks = 1): TarokerState => receive(state, seat, id, stacks)
-/** Everyone is rid of all their Burdens. What they did to your cards stays. */
-export const clearBurdens = (state: TarokerState): TarokerState => state.players.reduce((next, _, seat) => withPlayer(next, seat, () => ({ burdens: [], owed: [] })), state)
+/** Everyone is rid of all their Burdens, and their cards are healed. */
+export const clearBurdens = (state: TarokerState): TarokerState => state.players.reduce((next, _, seat) => withPlayer(healAll(next, seat, THEMES), seat, () => ({ burdens: [], owed: [] })), state)
 /** You and the others are each promised something, and the next round begins. */
 export function receiveBurdens(state: TarokerState): TarokerState {
   state.players.forEach((_, seat) => {

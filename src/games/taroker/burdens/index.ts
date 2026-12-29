@@ -1,7 +1,7 @@
 import { cardId, everyPlayingCard, isJoker, type SuitedCard } from '../../../engine/cards'
 import { random, randomBelow, shuffle, type Seed } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
-import { isBlind, mark, open, turnInto, type TableCard } from '../cards'
+import { isBlind, mark, open, turnBack, turnInto, type TableCard } from '../cards'
 import { settle, worksFor } from '../drawing'
 import { isSafe } from '../rituals'
 import { withPlayer, type Burden, type TarokerState } from '../state'
@@ -70,8 +70,10 @@ export const BURDENS: Record<Theme, BurdenEffect> = {
     strikes: (state, seat, { stacks }) => strike(state, seat, chanceOf('fiery', stacks), (card) => !isBurnt(card), (card, seed) => [mark(card, { fire: true }), seed]),
     gives: ({ marks }) => (marks?.fire ? 2 : 0),
     takes: ({ marks }, points) => (marks?.burnt ? points : 0),
+    // A fire in the hand goes out before it can burn the card. One that was played has paid already.
+    heals: (card, lies) => mark(card, { burnt: undefined, ...(!lies && { fire: undefined }) }),
   },
-  /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.1, 0.17, 0.24, 0.3, 0.36] },
+  /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.1, 0.17, 0.24, 0.3, 0.36], heals: open },
   /* Sanguine */ corrupted: {
     strikes(state, seat, burden) {
       const works = worksFor(state, seat)
@@ -86,6 +88,7 @@ export const BURDENS: Record<Theme, BurdenEffect> = {
     },
     gives: (card, burden) => (card.marks?.fed ?? 0) + (burden && isThirsty(card, burden) ? 1 : 0),
     takes: ({ marks }) => marks?.bled ?? 0,
+    heals: (card) => mark(card, { bled: undefined }),
   },
   /* Infected */ plagued: {
     odds: [0.08, 0.14, 0.19, 0.24, 0.29],
@@ -109,12 +112,18 @@ export const BURDENS: Record<Theme, BurdenEffect> = {
     strikes: (state, seat, { stacks }) =>
       strike(state, seat, chanceOf('plagued', stacks), (card) => !isBurnt(card) && !isInfected(card), (card, seed) => [infect(card), seed]),
     takes: ({ marks }) => marks?.infected ?? 0,
+    heals: (card) => mark(card, { infected: undefined }),
   },
   /* Cursed */ hexed: {
     odds: [0.2, 0.35, 0.48, 0.6, 0.6],
     // A Ritual may want something else of the hand it has become.
     strikes: (state, seat, { stacks }) => settle(strike(state, seat, chanceOf('hexed', stacks), () => true, curse), seat),
     takes: ({ marks }) => marks?.cursed ?? 0,
+    heals(card, lies) {
+      if (!card.marks?.cursed) return card
+      const free = mark(card, { cursed: undefined })
+      return lies ? free : turnBack(free)
+    },
   },
 }
 
@@ -135,6 +144,20 @@ export function strikeAll(state: TarokerState, seat: Seat): TarokerState {
     if (burden) state = BURDENS[id].strikes!(state, seat, burden)
   }
   return state
+}
+
+/** The card once its player is cured of these Burdens. Whether it `lies` in a hand on the table makes a difference. */
+export const healCard = (card: TableCard, cured: readonly Theme[], lies: boolean): TableCard =>
+  cured.reduce((now, id) => (now.marks ? BURDENS[id].heals(now, lies) : now), card)
+/** What a cure does for all the cards somebody has, wherever they are. */
+export function healAll(state: TarokerState, seat: Seat, cured: readonly Theme[]): TarokerState {
+  const loose = (card: TableCard) => healCard(card, cured, false)
+  const next = withPlayer(state, seat, ({ hand, draw, discards, aside, played }) => ({
+    hand: hand.map(loose), draw: draw.map(loose), discards: discards.map(loose), aside: aside.map(loose),
+    played: played.map((each) => ({ ...each, cards: each.cards.map((scored) => ({ ...scored, card: healCard(scored.card, cured, true) })) })),
+  }))
+  // A Ritual may want something else of the hand it is again.
+  return settle(next, seat)
 }
 
 // ---- Blind
