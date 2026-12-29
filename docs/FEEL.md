@@ -48,7 +48,7 @@ Open the prototype, press Test, and choose any Constellation or Tarot. The code 
 3. The figure glows into view, then the name lands and the effect shows under it
 4. It shrinks into the table and the background takes its colour
 
-Keep it simple. Later tiers get stronger ones in phase 6.
+Keep it simple. This is for the Basic ones; the others are described below, under "Taroker: the rare Constellations".
 
 **Tarots.** Each has its own short animation, 1 to 3 seconds before any choice. Do not slow them down.
 
@@ -136,6 +136,17 @@ Code: `design/feel/taroker-ritual-circle.js`, `taroker-burdens.js`, `taroker-the
 **Winning:** light gathers, the new star fills and glows, and a copy flies to the stars beside the winner's name. If another player wins it says "Ash won the round" in Ash's colour, with the same glare.
 
 With effects off or reduced motion: no floating, no circle animation (players and their Rituals simply appear), and Burdens are shown but do not move.
+
+## Taroker: the rare Constellations
+Everything about looks and sound is in `rules/CONSTELLATIONS.md`, under "Look". The main points:
+
+- **One big moment.** The sky darkens, the thing arrives, and it lands together with the biggest note. After that nothing hits again: title, name, tier and text fade in slowly without a sound
+- **It grows with the tier.** Rising is gold and a light choir. Ascended is a full moon, the whole choir and an organ. Every Planet and Anomaly has a reveal and a piece of music of its own
+- **Music:** `public/audio/constellations/`, one file per cue. The Planets and Anomalies all start with the darkness and land 3.0 seconds in. Load a file when its Constellation has been drawn, not all at the start. Skipping fades it out in a fifth of a second
+- **Afterwards** the table keeps a calmer version of the same scene, about 12 to 20 pictures a second on a canvas a third of the screen's size, never smoothed. Draw nothing while the page is hidden
+- **The border** draws itself round the table from the top middle, then light runs along it
+- **Skipping:** a click or tap anywhere jumps to the end of any reveal, the simple ones too, and of the Ritual show
+- **Calm effects:** no shake or flash, the scene moves slowly. **Off or reduced motion:** a still picture, and the still card
 
 ## Warot
 - **Picking one of your cards in play:** it lifts off the table and floats over its shadow, tilting slowly round in one smooth, even circle of about 5 degrees

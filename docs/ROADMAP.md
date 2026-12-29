@@ -116,8 +116,17 @@ See `docs/phases/phase-6b.md`.
 - [x] Rounds won as stars, and endings when someone else wins
 - [x] Bots that use all of it
 
-## Phase 6c: advanced Constellations
-- [ ] Rising, Ascended, Planet and Anomaly Constellations with the rarity options
+## Phase 6c: rare Constellations and setting up a game
+See `docs/phases/phase-6c.md`.
+- [ ] Blurry item art fixed
+- [ ] 25 Rising and 25 Ascended Constellations: rules, cards, reveals, tables, borders, music
+- [ ] 12 Planets and 6 Anomalies, and Cloudy Sky as a basic one
+- [ ] Four ways the chances move, four levels, own odds
+- [ ] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
+- [ ] Turn timer
+- [ ] The ritual circle shows what everyone picked
+- [ ] Hand guide, and the eye button
+- [ ] Bots that can play under every Constellation and every setting
 
 ## Phase 6d: star levels
 - [ ] Star levels 2 and 3, and upgrading
@@ -136,7 +145,7 @@ See `docs/phases/phase-6b.md`.
 ## Phase 9: Shop and progress
 - [ ] Coins earned by playing, one balance across both games
 - [ ] Unlock 2-star and 3-star Taroker Tarots
-- [ ] Customize your Tarot deck: choose which Tarots to bring
+- [ ] Customize your own Tarot deck: choose which Tarots to bring. (The setup screen already changes the deck for everyone.)
 - [ ] Playing card designs, card backs, frames, table themes
 - [ ] Save backup and transfer between devices
 

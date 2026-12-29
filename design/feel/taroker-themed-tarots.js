@@ -50,8 +50,8 @@ const tarot22=tarot;tarot=function(c,o,extra=''){if(!c.th)return tarot22(c,o,ext
 // ================= DECKS =================
 // two sets of the normal 22, and ten themed cards spread evenly over the themes that are switched on. One theme alone gives its eight
 const SETS=2,RARE=10;
-function rareCards(on){const all=on.flatMap(k=>THEMES[k]);if(all.length<=RARE)return all;const pools=shuffle([...on]).map(k=>shuffle([...THEMES[k]])),out=[];for(let i=0;out.length<RARE;i++)out.push(pools[i%pools.length].pop());return out}
-const tarotDeck=p=>shuffle([...Array(SETS).fill([...Array(22).keys()]).flat(),...rareCards(p.themes||[])]);
+function rareCards(on){const N=RAREN[GS.burden];if(!N||!on.length)return[];const twice=N>RARE,all=on.flatMap(k=>twice?[...THEMES[k],...THEMES[k]]:THEMES[k]);if(all.length<=N)return all;const pools=shuffle([...on]).map(k=>shuffle(twice?[...THEMES[k],...THEMES[k]]:[...THEMES[k]])),out=[];for(let i=0;out.length<N;i++){const c=pools[i%pools.length].pop();if(c!=null)out.push(c)}return out}
+const tarotDeck=p=>shuffle([...Array.from({length:22},(_,n)=>Array(tarN(n)).fill(n)).flat(),...rareCards(p.themes||[])]);
 
 // ================= THE MOMENT ONE IS PLAYED =================
 Object.assign(SND,{tear:()=>{hiss(.4,{f:300,to:1800,v:.3});tone(62,.5,{type:'triangle',v:.36,to:33});[0,1,2].forEach(i=>SND.whip(i))}});
@@ -179,4 +179,4 @@ async function swapBack(c){const o=unJoker(c),t=await pickOn(o.map(x=>x.e),aimFr
 async function botTheme(p,i){const l=shuffle(p.tar.filter(isTh));for(const t of l){const own=p.hands.map((h,k)=>({h,k})).filter(x=>!x.h.dark&&x.h.cards.length),red=h=>h.cards.filter(c=>GIVES[t]?.(c,9,h,0)>0).length;let a=null;
     if([100,110,120,130,140].includes(t))a=own.filter(x=>red(x.h)>1).sort((a,b)=>red(b.h)-red(a.h))[0];if(t===101)a=own.find(x=>x.h.cards.filter(isFace).length>1);if(t===102&&p.h.filter(isFace).length>1||[104,107,146].includes(t))a=own.at(-1);if(t===126&&BK.some(k=>bdN(p,k)))a=own.at(-1);if(t===135)a=own.at(-1);
     let q=p;if([131,132,137].includes(t)){const f=foesOf(p).flatMap(z=>z.hands.map((h,k)=>({z,h,k}))).filter(x=>!x.h.dark&&x.h.cards.length).sort((a,b)=>b.h.score-a.h.score)[0];if(f){q=f.z;a=f}}
-    if(!a)continue;p.tar.splice(p.tar.indexOf(t),1);await strikeTheme(t,p,T.p.indexOf(q),a.k,seatSpot(i));return}}
+    if(!a)continue;p.tar.splice(p.tar.indexOf(t),1);skyTarot(p,t);await strikeTheme(t,p,T.p.indexOf(q),a.k,seatSpot(i));return}}

@@ -58,7 +58,8 @@ Players and opponents will later pick a tarot character as their profile, shown 
 ## Taroker
 - **2 to 4 players:** the columns share the width of the table, so they spread out with fewer players.
 - **Round and Constellation:** one small, quiet line of text set into the middle of the table's top line, such as "Round 1 · Hydrus". Clicking it opens the Constellation card and its text.
-- **"?" button:** opens the list of poker hands, the cards each needs and its bonus.
+- **"?" button:** opens the hand guide, see `UI.md`.
+- **Eye button:** a small window over the table, so you see what you change: how solid played hands are, how strongly the Constellation shows (Normal, Low, Super low, None), planets turning or still, and on phones the fan size. Remembered on the device.
 - **Your piles:** how many cards are left to draw, and your discard pile with its top card showing. Clicking the discard pile shows everything in it. Never show the order or contents of the draw pile.
 - **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour: Ash orange, Vesper teal, Rook pink, you gold.
 - **The Constellation on the table** (pictures in `design/constellations/`):
@@ -70,7 +71,9 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **Aiming a Tarot:** picking one that can go on a hand outlines the hands it can go on and dims the others. Click the hand, or drag the card there with the same arrow as in Warot. The Hanged Man aims at a player's portrait. A Tarot that goes "on or with" can instead be picked together with cards and played as part of the hand.
 - **Choosing cards** (Magician, High Priestess, Justice, Hanged Man, Sun): the cards lie in the middle over the darkened table. Click one to take it, or click any number to cross them out and press Done.
 - **Hands played** sit in a column under their player, on every screen shape, with all the columns visible at once. Each hand has an outline in the player's colour that follows the edge of the cards exactly, with no space between. Its name is centred underneath with its score beside it.
-- **Played hands are slightly see-through** (80%) so they do not distract. Pointing at one makes it solid.
+- **Played hands are solid.** The eye button can make them see-through; pointing at one then makes it solid.
+- **The Constellation picture always lies under the hands,** in a layer of its own. Hand names and points have a dark edge so they read on any picture.
+- **From Rising up the table has its own border,** see "Borders" in `rules/CONSTELLATIONS.md`.
 - **Tarots are part of the hand they are played with.** You select them together with the playing cards, and they show at the right end of that hand, at the same height as the other cards. They are not shown anywhere else.
 - **Computer:** hands are the same size from the first one, small enough that three fit in a column. They only get smaller if a player has more than three.
 - **Phones:** hands are always small, and **the score is what stands out**. All the columns scroll up and down together inside the table, and the newest hand scrolls into view. Upright, the score sits on its own line under the name.
@@ -108,7 +111,6 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.
-- Phase 6: more powerful reveals for Rising, Ascended, Planet and Anomaly Constellations.
 - Profiles: tarot characters to choose as a portrait, for the player and for opponents. Wyatt wants these as pixel sprites that may be edited or redrawn from the cards. The style guide is the theme banners (`public/art/burdens/figure-<theme>.png`) and the redrawn figures in `design/sprites/front-<theme>.png`: facing front, centred, head in the upper half with dark space round it, shoulders sloping to the edges, a slow rise and fall.
 
 ## Phone controls
@@ -127,8 +129,9 @@ Wyatt's scheme, the same in both games. It applies whenever a finger is used, wh
 - **The icons are Wyatt's own** (`design/source/ritual-kind-icons.png` and `-2.png`), all in white (`rituals/kinds.png`).
 - **Waiting items float.** Each item in the row moves up and down by about 3% of its size and sways by up to 3 degrees, at its own pace (4.3 to 5.1 seconds). It stops under the pointer. Items already set on the altar stand still.
 - **Everyone chooses at once.** Nobody sees another player's choice before their own is made. The server must not send other players' Ritual choices to a player who has not pressed Begin.
-- **The ritual circle** (`rituals/circle.png`, 24 frames of 184 x 104, and `rituals/orb.png`, 24 frames of 48 x 48) shows after Begin while anyone is still choosing. The players sit round it, you in front. Dots blink over a player who is still choosing, and their portrait is dim. A choice rises out of the portal as a white shape, takes its colours, shows its name, and flies to its owner. When a player is ready their portrait lights and a line of light in their colour runs into the circle. Hovering or tapping an item at the circle shows its text. When all are ready the circle flares and the table returns. If nobody is still choosing, the circle is skipped.
+- **The ritual circle** (`rituals/circle.png`, 24 frames of 184 x 104, and `rituals/orb.png`, 24 frames of 48 x 48) always shows after Begin. While anyone is still choosing you wait there. The players sit round it, you in front. Dots blink over a player who is still choosing, and their portrait is dim. A choice rises out of the portal as a white shape, takes its colours, shows its name, and flies to its owner. When a player is ready their portrait lights and a line of light in their colour runs into the circle. Hovering or tapping an item at the circle shows its text. When all are ready the circle flares and the table returns. If nobody is still choosing, the circle is skipped.
 - **Then the effects run**, player by player in turn order from the dealer. Tome of Morphing chooses its Potion here; with none to copy it returns to the hand.
+- **What everyone picked:** when all have chosen, each player's new Rituals fly to the middle with the player's name, one player after another, and go back. A click skips it. So a player who was the last to choose sees it too.
 - **Behind the circle** small stars twinkle, drawn by the same code as those around the table, in violet.
 - The prototype (`design/feel/taroker-ritual-circle.js`) invents the other players' choices and times, and always leaves one player choosing so that the circle can be seen. The real game must use the real times.
 - **The window.** Whenever a Ritual or a Tarot waits for a choice, a window shows its picture, its name and what to choose. It sits where it covers none of the things to choose from, and closes with the choice. The words are in the prototype (`using(...)`).
@@ -142,3 +145,12 @@ Pictures: `design/phase-6b/`.
 - **On a player:** a layer around the edge of the portrait (`burdens/face-*.png`). With several they take turns every 2.6 seconds. Under it a badge for each Burden with its stacks, and the chosen suit for Sanguine.
 - **The window:** pointing at a card or a portrait says what is wrong with it, with the real odds for that player's stacks. On touch: hold a finger on it, or slide over the hand.
 - **The buttons beside the raised hand** also switch between the fan and straight rows (see "Both games: hand layout" in `DECISIONS.md`).
+
+## Setting up a game
+Rules and limits: `rules/SETUP.md`. Pictures: `design/phase-6c/setup-*.jpg`.
+- Six wide windows over a quiet starry sky, each with its title on the left and pictures on the right. Players shows as many portraits as there are players, Game Rules as many stars as victories (up to five)
+- Each window has a dark tint of its own colour with a brighter outline. **Ready** is filled with its bright colour and has no picture
+- A page opens as a solid window: Back in the top left corner, title in the middle, Reset on the right. The page scrolls inside the window; Back and the title stay
+- On the Tarot and Ritual pages one line at the bottom says what the card under the pointer, or the last one touched, does
+- **Seven or more Rituals at the altar:** two rows on a computer with the words beside each. Four columns that scroll on a sideways phone. The list closes up on an upright phone
+- **Turn timer:** a thin bar right above the box over Play and Discard, or above Begin at the altar

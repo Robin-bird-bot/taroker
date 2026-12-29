@@ -30,9 +30,14 @@ Match `design/card-lab.html` closely. See `design/tarot-cards.png` and `design/p
 See `docs/PLAYING_CARDS.md`.
 
 ## Pixel images in the browser
-Every image is saved 8 times larger than its pixel grid. Let the browser shrink it normally. Do not use `image-rendering: pixelated`: at uneven sizes it makes some pixels wider than others.
+There are two kinds of image and they need opposite treatment. **An earlier version of this file had only the first rule, which is why the item art came out blurry.**
 
-The small Warot pictures in `public/art/warot/` (mana, slots, shields, numbers) are the exception: they are saved at their own size. Give them the class `px`, which keeps them sharp.
+| Kind | Where | How to draw it |
+|---|---|---|
+| Saved 8 times larger than its pixel grid (hundreds of pixels wide) | `art/playing/pixel/`, `art/majors-pixel/`, `art/themed/` cards | Let the browser shrink it normally. No `image-rendering` |
+| Saved at its true size, one image pixel per art pixel (24 to 190 pixels wide), and every sprite strip | `art/rituals/`, `art/burdens/`, `art/constellations/pixel/`, `art/themed/move-*`, `wheel`, `vortex`, `art/warot/` (mana, slots, shields, numbers), all canvases | **Always `image-rendering: pixelated`**, on the image, on `background-image` strips and on canvases. Otherwise the browser smooths it and it looks blurry |
+
+For the second kind: never draw it smaller than its true size, never put it through an image optimizer that resizes or converts to JPEG or lossy WebP, and do not set `imageSmoothingEnabled` to true when drawing it on a canvas. If a filter, `transform: scale()` or `will-change` is put on a parent, check that it is still sharp: some browsers smooth a scaled layer. Test on a phone too.
 
 ## Screens
 The game tables are described in `docs/TABLES.md`.
@@ -105,3 +110,6 @@ From the keyboard, Shift and an arrow key moves a card. Dragging is never the on
 - Suits and effects are never shown by colour alone.
 - Values changed by a card effect show the new number and an up or down mark.
 - Respect the system's reduced-motion setting.
+
+## Hand guide in Taroker (29 December 2026)
+The hand guide is a ladder of the ten hands, not a table. Tapping a rung deals an example with real cards and counts its points; tapping the cards deals another example. Hands you are holding right now have a star, and "Your hand" picks those cards for you. Code: `design/feel/taroker-hand-guide.js`.

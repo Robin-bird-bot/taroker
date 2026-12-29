@@ -1,0 +1,843 @@
+[
+ {
+  "id": "cloudy-sky",
+  "tier": "basic",
+  "name": "Cloudy Sky",
+  "text": "No effect.",
+  "hue": 218,
+  "saturation": 30,
+  "border": "plain",
+  "card": "constellations/pixel/cloudy-sky-card.png"
+ },
+ {
+  "id": "ursa-major-rising",
+  "tier": "rising",
+  "name": "Ursa Major",
+  "base": "ursa-major",
+  "text": "Cards ranked 7 to 2 are worth 0.",
+  "hue": 192,
+  "border": 1,
+  "card": "constellations/pixel/ursa-major-rising-card.png"
+ },
+ {
+  "id": "ursa-minor-rising",
+  "tier": "rising",
+  "name": "Ursa Minor",
+  "base": "ursa-minor",
+  "text": "Face cards are worth 0.",
+  "hue": 221,
+  "border": 1,
+  "card": "constellations/pixel/ursa-minor-rising-card.png"
+ },
+ {
+  "id": "orion-rising",
+  "tier": "rising",
+  "name": "Orion",
+  "base": "orion",
+  "text": "Jacks and Aces gain +5. Every hand with a Jack or Ace raises your hand size by 1.",
+  "hue": 205,
+  "border": 1,
+  "card": "constellations/pixel/orion-rising-card.png"
+ },
+ {
+  "id": "canis-major-rising",
+  "tier": "rising",
+  "name": "Canis Major",
+  "base": "canis-major",
+  "text": "Hands with two or fewer suits gain +6.",
+  "hue": 226,
+  "border": 1,
+  "card": "constellations/pixel/canis-major-rising-card.png"
+ },
+ {
+  "id": "centaurus-rising",
+  "tier": "rising",
+  "name": "Centaurus",
+  "base": "centaurus",
+  "text": "Everyone gets 2 more play turns.",
+  "hue": 150,
+  "border": 1,
+  "card": "constellations/pixel/centaurus-rising-card.png",
+  "rule": {
+   "plays": 2
+  }
+ },
+ {
+  "id": "lyra-rising",
+  "tier": "rising",
+  "name": "Lyra",
+  "base": "lyra",
+  "text": "Everyone holds 4 more cards.",
+  "hue": 262,
+  "border": 1,
+  "card": "constellations/pixel/lyra-rising-card.png",
+  "rule": {
+   "size": 4
+  }
+ },
+ {
+  "id": "bootes-rising",
+  "tier": "rising",
+  "name": "Bootes",
+  "base": "bootes",
+  "text": "When you draw, see 2 cards more than you would draw and discard 2 of them.",
+  "hue": 236,
+  "border": 1,
+  "card": "constellations/pixel/bootes-rising-card.png"
+ },
+ {
+  "id": "cassiopeia-rising",
+  "tier": "rising",
+  "name": "Cassiopeia",
+  "base": "cassiopeia",
+  "text": "Queens are worth 20. Cards in a hand without a Queen lose 5.",
+  "hue": 318,
+  "border": 1,
+  "card": "constellations/pixel/cassiopeia-rising-card.png"
+ },
+ {
+  "id": "andromeda-rising",
+  "tier": "rising",
+  "name": "Andromeda",
+  "base": "andromeda",
+  "text": "Everyone loses 5 on every hand for each victory they have.",
+  "hue": 336,
+  "border": 1,
+  "card": "constellations/pixel/andromeda-rising-card.png"
+ },
+ {
+  "id": "pegasus-rising",
+  "tier": "rising",
+  "name": "Pegasus",
+  "base": "pegasus",
+  "text": "Aces are worth 30.",
+  "hue": 178,
+  "border": 1,
+  "card": "constellations/pixel/pegasus-rising-card.png"
+ },
+ {
+  "id": "crux-rising",
+  "tier": "rising",
+  "name": "Crux",
+  "base": "crux",
+  "text": "All Tarots played this round come back to your hand.",
+  "hue": 26,
+  "border": 1,
+  "card": "constellations/pixel/crux-rising-card.png",
+  "rule": {
+   "back": "round"
+  }
+ },
+ {
+  "id": "hydrus-rising",
+  "tier": "rising",
+  "name": "Hydrus",
+  "base": "hydrus",
+  "text": "Straights can be made of 4 to 8 cards.",
+  "hue": 132,
+  "border": 1,
+  "card": "constellations/pixel/hydrus-rising-card.png",
+  "rule": {
+   "run": 8
+  }
+ },
+ {
+  "id": "monoceros-rising",
+  "tier": "rising",
+  "name": "Monoceros",
+  "base": "monoceros",
+  "text": "After every turn, a random card from your hand is played as a High Card. It does not use a play turn.",
+  "hue": 210,
+  "border": 1,
+  "card": "constellations/pixel/monoceros-rising-card.png",
+  "rule": {
+   "auto": 1
+  }
+ },
+ {
+  "id": "aries-rising",
+  "tier": "rising",
+  "name": "Aries",
+  "base": "aries",
+  "text": "At the end of your turn, discard three cards. Then draw.",
+  "hue": 352,
+  "border": 1,
+  "card": "constellations/pixel/aries-rising-card.png",
+  "rule": {
+   "shed": 3
+  }
+ },
+ {
+  "id": "pisces-rising",
+  "tier": "rising",
+  "name": "Pisces",
+  "base": "pisces",
+  "text": "Pairs and Two Pairs gain +10 and let you draw 4 extra cards.",
+  "hue": 204,
+  "border": 1,
+  "card": "constellations/pixel/pisces-rising-card.png"
+ },
+ {
+  "id": "aquarius-rising",
+  "tier": "rising",
+  "name": "Aquarius",
+  "base": "aquarius",
+  "text": "2s, 3s and 4s are worth 13.",
+  "hue": 208,
+  "border": 1,
+  "card": "constellations/pixel/aquarius-rising-card.png"
+ },
+ {
+  "id": "capricornus-rising",
+  "tier": "rising",
+  "name": "Capricornus",
+  "base": "capricornus",
+  "text": "Cups gain +4. Swords become Cups after being in your hand for a turn.",
+  "hue": 232,
+  "border": 1,
+  "card": "constellations/pixel/capricornus-rising-card.png"
+ },
+ {
+  "id": "sagittarius-rising",
+  "tier": "rising",
+  "name": "Sagittarius",
+  "base": "sagittarius",
+  "text": "You may sacrifice a Sword to take its value off an opponent’s hand. It does not use a discard turn.",
+  "hue": 250,
+  "border": 1,
+  "card": "constellations/pixel/sagittarius-rising-card.png",
+  "rule": {
+   "swords": 1
+  }
+ },
+ {
+  "id": "scorpius-rising",
+  "tier": "rising",
+  "name": "Scorpius",
+  "base": "scorpius",
+  "text": "Wands gain +10 and Pentagrams +5. Swords and Cups lose 10.",
+  "hue": 339,
+  "border": 1,
+  "card": "constellations/pixel/scorpius-rising-card.png"
+ },
+ {
+  "id": "virgo-rising",
+  "tier": "rising",
+  "name": "Virgo",
+  "base": "virgo",
+  "text": "Each time you play a pair, draw a card of a rank you choose.",
+  "hue": 322,
+  "border": 1,
+  "card": "constellations/pixel/virgo-rising-card.png"
+ },
+ {
+  "id": "libra-rising",
+  "tier": "rising",
+  "name": "Libra",
+  "base": "libra",
+  "text": "The player closest to 60 points wins. Ties go to both.",
+  "hue": 150,
+  "border": 1,
+  "card": "constellations/pixel/libra-rising-card.png",
+  "rule": {
+   "near": 60
+  }
+ },
+ {
+  "id": "leo-rising",
+  "tier": "rising",
+  "name": "Leo",
+  "base": "leo",
+  "text": "Kings are worth 20. Every other card in a hand with a King is worth 1.",
+  "hue": 15,
+  "border": 1,
+  "card": "constellations/pixel/leo-rising-card.png"
+ },
+ {
+  "id": "cancer-rising",
+  "tier": "rising",
+  "name": "Cancer",
+  "base": "cancer",
+  "text": "Every turn, 2 random cards become copies of 2 other cards in your hand.",
+  "hue": 353,
+  "border": 1,
+  "card": "constellations/pixel/cancer-rising-card.png"
+ },
+ {
+  "id": "gemini-rising",
+  "tier": "rising",
+  "name": "Gemini",
+  "base": "gemini",
+  "text": "Only one type of hand can be played. Your first hand decides yours.",
+  "hue": 40,
+  "border": 1,
+  "card": "constellations/pixel/gemini-rising-card.png",
+  "rule": {
+   "lock": 1
+  }
+ },
+ {
+  "id": "taurus-rising",
+  "tier": "rising",
+  "name": "Taurus",
+  "base": "taurus",
+  "text": "Each card in your final hand gains +10.",
+  "hue": 24,
+  "border": 1,
+  "card": "constellations/pixel/taurus-rising-card.png",
+  "rule": {
+   "last": 10
+  }
+ },
+ {
+  "id": "ursa-major-ascended",
+  "tier": "ascended",
+  "name": "Ursa Major",
+  "base": "ursa-major",
+  "title": "Keeper of the Frozen North",
+  "text": "Cards ranked 7 to 2 are worth -5.",
+  "hue": 192,
+  "border": 2,
+  "card": "constellations/pixel/ursa-major-ascended-card.png"
+ },
+ {
+  "id": "ursa-minor-ascended",
+  "tier": "ascended",
+  "name": "Ursa Minor",
+  "base": "ursa-minor",
+  "title": "Warden of Polaris",
+  "text": "Face cards are worth -5.",
+  "hue": 221,
+  "border": 2,
+  "card": "constellations/pixel/ursa-minor-ascended-card.png"
+ },
+ {
+  "id": "orion-ascended",
+  "tier": "ascended",
+  "name": "Orion",
+  "base": "orion",
+  "title": "Eternal Hunter",
+  "text": "Jacks and Aces gain +5. Every Jack or Ace you play raises your hand size by 1.",
+  "hue": 205,
+  "border": 2,
+  "card": "constellations/pixel/orion-ascended-card.png"
+ },
+ {
+  "id": "canis-major-ascended",
+  "tier": "ascended",
+  "name": "Canis Major",
+  "base": "canis-major",
+  "title": "Hound of Sirius",
+  "text": "Everyone holds 4 more cards. Only flushes, straight flushes and royal flushes can be played.",
+  "hue": 226,
+  "border": 2,
+  "card": "constellations/pixel/canis-major-ascended-card.png",
+  "rule": {
+   "size": 4
+  }
+ },
+ {
+  "id": "centaurus-ascended",
+  "tier": "ascended",
+  "name": "Centaurus",
+  "base": "centaurus",
+  "title": "Star-Spear Prophet",
+  "text": "Everyone gets 2 more play turns, but no discard turns.",
+  "hue": 150,
+  "border": 2,
+  "card": "constellations/pixel/centaurus-ascended-card.png",
+  "rule": {
+   "plays": 2,
+   "nodisc": 1
+  }
+ },
+ {
+  "id": "lyra-ascended",
+  "tier": "ascended",
+  "name": "Lyra",
+  "base": "lyra",
+  "title": "Song of Stars",
+  "text": "Everyone holds 2 more cards every turn.",
+  "hue": 262,
+  "border": 2,
+  "card": "constellations/pixel/lyra-ascended-card.png",
+  "rule": {
+   "size": 2,
+   "perTurn": 2
+  }
+ },
+ {
+  "id": "bootes-ascended",
+  "tier": "ascended",
+  "name": "Bootes",
+  "base": "bootes",
+  "title": "The Sky Shepherd",
+  "text": "When you draw, see twice as many cards and discard half of them.",
+  "hue": 236,
+  "border": 2,
+  "card": "constellations/pixel/bootes-ascended-card.png"
+ },
+ {
+  "id": "cassiopeia-ascended",
+  "tier": "ascended",
+  "name": "Cassiopeia",
+  "base": "cassiopeia",
+  "title": "Queen of the Stars",
+  "text": "Queens are worth 20. A hand with a Queen gives you another play turn, up to 4.",
+  "hue": 318,
+  "border": 2,
+  "card": "constellations/pixel/cassiopeia-ascended-card.png"
+ },
+ {
+  "id": "andromeda-ascended",
+  "tier": "ascended",
+  "name": "Andromeda",
+  "base": "andromeda",
+  "title": "Princess of Chains",
+  "text": "Everyone loses a hand slot for each victory they have.",
+  "hue": 336,
+  "border": 2,
+  "card": "constellations/pixel/andromeda-ascended-card.png"
+ },
+ {
+  "id": "pegasus-ascended",
+  "tier": "ascended",
+  "name": "Pegasus",
+  "base": "pegasus",
+  "title": "Wings of the Celestial",
+  "text": "Aces are worth 0, but double the value of the hand they are in.",
+  "hue": 178,
+  "border": 2,
+  "card": "constellations/pixel/pegasus-ascended-card.png"
+ },
+ {
+  "id": "crux-ascended",
+  "tier": "ascended",
+  "name": "Crux",
+  "base": "crux",
+  "title": "Southern Cross",
+  "text": "All Tarots you play come back on your next turn, except Fools.",
+  "hue": 26,
+  "border": 2,
+  "card": "constellations/pixel/crux-ascended-card.png",
+  "rule": {
+   "back": "turn"
+  }
+ },
+ {
+  "id": "hydrus-ascended",
+  "tier": "ascended",
+  "name": "Hydrus",
+  "base": "hydrus",
+  "title": "Great Sky Serpent",
+  "text": "Straights can be made of 4 to 13 cards. Every straight you play gives you 3 more hand slots.",
+  "hue": 132,
+  "border": 2,
+  "card": "constellations/pixel/hydrus-ascended-card.png",
+  "rule": {
+   "run": 13
+  }
+ },
+ {
+  "id": "monoceros-ascended",
+  "tier": "ascended",
+  "name": "Monoceros",
+  "base": "monoceros",
+  "title": "The Monolithic Wonder",
+  "text": "A High Card gives +20 to every card of its rank in your other hands, and +10 to every card of its suit.",
+  "hue": 210,
+  "border": 2,
+  "card": "constellations/pixel/monoceros-ascended-card.png"
+ },
+ {
+  "id": "aries-ascended",
+  "tier": "ascended",
+  "name": "Aries",
+  "base": "aries",
+  "title": "Ram of Fire",
+  "text": "At the end of your turn, discard all your cards. Then draw.",
+  "hue": 352,
+  "border": 2,
+  "card": "constellations/pixel/aries-ascended-card.png",
+  "rule": {
+   "shed": 99
+  }
+ },
+ {
+  "id": "pisces-ascended",
+  "tier": "ascended",
+  "name": "Pisces",
+  "base": "pisces",
+  "title": "Dream Watchers",
+  "text": "Playing a pair does not use a play turn, and you draw again at once. No pairs of a rank already in one of your hands.",
+  "hue": 204,
+  "border": 2,
+  "card": "constellations/pixel/pisces-ascended-card.png"
+ },
+ {
+  "id": "aquarius-ascended",
+  "tier": "ascended",
+  "name": "Aquarius",
+  "base": "aquarius",
+  "title": "Vessel of Flooding Stars",
+  "text": "After every turn, the Swords and Cups in your hand go up a rank. Pentagrams and Wands go down one.",
+  "hue": 208,
+  "border": 2,
+  "card": "constellations/pixel/aquarius-ascended-card.png"
+ },
+ {
+  "id": "capricornus-ascended",
+  "tier": "ascended",
+  "name": "Capricornus",
+  "base": "capricornus",
+  "title": "Sea-Goat of the Abyss",
+  "text": "Cups gain +5. Only Swords and Cups can be played.",
+  "hue": 232,
+  "border": 2,
+  "card": "constellations/pixel/capricornus-ascended-card.png"
+ },
+ {
+  "id": "sagittarius-ascended",
+  "tier": "ascended",
+  "name": "Sagittarius",
+  "base": "sagittarius",
+  "title": "The Infinite Archer",
+  "text": "Playing does not use a play turn. When someone reaches 100 points, everyone else gets one more turn.",
+  "hue": 250,
+  "border": 2,
+  "card": "constellations/pixel/sagittarius-ascended-card.png",
+  "rule": {
+   "race": 1
+  }
+ },
+ {
+  "id": "scorpius-ascended",
+  "tier": "ascended",
+  "name": "Scorpius",
+  "base": "scorpius",
+  "title": "Venom of the Heavens",
+  "text": "Wands gain +20, but become Cups after being in your hand for a turn.",
+  "hue": 339,
+  "border": 2,
+  "card": "constellations/pixel/scorpius-ascended-card.png"
+ },
+ {
+  "id": "virgo-ascended",
+  "tier": "ascended",
+  "name": "Virgo",
+  "base": "virgo",
+  "title": "Planetary Purifier",
+  "text": "Pairs can only be made of two neighboring ranks, but are worth four times as much.",
+  "hue": 322,
+  "border": 2,
+  "card": "constellations/pixel/virgo-ascended-card.png",
+  "rule": {
+   "near2": 1
+  }
+ },
+ {
+  "id": "libra-ascended",
+  "tier": "ascended",
+  "name": "Libra",
+  "base": "libra",
+  "title": "Cosmic Justice",
+  "text": "If you played as many Cups and Swords as Pentagrams and Wands, gain +50.",
+  "hue": 150,
+  "border": 2,
+  "card": "constellations/pixel/libra-ascended-card.png",
+  "rule": {
+   "even": 50
+  }
+ },
+ {
+  "id": "leo-ascended",
+  "tier": "ascended",
+  "name": "Leo",
+  "base": "leo",
+  "title": "The Sun King",
+  "text": "Kings are worth 20, and +5 for every other face card in the hand. Every other card in a hand with a King is worth 1.",
+  "hue": 15,
+  "border": 2,
+  "card": "constellations/pixel/leo-ascended-card.png"
+ },
+ {
+  "id": "cancer-ascended",
+  "tier": "ascended",
+  "name": "Cancer",
+  "base": "cancer",
+  "title": "Claw of Tides",
+  "text": "Every turn, up to 7 cards in your hand become random cards.",
+  "hue": 353,
+  "border": 2,
+  "card": "constellations/pixel/cancer-ascended-card.png"
+ },
+ {
+  "id": "gemini-ascended",
+  "tier": "ascended",
+  "name": "Gemini",
+  "base": "gemini",
+  "title": "The Twilight Twins",
+  "text": "Only one type of hand can be played. Your first hand decides yours. Every hand gives you 3 more hand slots.",
+  "hue": 40,
+  "border": 2,
+  "card": "constellations/pixel/gemini-ascended-card.png",
+  "rule": {
+   "lock": 1
+  }
+ },
+ {
+  "id": "taurus-ascended",
+  "tier": "ascended",
+  "name": "Taurus",
+  "base": "taurus",
+  "title": "The Twilight Bull",
+  "text": "Each card in your final hand gains +10. You gain a hand slot after every turn.",
+  "hue": 24,
+  "border": 2,
+  "card": "constellations/pixel/taurus-ascended-card.png",
+  "rule": {
+   "perTurn": 1,
+   "last": 10
+  }
+ },
+ {
+  "id": "black-hole",
+  "tier": "planet",
+  "name": "Black Hole",
+  "text": "Everyone can only hold 3 cards.",
+  "hue": 24,
+  "border": 3,
+  "card": "constellations/pixel/black-hole-card.png",
+  "rule": {
+   "hold": 3
+  }
+ },
+ {
+  "id": "blood-moon",
+  "tier": "planet",
+  "name": "Blood Moon",
+  "text": "Everyone who scores under 100 points loses a victory.",
+  "hue": 352,
+  "saturation": 85,
+  "border": 3,
+  "card": "constellations/pixel/blood-moon-card.png",
+  "rule": {
+   "blood": 100
+  }
+ },
+ {
+  "id": "uranus",
+  "tier": "planet",
+  "name": "Uranus",
+  "text": "A random number from 1 to 20 is chosen. All cards are worth that many points.",
+  "hue": 142,
+  "saturation": 70,
+  "border": 3,
+  "card": "constellations/pixel/uranus-card.png",
+  "rule": {
+   "roll": 1
+  }
+ },
+ {
+  "id": "neptune",
+  "tier": "planet",
+  "name": "Neptune",
+  "text": "Everyone holds 5 cards. Hands of 4 or more cards are worth four times as much.",
+  "hue": 222,
+  "saturation": 88,
+  "border": 3,
+  "card": "constellations/pixel/neptune-card.png",
+  "rule": {
+   "hold": 5
+  }
+ },
+ {
+  "id": "jupiter",
+  "tier": "planet",
+  "name": "Jupiter",
+  "text": "Everyone holds 12 cards. Straights, flushes and straight flushes can be as long as you like.",
+  "hue": 18,
+  "saturation": 90,
+  "border": 3,
+  "card": "constellations/pixel/jupiter-card.png",
+  "rule": {
+   "hold": 12,
+   "run": 12,
+   "runMin": 5,
+   "long": 1
+  }
+ },
+ {
+  "id": "saturn",
+  "tier": "planet",
+  "name": "Saturn",
+  "text": "Everything Tarots add is doubled. Everyone draws a Tarot at the start of the round.",
+  "hue": 278,
+  "saturation": 70,
+  "border": 3,
+  "card": "constellations/pixel/saturn-card.png",
+  "rule": {
+   "tarots": 1,
+   "tarot2": 2
+  }
+ },
+ {
+  "id": "mars",
+  "tier": "planet",
+  "name": "Mars",
+  "text": "Everyone gets 6 discard turns. Half the value of everything you discard is taken off your score.",
+  "hue": 14,
+  "saturation": 85,
+  "border": 3,
+  "card": "constellations/pixel/mars-card.png",
+  "rule": {
+   "disc": 6,
+   "toll": 2
+  }
+ },
+ {
+  "id": "pluto",
+  "tier": "planet",
+  "name": "Pluto",
+  "text": "Only 2s, 3s, 4s and 5s can be drawn.",
+  "hue": 200,
+  "saturation": 82,
+  "border": 3,
+  "card": "constellations/pixel/pluto-card.png",
+  "rule": {
+   "only": [
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ },
+ {
+  "id": "venus",
+  "tier": "planet",
+  "name": "Venus",
+  "text": "All ranks are reversed. A 2 is worth a King and a King is worth 2.",
+  "hue": 40,
+  "saturation": 88,
+  "border": 3,
+  "card": "constellations/pixel/venus-card.png"
+ },
+ {
+  "id": "mercury",
+  "tier": "planet",
+  "name": "Mercury",
+  "text": "Every card in your hand changes to a random suit every turn.",
+  "hue": 215,
+  "saturation": 12,
+  "border": 3,
+  "card": "constellations/pixel/mercury-card.png"
+ },
+ {
+  "id": "comet",
+  "tier": "planet",
+  "name": "Comet",
+  "text": "Everyone gets 1 play turn and 5 discard turns. Counts as 2 victories.",
+  "hue": 322,
+  "saturation": 85,
+  "border": 3,
+  "card": "constellations/pixel/comet-card.png",
+  "rule": {
+   "wins": 2,
+   "disc": 5,
+   "hands": 1
+  }
+ },
+ {
+  "id": "supernova",
+  "tier": "planet",
+  "name": "Supernova",
+  "text": "Everyone holds 3 cards. On your 5th turn, draw ten.",
+  "hue": 48,
+  "saturation": 88,
+  "border": 3,
+  "card": "constellations/pixel/supernova-card.png",
+  "rule": {
+   "hold": 3,
+   "burst": 5
+  }
+ },
+ {
+  "id": "invasion",
+  "tier": "anomaly",
+  "name": "Invasion",
+  "text": "The winner of this round loses 3 random Tarots.",
+  "hue": 176,
+  "border": null,
+  "card": "constellations/pixel/invasion-card.png",
+  "rule": {
+   "steal": 3
+  }
+ },
+ {
+  "id": "aurora",
+  "tier": "anomaly",
+  "name": "Aurora Borealis",
+  "text": "Counts as 2 victories.",
+  "hue": 158,
+  "border": 5,
+  "card": "constellations/pixel/aurora-card.png",
+  "rule": {
+   "wins": 2
+  }
+ },
+ {
+  "id": "false-star",
+  "tier": "anomaly",
+  "name": "False Star",
+  "text": "Nobody wins this round. Everyone draws a Tarot for every 40 points they scored.",
+  "hue": 210,
+  "saturation": 62,
+  "border": 7,
+  "card": "constellations/pixel/false-star-card.png",
+  "rule": {
+   "nowin": 1,
+   "per": 40
+  }
+ },
+ {
+  "id": "eclipse",
+  "tier": "anomaly",
+  "name": "Eclipse",
+  "text": "Tarots and Rituals have no effect.",
+  "hue": 38,
+  "saturation": 85,
+  "border": 8,
+  "card": "constellations/pixel/eclipse-card.png",
+  "rule": {
+   "mute": true,
+   "void": 1
+  }
+ },
+ {
+  "id": "super-moon",
+  "tier": "anomaly",
+  "name": "Super Moon",
+  "text": "All cards are worth 10.",
+  "hue": 225,
+  "saturation": 14,
+  "border": 9,
+  "card": "constellations/pixel/super-moon-card.png",
+  "rule": {
+   "worth": 10
+  }
+ },
+ {
+  "id": "micro-moon",
+  "tier": "anomaly",
+  "name": "Micro Moon",
+  "text": "All cards are worth 1.",
+  "hue": 230,
+  "saturation": 12,
+  "border": 10,
+  "card": "constellations/pixel/micro-moon-card.png",
+  "rule": {
+   "worth": 1
+  }
+ }
+]

@@ -101,6 +101,8 @@
 | 2026-12-29 | Hexed Magician: discard your whole hand, then draw until you have guessed the suit right twice. Fiery Sun: the rank burns in every hand and on the table, +2 for each |
 | 2026-12-29 | Celestial Hermit: every kind of hand once, High Card included. Celestial Fool and Corrupted Hanged Man stay as they are |
 | 2026-12-29 | Warot: after an agreed draw with an empty deck you play on as long as you have cards in your hand |
+| 2026-12-29 | Taroker: a setup screen before every game with six windows: Players, Game Rules, Tarots, Rituals, Constellations, Ready. Full rules in docs/rules/SETUP.md |
+| 2026-12-29 | Taroker: Constellation rarity models are called Set, Increasing, Ascending and Mixed, with four levels: Calm, Normal, Wild, Chaos |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -179,13 +181,24 @@
 | Taroker: new Rituals | Kind icons flick past until each is tapped, then it is revealed and its text types itself in the item's colour. Ones already held are just there |
 | Taroker: items at work | A small window shows which item is waiting and what to choose. Wyatt asked for this one on purpose; the rule against instruction text still holds elsewhere |
 | Taroker: relics | Final, chosen by Wyatt one by one. Undeath, Fortune, Shadows, Foresight, Choice and the Relic Shovel come from his own pictures as 72 x 72 pixel art (Fortune is his coin pouch, 54 x 54). Chance, Time, Expansion, Purity, Swiftness, Stars, Linen Wraps, Relic Map, Restriction and Protection are in the pouch's style: about 46 pixels across, one ramp of six or seven colours for each material, clean bands of light from the upper left, a dark tinted outline, details placed as single pixels. Fortune's light pours from its mouth. Undeath has only a wisp of fire. Expansion is a brown pack with light only in the lines between flap, body and pocket. Protection's cracks glow a quiet red. Time's hands glow white on a dimmed face. Shadows is a hood with one purple eye and smoke. Choice is a moon-blue eye. On the Relic Map only the dotted trail and the red X are magic ink |
-| Taroker: choosing Rituals | Everyone chooses at the same time and in secret. After Begin, if anyone is still choosing, you wait at the ritual circle: the players sit round it, white dots over whoever is still choosing, and each new choice comes up out of the portal, shows its name and flies to its owner. If everyone is already done, the round starts at once. Nothing takes effect until all have chosen, then player by player in turn order from the dealer |
+| Taroker: choosing Rituals | Everyone chooses at the same time and in secret. After Begin you go to the ritual circle. While anyone is still choosing, you wait at the ritual circle: the players sit round it, white dots over whoever is still choosing, and each new choice comes up out of the portal, shows its name and flies to its owner. If everyone is already done, the round starts at once. Nothing takes effect until all have chosen, then player by player in turn order from the dealer |
 | Taroker: Tome of Morphing | You choose the Potion to copy after everyone has chosen. If nobody has one, the Tome goes back to your hand. Agreed by Wyatt, 28 December |
 | Taroker: Ritual screen | Items waiting to be chosen float up and down and sway a little, each at its own pace. The shuffling kind icons are white |
 | Taroker: bounties | Wax seals, 60 x 60, each in its own dark, oily wax with a sheen of another colour. When one enters play, wax drips and pools and a brass stamp presses it. No posters |
 | Phone controls | Hold and slide to browse, let go to keep a card in focus, tap or drag it up to take it out. Details in `TABLES.md`. A Confirm button before a card goes from the hand into play |
 | Banners | The figures from the card art are final. The emblem banners and the redrawn figures are kept in `design/sprites/`, the redrawn ones as a start for profile pictures |
 | Taroker: someone else wins | Not "Round lost" or "Defeat" but "Ash won the round" (or the game), with the glare and the words in the winner's colour. Every ending shows the winning score and the three stars: light gathers, the new one fills and glows, and a copy flies to the stars beside the winner's name |
+| Taroker: rare Constellations | Agreed one by one, 28 and 29 December: `rules/CONSTELLATIONS.md`. Every Ascended one moves in its own way, every Anomaly has its own border, Planets share the rope |
+| Taroker: Cloudy Sky | A basic Constellation and the most common one, not an Anomaly |
+| Taroker: planets | Turning or still, the player chooses. Still is Wyatt's own flat art |
+| Taroker: Burdens setting | Off, Rare, Normal, Common sets how many themed Tarots each deck holds (0, 5, 10, 20). Off also removes the 8 Rituals about Burdens |
+| Taroker: Tarot deck setting | 10 points, 1 for each card added or taken away, at most 4 of a card. The same deck for everyone |
+| Taroker: after a lost round | Its own setting, 5 Rituals to pick from instead of 3 |
+| Taroker: turn timer | Off, or 15 to 120 seconds |
+| Taroker: ritual circle | Shows for everyone after choosing, then shows what each player picked. A click skips it. Replaces "if everyone is already done, the round starts at once" |
+| Taroker: played hands | Solid. A slider under the eye button makes them see-through |
+| Taroker: hand guide | An interactive ladder of the ten hands instead of a table |
+| Later: computer difficulty and behavior | Decided when that phase comes. The setup screen keeps a place for them |
 
 ### Warot: picked while building phase 5
 Small gaps in the rules, filled with the simplest option. Each is easy to change.

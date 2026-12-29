@@ -3,7 +3,7 @@
 Compiled from the April 2026 rule cards, which are the newest full rules found. Numbers in **[?n]** point to an open question at the bottom.
 
 ## Goal
-Be the first player to win 3 rounds. The highest score wins the round, and the winner keeps that round's Constellation as a marker. 2 to 4 players.
+Be the first player to win 3 rounds. (Like most numbers in this file, that is the standard. Players can change it before a game, see `SETUP.md`.) The highest score wins the round, and the winner keeps that round's Constellation as a marker. 2 to 4 players.
 
 **Ties:** every tied player wins the round. If that puts more than one player on 3 wins, each of them plays one more hand to decide the game. Whoever wins that keeps its Constellation too.
 
@@ -88,7 +88,7 @@ Cards left in your hand score nothing.
 
 ## Special cards
 - **Tarots:** played on your turn, as part of a hand. The current text is **Section I** of `source/taroker-tarot-abilities-2026.md`: each Tarot has three star levels. Ignore Section II. Players unlock stronger levels over time, but a deck can hold only a few of them. **[?4]**
-- **Constellations:** Basic, Rising, Ascended, Planets, Anomalies, with several ways to set how often each appears. See `source/taroker-constellations-2026.md`. **[?5]**
+- **Constellations:** Basic, Rising, Ascended, Planets, Anomalies, with several ways to set how often each appears. See `CONSTELLATIONS.md` for every rule, look and chance.
 - **Rituals:** five types. **[?5]**
   - *Bounties*: new ways to draw Tarots
   - *Potions*: bonuses to certain cards, suits or values
@@ -111,7 +111,7 @@ Write a test for each of these.
 1. Settled: 2 Jokers per deck.
 2. Settled: a full house is +8, so A A A 5 5 scores 51. The 43 on the "How to Win" card is out of date.
 3. Settled: see Order for effects above.
-4. Settled for now: everyone has their own deck, two sets of the 22 and up to 10 themed Tarots. Star levels and custom decks come later.
+4. Settled for now: everyone has their own deck, two sets of the 22 and up to 10 themed Tarots. Before a game the 22 can be changed for everyone, with 10 points and up to 4 of each (`SETUP.md`). Star levels and a deck of your own come later.
 5. Settled: Constellations in `source/taroker-constellation-cards-2026-12.md`, Rituals and Burdens in `source/taroker-rituals-and-burdens-2026-04.md`.
 6. Settled: High Priestess looks at the draw pile.
 7. Temperance I and II have the same text, and so do Judgement II and III. What should the higher levels do?
