@@ -1,4 +1,5 @@
 import type { Screen, Shape } from '../../table/screen'
+import type { Box } from './altarPlaces'
 
 /*
  * How large the played hands are. Each player has a column under their portrait. All numbers are in u.
@@ -79,6 +80,7 @@ export function centerOf({ shape, width, height }: Size) {
   return { x: width / 2, y: top + (height - bottom - top) * 0.46 }
 }
 const MOST_ROWS = 3
+const WINDOW_ROOM = 12.4
 /** Places for this many cards, in as many rows as they need. Too many for the screen make them all smaller. */
 export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1): Rows {
   const { card: whole, across, up } = ROW[screen.shape]
@@ -89,6 +91,8 @@ export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1
   if (lines > MOST_ROWS && perRow === Infinity) return rowsFor(screen, count, perRow, size * 0.94)
   const middle = centerOf(screen)
   const high = card * TALL + gap
+  // On a low upright phone three rows leave room above them for the window that says what this is about.
+  if (screen.shape === 'upright' && lines === MOST_ROWS && perRow === Infinity && middle.y - up - (lines * high) / 2 < WINDOW_ROOM) return rowsFor(screen, count, perRow, size * 0.94)
   // A phone's edge is close. Many rows still start on the screen.
   const y = Math.max(middle.y - up, ((lines - 1) / 2) * high + (card * TALL) / 2 + 1)
   const at = Array.from({ length: count }, (_, i) => {
@@ -97,6 +101,15 @@ export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1
     return { x: middle.x + ((i % per) - (inLine - 1) / 2) * (card + gap), y: y + (line - (lines - 1) / 2) * high }
   })
   return { card, at, bottom: y + (lines * high) / 2 }
+}
+
+/** The name of a row stands over it on an upright phone, and takes this much. */
+export const NAME_OVER = 2.8
+/** Two rows of the same length, each with a name. */
+export function twoRows(screen: Size, count: number): Rows {
+  const rows = rowsFor(screen, count, count / 2)
+  if (screen.shape !== 'upright') return rows
+  return { ...rows, at: rows.at.map(({ x, y }, i) => ({ x, y: y + (i < count / 2 ? 0 : NAME_OVER) })), bottom: rows.bottom + NAME_OVER }
 }
 
 /** Where a card goes that the others are turned into, and where the arrow from it ends. Beside the row, or above it on an upright phone. */
@@ -112,7 +125,28 @@ const SKY_WIDE: Record<Shape, number> = { computer: 22, sideways: 17, upright: 1
 export function skiesFor(screen: Size, count: number) {
   const card = SKY_WIDE[screen.shape]
   const { x, y } = centerOf(screen)
-  return { card, at: Array.from({ length: count }, (_, i) => ({ x: x + (i - (count - 1) / 2) * card * 1.1, y })) }
+  const at = Array.from({ length: count }, (_, i) => ({ x: x + (i - (count - 1) / 2) * card * 1.1, y }))
+  // What it does is written below the card.
+  const high = (card * SKY.height) / SKY.width
+  return { card, at, boxes: at.map((each): Box => ({ x: each.x - card / 2, y: each.y - high * 0.58, wide: card, high: high * 1.03 + 6 })) }
+}
+
+/** The window that says which item is at work: how wide it is, and how far above the bottom of the screen its lowest place ends. */
+const WINDOW: Record<Shape, { wide: number; low: number }> = {
+  computer: { wide: 50, low: 27 },
+  sideways: { wide: 52, low: 12 },
+  upright: { wide: 48, low: 36 },
+}
+export const windowWidth = ({ shape }: Pick<Size, 'shape'>) => WINDOW[shape].wide
+/** Its top edge: the place where it covers the least of what there is to choose from. Right above that if it can be. */
+export function windowPlace({ shape, width, height }: Size, high: number, avoid: Box[]): number {
+  const { wide, low } = WINDOW[shape]
+  const left = (width - wide) / 2
+  const covered = (top: number) =>
+    avoid.reduce((sum, box) => sum + Math.max(0, Math.min(box.x + box.wide, left + wide) - Math.max(box.x, left)) * Math.max(0, Math.min(box.y + box.high, top + high) - Math.max(box.y, top)), 0)
+  const above = Math.min(...avoid.map(({ y }) => y)) - high - 1.6
+  const places = [above, 0.8, height - low - high, height * 0.42].filter((top) => top >= 0.4 && top + high <= height - 0.4)
+  return places.sort((a, b) => covered(a) - covered(b))[0] ?? 0.6
 }
 
 /** The canvas every Constellation is drawn on. */

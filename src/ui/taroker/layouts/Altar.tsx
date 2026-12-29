@@ -7,6 +7,7 @@ import type { AltarData, AltarPlace, HeldRitual, TableActions } from '../tableDa
 import type { SkyInfo } from '../words'
 import { SkyName } from '../pieces'
 import { altarLayout, type Box } from './altarPlaces'
+import { AtWorkHead } from './AtWork'
 import { Held, ThrowAway } from './Held'
 import { ritualArt, RitualItem, RitualList } from './Rituals'
 import './altar.css'
@@ -186,7 +187,7 @@ export function Altar({ altar: { held, places, isOver }, sky, screen, ready, act
 }
 
 /** Which Ritual it is attached to, wrapped around or finds. A click beside the list calls it off. */
-function Partners({ held: { ritual, partners }, onPick, onClose }: { held: HeldRitual; onPick: (id: number) => void; onClose: () => void }) {
+function Partners({ held: { partners, worker }, onPick, onClose }: { held: HeldRitual; onPick: (id: number) => void; onClose: () => void }) {
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     list.current!.querySelector('button')?.focus({ preventScroll: true })
@@ -196,8 +197,8 @@ function Partners({ held: { ritual, partners }, onPick, onClose }: { held: HeldR
   }, [onClose])
   return (
     <div className="altar-partners" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div ref={list} className="box panel ritual-panel" role="dialog" aria-label={`${ritual.name}: pick a Ritual`}>
-        <h2>{ritual.name}</h2>
+      <div ref={list} className="box panel ritual-panel" role="dialog" aria-label={`${worker.name}: ${worker.wants}`}>
+        <AtWorkHead {...worker} />
         <RitualList rituals={partners ?? []} onPick={onPick} />
       </div>
     </div>

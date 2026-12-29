@@ -493,15 +493,17 @@
 }
 .choice .ritual-panel {
   position: absolute;
-  left: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
   top: 46%;
-  translate: -50% -50%;
+  translate: 0 -50%;
 }
 /* It ends above the buttons that can still be reached */
 .upright .choice .ritual-panel {
   top: calc(1.5 * var(--u));
   max-height: calc(100% - 24 * var(--u));
-  translate: -50% 0;
+  translate: none;
 }
 .cross .choice-card[aria-pressed='true'] .card { filter: brightness(0.42) saturate(0.4); }
 /* Crossed out */

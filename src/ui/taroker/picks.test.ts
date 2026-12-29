@@ -90,7 +90,7 @@ describe('what a Tarot asks', () => {
   it('shows you the cards, and nobody else', () => {
     const asked = act(yours('Kc 2p', ['magician', 'death']), { type: 'tarot', seat: 0, tarot: 'magician' })
     const data = dataOf(asked)
-    expect(data.choice).toMatchObject({ tarot: 'magician', pick: 'take' })
+    expect(data.choice).toMatchObject({ worker: { name: 'The Magician' }, pick: 'take' })
     expect(cardsOf(data)).toHaveLength(4)
     expect(data).toMatchObject({ canPlay: false, canDiscard: false, aimable: [], spoken: expect.stringContaining('Your choice') })
     expect(tableData(taroker.viewFor(asked, 1), NOTHING, [], false).choice).toBe(null)

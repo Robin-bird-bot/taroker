@@ -18,6 +18,8 @@ import type { LookedAt, OnLook } from '../looking'
 import { Pips, SkyName, Wins } from '../pieces'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
+import type { Box } from './altarPlaces'
+import { AtWork } from './AtWork'
 import { Choice } from './Choice'
 import { Circle } from './Circle'
 import { AREA, columnsFor, type Columns } from './columns'
@@ -389,6 +391,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         </button>
       </div>
       {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
+      {aiming?.worker && !choice && <AtWork key={aiming.worker.name} worker={aiming.worker} screen={screen} avoid={() => targetBoxes(screen.u)} />}
       {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
       {looking && !choice && !altar && isThere(looking.at) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}
@@ -397,6 +400,15 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       )}
     </div>
   )
+}
+
+/** Everything on the table that can be pointed at now, in units. */
+function targetBoxes(unit: number): Box[] {
+  const table = document.querySelector('.table')!.getBoundingClientRect()
+  return [...document.querySelectorAll('.table [data-target]')].map((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    return { x: (left - table.left) / unit, y: (top - table.top) / unit, wide: width / unit, high: height / unit }
+  })
 }
 
 function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: OnLook }) {

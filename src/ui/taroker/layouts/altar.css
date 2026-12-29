@@ -261,8 +261,3 @@
   padding-bottom: 20vh;
   background: rgb(5 6 16 / 74%);
 }
-.altar-partners h2 {
-  margin: 0 0 calc(1.6 * var(--u));
-  color: #ffdfb8;
-  font: calc(2.4 * var(--f)) / 1.1 Alagard, DotGothic, serif;
-}

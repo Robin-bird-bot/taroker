@@ -115,6 +115,43 @@ button.ritual-row { min-height: 44px; }
 }
 button.ritual-row:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
 
+/* ---------- Which item is waiting for you, and what it wants ---------- */
+.at-work {
+  --item: calc(8 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  text-align: left;
+  font: calc(1.7 * var(--f)) / 1.3 DotGothic, monospace;
+}
+.at-work p { margin: 0; flex: 1; }
+.at-work b {
+  display: block;
+  color: #ffdfb8;
+  font: calc(2.2 * var(--f)) / 1.15 Alagard, DotGothic, serif;
+}
+.at-work-item { flex: none; }
+.at-work-item.tall { --card-w: calc(6 * var(--u)); width: var(--card-w); }
+:is(.sideways, .upright) .at-work { --item: calc(6.4 * var(--u)); }
+.sideways .at-work { font-size: calc(1.45 * var(--f)); }
+.sideways .at-work b { font-size: calc(1.8 * var(--f)); }
+.at-work-window {
+  position: absolute;
+  z-index: 28;
+  box-sizing: border-box;
+  padding: calc(1 * var(--u)) calc(1.8 * var(--u)) calc(1 * var(--u)) calc(1.2 * var(--u));
+  background: #0a0d1c;
+  pointer-events: none;
+}
+.sideways .at-work-window { padding-block: calc(0.6 * var(--u)); }
+/* At the top of a list */
+.ritual-panel > .at-work {
+  margin-bottom: calc(1.4 * var(--u));
+  padding-bottom: calc(1.4 * var(--u));
+  border-bottom: calc(0.2 * var(--u)) solid var(--line);
+}
+.sideways .ritual-panel > .at-work { margin-bottom: calc(0.8 * var(--u)); padding-bottom: calc(0.8 * var(--u)); }
+
 /* The full card of one in play */
 .look {
   position: absolute;

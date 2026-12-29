@@ -17,7 +17,8 @@ import type { FanCard } from '../table/Fan'
 import { inOrder } from '../table/order'
 import type { LogLine } from '../table/Panel'
 import type { Screen } from '../table/screen'
-import { choice, face, tarotFace, type NamedCard, type TableChoice } from './choices'
+import { nextWantOf, WANTS_PLAYER, wantsOf } from './wants'
+import { choice, face, ritualWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
 import { COLORS } from './colors'
 import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
@@ -108,6 +109,8 @@ export interface HeldRitual {
   refusal: string | null
   /** What it can be played with: attached, found or wrapped. Null when it is played by itself. */
   partners: RitualText[] | null
+  /** What to choose then. */
+  worker: Worker
   /** Just drawn, and still face down. */
   isClosed: boolean
 }
@@ -164,9 +167,9 @@ export interface TableData {
   /**
    * What the picked Tarot or card power can be pointed at: hands by their id, players as "seat-1", one card of a hand as
    * "0-1-c2" and one Tarot on it as "0-1-t0". `from` is the card in your fan or the Ritual the arrow starts at.
-   * Null when nothing is being aimed.
+   * `worker` is the Ritual it is for. Null when nothing is being aimed.
    */
-  aiming: { by: 'tarot' | 'ritual'; from: string; targets: string[] } | null
+  aiming: { by: 'tarot' | 'ritual'; from: string; targets: string[]; worker?: Worker } | null
   /** What the picked cards can do because of your Rituals. */
   powers: { ritual: RitualText; isOn: boolean }[]
   /** Whether the hand is to be played face down. Null when that is not possible. */
@@ -343,6 +346,7 @@ function altar(view: TarokerScene, closed: RitualId[]): AltarData | null {
       isPlaced: placed.includes(id),
       isClosed: closed.includes(id),
       refusal: placed.includes(id) ? null : altarRefusal(view, id),
+      worker: ritualWorker(id),
       partners: placed.includes(id) ? null : (partnersOf(view, id)?.map(ritualCard) ?? null),
     })),
     places: Array.from({ length: ALTAR_PLACES }, (_, i) => (open.includes(i) ? (places[open.indexOf(i)] ?? null) : 'locked')),
@@ -377,9 +381,15 @@ function handsOf({ players, you, handsPerRound }: TarokerView): number {
 function aiming(view: TarokerView, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
   const { pending, you } = view
   if (pending?.type === 'pick' && pending.of === 'players') {
-    return pending.seat === you && !busy ? { by: 'ritual', from: ritualKey(you, pending.ritual), targets: pending.options.map((seat) => seatKey(Number(seat))) } : null
+    if (pending.seat !== you || busy) return null
+    return { by: 'ritual', from: ritualKey(you, pending.ritual), targets: pending.options.map((seat) => seatKey(Number(seat))), worker: ritualWorker(pending.ritual, WANTS_PLAYER) }
   }
-  if (power) return { by: 'ritual', from: on ?? [...power.uses.values()][0]?.[0].cards[0] ?? ritualKey(you, power.ritual), targets: [...power.uses.keys()] }
+  if (power) {
+    const targets = [...power.uses.keys()]
+    const from = on ?? [...power.uses.values()][0]?.[0].cards[0] ?? ritualKey(you, power.ritual)
+    const isYours = targets.every((key) => key.startsWith(`${you}-`))
+    return { by: 'ritual', from, targets, worker: ritualWorker(power.ritual, on ? nextWantOf(power.ritual) : wantsOf(power.ritual, isYours)) }
+  }
   if (!ready || !plan.aimed) return null
   return { by: 'tarot', from: plan.aimed.tarot, targets: [...plan.aimed.hands.map(({ seat, hand }) => handKey(seat, hand)), ...plan.aimed.players.map(seatKey)] }
 }

@@ -6,7 +6,9 @@ import type { Screen, Shape } from '../../table/screen'
 import type { CardChoice, NamedCard, TableChoice } from '../choices'
 import { TurningCircle } from '../effects/TurningCircle'
 import { SkyCard } from '../pieces'
-import { besideRow, rowsFor, skiesFor } from './columns'
+import type { Box } from './altarPlaces'
+import { AtWork, AtWorkHead } from './AtWork'
+import { besideRow, NAME_OVER, rowsFor, skiesFor, twoRows } from './columns'
 import { RitualList } from './Rituals'
 
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
@@ -25,13 +27,15 @@ export function Choice({ choice, screen, ready, onAnswer }: Props) {
     onAnswer([id])
   }
   return (
-    <div className="choice" role="group" aria-label={choice.label} inert={!ready}>
+    <div className="choice" role="group" aria-label={`${choice.worker.name}: ${choice.worker.wants}`} inert={!ready}>
       {choice.of === 'cards' && <Cards choice={choice} screen={screen} onAnswer={onAnswer} onTake={take} />}
       {choice.of === 'rituals' && (
         <div className="box panel ritual-panel">
+          <AtWorkHead {...choice.worker} />
           <RitualList rituals={choice.rituals} onPick={(id) => take(`${id}`)} />
         </div>
       )}
+      {choice.of === 'skies' && <AtWork worker={choice.worker} screen={screen} avoid={() => skiesFor(screen, choice.skies.length).boxes} />}
       {choice.of === 'skies' &&
         choice.skies.map((sky, i) => {
           const { card, at } = skiesFor(screen, choice.skies.length)
@@ -49,6 +53,9 @@ const ROW_NAMES = ['Top', 'Bottom']
 /** A Tarot is taller for its width, so it is a little narrower beside playing cards. */
 const NARROW = 0.88
 const TALL = { playing: 1.4, back: 1.4, tarot: 1.65 }
+const TALLEST = NARROW * TALL.tarot
+/** The Done button, in units. */
+const DONE = { wide: 16, high: 7 }
 
 function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; screen: Screen; onAnswer: (picks: string[]) => void; onTake: (id: string) => void }) {
   const { cards, pick, least, most, perRow } = choice
@@ -60,7 +67,7 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
 
   const first = pick === 'into' ? picked[0] : undefined
   const lying = pick === 'swap' ? order : cards.map(({ id }) => id).filter((id) => id !== first)
-  const rows = rowsFor(screen, lying.length, perRow)
+  const rows = pick === 'swap' ? twoRows(screen, lying.length) : rowsFor(screen, lying.length, perRow)
   const aside = besideRow(screen)
   const placeOf = ({ id, item }: NamedCard): CSSProperties => {
     const wide = (id === first ? aside.card : rows.card) * (item.kind === 'tarot' ? NARROW : 1)
@@ -94,14 +101,25 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
     if (!first || !box.current) return
     const { left, top } = box.current.getBoundingClientRect()
     const spot = ({ x, y }: { x: number; y: number }) => [left + x * screen.u, top + y * screen.u] as const
-    aimTo([...spot(aside)], [...spot(aside.to)], choice.ritual?.color ?? '#ffb42e', { small: true })
+    aimTo([...spot(aside)], [...spot(aside.to)], choice.worker.ritual?.color ?? '#ffb42e', { small: true })
     return aimOff
-  }, [first, aside, screen.u, choice.ritual])
+  }, [first, aside, screen.u, choice.worker.ritual])
 
   const isRow = pick === 'swap'
+  const hasDone = pick === 'cross' || pick === 'raise' || isRow
+  /** Where the cards lie, with the names of the rows and the button, and where the first card goes. */
+  const taken = (): Box[] => {
+    const around = ({ x, y }: { x: number; y: number }, wide: number, more = 0): Box => ({ x: x - wide / 2, y: y - (wide * TALLEST) / 2 - more, wide, high: wide * TALLEST + more })
+    return [
+      ...rows.at.map((at) => around(at, rows.card, isRow && screen.shape === 'upright' ? NAME_OVER : 0)),
+      ...(hasDone ? [{ x: screen.width / 2 - DONE.wide / 2, y: rows.bottom + 2.2, ...DONE }] : []),
+      ...(pick === 'into' ? [around(aside, aside.card)] : []),
+    ]
+  }
   return (
     <div ref={box} className={`choice-cards ${pick}`}>
-      {choice.tarot === 'high-priestess' && <TurningCircle />}
+      {choice.hasCircle && <TurningCircle />}
+      <AtWork worker={first && choice.next ? { ...choice.worker, wants: choice.next } : choice.worker} screen={screen} avoid={taken} />
       {cards.map((card, i) => (
         <button
           key={card.id}
@@ -125,7 +143,7 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
             </span>
           )
         })}
-      {(pick === 'cross' || pick === 'raise' || isRow) && (
+      {hasDone && (
         <button
           className="tb gold named done"
           disabled={!isRow && picked.length < least}
