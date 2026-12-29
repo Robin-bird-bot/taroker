@@ -14,8 +14,10 @@ export type Task =
   | { do: 'enter'; seat: Seat; ritual: RitualId; isAgain: boolean }
   /** A Ritual does the other thing it does, `late` in its entry. */
   | { do: 'late'; seat: Seat; ritual: RitualId; count: number }
-  /** The next player after this one goes to the altar. With everyone done, the first turn starts. */
-  | { do: 'nextAtAltar'; seat: Seat }
+  /** What a player chose at the altar can start to work. */
+  | { do: 'start'; seat: Seat }
+  /** All Rituals have done what they do at the start, so the first turn begins. */
+  | { do: 'firstTurn' }
   /** Draws back up at the end of a turn. */
   | { do: 'drawUp'; seat: Seat }
   /** The rest of that, card by card: how many are left, and which cards were in the hand before. */
@@ -43,8 +45,10 @@ function run(state: TarokerState, task: Task): TarokerState {
       return RITUALS[task.ritual].enters?.(state, task.seat, task.isAgain) ?? state
     case 'late':
       return RITUALS[task.ritual].late!(state, task.seat, task.count)
-    case 'nextAtAltar':
-      return nextAtAltar(state, task.seat)
+    case 'start':
+      return withPlayer(state, task.seat, ({ active }) => ({ active: active.map(({ waits: _, ...each }) => each) }))
+    case 'firstTurn':
+      return startTurn({ ...state, phase: 'playing' }, firstOf(state))
     case 'drawUp':
       return drawUp(state, task.seat)
     case 'drawRest':
@@ -60,13 +64,9 @@ function run(state: TarokerState, task: Task): TarokerState {
 
 /** The first player of this round, going left from the dealer. */
 export const firstOf = ({ dealer, players, inRound }: TarokerState): Seat => firstAble(dealer, players.length, (seat) => inRound.includes(seat))!
-
-function nextAtAltar(state: TarokerState, seat: Seat): TarokerState {
-  const first = firstOf(state)
-  const next = firstAble(leftOf(seat, state.players.length), state.players.length, (other) => state.inRound.includes(other))!
-  if (next !== first) return { ...state, turn: next, altar: [] }
-  return startTurn({ ...state, phase: 'playing', altar: [] }, first)
-}
+/** Everyone in this round, in the order they take their turns. */
+export const turnOrder = ({ dealer, players, inRound }: TarokerState): Seat[] =>
+  players.map((_, i) => (dealer + i) % players.length).filter((seat) => inRound.includes(seat))
 
 function startTurn(state: TarokerState, seat: Seat): TarokerState {
   const { discards, extraDraws } = state.players[seat]

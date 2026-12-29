@@ -3,7 +3,7 @@ import { canPlayAlone, playAlone } from '../altar'
 import { keyOf } from '../cards'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from '../constellations'
 import { drawCards, drawRituals, drawTarots, dropCards, handsPerTurn, payTarots, refill, takeIn } from '../drawing'
-import { ALTAR_PLACES, noteRitual, withPlayer, type TarokerState } from '../state'
+import { noteRitual, placesIn, withPlayer, type TarokerState } from '../state'
 import { soon, type Task } from '../tasks'
 import { ask } from './asking'
 import type { RitualEffect } from './effect'
@@ -34,10 +34,11 @@ export const RELICS: Record<number, RitualEffect> = {
     notOffered: true,
     enters(state, seat) {
       let next = withPlayer(state, seat, ({ active, usedRituals }) => ({ active: active.filter(({ id }) => id !== 59), usedRituals: [...usedRituals, 59] }))
+      next = noteRitual(next, seat, 59, 'opened')
       const before = next.players[seat].rituals.length
       next = drawRituals(next, seat, 2)
       const drawn = next.players[seat].rituals.slice(before)
-      let free = ALTAR_PLACES - next.players[seat].active.length
+      let free = placesIn(next) - next.players[seat].active.length
       const tasks: Task[] = []
       for (const id of drawn) {
         // What cannot be played on its own, or has no place left, stays in the hand.

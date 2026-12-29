@@ -305,12 +305,14 @@ describe('a Joker', () => {
 })
 
 describe('whose turn it is', () => {
-  it.each([2, 3, 4])('lights up exactly one player, all through a game of %i', (seats) => {
+  it.each([2, 3, 4])('lights up exactly one player, and at the altar everyone who is still choosing, all through a game of %i', (seats) => {
     let state = dealt(NAMES.slice(0, seats), 8)
     while (state.phase !== 'gameOver') {
       const lit = dataOf(state).players.filter((player) => player.isTurn).map((player) => player.seat)
-      expect(lit).toEqual(taroker.waitingFor(state))
-      if (state.phase !== 'roundEnd') expect(draw(dataOf(state)).match(/class="seat[^"]* turn/g)).toHaveLength(1)
+      const waiting = taroker.waitingFor(state)
+      expect(lit.sort()).toEqual(waiting)
+      if (state.phase !== 'rituals') expect(waiting).toHaveLength(state.phase === 'playing' ? 1 : 0)
+      if (state.phase !== 'roundEnd') expect(draw(dataOf(state)).match(/class="seat[^"]* turn/g)).toHaveLength(waiting.length)
       const next = state.phase !== 'roundEnd' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)
     }

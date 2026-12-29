@@ -2,7 +2,7 @@ import { everyPlayingCard } from '../../../engine/cards'
 import { altarRefusal, freePlaces, partnersOf, stillHeld } from '../altar'
 import { constellation, CONSTELLATION_IDS } from '../constellations'
 import { rankPoints, type HandId } from '../hands'
-import { LINEN_WRAPS, RITUALS, typeOf, worksOf } from '../rituals'
+import { LINEN_WRAPS, potionsOfOthers, RITUALS, typeOf } from '../rituals'
 import type { TarokerAction } from '../rules'
 import { changeInHand } from '../scoring'
 import type { Active, RitualId } from '../state'
@@ -53,11 +53,11 @@ const FITS: Partial<Record<RitualId, (view: TarokerView) => number>> = {
   /* Protection */ 70: (view) => 1 + lost(view),
   /* Stonewall */ 80: (view) => 1 + lost(view) * 0.55,
   /* War */ 223: ({ tarots }) => 0.7 * tarots.filter((id) => rulesOf(id).play === 'on-or-with').length,
-  /* Morphing */ 81: (view) => Math.max(0, ...potionsAround(view).map((id) => worthNow(view, id))),
+  // Nobody knows yet whether the others will play a Potion. With more of them it is likelier.
+  /* Morphing */ 81: (view) => Math.max(usual(81) * (1 - 0.6 ** (view.inRound.length - 1)), ...potionsAround(view).map((id) => worthNow(view, id))),
 }
 /** The Potions that other players have in play. */
-export const potionsAround = ({ players, you }: TarokerView): RitualId[] =>
-  players.flatMap(({ active }, seat) => (seat === you ? [] : worksOf(active).map(({ id }) => id).filter((id) => typeOf(id) === 'potion')))
+export const potionsAround = ({ players, you }: TarokerView): RitualId[] => potionsOfOthers(players, you)
 
 /** Points this round's cards are about to lose. */
 function lost(view: TarokerView): number {

@@ -5,8 +5,8 @@ import { isFace, isNumber, keyOf, turnInto, type TableCard } from '../cards'
 import { activeOf, arrange, banish, changeActive, handsPerTurn, settle, takeIn, throwOut } from '../drawing'
 import { later, soon } from '../tasks'
 import { noteRitual, tarotOf, withPlayer, type RitualId, type TarokerState, type TarotId } from '../state'
-import type { TarokerView } from '../view'
-import { RITUALS, typeOf, worksOf } from '.'
+import { takeBackToHand } from '../altar'
+import { potionsOfOthers, RITUALS } from '.'
 import { ask, asksRanks, drawMore, oneOf, randomRank, setRanks } from './asking'
 import type { RitualEffect } from './effect'
 import { pull, pulls, swap, swaps } from './onTheTable'
@@ -14,14 +14,10 @@ import { pull, pulls, swap, swaps } from './onTheTable'
 const isRank = (...ranks: Rank[]) => (card: TableCard) => !isJoker(card) && ranks.includes(card.rank)
 const hasWorkRank = (card: SuitedCard, { ranks = [] }: { ranks?: Rank[] }) => ranks.includes(card.rank)
 
-/** The Potions the other players have in play. */
-const potionsOfOthers = (players: { active: TarokerView['players'][number]['active'] }[], you: Seat): RitualId[] => [
-  ...new Set(players.flatMap(({ active }, seat) => (seat === you ? [] : worksOf(active).map(({ id }) => id).filter((id) => typeOf(id) === 'potion')))),
-]
 const copyPotion = (state: TarokerState, seat: Seat, potion: RitualId) =>
   noteRitual(changeActive(state, seat, 81, () => ({ copies: potion })), seat, 81, 'chose', {
     with: potion,
-    at: state.players.findIndex(({ active }, other) => other !== seat && worksOf(active).some(({ id }) => id === potion)),
+    at: state.players.findIndex((player, other) => other !== seat && potionsOfOthers([player], -1).includes(potion)),
   })
 
 /** Shows a player's Tarots, to copy one. */
@@ -72,10 +68,11 @@ export const TOMES: Record<number, RitualEffect> = {
     chosen: (state, { seat }, picks) => setRanks(state, seat, 80, picks),
   },
   /* Morphing */ 81: {
-    problem: (view) => (potionsOfOthers(view.players, view.you).length === 0 ? 'Nobody else has a Potion in play.' : null),
+    isIdle: ({ players }, seat) => potionsOfOthers(players, seat).length === 0,
     enters(state, seat) {
       if (activeOf(state, seat, 81)?.copies) return state
       const potions = potionsOfOthers(state.players, seat)
+      if (potions.length === 0) return takeBackToHand(state, seat, 81)
       return potions.length === 1 ? copyPotion(state, seat, potions[0]) : ask(state, seat, 81, 'rituals', potions.map(String))
     },
     chosen: (state, { seat }, [potion]) => copyPotion(state, seat, Number(potion)),
@@ -128,7 +125,7 @@ export const TOMES: Record<number, RitualEffect> = {
     notOffered: true,
     turnEnds: (state, seat) => (state.players[seat].turns === 1 ? later(state, { do: 'late', seat, ritual: 236, count: 3 }) : state),
     late(state, seat, count) {
-      const canOffer = (id: RitualId) => !RITUALS[id].notOffered && (id !== 81 || potionsOfOthers(state.players, seat).length > 0)
+      const canOffer = (id: RitualId) => !RITUALS[id].notOffered && !RITUALS[id].isIdle?.(state, seat)
       const { ritualDeck, usedRituals } = state.players[seat]
       let seed = state.seed
       let deck = ritualDeck

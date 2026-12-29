@@ -47,6 +47,7 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
       tarots: tarots.slice(0, FIRST_TAROTS),
       tarotDeck: tarots.slice(FIRST_TAROTS),
       usedTarots: [],
+      choosing: null,
       rituals: rituals.slice(0, RITUALS_AFTER_WIN),
       ritualDeck: rituals.slice(RITUALS_AFTER_WIN),
       usedRituals: [],
@@ -65,7 +66,6 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
     inRound: names.map((_, seat) => seat),
     phase: 'rituals',
     turn: dealer,
-    altar: [],
     soFar: NEW_TURN,
     pending: null,
     todo: [],
@@ -160,7 +160,7 @@ function firstHand(state: TarokerState, seat: Seat): TarokerState {
   return next
 }
 
-/** Reveals a Constellation, then everyone in the round draws Tarots, Rituals and a fresh hand. The dealer is the first at the altar. */
+/** Reveals a Constellation, then everyone in the round draws Tarots, Rituals and a fresh hand. Then they choose their Rituals. */
 function deal(before: TarokerState): TarokerState {
   const isFirst = before.log.length === 0
   let state = reveal(cleanUp(gather(before)))
@@ -182,7 +182,11 @@ function deal(before: TarokerState): TarokerState {
     state = withPlayer(state, seat, () => ({ handsLeft: handsPerRound, discardsLeft: discardsPerRound }))
     state = firstHand(state, seat)
   })
-  return { ...state, turn: firstOf(state), phase: 'rituals', altar: [], soFar: NEW_TURN, pending: null, todo: [], winners: [] }
+  const players = state.players.map((player, seat) => ({
+    ...player,
+    choosing: state.inRound.includes(seat) ? { altar: [], isReady: false, before: { active: player.active, rituals: player.rituals.length } } : null,
+  }))
+  return { ...state, players, turn: firstOf(state), phase: 'rituals', soFar: NEW_TURN, pending: null, todo: [], winners: [] }
 }
 
 /** Everyone tied for the highest score wins the round and keeps its Constellation. */

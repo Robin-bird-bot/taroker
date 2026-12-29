@@ -2,22 +2,22 @@ import { allowed, refused, type Outcome } from '../../engine/game'
 import { shuffle } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { LINEN_WRAPS, partsOf, RITUALS } from './rituals'
-import { ALTAR_PLACES, noteRitual, withPlayer, type Active, type Placed, type RitualId, type TarokerState } from './state'
-import { goOn, later, soon, type Task } from './tasks'
+import { activeFrom, onAltar, withAltarInPlay } from './laying'
+import { noteRitual, placesIn, withPlayer, type Active, type Placed, type RitualId, type TarokerState } from './state'
+import { goOn, later, soon, turnOrder, type Task } from './tasks'
 import { viewFor, type TarokerView } from './view'
 
 /*
- * The altar, where Rituals are played at the start of a round. In turn, everyone can throw away what they do not want,
- * put up to three on it, take them back again, and then begin. What needs another Ritual gets it here.
+ * The altar, where Rituals are played at the start of a round. Everyone has their own, and chooses at the same time
+ * without seeing the others: throw away what you do not want, put on it what you want to play, take that back again,
+ * and then begin. When the last one begins, all of it is shown. Then it takes effect player by player, in turn order,
+ * so it makes no difference who was ready first.
  */
 
-/** Every Ritual that lies on the altar, with what is attached to it and what found it. */
-export const onAltar = (altar: readonly Placed[]): RitualId[] =>
-  altar.flatMap(({ id, with: attached, via, wrapped }) => [id, ...(attached ? [attached] : []), ...(via ? [via] : []), ...(wrapped ? [LINEN_WRAPS] : [])])
 /** The ones they can still pick up from their hand. */
 export const stillHeld = ({ rituals, altar }: TarokerView) => rituals.filter((id) => !onAltar(altar).includes(id))
 /** Places left. What stayed from earlier rounds takes one each. */
-export const freePlaces = ({ players, you, altar }: TarokerView) => ALTAR_PLACES - players[you].active.length - altar.length
+export const freePlaces = (view: TarokerView) => placesIn(view) - view.players[view.you].active.length - view.altar.length
 
 /** What this Ritual can be played with: attached, found or wrapped. Null for one that is played by itself. */
 export function partnersOf(view: TarokerView, id: RitualId): RitualId[] | null {
@@ -31,14 +31,13 @@ export function partnersOf(view: TarokerView, id: RitualId): RitualId[] | null {
   return null
 }
 
-const notYourTurn = (view: TarokerView) => {
-  if (view.phase !== 'rituals') return 'Rituals are only played at the start of a round.'
-  if (view.turn !== view.you) return 'It is not your turn at the altar.'
-  return view.pending ? 'Finish your choice first.' : null
+const notNow = ({ phase, players, you }: TarokerView) => {
+  if (phase !== 'rituals') return 'Rituals are only played at the start of a round.'
+  return players[you].isChoosing ? null : 'You are done at the altar.'
 }
 /** Why a Ritual cannot go on the altar, or null when it can. Without `partner`, whether there is any it could go with. */
 export function altarRefusal(view: TarokerView, id: RitualId, partner?: RitualId): string | null {
-  const never = notYourTurn(view)
+  const never = notNow(view)
   if (never) return never
   if (!stillHeld(view).includes(id)) return 'You do not hold that Ritual.'
   const partners = partnersOf(view, id)
@@ -61,34 +60,40 @@ export type AltarAction =
 export function atAltar(state: TarokerState, action: AltarAction): Outcome<TarokerState> {
   const { seat } = action
   const view = viewFor(state, seat)
-  const never = notYourTurn(view)
+  const never = notNow(view)
   if (never) return refused(never)
   switch (action.type) {
     case 'place':
       return place(state, view, action.ritual, action.partner)
     case 'takeBack':
-      if (!state.altar[action.place]) return refused('Nothing lies there.')
-      return allowed({ ...state, altar: state.altar.filter((_, i) => i !== action.place) })
+      if (!view.altar[action.place]) return refused('Nothing lies there.')
+      return allowed(lay(state, seat, view.altar.filter((_, i) => i !== action.place)))
     case 'throwAway':
       return throwAway(state, view, action.ritual)
-    case 'begin':
-      return allowed(goOn(begin(state, seat)))
+    case 'begin': {
+      const next = withPlayer(state, seat, ({ choosing }) => ({ choosing: { ...choosing!, isReady: true } }))
+      return allowed(choosers(next).length > 0 ? next : goOn(reveal(next)))
+    }
   }
 }
+/** Who has not begun yet. */
+export const choosers = ({ players }: TarokerState): Seat[] => players.flatMap(({ choosing }, seat) => (choosing && !choosing.isReady ? [seat] : []))
+const lay = (state: TarokerState, seat: Seat, altar: Placed[]) => withPlayer(state, seat, ({ choosing }) => ({ choosing: { ...choosing!, altar } }))
 
 function place(state: TarokerState, view: TarokerView, id: RitualId, partner?: RitualId): Outcome<TarokerState> {
   const reason = altarRefusal(view, id, partner)
   if (reason) return refused(reason)
   const { attaches, finds, wraps } = RITUALS[id]
+  const { you: seat, altar } = view
   if (attaches || finds || wraps) {
     if (partner === undefined) return refused('Pick what to play it with.')
-    if (wraps && state.altar.some((placed) => placed.id === partner)) {
-      return allowed({ ...state, altar: state.altar.map((placed) => (placed.id === partner ? { ...placed, wrapped: true as const } : placed)) })
+    if (wraps && altar.some((placed) => placed.id === partner)) {
+      return allowed(lay(state, seat, altar.map((placed) => (placed.id === partner ? { ...placed, wrapped: true as const } : placed))))
     }
     const placed: Placed = attaches ? { id, with: partner } : finds ? { id: partner, via: id } : { id: partner, wrapped: true }
-    return allowed({ ...state, altar: [...state.altar, placed] })
+    return allowed(lay(state, seat, [...altar, placed]))
   }
-  return allowed({ ...state, altar: [...state.altar, { id }] })
+  return allowed(lay(state, seat, [...altar, { id }]))
 }
 
 function throwAway(state: TarokerState, view: TarokerView, id: RitualId): Outcome<TarokerState> {
@@ -98,32 +103,47 @@ function throwAway(state: TarokerState, view: TarokerView, id: RitualId): Outcom
   }
   const old = state.players[seat].active.find((each) => each.id === id)
   if (!old) return refused('You do not have that Ritual.')
-  const next = withPlayer(state, seat, ({ active, usedRituals }) => ({ active: active.filter((each) => each !== old), usedRituals: [...usedRituals, ...partsOf(old)] }))
-  return allowed(noteRitual(next, seat, id, 'away', old.with && { with: old.with.id }))
+  // The others still see it in play. They are told when everyone is ready.
+  return allowed(withPlayer(state, seat, ({ active, usedRituals }) => ({ active: active.filter((each) => each !== old), usedRituals: [...usedRituals, ...partsOf(old)] })))
 }
 
 const enter = (seat: Seat, active: Active, isAgain: boolean): Task[] =>
   partsOf(active).filter((id) => id !== LINEN_WRAPS).map((ritual) => ({ do: 'enter', seat, ritual, isAgain }))
 
-/** What is on the altar comes into play and starts to work, after whatever stayed from earlier rounds. */
-function begin(state: TarokerState, seat: Seat): TarokerState {
-  const { altar } = state
-  const tasks = state.players[seat].active.flatMap((old) => enter(seat, old, true))
-  const used = onAltar(altar)
-  let next = withPlayer({ ...state, altar: [] }, seat, ({ rituals, usedRituals, ritualDeck }) => ({
-    rituals: rituals.filter((id) => !used.includes(id)),
-    usedRituals: [...usedRituals.filter((id) => !used.includes(id)), ...altar.flatMap(({ via }) => via ?? [])],
-    ritualDeck: ritualDeck.filter((id) => !used.includes(id)),
-  }))
+/** Everyone is ready: all that was chosen comes into play for everyone to see. Then it starts to work, player by player. */
+function reveal(state: TarokerState): TarokerState {
+  const tasks: Task[] = []
+  let next = state
+  for (const seat of turnOrder(state)) {
+    const { active, choosing } = state.players[seat]
+    tasks.push({ do: 'start', seat }, ...active.flatMap((old) => enter(seat, old, true)), ...choosing!.altar.flatMap((placed) => enter(seat, activeFrom(placed), false)))
+    next = comeOut(next, seat)
+  }
+  return later(next, ...tasks, { do: 'firstTurn' })
+}
+
+/** What one player threw away and put on the altar is shown. */
+function comeOut(state: TarokerState, seat: Seat): TarokerState {
+  const { active, choosing } = state.players[seat]
+  const { altar, before } = choosing!
+  let next = state
+  for (const old of before.active) {
+    if (!active.some(({ id }) => id === old.id)) next = noteRitual(next, seat, old.id, 'away', old.with && { with: old.with.id })
+  }
+  next = withPlayer(next, seat, (player) => ({ choosing: null, ...withAltarInPlay(player, altar) }))
   for (const { id, with: partner, wrapped, via } of altar) {
-    const active: Active = { id, ...(partner && { with: { id: partner } }), ...(wrapped && { wrapped }) }
-    next = withPlayer(next, seat, (player) => ({ active: [...player.active, active] }))
     next = noteRitual(next, seat, id, 'placed', { ...(partner && { with: partner }), ...(wrapped && { wrapped }), ...(via && { via }) })
-    tasks.push(...enter(seat, active, false))
     // Its player has looked through the pile, so it is shuffled again.
     if (via && RITUALS[via].finds?.in === 'ritualDeck') next = shuffleRituals(next, seat)
   }
-  return later(next, ...tasks, { do: 'nextAtAltar', seat })
+  return next
+}
+/** A Ritual that turns out to have nothing to do goes back to the hand, and what it was attached to with it. Its place stays empty. */
+export function takeBackToHand(state: TarokerState, seat: Seat, id: RitualId): TarokerState {
+  const lies = state.players[seat].active.find((active) => partsOf(active).includes(id))
+  if (!lies) return state
+  const next = withPlayer(state, seat, ({ active, rituals }) => ({ active: active.filter((each) => each !== lies), rituals: [...rituals, ...partsOf(lies)] }))
+  return noteRitual(next, seat, id, 'back', lies.id !== id ? { with: lies.id } : {})
 }
 function shuffleRituals(state: TarokerState, seat: Seat): TarokerState {
   const [ritualDeck, seed] = shuffle(state.players[seat].ritualDeck, state.seed)
@@ -134,8 +154,8 @@ function shuffleRituals(state: TarokerState, seat: Seat): TarokerState {
 
 /** Whether one that was just drawn can be played with nothing else from the hand. */
 export function canPlayAlone(state: TarokerState, seat: Seat, id: RitualId): boolean {
-  const { attaches, wraps, finds, problem } = RITUALS[id]
-  if (attaches || wraps) return false
+  const { attaches, wraps, finds, problem, isIdle } = RITUALS[id]
+  if (attaches || wraps || isIdle?.(state, seat)) return false
   if (finds) return state.players[seat][finds.in].some(finds.fits)
   return !problem?.(viewFor(state, seat))
 }

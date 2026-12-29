@@ -97,9 +97,7 @@ describe('Eternatome with every Tome, and Permapotion with every Potion', () => 
       state = answered(act(state, discardAction(ME, mine(state).hand.slice(0, 3))))
       state = backToMe(state)
       state = answered(act(state, playAction(ME, mine(state).hand.slice(0, 1))))
-      state = newRound(state)
-      state = answered(act(state, { type: 'begin', seat: ME }))
-      state = throughAltar(state)
+      state = answered(throughAltar(newRound(state)))
     }
   })
   it('counts the same Potion once on its own and once attached', () => {

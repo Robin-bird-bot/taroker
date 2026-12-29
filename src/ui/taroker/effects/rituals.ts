@@ -11,7 +11,7 @@ import { find, middle, stage, type Spot } from '../../feel/stage'
 import { holds } from '../rituals'
 import { rollScore } from '../scoring'
 import type { TarokerScene } from '../tableData'
-import { rankWord, signed } from '../words'
+import { rankWord, ritualName, signed } from '../words'
 import { land } from './altar'
 import { enter } from './entrances'
 import { burnOut, drawUp, glowIn, holdsCard, lift } from './hand'
@@ -467,6 +467,54 @@ async function thrownAway({ scene: from, to, set, entry }: Moment): Promise<Taro
   return scene
 }
 
+/** Relic of Chance breaks open. What cannot be played goes to the hand, and what can comes into play after this. */
+async function opened({ scene: from, to, set, entry, isYou }: Moment): Promise<TarokerScene> {
+  const { seat, ritual } = entry
+  const place = squarePlace(from, seat, ritual)
+  const crate = place && takeItem(ritual, place)
+  let scene = withPlayer(from, seat, ({ active }) => ({ active: active.filter(({ id }) => id !== ritual) }))
+  set(scene)
+  if (crate) {
+    if (isYou) {
+      const [x, y] = center()
+      sound.whoosh()
+      await go(crate, [x, y], { wide: { computer: 13, sideways: 9, upright: 11 }[stage.shape] * stage.u, ms: 280, arc: 4 })
+      await nap(160)
+    }
+    await burnUp(crate, ['#e8d48a', '#7a8a2a', WHITE])
+  }
+  if (!isYou) return scene
+  for (const id of to.rituals.filter((each) => !from.rituals.includes(each))) {
+    scene = { ...scene, rituals: [...scene.rituals, id] }
+    set(scene)
+    sound.drop()
+    float(center(), ritualName(id), 'fx')
+    kick(find('.rituals-button'), 1.2, 240)
+    await nap(500)
+  }
+  return scene
+}
+
+/** It had nothing to do, so it goes back to its player's hand. */
+async function backToHand({ scene: from, to, set, entry, isYou }: Moment): Promise<TarokerScene> {
+  const { seat, ritual } = entry
+  const place = squarePlace(from, seat, ritual)
+  const item = place && takeItem(ritual, place)
+  const scene: TarokerScene = { ...withPlayer(from, seat, ({ active }) => ({ active: active.filter((each) => !holds(each, ritual)) })), ...(isYou && { rituals: to.rituals }) }
+  set(scene)
+  sound.drop()
+  const button = isYou ? find('.rituals-button') : null
+  const goal = button ? middle(button) : ([seatPlace(seat).x, seatPlace(seat).y] satisfies Spot)
+  if (item) {
+    await go(item, goal, { wide: 2 * stage.u, ms: 380, arc: 6 })
+    gone(item)
+  }
+  if (button) kick(button, 1.2, 240)
+  float(goal, 'Taken back', 'fx', 0.7)
+  await nap(300)
+  return scene
+}
+
 /** One thing a Ritual did, or one thing somebody did with one. */
 export async function playRitual(scene: TarokerScene, to: TarokerScene, set: SetScene, entry: Entry<'ritual'>, picks: Picks): Promise<TarokerScene> {
   const isYou = entry.seat === to.you
@@ -485,5 +533,7 @@ export async function playRitual(scene: TarokerScene, to: TarokerScene, set: Set
   }
   if (entry.did === 'gave') return gave(moment)
   if (entry.did === 'chose') return (CHOSE[entry.ritual] ?? keepSome)(moment)
-  return entry.did === 'away' ? thrownAway(moment) : solo(moment)
+  if (entry.did === 'away') return thrownAway(moment)
+  if (entry.did === 'opened') return opened(moment)
+  return entry.did === 'back' ? backToHand(moment) : solo(moment)
 }

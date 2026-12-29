@@ -15,9 +15,14 @@ export const RITUAL_IDS: RitualId[] = TEXTS.map(({ id }) => id)
 const TYPES = new Map(TEXTS.map(({ id, type }) => [id, type]))
 export const typeOf = (id: RitualId): RitualType => TYPES.get(id)!
 
+const everyWork = (active: readonly Active[]): Work[] =>
+  active.flatMap((each) => [each, ...(each.copies ? [{ id: each.copies }] : []), ...(each.with ? everyWork([each.with]) : [])])
 /** Everything that is working for a player: what they have in play, what is attached to it and what it copies. */
-export const worksOf = (active: readonly Active[]): Work[] =>
-  active.flatMap((each) => [each, ...(each.copies ? [{ id: each.copies }] : []), ...(each.with ? worksOf([each.with]) : [])])
+export const worksOf = (active: readonly Active[]): Work[] => everyWork(active.filter(({ waits }) => !waits))
+/** The Potions that the others have in play, also those that have not started yet. */
+export const potionsOfOthers = (players: readonly { active: Active[] }[], seat: number): RitualId[] => [
+  ...new Set(players.flatMap(({ active }, other) => (other === seat ? [] : everyWork(active).map(({ id }) => id).filter((id) => typeOf(id) === 'potion')))),
+]
 /** The ones of those that have a certain part, such as `reading`. */
 export const having = (works: readonly Work[], part: keyof RitualEffect) => works.filter(({ id }) => RITUALS[id][part] !== undefined)
 /** Adds up a number over everything that is working. */

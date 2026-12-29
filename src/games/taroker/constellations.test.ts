@@ -152,7 +152,7 @@ describe('the deck', () => {
     expect(state.players.map(({ constellations }) => constellations)).toEqual([[], ['canis-major'], []])
     state = act(state, { type: 'nextRound' })
     expect(state.constellation).toBe('leo')
-    expect(state.log.at(-1)).toEqual({ type: 'round', round: 2, constellation: 'leo' })
+    expect(state.log.at(-1)).toEqual({ type: 'round', round: 4, constellation: 'leo' })
   })
   it('is shuffled again when it runs out, without the ones that were won', () => {
     let state = finish({ ...start(3), constellationDeck: [] }, 1)

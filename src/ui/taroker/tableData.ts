@@ -2,7 +2,8 @@ import type { RitualText } from '../../data'
 import type { PlayingCard } from '../../engine/cards'
 import { keyOf } from '../../games/taroker/cards'
 import { constellation } from '../../games/taroker/constellations'
-import { altarRefusal, onAltar, partnersOf } from '../../games/taroker/altar'
+import { altarRefusal, partnersOf } from '../../games/taroker/altar'
+import { onAltar } from '../../games/taroker/laying'
 import { handsPerTurn } from '../../games/taroker/drawing'
 import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
@@ -20,7 +21,7 @@ import { choice, face, tarotFace, type NamedCard, type TableChoice } from './cho
 import { COLORS } from './colors'
 import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
-import { logLines, message, roundName, spoken, thisRound } from './said'
+import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
 import { jokerName, listed, ritualCard, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
 
@@ -40,7 +41,7 @@ export type TarokerScene = TarokerView & {
   hidden?: string
   /** Said in place of what happened last. */
   note?: string
-  /** It is your turn at the altar, but it has not risen yet or has sunk again. */
+  /** The altar has not risen yet, or has sunk again. */
   isAltarDown?: boolean
   /** You pressed Begin. The Rituals on the altar come into play one by one, and these have left it already. */
   entering?: RitualId[]
@@ -163,7 +164,7 @@ export interface TableData {
   aimable: string[]
   /** The Rituals you hold. They are only played at the start of a round. */
   rituals: RitualText[]
-  /** The altar, while it is your turn at it. */
+  /** The altar, while you choose your Rituals. */
   altar: AltarData | null
   /** Something a Tarot or a Ritual is asking you to pick. */
   choice: TableChoice | null
@@ -237,7 +238,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       color: COLORS[seat],
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
-      isTurn: !isOver && view.turn === seat,
+      isTurn: !isOver && (view.phase === 'rituals' && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
       isWinner: isOver && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
       isOut: !view.inRound.includes(seat),
     }
@@ -266,7 +267,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     players,
     round: roundName(view),
     sky: view.isSkyHidden ? null : skyCard(view.constellation),
-    message: view.note ?? message(view),
+    message: view.note ?? (stillChoosing(view).length > 0 ? waitingFor(view, stillChoosing(view)) : message(view)),
     ending: ending(view),
     spoken: spoken(view),
     newest: newestHand(view),
@@ -293,9 +294,12 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   }
 }
 
-/** Whether the altar is up: it is your turn at it, and nothing has to be picked first. */
-export const isAtAltar = ({ phase, turn, you, pending, isAltarDown, isUndealt, isSkyHidden }: TarokerScene) =>
-  phase === 'rituals' && turn === you && !pending && !isAltarDown && !isUndealt && !isSkyHidden
+const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
+/** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */
+export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.isAltarDown && (view.players[view.you].isChoosing || view.entering !== undefined)
+/** You are ready, and these players are still choosing. */
+export const stillChoosing = (view: TarokerScene): number[] =>
+  isChoosingTime(view) && !isAtAltar(view) && !view.players[view.you].isChoosing ? view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])) : []
 
 function altar(view: TarokerScene): AltarData | null {
   if (!isAtAltar(view)) return null

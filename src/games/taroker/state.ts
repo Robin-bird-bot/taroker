@@ -32,6 +32,8 @@ export const FIRST_TAROTS = 3
 export const TAROTS_PER_ROUND = 1
 /** The most Rituals in play at once, counting Sigils from earlier rounds. */
 export const ALTAR_PLACES = 3
+/** How many may be in play in this round: 1 in the first round of a game, then 2, then 3. */
+export const placesIn = ({ round }: Pick<TarokerState, 'round'>) => Math.min(round, ALTAR_PLACES)
 /** At the start of a round everyone draws Rituals until they hold this many: fewer after a win, which includes the first round. */
 export const RITUALS_AFTER_WIN = 3
 export const RITUALS_OTHERWISE = 5
@@ -77,6 +79,8 @@ export interface Active extends Work {
   wrapped?: true
   /** What it does once a round has been done. */
   isSpent?: true
+  /** It has been shown to everyone, but does nothing yet: Rituals start player by player. */
+  waits?: true
 }
 /** A Ritual on the altar. It can still be taken back. */
 export interface Placed {
@@ -86,6 +90,16 @@ export interface Placed {
   wrapped?: true
   /** The Specialty that found it. */
   via?: RitualId
+}
+
+/** A player who is choosing Rituals. Nobody else sees any of it until everyone is ready. */
+export interface Choosing {
+  /** What lies on their altar. */
+  altar: Placed[]
+  /** They have begun, and wait for the others. */
+  isReady: boolean
+  /** How things were when they started to choose, which is all that the others are told. */
+  before: { active: Active[]; rituals: number }
 }
 
 export interface Player {
@@ -110,6 +124,8 @@ export interface Player {
   /** Tarots used this round. They go back in the deck when it ends. */
   usedTarots: TarotId[]
 
+  /** From the start of a round until everyone is ready. Null for someone who is not in the round. */
+  choosing: Choosing | null
   /** The Rituals they hold. */
   rituals: RitualId[]
   ritualDeck: RitualId[]
@@ -162,11 +178,13 @@ export interface RitualNote {
   /**
    * - `placed`: it came into play
    * - `away`: a Sigil was thrown away
+   * - `back`: it went back to its player's hand, because it had nothing to do
+   * - `opened`: Relic of Chance was used up. What it plays comes after this
    * - `chose`: something was picked for it, by its player or by chance
    * - `gave`: it drew cards or Tarots, or gave points
    * - `power`: its player used it
    */
-  did: 'placed' | 'away' | 'chose' | 'gave' | 'power'
+  did: 'placed' | 'away' | 'back' | 'opened' | 'chose' | 'gave' | 'power'
   with?: RitualId
   wrapped?: true
   via?: RitualId
@@ -219,11 +237,10 @@ export interface TarokerState {
   tiebreak: number
   /** Who is in this round: everyone, or just the tied players in a tiebreak. */
   inRound: Seat[]
-  /** Each round starts with everyone going to the altar in turn, to play Rituals. */
+  /** Each round starts with everyone choosing Rituals at their own altar, at the same time. Then those take effect. */
   phase: 'rituals' | 'playing' | 'roundEnd' | 'gameOver'
+  /** Whose turn it is. Until the first turn, whoever will have it. */
   turn: Seat
-  /** What the player at the altar has put on it so far. Nobody else sees it until they begin. */
-  altar: Placed[]
   /** What has happened so far in this turn. */
   soFar: SoFar
   /** Something a player still has to pick. */

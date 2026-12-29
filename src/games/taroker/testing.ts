@@ -4,6 +4,7 @@ import type { Seat } from '../../engine/turns'
 import { keyOf, type TableCard } from './cards'
 import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import type { HandId } from './hands'
+import { choosers } from './altar'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
@@ -21,16 +22,19 @@ export const cards = (text: string): TableCard[] => {
 
 /** One that does nothing unless somebody plays a flush. */
 export const QUIET: ConstellationId = 'canis-major'
-/** A new game where every round has the same Constellation, quiet unless you name another. Everyone is still at the altar. */
+/**
+ * A new game where every round has the same Constellation, quiet unless you name another. Everyone is still at the altar.
+ * It is round 3, so three Rituals can be in play.
+ */
 export function altarStart(seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState {
   const state = createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, [sky])
-  return { ...state, constellationDeck: Array(40).fill(sky) }
+  return { ...state, round: 3, constellationDeck: Array(40).fill(sky) }
 }
 /** The same, with nobody playing any Rituals. */
 export const start = (seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState => throughAltar(altarStart(seats, seed, sky))
 /** Everyone who is still at the altar begins with what is on it. */
 export function throughAltar(state: TarokerState): TarokerState {
-  while (state.phase === 'rituals') state = act(state, { type: 'begin', seat: state.turn })
+  for (const seat of choosers(state)) state = act(state, { type: 'begin', seat })
   return state
 }
 
@@ -58,10 +62,10 @@ export function hold(state: TarokerState, seat: Seat, text: string, tarots: Taro
 }
 /** Gives a player these Rituals to hold, with `next` on top of their Ritual deck. What they have in play stays. */
 export const holdRituals = (state: TarokerState, seat: Seat, rituals: RitualId[], next: RitualId[] = []): TarokerState =>
-  withPlayer(state, seat, ({ active, usedRituals }) => {
+  withPlayer(state, seat, ({ active, usedRituals, choosing }) => {
     const wanted = [...rituals, ...next]
     const used = usedRituals.filter((id) => !wanted.includes(id))
-    return { rituals, ritualDeck: [...next, ...RITUAL_IDS.filter((id) => ![...wanted, ...used, ...active.flatMap(partsOf)].includes(id))], usedRituals: used }
+    return { choosing: choosing && { ...choosing, before: { active, rituals: rituals.length } }, rituals, ritualDeck: [...next, ...RITUAL_IDS.filter((id) => ![...wanted, ...used, ...active.flatMap(partsOf)].includes(id))], usedRituals: used }
   })
 /** Player 0 goes first at the altar, holding these Rituals and, if you name them, these cards. */
 export function altarWith(rituals: RitualId[], { seats = 3, hand, tarots, sky }: { seats?: number; hand?: string; tarots?: TarotId[]; sky?: ConstellationId } = {}): TarokerState {
@@ -70,22 +74,20 @@ export function altarWith(rituals: RitualId[], { seats = 3, hand, tarots, sky }:
 }
 /** What to put on the altar: a Ritual, or one with what it is played with. */
 export type Laid = RitualId | [RitualId, RitualId]
-/** Whoever is at the altar plays these, and begins. */
-export function playRituals(state: TarokerState, ...laid: Laid[]): TarokerState {
-  const seat = state.turn
+/** Someone puts these on their altar, and has not begun yet. */
+export function lay(state: TarokerState, seat: Seat, ...laid: Laid[]): TarokerState {
   for (const each of laid) {
     const [ritual, partner] = typeof each === 'number' ? [each] : each
     state = act(state, { type: 'place', seat, ritual, ...(partner !== undefined && { partner }) })
   }
-  return act(state, { type: 'begin', seat })
+  return state
 }
+/** The first player plays these, and everyone else nothing. Then they start to work, until something is asked. */
+export const playRituals = (state: TarokerState, ...laid: Laid[]): TarokerState => throughAltar(lay(state, state.turn, ...laid))
 /** Answers what is being asked. */
 export const choose = (state: TarokerState, ...picks: string[]): TarokerState => act(state, { type: 'choose', seat: state.pending!.seat, picks })
-/** Player 0 has played these Rituals, and it is their first turn. Asks are left open, and everyone else's altar with them. */
-export function withRituals(laid: Laid[], options: Parameters<typeof altarWith>[1] = {}): TarokerState {
-  const state = playRituals(altarWith(laid.flat(), options), ...laid)
-  return state.pending ? state : throughAltar(state)
-}
+/** Player 0 has played these Rituals, and it is their first turn. Asks are left open. */
+export const withRituals = (laid: Laid[], options: Parameters<typeof altarWith>[1] = {}): TarokerState => playRituals(altarWith(laid.flat(), options), ...laid)
 
 /** Plays exactly these cards, whatever was in the player's hand. */
 export const playNow = (state: TarokerState, text: string, as?: HandId, tarots: TarotId[] = [], faceDown = false): TarokerState =>

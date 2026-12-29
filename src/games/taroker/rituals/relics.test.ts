@@ -27,7 +27,7 @@ describe('59 Relic of Chance', () => {
     state = choose(state, '2', '3', '4', '5')
     expect(state.pending).toMatchObject({ ritual: 58 })
     state = choose(state, '6', '7', '8')
-    expect([state.pending, state.turn]).toEqual([null, 1])
+    expect([state.pending, state.phase]).toEqual([null, 'playing'])
   })
   it('leaves in your hand what cannot be played alone, or has no room', () => {
     const state = chance([48, 71])

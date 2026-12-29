@@ -40,6 +40,8 @@ export interface RitualEffect {
   wraps?: (id: RitualId) => boolean
   /** Why it would do nothing if it were played now, if so. */
   problem?: (view: TarokerView) => string | null
+  /** It would have nothing to do right now, though it can go on the altar: by the time it starts, it may have. */
+  isIdle?: (state: TarokerState, seat: Seat) => boolean
   /** Never offered by Tome of Rituals. */
   notOffered?: true
 

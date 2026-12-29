@@ -3,6 +3,7 @@ import type { Seat } from '../../engine/turns'
 import { isFace, keyOf, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
 import { handSizeOf } from './drawing'
+import { withAltarInPlay } from './laying'
 import { sumOf, worksOf } from './rituals'
 import { score, type Setting, type Working } from './scoring'
 import {
@@ -88,6 +89,8 @@ export interface PublicPlayer {
   cardsToDraw: number
   tarotsInHand: number
   ritualsInHand: number
+  /** Still at the altar. What they do there is not shown until everyone is ready. */
+  isChoosing: boolean
   /** Rituals in play, and the points they gave their player. */
   active: Active[]
   gains: Player['gains']
@@ -111,7 +114,7 @@ export interface TarokerView {
   tarots: HeldTarot[]
   /** How many you do not hold yet and could still draw this round. */
   tarotsToDraw: number
-  /** Your own Rituals, and what you have put on the altar so far. */
+  /** Your own Rituals, and what you have put on your altar, until everyone is ready. */
   rituals: RitualId[]
   altar: Placed[]
   /** What is left in your Ritual deck, by number: nobody knows the order. And what you have used, newest last. */
@@ -191,7 +194,9 @@ function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: numb
 
 export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   const { dealer, round, tiebreak, inRound, phase, turn, soFar, winners, champion, pending } = state
-  const you = state.players[seat]
+  const { choosing: yours } = state.players[seat]
+  // Once you have begun, what you laid on your altar is in play. Only you know that until everyone is ready.
+  const you: Player = yours?.isReady ? { ...state.players[seat], ...withAltarInPlay(state.players[seat], yours.altar) } : state.players[seat]
   const isOpen = phase === 'roundEnd' || phase === 'gameOver'
   const hides = (other: Seat, hand: { faceDown?: true }) => hand.faceDown === true && other !== seat && !isOpen
   // Hands from before were turned over when their round ended.
@@ -203,13 +208,16 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     tarots: you.tarots,
     tarotsToDraw: you.tarotDeck.length + you.usedTarots.length,
     rituals: you.rituals,
-    altar: turn === seat ? state.altar : [],
+    altar: yours && !yours.isReady ? yours.altar : [],
     ritualDeck: [...you.ritualDeck].sort((a, b) => a - b),
     usedRituals: you.usedRituals,
     nextCards: you.draw.slice(0, sumOf(worksOf(you.active), 'showsNext')),
     discards: you.discards,
-    players: state.players.map((player, other) => {
+    players: state.players.map((each, other) => {
+      const player = other === seat ? you : each
       const played = tableHands(player, state.constellation).map((hand) => (hides(other, hand) ? faceDown(hand) : hand))
+      const { choosing } = player
+      const { active, rituals } = choosing && other !== seat ? choosing.before : { active: player.active, rituals: player.rituals.length }
       return {
         name: player.name,
         wins: player.wins,
@@ -223,8 +231,9 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
         cardsInHand: player.hand.length,
         cardsToDraw: player.draw.length,
         tarotsInHand: player.tarots.length,
-        ritualsInHand: player.rituals.length,
-        active: player.active,
+        ritualsInHand: rituals,
+        isChoosing: choosing !== null && !choosing.isReady,
+        active,
         gains: player.gains,
       }
     }),

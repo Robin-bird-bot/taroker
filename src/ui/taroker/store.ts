@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { chooseMove } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import type { TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
@@ -15,7 +16,7 @@ interface Saved {
   /** How you keep your hand, as card keys and Tarot ids. Only how it is shown, so it is not part of the game. */
   order: string[]
 }
-const SAVE_VERSION = 3
+const SAVE_VERSION = 4
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -58,6 +59,18 @@ export function act(action: TarokerAction): boolean {
   const isSame = result.state.round === table.state.round && result.state.tiebreak === table.state.tiebreak
   set({ ...table, state: result.state, order: isSame ? table.order : table.order.filter(isTarot), isNew: false })
   return true
+}
+
+/** Everything a computer player does at their altar, all at once, ending with Begin. Nobody sees any of it. */
+export function chooseRituals(seat: number) {
+  if (!table) return
+  let { state } = table
+  while (state.players[seat].choosing?.isReady === false) {
+    const result = taroker.applyAction(state, chooseMove(taroker.viewFor(state, seat)))
+    if (!result.ok) throw new Error(result.reason)
+    state = result.state
+  }
+  set({ ...table, state })
 }
 
 /** For the Test panel only: puts the game into another position without a move. */

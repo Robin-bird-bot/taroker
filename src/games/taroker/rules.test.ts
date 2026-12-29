@@ -163,7 +163,7 @@ describe('a round', () => {
     const ended = playRound(start(3), ['5', '9', '7'])
     const next = act(ended, { type: 'nextRound' })
     expect(next.dealer).toBe((ended.dealer + 1) % 3)
-    expect([next.turn, next.round]).toEqual([next.dealer, 2])
+    expect([next.turn, next.round]).toEqual([next.dealer, ended.round + 1])
     for (const player of next.players) {
       expect(player.hand.length + player.draw.length).toBe(54)
       expect([player.handsLeft, player.discardsLeft, player.played.length]).toEqual([3, 2, 0])
@@ -236,12 +236,12 @@ describe('what a player can see', () => {
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual([
-      'active', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'lastTurn', 'name', 'played', 'ritualsInHand', 'score',
+      'active', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'played', 'ritualsInHand', 'score',
       'tarotsInHand', 'turns', 'wins',
     ])
     expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')
-    expect(view.log.slice(1)).toEqual([{ type: 'discard', round: 1, seat: thrower, count: 3 }])
+    expect(view.log.slice(1)).toEqual([{ type: 'discard', round: 3, seat: thrower, count: 3 }])
     // Changing everything hidden changes nothing the player sees.
     const other = {
       ...state,

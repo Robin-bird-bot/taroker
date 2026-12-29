@@ -37,11 +37,21 @@ describe('the altar', () => {
       expect(stone.wide).toBeLessThanOrEqual(width)
     }
   })
-  it('is there only for whoever is at it, and not for a rival', () => {
-    const state = altarWith([85, 75])
-    expect(altarOf(state)).not.toBe(null)
-    expect(altarOf(state, 1)).toBe(null)
-    expect(altarOf(act(state, { type: 'begin', seat: 0 }))).toBe(null)
+  it('is there for everyone until they begin, each with their own', () => {
+    const state = act(altarWith([85, 75]), { type: 'place', seat: 0, ritual: 85 })
+    expect(altarOf(state)!.places[0]?.ritual.id).toBe(85)
+    expect(altarOf(state, 1)!.places).toEqual([null, null, null])
+    const begun = act(state, { type: 'begin', seat: 0 })
+    expect([altarOf(begun), altarOf(begun, 1) !== null]).toEqual([null, true])
+  })
+  it('then shows what you chose, and who everyone is waiting for', () => {
+    const state = act(act(altarWith([85, 75]), { type: 'place', seat: 0, ritual: 85 }), { type: 'begin', seat: 0 })
+    const dataFor = (each: TarokerState, seat: number) => tableData(taroker.viewFor(each, seat), NOTHING, [], false)
+    const ritualsOf = (each: TarokerState, seat: number) => dataFor(each, seat).players.find((player) => player.seat === 0)!.rituals.map(({ ritual }) => ritual.id)
+    expect([ritualsOf(state, 0), ritualsOf(state, 1), dataFor(state, 0).rituals.map(({ id }) => id)]).toEqual([[85], [], [75]])
+    expect(dataFor(state, 0).message).toBe('Waiting for Ash and Vesper')
+    expect(dataFor(act(state, { type: 'begin', seat: 2 }), 0).message).toBe('Waiting for Ash')
+    expect(ritualsOf(throughAltar(state), 1)).toEqual([85])
   })
   it('lights a candle for each Ritual on it, and says why the next one cannot go there', () => {
     let state = altarWith([85, 75, 59, 97, 48])

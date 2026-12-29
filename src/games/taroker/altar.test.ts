@@ -3,10 +3,11 @@ import { RITUALS as TEXTS } from '../../data'
 import { freePlaces, partnersOf } from './altar'
 import { chooseMove } from './bots'
 import { keyOf } from './cards'
+import { constellation } from './constellations'
 import { RITUAL_IDS, RITUALS, typeOf } from './rituals'
 import { taroker } from './rules'
 import { withPlayer, type RitualId, type TarokerState } from './state'
-import { act, altarStart, altarWith, choose, holdRituals, missing, newRound, playRituals, refusal, start, throughAltar, withRituals } from './testing'
+import { act, altarStart, altarWith, choose, holdRituals, missing, lay, newRound, playRituals, refusal, start, throughAltar, withRituals } from './testing'
 
 const [HEARTINESS, MAGIC, SCOUTING, TRAITORS, RITUALS_TOME, EXPANSION, FORTUNE, CHANCE] = [85, 206, 75, 79, 236, 68, 66, 59]
 const [ETERNATOME, PERMAPOTION, HANDS, DECKSIGHT, SIZE, WRAPS, SHOVEL, MAP] = [48, 49, 220, 54, 218, 71, 72, 73]
@@ -43,21 +44,30 @@ describe('the Ritual deck', () => {
 })
 
 describe('the altar', () => {
-  it('is visited by everyone in turn, going left from the dealer, before the first turn', () => {
+  it('waits for everyone, whoever is ready first, before the first turn', () => {
     let state: TarokerState = { ...altarStart(3), dealer: 1, turn: 1 }
-    const order: number[] = []
-    while (state.phase === 'rituals') {
-      expect(taroker.waitingFor(state)).toEqual([state.turn])
-      order.push(state.turn)
-      state = act(state, { type: 'begin', seat: state.turn })
+    for (const [seat, waiting] of [[2, [0, 1, 2]], [0, [0, 1]], [1, [1]]] as const) {
+      expect(taroker.waitingFor(state)).toEqual(waiting)
+      state = act(state, { type: 'begin', seat })
     }
-    expect(order).toEqual([1, 2, 0])
-    expect([state.phase, state.turn]).toEqual(['playing', 1])
+    expect([state.phase, state.turn, taroker.waitingFor(state)]).toEqual(['playing', 1, [1]])
+  })
+  it('has one place in the first round of a game, two in the second, and three from then on', () => {
+    for (const [round, places] of [[1, 1], [2, 2], [3, 3], [7, 3]]) {
+      let state: TarokerState = { ...altarWith([85, 86, 87, 88]), round }
+      for (const id of [85, 86, 87, 88].slice(0, places)) state = act(state, place(id))
+      expect(refusal(state, place(88))).toMatch(/full|do not hold/)
+      expect(refusal(state, place([85, 86, 87, 88][places]))).toMatch(/full/)
+      // A Sigil from an earlier round takes one of them.
+      const old = withPlayer({ ...altarWith([85]), round }, ME, () => ({ active: [{ id: HANDS }] }))
+      expect(freePlaces(view(old))).toBe(places - 1)
+    }
   })
   it('lets nobody play a hand before that', () => {
     const state = altarWith([])
     expect(refusal(state, { type: 'play', seat: ME, cards: [keyOf(state.players[ME].hand[0])] })).toMatch(/altar/)
-    expect(refusal(state, { type: 'begin', seat: 1 })).toMatch(/not your turn/)
+    expect(refusal(act(state, { type: 'begin', seat: 1 }), { type: 'begin', seat: 1 })).toMatch(/done at the altar/)
+    expect(refusal(state, { type: 'begin', seat: 9 })).toMatch(/no such player/)
     expect(refusal(start(3), { type: 'begin', seat: start(3).turn })).toMatch(/start of a round/)
   })
   it('takes three, and gives them back', () => {
@@ -67,8 +77,8 @@ describe('the altar', () => {
     expect(refusal(state, place(88))).toMatch(/full/)
     expect(refusal(state, place(85))).toMatch(/do not hold/)
     state = act(act(state, { type: 'takeBack', seat: ME, place: 1 }), place(88))
-    expect(state.altar.map(({ id }) => id)).toEqual([85, 87, 88])
-    state = act(state, { type: 'begin', seat: ME })
+    expect(view(state).altar.map(({ id }) => id)).toEqual([85, 87, 88])
+    state = throughAltar(state)
     expect(state.players[ME].active.map(({ id }) => id)).toEqual([85, 87, 88])
     expect(state.players[ME].rituals).toEqual([86])
     expect(missing(state)).toBeNull()
@@ -88,7 +98,7 @@ describe('the altar', () => {
     expect(refusal(state, place(ETERNATOME))).toMatch(/Pick what/)
     expect(refusal(state, place(ETERNATOME, HEARTINESS))).toMatch(/cannot be played with/)
     const laid = act(state, place(ETERNATOME, SCOUTING))
-    expect(laid.altar).toEqual([{ id: ETERNATOME, with: SCOUTING }])
+    expect(view(laid).altar).toEqual([{ id: ETERNATOME, with: SCOUTING }])
     // The attached one is gone from the hand too.
     expect(refusal(laid, place(SCOUTING))).toMatch(/do not hold/)
     expect(refusal(altarWith([ETERNATOME, HEARTINESS]), place(ETERNATOME))).toMatch(/nothing to play it with/)
@@ -97,12 +107,12 @@ describe('the altar', () => {
     const first = act(act(altarWith([WRAPS, EXPANSION]), place(EXPANSION)), place(WRAPS, EXPANSION))
     const both = act(altarWith([WRAPS, EXPANSION]), place(WRAPS, EXPANSION))
     for (const state of [first, both]) {
-      expect(state.altar).toEqual([{ id: EXPANSION, wrapped: true }])
+      expect(view(state).altar).toEqual([{ id: EXPANSION, wrapped: true }])
       expect(freePlaces(view(state))).toBe(2)
     }
     let full = altarWith([85, 86, EXPANSION, WRAPS])
     for (const id of [85, 86, EXPANSION]) full = act(full, place(id))
-    expect(act(full, place(WRAPS, EXPANSION)).altar).toHaveLength(3)
+    expect(view(act(full, place(WRAPS, EXPANSION))).altar).toHaveLength(3)
     expect(refusal(altarWith([WRAPS, CHANCE]), place(WRAPS))).toMatch(/nothing to play it with/)
   })
   it('finds a Relic or Tome with Relic Shovel and Relic Map', () => {
@@ -117,15 +127,24 @@ describe('the altar', () => {
     expect(missing(state)).toBeNull()
     expect(refusal(altarWith([SHOVEL]), place(SHOVEL))).toMatch(/nothing to play it with/)
   })
-  it('keeps what lies on it, and what is held, hidden from the others', () => {
-    const state = act(altarWith([HEARTINESS, MAGIC]), place(HEARTINESS))
-    expect(view(state).altar).toEqual([{ id: HEARTINESS }])
-    const other = view(state, 1)
-    expect([other.altar, other.players[ME].ritualsInHand, other.players[ME].active]).toEqual([[], 2, []])
-    const another = holdRituals({ ...state, altar: [{ id: MAGIC }, { id: SCOUTING }] }, ME, [MAGIC, SCOUTING])
-    expect(view(another, 1)).toEqual(other)
-    // Once it has begun, everyone knows.
-    expect(view(act(state, { type: 'begin', seat: ME }), 1).players[ME].active).toEqual([{ id: HEARTINESS }])
+  it('keeps everything you do there hidden until all are ready: not even the log says anything', () => {
+    const empty = withPlayer(altarWith([HEARTINESS, MAGIC, SCOUTING]), ME, () => ({ active: [{ id: HANDS }] }))
+    const kept = { ...empty, players: empty.players.map((player) => ({ ...player, choosing: player.choosing && { ...player.choosing, before: { active: player.active, rituals: player.rituals.length } } })) }
+    const before = view(kept, 1)
+    expect([before.players[ME].active, before.players[ME].ritualsInHand, before.players[ME].isChoosing]).toEqual([[{ id: HANDS }], 3, true])
+    let state = kept
+    for (const action of [place(HEARTINESS), { type: 'throwAway', seat: ME, ritual: HANDS }, { type: 'throwAway', seat: ME, ritual: SCOUTING }] as const) {
+      state = act(state, action)
+      expect(view(state, 1)).toEqual(before)
+    }
+    expect([view(state).altar, view(state).players[ME].active, view(state).rituals]).toEqual([[{ id: HEARTINESS }], [], [HEARTINESS, MAGIC]])
+    // They are told that you are ready, and no more.
+    state = act(state, { type: 'begin', seat: ME })
+    const ready = view(state, 1)
+    expect(ready).toEqual({ ...before, players: before.players.map((player, seat) => (seat === ME ? { ...player, isChoosing: false } : player)) })
+    state = throughAltar(state)
+    expect(view(state, 1).players[ME].active).toEqual([{ id: HEARTINESS }])
+    expect(view(state, 1).log.slice(-2)).toMatchObject([{ ritual: HANDS, did: 'away' }, { ritual: HEARTINESS, did: 'placed' }])
   })
   it('can be saved and loaded at any moment', () => {
     let kept = altarWith([ETERNATOME, TRAITORS, SCOUTING, 58])
@@ -137,13 +156,66 @@ describe('the altar', () => {
     }
     both((state) => act(state, place(ETERNATOME, TRAITORS)))
     both((state) => act(state, place(58)))
-    both((state) => act(state, { type: 'begin', seat: ME }))
+    for (const seat of [ME, 2, 1]) both((state) => act(state, { type: 'begin', seat }))
     expect(kept.pending).toMatchObject({ ritual: TRAITORS, of: 'ranks', min: 4 })
     both((state) => choose(state, '2', '3', '4', '5'))
     expect(kept.pending).toMatchObject({ ritual: 58, min: 3 })
     both((state) => choose(state, '6', '7', '8'))
     both((state) => act(state, chooseMove(view(state, state.turn))))
     expect(missing(kept)).toBeNull()
+  })
+})
+
+describe('choosing at the same time', () => {
+  /** Every bot plays its Rituals, in this order of getting ready. */
+  const chooseAll = (state: TarokerState, order: number[]) => {
+    for (const seat of order) while (state.players[seat].choosing?.isReady === false) state = act(state, chooseMove(view(state, seat)))
+    return state
+  }
+  it.each([2, 3, 4])('gives the same result in any order, and tells the others nothing on the way, with %i players', (seats) => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let state = { ...altarStart(seats, seed), round: 1 + (seed % 3) }
+      // Something to throw away as well.
+      state = { ...state, players: state.players.map((player) => ({ ...player, active: [{ id: SIZE }], ritualDeck: player.ritualDeck.filter((id) => id !== SIZE), rituals: player.rituals.filter((id) => id !== SIZE) })) }
+      state = { ...state, players: state.players.map((player) => ({ ...player, choosing: { altar: [], isReady: false, before: { active: player.active, rituals: player.rituals.length } } })) }
+      const seatsNow = state.players.map((_, seat) => seat)
+      const usual = chooseAll(state, seatsNow)
+      for (const order of [[...seatsNow].reverse(), [...seatsNow.slice(1), 0]]) expect(chooseAll(state, order)).toEqual(usual)
+      let now = state
+      for (const seat of seatsNow.slice(0, -1)) {
+        const others = seatsNow.filter((other) => other !== seat)
+        while (now.players[seat].choosing?.isReady === false) {
+          const next = act(now, chooseMove(view(now, seat)))
+          for (const other of others) {
+            const hide = (state: TarokerState) => JSON.stringify(view(state, other)).replaceAll(/"isChoosing":(true|false)/g, '')
+            expect(hide(next)).toBe(hide(now))
+          }
+          now = next
+        }
+      }
+    }
+  })
+  it('shows everything at once, and starts it player by player from the dealer', () => {
+    let state: TarokerState = { ...altarWith([TRAITORS]), dealer: 1, turn: 1 }
+    state = holdRituals(holdRituals(state, 1, [58]), 2, [HEARTINESS])
+    state = throughAltar(lay(lay(lay(state, 0, TRAITORS), 1, 58), 2, HEARTINESS))
+    expect(state.log.slice(1)).toMatchObject([{ seat: 1, ritual: 58 }, { seat: 2, ritual: HEARTINESS }, { seat: 0, ritual: TRAITORS }].map((each) => ({ ...each, did: 'placed' })))
+    // Player 1 is asked first. What the others chose can be seen, but does nothing yet.
+    expect(state.pending).toMatchObject({ seat: 1, ritual: 58 })
+    expect(view(state, 1).players[2].active).toEqual([{ id: HEARTINESS, waits: true }])
+    state = choose(state, '2', '3', '4')
+    expect(state.pending).toMatchObject({ seat: 0, ritual: TRAITORS })
+    expect(state.players[2].active).toEqual([{ id: HEARTINESS }])
+    state = choose(state, '5', '6', '7', '8')
+    expect([state.phase, state.turn, state.players[0].active[0].waits]).toEqual(['playing', 1, undefined])
+  })
+  it('counts nothing of a player whose Rituals have not started, when another changes the round', () => {
+    // Relic of Stars gives everyone a play more. Relic of Swiftness, which starts after it, then makes 2 hands of each turn.
+    let state: TarokerState = { ...altarWith([69]), constellationDeck: ['taurus', 'leo', 'virgo'] }
+    const plays = constellation('taurus').extraPlays ?? 0
+    state = holdRituals(state, 1, [63])
+    state = choose(throughAltar(lay(lay(state, 0, 69), 1, 63)), 'taurus')
+    expect(state.players.map(({ handsLeft }) => handsLeft)).toEqual([3 + plays, (3 + plays) * 2 - 2, 3 + plays])
   })
 })
 
@@ -182,10 +254,8 @@ describe('a tiebreak', () => {
     const state = act(tied, { type: 'nextRound' })
     expect([state.tiebreak, state.phase]).toEqual([1, 'rituals'])
     expect(state.players.map(({ rituals }) => rituals.length)).toEqual([3, 3, 3])
-    const seats = [state.turn]
-    const next = act(state, { type: 'begin', seat: state.turn })
-    seats.push(next.turn)
-    expect(seats.sort()).toEqual([0, 2])
-    expect(act(next, { type: 'begin', seat: next.turn }).phase).toBe('playing')
+    expect(taroker.waitingFor(state)).toEqual([0, 2])
+    expect(refusal(state, { type: 'begin', seat: 1 })).toMatch(/done at the altar/)
+    expect(act(act(state, { type: 'begin', seat: 2 }), { type: 'begin', seat: 0 }).phase).toBe('playing')
   })
 })

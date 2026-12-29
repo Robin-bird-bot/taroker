@@ -2,7 +2,7 @@ import { isJoker } from '../../engine/cards'
 import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
 import { takeCards } from '../../engine/piles'
 import type { Seat } from '../../engine/turns'
-import { atAltar, type AltarAction } from './altar'
+import { atAltar, choosers, type AltarAction } from './altar'
 import { keyOf, type TableCard } from './cards'
 import { handsPerTurn, throwOut, worksFor } from './drawing'
 import type { HandId } from './hands'
@@ -189,20 +189,17 @@ function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>
   return allowed(goOn(note({ ...next, pending: null }, { type: 'chose', round: state.round, seat: pending.seat, tarot: pending.tarot, ...what })))
 }
 
+const isAltarAction = (action: TarokerAction): action is AltarAction => ['place', 'takeBack', 'throwAway', 'begin'].includes(action.type)
+
 function applyAction(state: TarokerState, action: TarokerAction): Outcome<TarokerState> {
   if (action.type === 'nextRound') return nextRound(state)
   if (state.phase !== 'playing' && state.phase !== 'rituals') return refused('The round is over.')
+  // Everyone chooses their Rituals at the same time.
+  if (isAltarAction(action)) return state.players[action.seat] ? atAltar(state, action) : refused('There is no such player.')
+  if (state.phase === 'rituals' && !state.pending) return refused('Begin the round at the altar first.')
   if (action.seat !== (state.pending?.seat ?? state.turn)) return refused('It is not your turn.')
   if (action.type === 'choose') return choose(state, action)
   if (state.pending) return refused('Finish your choice first.')
-  switch (action.type) {
-    case 'place':
-    case 'takeBack':
-    case 'throwAway':
-    case 'begin':
-      return atAltar(state, action)
-  }
-  if (state.phase === 'rituals') return refused('Begin the round at the altar first.')
   switch (action.type) {
     case 'play':
       return play(state, action)
@@ -220,7 +217,11 @@ function applyAction(state: TarokerState, action: TarokerAction): Outcome<Taroke
 export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> = {
   applyAction,
   viewFor,
-  waitingFor: ({ phase, pending, turn }) => (phase === 'playing' || phase === 'rituals' ? [pending?.seat ?? turn] : []),
+  waitingFor(state) {
+    if (state.pending) return [state.pending.seat]
+    if (state.phase === 'rituals') return choosers(state)
+    return state.phase === 'playing' ? [state.turn] : []
+  },
 }
 
 export const playAction = (seat: Seat, cards: TableCard[], as?: HandId, tarots: HeldTarot[] = [], faceDown = false): TarokerAction => ({

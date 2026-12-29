@@ -45,6 +45,8 @@ function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrappe
     return `played ${name}${partner ? ` with ${ritualName(partner)}` : ''}${wrapped ? ' in Linen Wraps' : ''}${found}`
   }
   if (did === 'away') return `threw away ${name}`
+  if (did === 'back') return `took back ${name}${partner ? ` and ${ritualName(partner)}` : ''}`
+  if (did === 'opened') return `opened ${name}`
   if (did === 'chose') {
     if (ranks) return `${isByChance(ritual) ? 'got' : 'picked'} ${listed(ranks.map((rank) => rankWord(rank, 2)))} for ${name}`
     if (suits) return `picked ${suits.map(suitName).join(' into ')} for ${name}`
@@ -63,6 +65,9 @@ function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrappe
   }
   return `used ${name}${tarot ? ` to take away ${tarotName(tarot)}` : ''}`
 }
+
+/** Who everybody is waiting for while Rituals are chosen. */
+export const waitingFor = (view: TarokerView, seats: number[]) => `Waiting for ${listed(seats.map((seat) => nameOf(view, seat)))}`
 
 /** The last thing that happened, unless it is a hand, which shows itself. */
 export function message(view: TarokerView): string {
@@ -128,5 +133,8 @@ export function spoken(view: TarokerView): string {
   const first = `${roundName(view)}. ${sky.name}: ${sky.short} ${view.dealer === view.you ? 'You go' : `${nameOf(view, view.dealer)} goes`} first`
   const said = last?.type === 'play' ? (last.hand.faceDown && last.hand.cards.length === 0 ? `${nameOf(view, last.seat)} played ${plural(last.hand.size, 'card')} face down` : `${nameOf(view, last.seat)} played ${withArticle(last.hand)} for ${last.hand.total}`) : !last || last.type === 'round' ? first : message(view)
   if (view.pending?.seat === view.you) return `${said}. Your choice`
-  return `${said}. ${view.turn === view.you ? 'Your turn' : `${nameOf(view, view.turn)} is thinking`}`
+  if (view.phase === 'rituals' && !view.pending) {
+    return view.players[view.you].isChoosing ? `${said}. Choose your Rituals` : waitingFor(view, view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])))
+  }
+  return `${said}. ${(view.pending?.seat ?? view.turn) === view.you ? 'Your turn' : `${nameOf(view, view.pending?.seat ?? view.turn)} is thinking`}`
 }

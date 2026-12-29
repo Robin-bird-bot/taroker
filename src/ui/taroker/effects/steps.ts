@@ -51,6 +51,7 @@ function takenBack(view: TarokerScene, entry: Entry<'ritual'>): TarokerScene {
     next = withPlayer(next, seat, ({ tarotsInHand }) => ({ tarotsInHand: tarotsInHand - tarots }))
     if (isYou) next = { ...next, tarots: next.tarots.slice(0, -tarots) }
   }
+  if (isYou && did === 'back') return { ...next, rituals: next.rituals.filter((id) => id !== ritual && id !== entry.with) }
   if (!isYou || (did !== 'gave' && did !== 'chose')) return next
 
   /** The newest cards of the hand go back on the pile, and these come back. */

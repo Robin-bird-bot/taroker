@@ -19,6 +19,12 @@ const act = (state: TarokerState, action: TarokerAction): TarokerState => {
   return result.state
 }
 
+/** Nobody is at the altar or has anything to answer, so turns can be played. */
+const inPlay = (state: TarokerState): TarokerState => ({
+  ...state, phase: 'playing', pending: null, todo: [],
+  players: state.players.map((player) => ({ ...player, choosing: null })),
+})
+
 /** Takes a Tarot out of a player's deck and into their hand. One that lies on a hand stays there. */
 export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): TarokerState {
   const { tarots, tarotDeck, usedTarots } = state.players[seat]
@@ -29,7 +35,7 @@ export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): Taroker
 
 const EXAMPLE = { tome: 84, potion: 85, relic: 68 }
 /** What a Ritual looks like in play. Those that need another one get an example. */
-const inPlay: Partial<Record<RitualId, Active>> = {
+const examples: Partial<Record<RitualId, Active>> = {
   48: { id: 48, with: { id: EXAMPLE.tome } },
   49: { id: 49, with: { id: EXAMPLE.potion } },
   71: { id: EXAMPLE.relic, wrapped: true },
@@ -38,17 +44,17 @@ const inPlay: Partial<Record<RitualId, Active>> = {
 }
 /** Puts a Ritual into play for a player, right in the middle of the round, and lets it start to work. The oldest one makes room. */
 export function giveRitual(state: TarokerState, id: RitualId, seat = YOU): TarokerState {
-  const active = inPlay[id] ?? { id }
+  const active = examples[id] ?? { id }
   const parts = partsOf(active)
   const old = state.players[seat].active
   const others = old.filter((each) => !partsOf(each).some((part) => parts.includes(part))).slice(1 - ALTAR_PLACES)
   const gone = old.filter((each) => !others.includes(each)).flatMap(partsOf)
-  let next = withPlayer({ ...state, phase: 'playing', turn: YOU, altar: [], pending: null, todo: [] }, seat, (player) => {
+  let next = withPlayer({ ...inPlay(state), turn: YOU }, seat, (player) => {
     const without = (list: RitualId[]) => list.filter((other) => !parts.includes(other))
     return { rituals: without(player.rituals), ritualDeck: without(player.ritualDeck), usedRituals: without([...player.usedRituals, ...gone]), active: others }
   })
   // Tome of Morphing needs somebody else's Potion to copy.
-  if (RITUALS[id].problem?.(taroker.viewFor(next, seat))) next = giveRitual(next, EXAMPLE.potion, 1)
+  if (RITUALS[id].isIdle?.(next, seat)) next = giveRitual(next, EXAMPLE.potion, 1)
   next = noteRitual(withPlayer(next, seat, () => ({ active: [...others, active] })), seat, active.id, 'placed', {
     ...(active.with && { with: active.with.id }),
     ...(active.wrapped && { wrapped: true }),
@@ -59,7 +65,7 @@ export function giveRitual(state: TarokerState, id: RitualId, seat = YOU): Tarok
 /** Every Ritual in play goes to its player's used ones. */
 export const clearRituals = (state: TarokerState): TarokerState =>
   state.players.reduce<TarokerState>((next, _, seat) => withPlayer(next, seat, ({ active, usedRituals }) => ({ active: [], usedRituals: [...usedRituals, ...active.flatMap(partsOf)] })), { ...state, pending: null, todo: [] })
-/** Starts another round, with you first at the altar and 5 Rituals to choose from. */
+/** Starts another round, with 5 Rituals to choose from. */
 export function openAltar(state: TarokerState): TarokerState {
   const before = { ...state, tiebreak: 0, dealer: (YOU + state.players.length - 1) % state.players.length }
   return nextUnder(before, state.constellationDeck[0] ?? state.constellation)
@@ -93,7 +99,7 @@ export const ATTACKS: TarotId[] = ['judgement', 'moon', 'devil', 'emperor', 'str
 /** Another player plays a Tarot on your first hand, or by itself, and then it is your turn again. */
 export function rivalPlays(state: TarokerState, tarot: TarotId, seat = 1): TarokerState {
   const { play, burnsFaces } = TAROTS[tarot]
-  let ready: TarokerState = { ...giveTarot(state, tarot, seat), turn: seat, phase: 'playing', pending: null, todo: [] }
+  let ready: TarokerState = { ...inPlay(giveTarot(state, tarot, seat)), turn: seat }
   if (burnsFaces && !ready.players[seat].hand.some((card) => 'rank' in card && 'JQK'.includes(card.rank))) {
     // The Devil needs a face card.
     ready = withPlayer(ready, seat, ({ hand, draw }) => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { isJoker, RANKS, type Rank } from '../../../engine/cards'
 import { isFace, keyOf, type TableCard } from '../cards'
-import { discardAction, powersNow, taroker, type TarokerAction } from '../rules'
+import { discardAction, powersNow, taroker } from '../rules'
 import { isCopy, tarotOf, withPlayer, type RitualId, type TarokerState } from '../state'
-import { act, altarWith, backToMe, cards, choose, hold, holdRituals, missing, newRound, playNow, playRituals, refusal, stack, table, throughAltar, totals, withRituals } from '../testing'
+import { act, altarWith, backToMe, cards, choose, hold, holdRituals, lay, missing, newRound, playNow, playRituals, refusal, stack, table, throughAltar, totals, withRituals } from '../testing'
 
 const ME = 0
 const RIVAL = 1
@@ -116,9 +116,20 @@ describe('80 Tome of Stonewall', () => {
 
 describe('81 Tome of Morphing', () => {
   const others = (...active: RitualId[]) => withPlayer(altarWith([81, 85]), RIVAL, () => ({ active: active.map((id) => ({ id })) }))
-  it('needs a Potion that another player has in play', () => {
-    expect(refusal(altarWith([81]), { type: 'place', seat: ME, ritual: 81 })).toMatch(/Nobody else/)
-    expect(refusal(others(75), { type: 'place', seat: ME, ritual: 81 })).toMatch(/Nobody else/)
+  it('goes back to the hand when nobody else has a Potion, and its place stays empty', () => {
+    for (const state of [playRituals(altarWith([81]), 81), playRituals(others(75), 81), playRituals(altarWith([48, 81]), [48, 81])]) {
+      expect([mine(state).active, mine(state).rituals.includes(81), state.phase]).toEqual([[], true, 'playing'])
+      expect(state.log.at(-1)).toMatchObject({ ritual: 81, did: 'back' })
+    }
+    const attached = playRituals(altarWith([48, 81]), [48, 81])
+    expect(mine(attached).rituals).toEqual([48, 81])
+    expect(missing(attached)).toBeNull()
+  })
+  it('knows what everyone else chose at the same time, also those who come after you', () => {
+    const state = holdRituals(altarWith([81]), RIVAL, [87, 88])
+    const asked = throughAltar(lay(lay(state, RIVAL, 87, 88), ME, 81))
+    expect(asked.pending).toMatchObject({ seat: ME, of: 'rituals', options: ['87', '88'] })
+    expect(mine(choose(asked, '88')).active).toEqual([{ id: 81, copies: 88 }])
   })
   it('copies the only one there is, or asks which', () => {
     expect(mine(playRituals(others(87), 81)).active).toEqual([{ id: 81, copies: 87 }])
@@ -426,7 +437,8 @@ describe('an attached Tome', () => {
     const ranks = [first]
     for (let round = 0; round < 5; round++) ranks.push(begin(newRound(ranks.at(-1)!)))
     expect(new Set(ranks.map((state) => mine(state).active[0].with!.ranks![0])).size).toBeGreaterThan(1)
-    const asked = act(newRound(begin(choose(playRituals(altarWith([48, 237]), [48, 237]), (playRituals(altarWith([48, 237]), [48, 237]).pending as { options: string[] }).options[0]))), { type: 'begin', seat: ME } satisfies TarokerAction)
+    const once = playRituals(altarWith([48, 237]), [48, 237])
+    const asked = begin(newRound(choose(once, (once.pending as { options: string[] }).options[0])))
     expect(asked.pending).toMatchObject({ ritual: 237 })
   })
   it('gives nobody else a way to see what is held', () => {

@@ -1,0 +1,36 @@
+import { useEffect, useRef } from 'react'
+import { freePlaces } from '../../games/taroker/altar'
+import { taroker } from '../../games/taroker/rules'
+import type { TarokerState } from '../../games/taroker/state'
+import { choosingTime } from '../table/think'
+import { chooseRituals, YOU } from './store'
+
+/** Everyone in the round is at their own altar, choosing Rituals. */
+export const isChoosingTime = ({ phase, pending }: TarokerState) => phase === 'rituals' && !pending
+
+/**
+ * While Rituals are chosen, every computer player thinks by itself, at the same time as you, and takes its own time.
+ * `isOn` stops the clock while cards are still dealt or something covers the table.
+ */
+export function useChoosingBots(state: TarokerState, isOn: boolean) {
+  /** How long each of them still needs, in this round. */
+  const left = useRef({ round: '', times: new Map<number, number>() })
+  const round = `${state.round} ${state.tiebreak}`
+  const seats = isChoosingTime(state) ? taroker.waitingFor(state).filter((seat) => seat !== YOU).join() : ''
+
+  useEffect(() => {
+    if (!isOn || !seats) return
+    if (left.current.round !== round) left.current = { round, times: new Map() }
+    const { times } = left.current
+    const began = performance.now()
+    const timers = seats.split(',').map(Number).map((seat) => {
+      if (!times.has(seat)) times.set(seat, choosingTime(Math.max(0, freePlaces(taroker.viewFor(state, seat)))))
+      return window.setTimeout(() => chooseRituals(seat), times.get(seat))
+    })
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer))
+      for (const seat of seats.split(',').map(Number)) times.set(seat, Math.max(0, times.get(seat)! - (performance.now() - began)))
+    }
+    // Only who is still choosing matters, not what else changes in the meantime.
+  }, [seats, round, isOn])
+}

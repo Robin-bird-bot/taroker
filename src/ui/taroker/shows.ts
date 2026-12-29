@@ -37,6 +37,8 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   if (!isNewRound && isAtAltar(from) && isAtAltar(to)) return altarMoved(from, to, set)
 
   let at = isNewRound ? to.log.findLastIndex(({ type }) => type === 'round') + 1 : from.log.length
+  /** What you laid on the altar yourself is in play already, before the others are told about it. */
+  let known = from.altar.length + from.players[you].active.filter(({ waits }) => waits).length
   const after = afterEach(from, to, at)
   let scene = from
   let rest: TarokerScene | undefined = undefined
@@ -44,11 +46,8 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   const isAnswered = from.pending?.type === 'pick' && from.pending.seat === you
   const picks = isAnswered && level() ? takePicks() : null
   if (isNewRound) scene = await dealRound(from, after.get(at - 1)!, set)
-  else if (isAtAltar(from)) {
-    const left = await skippable(() => leaveAltar(from, to, set))
-    at = left.upTo
-    scene = { ...left.scene, rituals: after.get(at - 1)!.rituals }
-  } else if (from.pending?.type === 'pick') {
+  else if (isAtAltar(from)) scene = await skippable(() => leaveAltar(from, set))
+  else if (from.pending?.type === 'pick') {
     scene = { ...from, pending: null, isAltarDown: true }
     set(scene)
   }
@@ -66,13 +65,17 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
       scene = await endRound(scene, now, set)
       if (now.phase === 'gameOver') rest = scene
     } else if (entry.type === 'ritual') {
+      if (entry.seat === you && (entry.did === 'away' || (entry.did === 'placed' && known > 0))) {
+        if (entry.did === 'placed') known--
+        continue
+      }
       const isLaid = (each: typeof entry | (typeof to.log)[number]) => each?.type === 'ritual' && each.did === 'placed' && each.seat === entry.seat
       if (isLaid(entry) && entry.seat !== you) {
         // Everything a rival plays arrives together.
         const laid = [entry]
         while (at + 1 < to.log.length && isLaid(to.log[at + 1])) laid.push(to.log[++at] as Entry<'ritual'>)
         const before = scene
-        scene = await skippable(() => arrive(before, to, set, laid, after.get(at)!.log))
+        scene = await skippable(() => arrive(before, set, laid, after.get(at)!.log))
       } else {
         const show = () => playRitual(scene, now, set, entry, picks ?? { cards: [], skies: new Map() })
         // While something of yours plays, a press may already pick your next card.
