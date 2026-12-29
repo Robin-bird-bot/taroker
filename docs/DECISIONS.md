@@ -87,6 +87,14 @@
 | 2026-12-27 | Taroker: a Bounty pays for a face-down hand (Relic of Shadows) right away, even though that is a hint about it |
 | 2026-12-27 | Taroker: with Relic of Undeath, every card you draw back up can come from the discard pile, one at a time, until you take one from the draw pile. Cards thrown away that same turn do not count |
 | 2026-12-27 | Taroker: Potion of the Phoenix and Tome of Escape count cards from discard turns and cards thrown out for a card power. Not what Foresight, Royalstart, Choice or a Tarot makes you discard |
+| 2026-12-28 | Taroker: a cure also cures the cards the Burden has changed, not only the Burden |
+| 2026-12-28 | Taroker: Celestial Judgement with two cards for the same place adds the first and discards the other |
+| 2026-12-28 | Taroker: Corrupted may be the strongest theme for now. If it turns out badly balanced, it changes |
+| 2026-12-28 | Taroker: Wheel of Fortune only skips your turn. It costs no hand and no discard turn |
+| 2026-12-28 | Taroker: The Sun also discards your own cards of the rank you pick |
+| 2026-12-28 | Taroker: whoever wins a tiebreak keeps its Constellation |
+| 2026-12-28 | Taroker: with an empty hand on your turn you lose a discard turn, or a hand if none are left |
+| 2026-12-28 | Warot: after a draw both agreed on, both keep the cards in their hand |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -220,7 +228,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Mighty can be used more than once in a turn, as long as there is mana
 
 **Draws**
-- An agreed draw discards the cards in hand and in play for both, like a round where both lose their last card
+- After an agreed draw you draw up to 7, and nothing if you kept 7 or more. Your cards in play are lost. With an empty deck you go on as long as you still have cards in your hand
 - The answer "Also add an ask for draw button" was read as the button and the 10-turn rule together. The 10-turn rule can be taken out again in one place
 - From 5 quiet turns on, the message in the middle counts down to the draw
 - Ash asks for a draw when far behind with cards left in the deck, or when no card has died or been put down for 24 turns
@@ -280,7 +288,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Upright, the Menu and Rituals buttons are hidden while your hand is raised
 
 **Endings**
-- A tiebreak gives no star of its own. A tie says "Shared with ..."
+- A tiebreak gives no star of its own, but its Constellation is shown beside the winner's others. A tie says "Shared with ..."
 - The Constellation no longer flies to the winner of a round. Its star does. Warot's endings are as they were
 
 **Choosing Rituals together**
@@ -329,7 +337,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - When one card of a hand has to be picked, the hand is shown large in the middle, on every screen
 
 **The 8 Rituals about Burdens**
-- A cure takes the Burden away, not what it did to cards. Those stay on fire, infected or changed until the round is over. Only Blind lets you see everything at once
+- A cure turns a cursed card in your hand back. In a hand on the table it keeps its face and only gets its points back, so that no hand breaks up. A card played on fire keeps its +2, and what Sanguine gave stays. Without the Burden itself, a Sigil heals nothing
 - With Sigil of Sickness, Plagued Chariot cannot infect you, and you keep the Tarot all the same
 - Bounty of Healing also pays for Burdens that are cured at the start of the round, by whichever player. A Burden that a Sigil blocks never came, so it pays nothing
 - Relic of Purity stays in your hand when Relic of Chance finds it while you have no Burdens. Tome of Rituals does not offer it then
@@ -343,9 +351,6 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Celestial Judgement with two cards for the same place, such as two 10s after a straight up to 9: the first one is added and the other is discarded
 
 ## Open
-- Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7
-- Taroker: should Wheel of Fortune cost a hand or a discard turn? Now it only passes the turn, and 3 extra cards come next turn
-- Taroker: should The Sun also discard your own cards of the rank you pick? Now it does
-- Taroker: should the winner of a tiebreak keep its Constellation? Now they do not
-- Taroker: with an empty hand on your turn, should you lose a discard turn? Now you do, or a hand if none are left
+- Warot: after an agreed draw with an empty deck but cards in your hand, do you play on? Now you do
+- Taroker: which of the suggested changes to the strongest and weakest themed Tarots to make

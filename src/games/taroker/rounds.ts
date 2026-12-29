@@ -231,7 +231,7 @@ function deal(before: TarokerState): TarokerState {
   return { ...state, players, turn: firstOf(state), phase: 'rituals', soFar: NEW_TURN, pending: null, todo: [], winners: [] }
 }
 
-/** Everyone tied for the highest score wins the round and keeps its Constellation. */
+/** Everyone tied for the highest score wins the round and keeps its Constellation. Whoever wins a tiebreak keeps that one too, though it is no round won. */
 function decide(state: TarokerState): TarokerState {
   const scores = state.players.map((player) => fullScore(player, tableHands(player, state.constellation)))
   const best = Math.max(...state.inRound.map((seat) => scores[seat]))
@@ -243,6 +243,9 @@ function decide(state: TarokerState): TarokerState {
     }
   }
   const left = stillTied(ended)
+  if (state.tiebreak > 0 && left.length === 1) {
+    ended = withPlayer(ended, left[0], ({ constellations }) => ({ constellations: [...constellations, state.constellation] }))
+  }
   return left.length === 1 ? { ...ended, phase: 'gameOver', champion: left[0] } : { ...ended, phase: 'roundEnd' }
 }
 

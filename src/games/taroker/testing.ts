@@ -198,7 +198,9 @@ export function missing(state: TarokerState): string | null {
     if (!isAll(list, ALL_RITUALS)) return `player ${seat} has ${list.length} Rituals`
     if (new Set(player.tarots).size !== player.tarots.length) return 'two Tarots in a hand share a name'
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return 'two cards in a hand share a name'
-    if (player.constellations.length !== player.wins || !player.constellations.every((id) => CONSTELLATION_IDS.includes(id))) return 'the Constellations kept do not match the wins'
+    // Whoever wins a tiebreak has one more.
+    const wonTiebreak = state.tiebreak > 0 && state.champion === seat
+    if (player.constellations.length !== player.wins + (wonTiebreak ? 1 : 0) || !player.constellations.every((id) => CONSTELLATION_IDS.includes(id))) return 'the Constellations kept do not match the wins'
   }
   return null
 }

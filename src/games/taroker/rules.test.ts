@@ -195,9 +195,14 @@ describe('winning', () => {
     extra = act(playRound(extra, ranks), { type: 'nextRound' })
     expect([extra.tiebreak, extra.inRound.length]).toEqual([2, seats])
 
+    const kept = extra.players.map(({ constellations }) => constellations.length)
     const done = playRound(extra, ['9', 'K', '9', '9'])
     expect([done.phase, done.champion]).toEqual(['gameOver', 1])
     expect(done.players.map((player) => player.wins)).toEqual(Array(seats).fill(3))
+    // Two ties gave nobody anything. The one who wins in the end keeps the Constellation it was decided under.
+    expect(kept).toEqual(tied.players.map(({ constellations }) => constellations.length))
+    expect(done.players.map(({ constellations }) => constellations.length)).toEqual(kept.map((count, seat) => count + (seat === 1 ? 1 : 0)))
+    expect(done.players[1].constellations.at(-1)).toBe(extra.constellation)
   })
   it('leaves everyone else out of the tiebreak, and drops whoever falls behind in it', () => {
     const tied = playRound(withWins(start(4), [2, 2, 0, 2]), ['9', '9', '3', '9'])

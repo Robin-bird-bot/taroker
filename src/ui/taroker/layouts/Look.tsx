@@ -40,8 +40,11 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
   const box = useRef<HTMLDivElement>(null)
   const { shape } = screen
   const won = 'won' in at ? at.won.length : 0
+  const skies = (count: number) => count * SKY[shape] + (count - 1) * GAP + EDGE
+  // Someone who won a tiebreak has four. An upright phone has no room for that beside each other.
+  const across = skies(won) > screen.width - 1.2 ? Math.ceil(won / 2) : won
   const isTwo = 'why' in at && shape === 'sideways' && at.why.length > IN_A_COLUMN
-  const wide = 'theme' in at ? THEME[shape] : isTwo ? TWO_COLUMNS : 'why' in at ? BURDENS[shape] : 'held' in at ? WIDE[shape] : won ? won * SKY[shape] + (won - 1) * GAP + EDGE : NONE[shape]
+  const wide = 'theme' in at ? THEME[shape] : isTwo ? TWO_COLUMNS : 'why' in at ? BURDENS[shape] : 'held' in at ? WIDE[shape] : won ? skies(across) : NONE[shape]
   const close = useEffectEvent(onClose)
   useEffect(() => {
     if (!isTap) return
@@ -84,7 +87,7 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
       ) : 'held' in at ? (
         <RitualList rituals={at.held.parts} />
       ) : won ? (
-        <div className="look-won" style={{ gap: u(GAP) }}>
+        <div className="look-won" style={{ gap: u(GAP), gridTemplateColumns: `repeat(${across}, 1fr)` }}>
           {at.won.map((sky, i) => (
             <SkyCard key={i} sky={sky} />
           ))}

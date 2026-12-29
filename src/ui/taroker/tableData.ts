@@ -90,7 +90,9 @@ export interface TablePlayer {
   /** Each player has their own colour, on their portrait and their hands. */
   color: string
   score: number
-  /** The Constellations they won, one for each round. */
+  /** Rounds won, one star each. */
+  wins: number
+  /** The Constellations they won: one for each round, and one more for whoever won a tiebreak. */
   won: SkyInfo[]
   /** Their Rituals in play. */
   rituals: RitualInPlay[]
@@ -280,9 +282,10 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
   const players = view.players.map((_, i): TablePlayer => {
     const seat = (view.you + 1 + i) % count
-    const { name, score, constellations, played, active, gains } = view.players[seat]
+    const { name, score, wins, constellations, played, active, gains } = view.players[seat]
     return {
       seat, name, score,
+      wins,
       won: constellations.map(skyCard),
       rituals: active.map((each) => inPlay(seat, each)),
       gains: gains.map(({ ritual, points }) => ({ ritual: ritualCard(ritual), points })),

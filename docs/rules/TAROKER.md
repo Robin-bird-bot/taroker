@@ -5,7 +5,7 @@ Compiled from the April 2026 rule cards, which are the newest full rules found. 
 ## Goal
 Be the first player to win 3 rounds. The highest score wins the round, and the winner keeps that round's Constellation as a marker. 2 to 4 players.
 
-**Ties:** every tied player wins the round. If that puts more than one player on 3 wins, each of them plays one more hand to decide the game.
+**Ties:** every tied player wins the round. If that puts more than one player on 3 wins, each of them plays one more hand to decide the game. Whoever wins that keeps its Constellation too.
 
 ## Decks
 - Each player: their own standard 52-card deck plus 2 Jokers.

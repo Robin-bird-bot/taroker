@@ -143,7 +143,7 @@ export interface Player {
   name: string
   /** Rounds won. */
   wins: number
-  /** The Constellations of those rounds, oldest first. */
+  /** The Constellations of those rounds, oldest first, and that of a tiebreak they won. */
   constellations: ConstellationId[]
   /** In the order they keep it in. For some Burdens it matters which cards are beside each other. */
   hand: TableCard[]
