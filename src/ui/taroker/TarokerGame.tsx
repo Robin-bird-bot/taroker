@@ -24,8 +24,8 @@ import { TablePanel } from './Panels'
 import { burdenArt } from './pieces'
 import { Setup } from './setup/Setup'
 import { playTaroker } from './shows'
-import { sceneOf } from './sight'
-import { act, newGame, useTaroker, YOU } from './store'
+import { sceneOf, undealt } from './sight'
+import { act, isUnseen, newGame, seen, useTaroker, YOU } from './store'
 import { isAtAltar, stillChoosing, type PanelName, type TarokerScene } from './tableData'
 import { isChoosingTime, useChoosingBots } from './useChoosingBots'
 import { useTable } from './useTable'
@@ -50,7 +50,7 @@ export function TarokerGame({ setup }: { setup?: SetupPage | 'all' }) {
   // A game that is going on waits while the settings for a new one are open.
   return game && !setup ? (
     <>
-      <Playing key={game.id} state={game.state} order={game.order} closed={game.closed} />
+      <Playing key={game.id} id={game.id} state={game.state} order={game.order} closed={game.closed} />
       <Wardrobe />
     </>
   ) : (
@@ -76,12 +76,14 @@ const Wardrobe = memo(() => (
 
 const NONE: RitualId[] = []
 
-function Playing({ state, order, closed }: { state: TarokerState; order: string[]; closed: RitualId[] }) {
+function Playing({ id, state, order, closed }: { id: number; state: TarokerState; order: string[]; closed: RitualId[] }) {
   const [box, screen] = useScreen()
   /** What is over the table: a panel, or a played hand by its id. */
   const [open, setOpen] = useState<{ panel: PanelName } | { hand: string } | null>(null)
   const latest: TarokerScene = useMemo(() => sceneOf(taroker.viewFor(state, YOU)), [state])
-  const { view, busy } = useShow(latest, playTaroker)
+  // With themes to choose, the first round is dealt after that. Without, it is dealt as soon as the table is there.
+  const { view, busy } = useShow(latest, playTaroker, () => (isUnseen(id) && !latest.isUndealt ? undealt(latest) : null))
+  useEffect(seen, [])
 
   // Bots wait until everything has been shown, and while something covers the table, so no move is missed.
   // Putting your hand in another order does not make them think any longer.

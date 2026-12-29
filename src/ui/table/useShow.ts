@@ -12,12 +12,16 @@ export type Play<View> = (from: View, to: View, set: (view: View) => void) => Pr
 /**
  * What the table shows, which can lag a little behind the game while something is being played out.
  * `busy` is true until the table has caught up. A show that is cut short simply ends on the newest view.
+ * `before` is how a table that has just been set up looks at first, if that is not the newest view.
  */
-export function useShow<View>(latest: View, play: Play<View>): { view: View; busy: boolean } {
+export function useShow<View>(latest: View, play: Play<View>, before?: () => View | null): { view: View; busy: boolean } {
   /** What is on the table, and the newest view it has caught up with. */
-  const [shown, setShown] = useState(() => ({ view: latest, upTo: latest }))
+  const [shown, setShown] = useState(() => {
+    const first = before?.() ?? latest
+    return { view: first, upTo: first }
+  })
   const queue = useRef<View[]>([])
-  const last = useRef(latest)
+  const last = useRef(shown.upTo)
   const running = useRef(false)
   const alive = useRef(true)
 

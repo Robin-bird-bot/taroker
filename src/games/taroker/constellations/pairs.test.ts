@@ -9,7 +9,7 @@ import { playAction, taroker } from '../rules'
 import { legalHands, readingOf, scoreHand } from '../scoring'
 import { newSkies } from '../skies'
 import { STANDARD } from '../settings'
-import { type HeldTarot, type RitualId, type TarokerState } from '../state'
+import { type Burden, type HeldTarot, type RitualId, type TarokerState } from '../state'
 import { act, altarStart, altarWith, burden, cards, choose, hold, missing, playNow, playRituals, throughAltar, totals, withRituals } from '../testing'
 
 /* Constellations together with Rituals, Tarots and Burdens that touch the same thing. */
@@ -170,8 +170,10 @@ describe('Relic of Stars', () => {
 
 describe('Burdens', () => {
   const skies = ['mercury', 'cancer-rising', 'cancer-ascended', 'uranus', 'black-hole', 'pluto', 'aquarius-ascended'] as const
-  it.each(skies)('all five together under %s: nothing is lost, and every total can be explained', (sky) => {
-    let state = burden(throughAltar({ ...altarStart(2, 11, sky), dealer: ME, turn: ME }), ME, { id: 'fiery', stacks: 3 }, { id: 'celestial', stacks: 3 }, { id: 'corrupted', stacks: 3, suit: 'cups' }, { id: 'plagued', stacks: 3 }, { id: 'hexed', stacks: 3 })
+  const ALL: Burden[] = [{ id: 'fiery', stacks: 3 }, { id: 'celestial', stacks: 3 }, { id: 'corrupted', stacks: 3, suit: 'cups' }, { id: 'plagued', stacks: 3 }, { id: 'hexed', stacks: 3 }]
+  const each = skies.flatMap((sky) => [[sky, 'all five together', ALL] as const, ...ALL.map((one) => [sky, `only ${one.id}`, [one]] as const)])
+  it.each(each)('under %s, %s: nothing is lost, and every total can be explained', (sky, _, burdens) => {
+    let state = burden(throughAltar({ ...altarStart(2, 11, sky), dealer: ME, turn: ME }), ME, ...burdens)
     for (let step = 0; state.phase === 'playing' && step < 60; step++) {
       const view = taroker.viewFor(state, state.turn)
       const key = view.hand[0] ? keyOf(view.hand[0]) : view.blind[0]?.key

@@ -228,6 +228,12 @@ describe('whole games', () => {
     expect(settingsProblem(settings)).toBe(null)
     for (const seats of [2, 4]) check(settings, seats, 5 * seats)
   }, 90_000)
+  const ends: [string, unknown][] = [...Object.entries(LIMITS).flatMap(([name, both]) => both.map((end): [string, unknown] => [name, end])), ['burdens', 'common'], ['burdens', 'off'], ['rituals', false], ['places', 'open']]
+  it.each(ends)('end with only %s changed, to %s', (name, end) => {
+    const settings = having({ wins: 2, [name]: end })
+    expect(settingsProblem(settings)).toBe(null)
+    check(settings, 3, 77)
+  }, 90_000)
   it.each([0, 1, 2, 3])('end with any settings, part %i', (part) => {
     for (let i = 0; i < 6; i++) {
       const seed = part * 100 + i

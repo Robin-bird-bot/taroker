@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Seat } from '../../engine/turns'
 import { chooseMove, playBotGame } from './bots'
+import { CONSTELLATION_IDS } from './constellations'
 import { discardAction, playAction, type TarokerAction } from './rules'
 import { RITUAL_IDS, RITUALS } from './rituals'
 import type { TarokerState } from './state'
-import { act, altarWith, anySettings, cards, hold, start, throughAltar } from './testing'
+import { act, altarStart, altarWith, anySettings, cards, hold, missing, start, throughAltar, wholeRound } from './testing'
 import { whenTimeIsUp } from './timeUp'
 
 const mine = (state: TarokerState) => state.turn
@@ -43,6 +44,13 @@ describe('when the time is up', () => {
     expect(whenTimeIsUp(state, (mine(state) + 1) % state.players.length)).toBe(null)
     // Choosing themes has no timer.
     expect(whenTimeIsUp({ ...state, phase: 'themes' }, 0)).toBe(null)
+  })
+  it.each(CONSTELLATION_IDS)('ends the round under %s when nobody ever does anything', (sky) => {
+    for (const seed of [3, 4]) {
+      const end = wholeRound(altarStart(seed, seed * 7919, sky), (state, seat) => whenTimeIsUp(state, seat)!)
+      expect(end.phase).not.toBe('playing')
+      expect(missing(end)).toBeNull()
+    }
   })
   /** Bots play, but somebody never does anything until their time is up. */
   const withSleeper = (seats: number, seed: number, sleeps: (seat: Seat, step: number) => boolean, settings = anySettings(seed)) => {

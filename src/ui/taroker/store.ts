@@ -55,8 +55,13 @@ export function newGame(opponents: number, settings: GameSettings = STANDARD, se
     const result = taroker.applyAction(state, { type: 'themes', seat, themes: chooseThemes(anySeed()) })
     if (result.ok) state = result.state
   }
-  set({ state, order: [], closed: state.players[YOU].rituals, id: ++games })
+  unseen = ++games
+  set({ state, order: [], closed: state.players[YOU].rituals, id: games })
 }
+/** The game that has begun but has not been on the table yet. Its first round still has to be dealt there. */
+let unseen: number | null = null
+export const isUnseen = (id: number) => unseen === id
+export const seen = () => void (unseen = null)
 
 export function arrangeHand(order: string[]) {
   if (!table) return

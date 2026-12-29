@@ -1,8 +1,10 @@
+import { asset } from '../../assets'
+
 /*
  * The few parts of a moving sky that are pictures and not drawn: the moon, the station, the saucer, the lights, and the
  * layers of the cards. Each is loaded the first time something asks for it, and left out of the drawing until it is there.
  */
-export const skyPicture = (name: string) => `${import.meta.env.BASE_URL}art/constellations/pixel/${name}.png`
+export const skyPicture = (name: string) => asset(`art/constellations/pixel/${name}.png`)
 
 const pictures = new Map<string, HTMLImageElement>()
 function start(name: string): HTMLImageElement {

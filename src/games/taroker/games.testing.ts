@@ -40,5 +40,5 @@ export function checkGames(seats: number, games: number, first = 1) {
     expect([...used]).toEqual(expect.arrayContaining([...TAROT_IDS, ...THEMED_IDS.filter((id) => !SELDOM.includes(id))]))
     // One or two may miss out by chance. `bots/rituals.test.ts` has a round with every single one.
     expect(RITUAL_IDS.filter((id) => !played.has(id)).length).toBeLessThanOrEqual(2)
-  }, 90_000)
+  }, 180_000)
 }

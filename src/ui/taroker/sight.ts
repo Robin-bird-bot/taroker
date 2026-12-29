@@ -15,6 +15,12 @@ export function sceneOf({ blind, ...view }: TarokerView): TarokerScene {
   return { ...view, hand, ...(view.phase === 'themes' && { isUndealt: true, isSkyHidden: true }) }
 }
 
+/** The table just before a game that has no themes to choose: nothing has been dealt, and no Constellation revealed. */
+export const undealt = (scene: TarokerScene): TarokerScene => ({
+  ...scene, phase: 'playing', pending: null, hand: [], tarots: [], log: [], isUndealt: true, isSkyHidden: true,
+  players: scene.players.map((player) => ({ ...player, isChoosing: false })),
+})
+
 /** What the rules can be asked about: the hand only has the cards you see. */
 export const viewOf = (scene: TarokerScene): TarokerView => ({
   ...scene,
