@@ -6,7 +6,7 @@ import { having, worksOf } from '../../games/taroker/rituals'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { powersNow } from '../../games/taroker/rules'
 import { CONSTELLATION_IDS, type ConstellationId } from '../../games/taroker/constellations'
-import { handsFrom, readingOf, type HandScore } from '../../games/taroker/scoring'
+import { handsFrom, legalHands, readingOf, type HandScore } from '../../games/taroker/scoring'
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { cannotAim, cannotJoin, noTarotsNow, settingNow, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
@@ -72,6 +72,17 @@ export function possibleHands(view: TarokerView, selection: Selection): { all: H
   if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!, setting.empress, view.constellation)) }
   const all = handsFrom(cards, view.constellation, setting)
   return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0], isUnseen: false }
+}
+
+/** The best of each kind of hand you could play right now, from all the cards you can see. */
+export function heldHands(view: TarokerView): Map<HandId, HandScore> {
+  const setting = settingNow(view)
+  const best = new Map<HandId, HandScore>()
+  for (const { cards } of legalHands(view.hand, view.constellation, setting)) {
+    // With a Joker the same cards can make more than one kind.
+    for (const hand of handsFrom(cards.map(({ card }) => card), view.constellation, setting)) if (hand.total > (best.get(hand.hand)?.total ?? -Infinity)) best.set(hand.hand, hand)
+  }
+  return best
 }
 
 /** Where a Tarot can go: hands on the table by seat and place, or players by seat. */

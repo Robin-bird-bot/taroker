@@ -126,7 +126,9 @@ function Playing({ state, order, closed }: { state: TarokerState; order: string[
         <TablePanel
           panel={open.panel}
           data={data}
+          scene={view}
           screen={screen}
+          onTake={actions.take}
           onClose={close}
           onOpen={(panel) => setOpen({ panel })}
           onNewGame={() => go({ screen: 'play', game: 'taroker', setup: 'all' })}

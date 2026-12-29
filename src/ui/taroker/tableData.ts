@@ -237,6 +237,8 @@ export type PanelName = 'menu' | 'sky' | 'test' | 'hands' | 'log' | 'draw' | 'di
 export interface TableActions {
   /** Picks a card, or puts it back. */
   pick: (id: string) => void
+  /** Picks all the cards of a hand at once, for that hand. */
+  take: (hand: HandScore) => void
   /** Chooses another of the hands the picked cards can make. */
   choose: (id: string) => void
   play: () => void

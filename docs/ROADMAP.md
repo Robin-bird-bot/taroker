@@ -125,7 +125,7 @@ See `docs/phases/phase-6c.md`.
 - [x] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
 - [x] Turn timer
 - [x] The ritual circle shows what everyone picked
-- [ ] Hand guide, and the eye button
+- [x] Hand guide, and the eye button
 - [ ] Bots that can play under every Constellation and every setting
 
 ## Phase 6d: star levels

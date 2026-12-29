@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { HANDS } from '../../games/taroker/hands'
 import { Card } from '../cards/Card'
 import { LogPanel, Panel } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { MenuPanel } from '../table/MenuPanel'
+import { HandGuide } from './HandGuide'
 import { RitualList } from './layouts/Rituals'
 import { SkyCard } from './pieces'
-import type { PanelName, TableData } from './tableData'
+import type { PanelName, TableActions, TableData, TarokerScene } from './tableData'
 import { plural } from './words'
 
 /** Only while the game runs on a computer it is being built on. The finished game does not contain it. */
@@ -15,15 +15,17 @@ const TestPanel = import.meta.env.DEV ? lazy(() => import('./dev/TestPanel')) : 
 interface Props {
   panel: PanelName
   data: TableData
+  scene: TarokerScene
   screen: Screen
   onClose: () => void
+  onTake: TableActions['take']
   onOpen: (panel: PanelName) => void
   onNewGame: () => void
   onLeave: () => void
 }
 
 /** Whatever is open over the table, apart from a played hand. */
-export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, onLeave }: Props) {
+export function TablePanel({ panel, data, scene, screen, onClose, onTake, onOpen, onNewGame, onLeave }: Props) {
   const shared = { screen, onClose }
   switch (panel) {
     case 'menu':
@@ -47,7 +49,7 @@ export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, on
     case 'log':
       return <LogPanel {...shared} lines={data.log} />
     case 'hands':
-      return <HandList {...shared} />
+      return <HandGuide {...shared} scene={scene} canTake={!data.isBusy && scene.phase === 'playing' && !scene.pending} onTake={onTake} />
     case 'rituals':
       return (
         <Panel {...shared} label="Rituals you hold" className="ritual-panel">
@@ -75,23 +77,4 @@ export function TablePanel({ panel, data, screen, onClose, onOpen, onNewGame, on
         </Panel>
       )
   }
-}
-
-/** Every poker hand, strongest first, straight from the rules. */
-function HandList({ screen, onClose }: { screen: Screen; onClose: () => void }) {
-  return (
-    <Panel label="Poker hands" screen={screen} onClose={onClose} className="hand-list">
-      <table>
-        <tbody>
-          {HANDS.map(({ id, name, needs, bonus }) => (
-            <tr key={id}>
-              <th scope="row">{name}</th>
-              <td>{needs}</td>
-              <td>{bonus > 0 && `+${bonus}`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
-  )
 }

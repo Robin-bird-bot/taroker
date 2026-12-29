@@ -22,6 +22,7 @@ const TIER: Record<HandId, number> = {
 }
 const HEAT = [WHITE, '#7fd6c2', '#f2b632', '#ff7f32', '#ff4f9a', '#ff4f9a']
 export const tierOf = (hand: HandId) => TIER[hand]
+export const heatOf = (hand: HandId) => HEAT[TIER[hand]]
 /** How long the finish of each stays up, in milliseconds. */
 const FINISH = [260, 380, 820, 1150, 1900, 2900]
 export const FX = '#d9a7ff'

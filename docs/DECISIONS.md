@@ -434,5 +434,10 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - What everyone picked is one show for everybody: player by player, starting left of the dealer. Your own Rituals come from beside you and go back. The others' rise out of the portal, because nobody has seen them yet, and then go to their owner. In the sketch they come out one by one first and are then all shown again
 - If you are the last to choose, the circle opens only for this. If nobody picked anything it opens and closes again. (One older sentence in `TABLES.md` still says it is skipped; the newer line below it was followed)
 
+**The hand guide**
+- The examples are counted with the plain rules: without the Constellation, Tarots or Rituals. The stars and "Your hand" do count all of those, except Tarots you could still add
+- It can be opened at any time. "Your hand" only picks the cards when it is your turn to play; before that it just shows them
+- With a mouse, pointing at a hand is enough to see it, as in the sketch
+
 ## Open
 - Needed before star levels are added: Taroker question 7

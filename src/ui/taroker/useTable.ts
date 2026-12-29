@@ -124,6 +124,12 @@ export function useTable(
     actions: {
       ...others,
       pick,
+      take: ({ hand, cards }) => {
+        if (busy || view.phase !== 'playing' || view.pending) return
+        closeAll()
+        select({ ...NOTHING, picked: cards.map(({ card }) => keyOf(card)), chosen: hand })
+        sound.ready(3)
+      },
       choose: (id) => {
         sound.pick(2)
         select({ ...newest.current, chosen: id as HandId })

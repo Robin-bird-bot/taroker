@@ -32,7 +32,7 @@ const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331),
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
-  pick: nothing, choose: nothing, play: nothing, timeUp: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
+  take: nothing, pick: nothing, choose: nothing, play: nothing, timeUp: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
   aim: nothing, hold: nothing, answer: nothing, comesTo: () => null, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
 }
 const NONE: Selection = { picked: [], chosen: null }
@@ -376,19 +376,17 @@ describe('the symbols on Play and Discard', () => {
 
 describe('what opens over the table', () => {
   const panel = (name: PanelName, data: TableData) =>
-    renderToStaticMarkup(<TablePanel panel={name} data={data} screen={SCREENS.upright} onClose={nothing} onOpen={nothing} onNewGame={nothing} onLeave={nothing} />)
+    renderToStaticMarkup(<TablePanel panel={name} data={data} scene={sceneOf(taroker.viewFor(start, 0))} screen={SCREENS.upright} onClose={nothing} onTake={nothing} onOpen={nothing} onNewGame={nothing} onLeave={nothing} />)
   const start = dealt(NAMES, 3)
 
-  it('the list of hands matches the rules file, bonus for bonus', () => {
+  it('the ladder of hands matches the rules file, bonus for bonus', () => {
     const shown = panel('hands', dataOf(start))
-    const rows = [...shown.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map((cell) => cell[1]))
+    const rungs = [...shown.matchAll(/<b>([^<]*)<\/b><em>([^<]*)<\/em>/g)].map(([, name, bonus]) => [name.toLowerCase(), bonus.replace('+', '')])
     const rules = readFileSync('docs/rules/TAROKER.md', 'utf8')
     const table = rules.slice(rules.indexOf('| Hand | Cards | Bonus |')).split('\n\n')[0].split('\n').slice(2)
       .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
-    expect(rows.map(([name, , bonus]) => [name.toLowerCase(), bonus.replace('+', '')])).toEqual(
-      table.map(([name, , bonus]) => [name.toLowerCase(), Number(bonus.replace(/\D/g, '')) > 0 ? bonus.replace(/\D/g, '') : '']),
-    )
-    expect(rows).toHaveLength(HANDS.length)
+    expect(rungs).toEqual(table.map(([name, , bonus]) => [name.toLowerCase(), Number(bonus.replace(/\D/g, '')) > 0 ? bonus.replace(/\D/g, '') : '']))
+    expect(rungs).toHaveLength(HANDS.length)
   })
   it('the draw pile only ever says how many', () => {
     expect(text(panel('draw', dataOf(start)))).toContain('47 cards left to draw')
