@@ -1,0 +1,165 @@
+import { cardId, everyPlayingCard, isJoker, type SuitedCard } from '../../../engine/cards'
+import { random, randomBelow, shuffle, type Seed } from '../../../engine/random'
+import type { Seat } from '../../../engine/turns'
+import { isBlind, mark, open, turnInto, type TableCard } from '../cards'
+import { settle, worksFor } from '../drawing'
+import { isSafe } from '../rituals'
+import { withPlayer, type Burden, type TarokerState } from '../state'
+import type { Theme } from '../themes'
+import type { BurdenEffect } from './effect'
+
+/** More stacks than this only make a Burden last longer. */
+export const MOST_STACKS = 5
+const byStacks = (list: readonly number[], stacks: number) => list[Math.min(stacks, MOST_STACKS) - 1]
+
+/** How likely infected cards are to infect each card beside them, every turn. */
+const SPREAD = [0.25, 0.3, 0.35, 0.4, 0.45]
+/** Someone can have infected cards without the Burden. Then they spread as with one stack. */
+export const spreadOf = (burden: Burden | undefined) => byStacks(SPREAD, burden?.stacks ?? 1)
+/** What Sanguine cards take from each card of another suit beside them. */
+export const drainOf = ({ stacks }: Burden) => Math.min(stacks, MOST_STACKS)
+
+/** Changes some cards in a hand by chance. Each that `fits` gets its own throw of the dice. */
+function strike(state: TarokerState, seat: Seat, chance: number, fits: (card: TableCard) => boolean, change: (card: TableCard, seed: Seed) => [TableCard, Seed]) {
+  let { seed } = state
+  const hand = state.players[seat].hand.map((card) => {
+    if (!fits(card)) return card
+    let luck: number
+    ;[luck, seed] = random(seed)
+    if (luck < chance) [card, seed] = change(card, seed)
+    return card
+  })
+  return withPlayer({ ...state, seed }, seat, () => ({ hand }))
+}
+
+const isBurnt = (card: TableCard) => card.marks?.burnt === true
+const isInfected = (card: TableCard) => card.marks?.infected !== undefined
+const infect = (card: TableCard) => mark(card, { infected: 1 })
+/** The infection gets worse in a row of cards, and reaches some of those beside it. What burned up is left alone. */
+function fester(row: readonly TableCard[], spread: number, seed: Seed): [TableCard[], Seed] {
+  const wasSick = row.map((card) => isInfected(card) && !isBurnt(card))
+  const now = row.map((card, i) => {
+    if (wasSick[i]) return mark(card, { infected: card.marks!.infected! + 1 })
+    if (isBurnt(card)) return card
+    for (const beside of [i - 1, i + 1]) {
+      if (!wasSick[beside]) continue
+      let luck: number
+      ;[luck, seed] = random(seed)
+      if (luck < spread) return infect(card)
+    }
+    return card
+  })
+  return [now, seed]
+}
+
+const SUITED = everyPlayingCard().filter((card): card is SuitedCard => !isJoker(card))
+/** Turns a card into any other one. Jokers can be cursed too, but nothing becomes one. */
+function curse(card: TableCard, seed: Seed): [TableCard, Seed] {
+  const others = SUITED.filter((face) => cardId(face) !== cardId(card))
+  const [at, next] = randomBelow(others.length, seed)
+  return [mark(turnInto(card, others[at]), { cursed: (card.marks?.cursed ?? 0) + 1 }), next]
+}
+
+const isThirsty = (card: TableCard, { suit }: Burden) => !isJoker(card) && card.suit === suit
+
+/** What each Burden does. They go by the name of their theme, because every theme has one. */
+export const BURDENS: Record<Theme, BurdenEffect> = {
+  /* Burned */ fiery: {
+    odds: [0.18, 0.3, 0.42, 0.54, 0.65],
+    goesOn: (state, seat) => withPlayer(state, seat, ({ hand }) => ({ hand: hand.map((card) => (card.marks?.fire ? mark(card, { fire: undefined, burnt: true }) : card)) })),
+    strikes: (state, seat, { stacks }) => strike(state, seat, chanceOf('fiery', stacks), (card) => !isBurnt(card), (card, seed) => [mark(card, { fire: true }), seed]),
+    gives: ({ marks }) => (marks?.fire ? 2 : 0),
+    takes: ({ marks }, points) => (marks?.burnt ? points : 0),
+  },
+  /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.1, 0.17, 0.24, 0.3, 0.36] },
+  /* Sanguine */ corrupted: {
+    strikes(state, seat, burden) {
+      const works = worksFor(state, seat)
+      return withPlayer(state, seat, ({ hand }) => ({
+        hand: hand.map((card, i) => {
+          const beside = [hand[i - 1], hand[i + 1]].filter((other) => other && isThirsty(other, burden)).length
+          if (beside === 0) return card
+          if (isThirsty(card, burden)) return mark(card, { fed: (card.marks?.fed ?? 0) + beside })
+          return isSafe(card, works) ? card : mark(card, { bled: (card.marks?.bled ?? 0) + beside * drainOf(burden) })
+        }),
+      }))
+    },
+    gives: (card, burden) => (card.marks?.fed ?? 0) + (burden && isThirsty(card, burden) ? 1 : 0),
+    takes: ({ marks }) => marks?.bled ?? 0,
+  },
+  /* Infected */ plagued: {
+    odds: [0.08, 0.14, 0.19, 0.24, 0.29],
+    goesOn(state, seat, burden) {
+      const { hand, played } = state.players[seat]
+      const spread = spreadOf(burden)
+      let { seed } = state
+      const go = (row: readonly TableCard[]) => {
+        let now: TableCard[]
+        ;[now, seed] = fester(row, spread, seed)
+        return now
+      }
+      const held = go(hand)
+      // It does not stop when a hand is played.
+      const lying = played.map((each) => {
+        const row = go(each.cards.map(({ card }) => card))
+        return { ...each, cards: each.cards.map((scored, i) => ({ ...scored, card: row[i] })) }
+      })
+      return withPlayer({ ...state, seed }, seat, () => ({ hand: held, played: lying }))
+    },
+    strikes: (state, seat, { stacks }) =>
+      strike(state, seat, chanceOf('plagued', stacks), (card) => !isBurnt(card) && !isInfected(card), (card, seed) => [infect(card), seed]),
+    takes: ({ marks }) => marks?.infected ?? 0,
+  },
+  /* Cursed */ hexed: {
+    odds: [0.2, 0.35, 0.48, 0.6, 0.6],
+    // A Ritual may want something else of the hand it has become.
+    strikes: (state, seat, { stacks }) => settle(strike(state, seat, chanceOf('hexed', stacks), () => true, curse), seat),
+    takes: ({ marks }) => marks?.cursed ?? 0,
+  },
+}
+
+/** How likely a Burden is to do something to a card each turn. Sanguine leaves nothing to chance. */
+export const chanceOf = (id: Theme, stacks: number) => (BURDENS[id].odds ? byStacks(BURDENS[id].odds, stacks) : 1)
+export const burdenOf = (burdens: readonly Burden[], id: Theme) => burdens.find((burden) => burden.id === id)
+
+/** First what was there already gets worse, and new trouble comes after. New fires are last, so there is a whole turn to use them. */
+const GOING_ON: Theme[] = ['fiery', 'plagued']
+const STRIKING: Theme[] = ['plagued', 'corrupted', 'hexed', 'fiery']
+
+/** What Burdens do at the start of someone's turn, in the order of the rules. */
+export function strikeAll(state: TarokerState, seat: Seat): TarokerState {
+  const { burdens } = state.players[seat]
+  for (const id of GOING_ON) state = BURDENS[id].goesOn!(state, seat, burdenOf(burdens, id))
+  for (const id of STRIKING) {
+    const burden = burdenOf(burdens, id)
+    if (burden) state = BURDENS[id].strikes!(state, seat, burden)
+  }
+  return state
+}
+
+// ---- Blind
+
+/** A player can see all their cards again. */
+export const openEyes = (state: TarokerState, seat: Seat): TarokerState => withPlayer(state, seat, ({ hand }) => ({ hand: hand.map(open) }))
+
+/**
+ * Some of a Blind player's cards cannot be seen until their next turn is over. This happens while cards are drawn, so
+ * nobody sees a new card first. Cards they held already `trade` places with each other in the dark.
+ */
+export function goBlind(state: TarokerState, seat: Seat, which: (card: TableCard) => boolean, trade: boolean): TarokerState {
+  const { burdens, handsLeft, hand } = state.players[seat]
+  const burden = burdenOf(burdens, 'celestial')
+  if (!burden || handsLeft === 0) return state
+  const struck = strike(state, seat, chanceOf('celestial', burden.stacks), which, (card, seed) => [mark(card, { blind: 1 }), seed])
+  const now = struck.players[seat].hand
+  const places = now.flatMap((card, i) => (isBlind(card) && !isBlind(hand[i]) ? [i] : []))
+  if (places.length === 0) return struck
+  let there = places.map((i) => now[i])
+  let { seed } = struck
+  if (trade) [there, seed] = shuffle(there, seed)
+  // They are numbered as they lie there, and no number comes back later in the game.
+  const first = Math.max(state.log.length * 100, ...hand.map(({ marks }) => (marks?.blind ?? 0) + 1))
+  return withPlayer({ ...struck, seed }, seat, () => ({
+    hand: now.map((card, i) => (places.includes(i) ? mark(there[places.indexOf(i)], { blind: first + places.indexOf(i) }) : card)),
+  }))
+}

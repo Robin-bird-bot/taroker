@@ -2,7 +2,9 @@ import { everyPlayingCard, isJoker } from '../../engine/cards'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import { leftOf, type Seat } from '../../engine/turns'
-import { handOver, keyOf, turnBack, type TableCard } from './cards'
+import { clean, handOver, keyOf, turnBack, type TableCard } from './cards'
+import { goBlind } from './burdens'
+import { turnOver } from './burdens/stacks'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import { arrange, drawRituals, drawTarots, refill, settle, worksFor } from './drawing'
 import { having, LINEN_WRAPS, partsOf, RITUAL_IDS, RITUALS, sumOf, typeOf, worksOf } from './rituals'
@@ -55,6 +57,8 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
       ritualDeck: rituals.slice(RITUALS_AFTER_WIN),
       usedRituals: [],
       active: [],
+      burdens: [],
+      owed: [],
       gone: { suits: [], ranks: [] },
     }
   })
@@ -112,7 +116,7 @@ const EMPTY_ROUND = {
 
 /**
  * Sends every card and every used Tarot back to the deck it came from, as what it really is. Cards kept for the next
- * round stay in the hand. The Fool's Jokers and used copies of Tarots go away.
+ * round stay in the hand. The Fool's Jokers and used copies of Tarots go away, and so does all that Burdens did.
  */
 function gather(state: TarokerState): TarokerState {
   const draws: TableCard[][] = state.players.map(({ draw }) => draw)
@@ -120,7 +124,7 @@ function gather(state: TarokerState): TarokerState {
   const home = (cards: TableCard[], holder: Seat) => {
     for (const card of cards) {
       const owner = card.from ?? holder
-      if (card.extra === undefined) draws[owner] = [...draws[owner], turnBack(handOver(card, holder, owner))]
+      if (card.extra === undefined) draws[owner] = [...draws[owner], turnBack(handOver(clean(card), holder, owner))]
     }
   }
   const isKept = ({ kept }: Player) => (card: TableCard) => kept.includes(keyOf(card))
@@ -132,7 +136,7 @@ function gather(state: TarokerState): TarokerState {
       home(cards, by)
     }
   })
-  const players = state.players.map((player, seat) => ({ ...player, ...EMPTY_ROUND, hand: player.hand.filter(isKept(player)), draw: draws[seat], tarotDeck: decks[seat], usedTarots: [] }))
+  const players = state.players.map((player, seat) => ({ ...player, ...EMPTY_ROUND, hand: player.hand.filter(isKept(player)).map(clean), draw: draws[seat].map(clean), tarotDeck: decks[seat], usedTarots: [] }))
   return { ...state, players }
 }
 
@@ -176,7 +180,7 @@ function firstHand(state: TarokerState, seat: Seat): TarokerState {
   }))
   next = settle(refill(arrange(next, seat), seat), seat)
   for (const { id } of having(works, 'firstHand')) next = RITUALS[id].firstHand!(next, seat)
-  return next
+  return goBlind(next, seat, () => true, true)
 }
 
 /** Reveals a Constellation, then everyone in the round draws Tarots, Rituals and a fresh hand. Then they choose their Rituals. */
@@ -251,6 +255,7 @@ export function nextRound(state: TarokerState): Outcome<TarokerState> {
   if (state.phase !== 'roundEnd') return refused('This round is not finished.')
   const dealer = leftOf(state.dealer, state.players.length)
   const tied = stillTied(state)
-  if (tied.length > 1) return allowed(deal({ ...state, dealer, tiebreak: state.tiebreak + 1, inRound: tied }))
-  return allowed(deal({ ...state, dealer, round: state.round + 1 }))
+  const next = { ...turnOver(state), dealer }
+  if (tied.length > 1) return allowed(deal({ ...next, tiebreak: state.tiebreak + 1, inRound: tied }))
+  return allowed(deal({ ...next, round: state.round + 1 }))
 }

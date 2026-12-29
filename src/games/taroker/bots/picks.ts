@@ -71,7 +71,9 @@ const ANSWERS: Partial<Record<RitualId, (view: TarokerView, pending: Pick) => st
 const pickFor = (view: TarokerView, pending: Pick): string[] => {
   const { ritual, options, min } = pending
   const likes = LIKES[ritual]
-  return ANSWERS[ritual]?.(view, pending) ?? (likes ? highest(options, (option) => likes(view, option, pending)) : options).slice(0, min)
+  const picks = ANSWERS[ritual]?.(view, pending) ?? (likes ? highest(options, (option) => likes(view, option, pending)) : options).slice(0, min)
+  // Blind cards can be picked, but there is nothing to say for or against them.
+  return picks.length >= min ? picks : [...picks, ...options.filter((option) => !picks.includes(option))].slice(0, min)
 }
 
 /** A valuable rank that this turn's best hand does not need. */

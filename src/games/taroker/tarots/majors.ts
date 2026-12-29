@@ -1,7 +1,7 @@
 import { isJoker, type Rank } from '../../../engine/cards'
 import { randomBelow } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
-import { handOver, isNumber, keyOf, type CardFacts, type TableCard } from '../cards'
+import { handOver, isBlind, isNumber, keyOf, open, type CardFacts, type TableCard } from '../cards'
 import { drawCards, drawTarots, takeIn } from '../drawing'
 import { withPlayer, type MajorId, type Pending, type TarokerState, type TarotId } from '../state'
 import type { TarokerView } from '../view'
@@ -36,7 +36,8 @@ function discardPicked(state: TarokerState, pending: Pending, { cards }: Answer)
 }
 
 const hasRank = (rank: Rank) => (card: TableCard) => !isJoker(card) && card.rank === rank
-const holdsRank = (state: TarokerState, seat: Seat, rank: Rank) => state.players[seat].hand.some(hasRank(rank))
+/** Without looking at cards they cannot see themselves. */
+const holdsRank = (state: TarokerState, seat: Seat, rank: Rank) => state.players[seat].hand.some((card) => !isBlind(card) && hasRank(rank)(card))
 const needsRank = (view: TarokerView) => (view.hand.every(isJoker) ? 'You hold no card with a rank.' : null)
 const needsDeck = (view: TarokerView) => (view.players[view.you].cardsToDraw === 0 ? 'Your draw pile is empty.' : null)
 
@@ -123,7 +124,7 @@ export const MAJORS: Record<MajorId, TarotEffect> = {
         if (!state.inRound.includes(other)) return player
         const lost = player.hand.filter(gone)
         cards += lost.length
-        return { ...player, hand: player.hand.filter((card) => !gone(card)), discards: [...player.discards, ...lost] }
+        return { ...player, hand: player.hand.filter((card) => !gone(card)), discards: [...player.discards, ...lost.map(open)] }
       })
       return { state: { ...state, players }, cards, rank }
     },

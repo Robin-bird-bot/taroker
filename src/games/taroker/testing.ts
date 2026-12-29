@@ -1,14 +1,14 @@
 /** Shared by the tests. Nothing in the game uses this. */
 import { everyPlayingCard, type Rank, type Suit } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
-import { keyOf, type TableCard } from './cards'
+import { clean, isBlind, keyOf, mark, nameOf, type Marks, type TableCard } from './cards'
 import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import type { HandId } from './hands'
 import { choosers } from './altar'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
-import { isCopy, tarotOf, withPlayer, type Attached, type HeldTarot, type RitualId, type TarokerState } from './state'
+import { isCopy, tarotOf, withPlayer, type Attached, type Burden, type HeldTarot, type RitualId, type TarokerState } from './state'
 import { setsOf22, type Theme } from './themes'
 import { tableHands } from './view'
 
@@ -130,6 +130,19 @@ export function table(state: TarokerState, seat: Seat, text: string, tarots: Hel
   }))
 }
 
+/** Gives a player these Burdens, instead of the ones they have. */
+export const burden = (state: TarokerState, seat: Seat, ...burdens: Burden[]): TarokerState => withPlayer(state, seat, () => ({ burdens }))
+/** The same cards, with something done to those that are named, such as { '9c': { infected: 2 } }. */
+export const marked = (text: string, marks: Record<string, Marks>): TableCard[] => {
+  const words = text.split(' ').filter(Boolean)
+  return cards(text).map((card, i) => mark(card, marks[words[i]] ?? {}))
+}
+/** Gives a player exactly these cards to hold, with what is on them. Their other cards stay where they are. */
+export const give = (state: TarokerState, seat: Seat, hand: TableCard[]): TarokerState => {
+  const keys = hand.map(nameOf)
+  return withPlayer(state, seat, (player) => ({ hand, draw: [...player.hand.map(clean), ...player.draw].filter((card) => !keys.includes(nameOf(card))) }))
+}
+
 /** Each hand's total for one player. */
 export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation).map(({ total }) => total)
 
@@ -146,7 +159,7 @@ export function missing(state: TarokerState): string | null {
   const cardsOf = state.players.map((): string[] => [])
   const tarotsOf = state.players.map(({ tarots, tarotDeck, usedTarots }): string[] => [...tarots.filter((id) => !isCopy(id)), ...tarotDeck, ...usedTarots])
   const own = (list: TableCard[], holder: Seat) => {
-    for (const { from = holder, ...card } of list) if (card.extra === undefined) cardsOf[from].push(keyOf(card))
+    for (const { from = holder, ...card } of list) if (card.extra === undefined) cardsOf[from].push(nameOf(card))
   }
   const everywhere = state.players.flatMap((player) => [...player.hand, ...player.discards, ...player.played.flatMap((hand) => hand.cards.map(({ card }) => card))])
   state.players.forEach((player, seat) => {
@@ -157,6 +170,8 @@ export function missing(state: TarokerState): string | null {
       own(burning, by)
     }
   })
+  if (state.players.some(({ draw }) => draw.some(({ marks }) => marks))) return 'a card in a draw pile still has marks'
+  if (state.players.some(({ discards, away, played }) => [...discards, ...away, ...played.flatMap((hand) => hand.cards.map(({ card }) => card))].some(isBlind))) return 'a card outside a hand is blind'
   if (everywhere.some((card) => card.from !== undefined && !state.players[card.from])) return 'a card has no owner'
   for (const [seat, list] of cardsOf.entries()) if (!isAll(list, DECK)) return `player ${seat} has ${list.length} cards`
   for (const [seat, list] of tarotsOf.entries()) {

@@ -7,29 +7,65 @@ export type TableCard = PlayingCard & {
   from?: Seat
   /** A Joker made by The Fool. It is in nobody's deck and is gone after the round. The number tells two apart. */
   extra?: number
-  /** What it really is, by its `cardId`, while a Ritual has turned it into something else. */
+  /** What it really is, by its `cardId`, while a Ritual or a Burden has turned it into something else. */
   was?: string
+  marks?: Marks
 }
 
+/** What Burdens have done to a card, until the decks are shuffled again. A card with nothing on it has no `marks`. */
+export interface Marks {
+  /** It caught fire. Left in the hand, it burns up when its player's next turn starts. */
+  fire?: true
+  /** It burned up and is worth nothing. */
+  burnt?: true
+  /** Its player cannot see it until their turn is over. They know it by this number, which says nothing about it. */
+  blind?: number
+  /** What the infection takes from it. */
+  infected?: number
+  /** How many times it was changed by a curse. */
+  cursed?: number
+  /** What Sanguine cards beside it gave it and took from it, all in all. */
+  fed?: number
+  bled?: number
+}
+/** The card with something changed about its marks. */
+export function mark({ marks, ...card }: TableCard, change: { [Mark in keyof Marks]: Marks[Mark] | undefined }): TableCard {
+  const left = Object.fromEntries(Object.entries({ ...marks, ...change }).filter(([, value]) => value))
+  return Object.keys(left).length > 0 ? { ...card, marks: left as Marks } : card
+}
+export const isBlind = (card: TableCard) => card.marks?.blind !== undefined
+/** The card as it is once it can be seen. A card is only blind while it is in a hand. */
+export const open = (card: TableCard): TableCard => (isBlind(card) ? mark(card, { blind: undefined }) : card)
+
+const BLIND = 'blind-'
 /**
  * A name no other card in the game has at that moment. Two players can each bring a King of Cups to one hand.
- * A card that is turned into another keeps its name.
+ * A card that is turned into another keeps its name. A blind one goes by its number, so that its name gives nothing away.
  */
-export const keyOf = (card: TableCard): string =>
+export const keyOf = (card: TableCard): string => (isBlind(card) ? `${BLIND}${card.marks!.blind}` : nameOf(card))
+export const isBlindKey = (key: string) => key.startsWith(BLIND)
+/** The same for what the card really is, blind or not. Only for the rules. */
+export const nameOf = (card: TableCard): string =>
   (card.was ?? cardId(card)) + (card.from === undefined ? '' : `@${card.from}`) + (card.extra === undefined ? '' : `+${card.extra}`)
 
 const BY_ID = new Map(everyPlayingCard().map((card) => [cardId(card), card]))
 /** The card with another face. Turned back into what it really is, it is an ordinary card again. */
-export function turnInto({ from, extra, was, ...old }: TableCard, face: PlayingCard): TableCard {
+export function turnInto({ from, extra, was, marks, ...old }: TableCard, face: PlayingCard): TableCard {
   const really = was ?? cardId(old as PlayingCard)
-  return { ...face, ...(from !== undefined && { from }), ...(extra !== undefined && { extra }), ...(really !== cardId(face) && { was: really }) }
+  return { ...face, ...(from !== undefined && { from }), ...(extra !== undefined && { extra }), ...(really !== cardId(face) && { was: really }), ...(marks && { marks }) }
 }
 /** What the card really is. */
 export const turnBack = (card: TableCard): TableCard => (card.was === undefined ? card : turnInto(card, BY_ID.get(card.was)!))
 
+/** The card without anything Burdens did to it. One that was cursed is what it really is again. */
+export function clean(card: TableCard): TableCard {
+  const { marks, ...rest } = card
+  return marks === undefined ? card : marks.cursed ? turnBack(rest) : rest
+}
+
 /** The card after it moves from one player's keeping to another's. */
 export function handOver(card: TableCard, holder: Seat, to: Seat): TableCard {
-  const { from = holder, ...rest } = card
+  const { from = holder, ...rest } = open(card)
   return from === to ? rest : { ...rest, from }
 }
 

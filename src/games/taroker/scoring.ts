@@ -1,13 +1,19 @@
 import { isJoker, type Rank } from '../../engine/cards'
+import { BURDENS, burdenOf } from './burdens'
 import type { CardFacts, TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
 import { arrangements, couldBecome, HAND, HANDS, longest, rankPoints, type Arrangement, type HandId, type Reading } from './hands'
-import { having, RITUALS } from './rituals'
-import type { RitualId, TarotId, Work } from './state'
+import { having, isSafe, RITUALS } from './rituals'
+import type { Burden, RitualId, TarotId, Work } from './state'
 import { TAROTS } from './tarots'
+import { THEMES, type Theme } from './themes'
 
-/** What changed a score: a Constellation, a Tarot or a Ritual, by its id. */
-export type ScoreSource = { kind: 'constellation'; id: ConstellationId } | { kind: 'tarot'; id: TarotId } | { kind: 'ritual'; id: RitualId }
+/** What changed a score: a Constellation, a Tarot, a Ritual or a Burden, by its id. */
+export type ScoreSource =
+  | { kind: 'constellation'; id: ConstellationId }
+  | { kind: 'tarot'; id: TarotId }
+  | { kind: 'ritual'; id: RitualId }
+  | { kind: 'burden'; id: Theme }
 /**
  * How a hand's score adds up, in order. The scoring show, the opened hand and the log all read these, so adding a
  * card that changes scores only means adding steps. The points of every step together are the total.
@@ -45,6 +51,8 @@ export interface Conditions {
   tarots?: Working[]
   /** What the hand's player has working for them. */
   works?: readonly Work[]
+  /** The Burdens they have. What those did to a card is on the card itself. */
+  burdens?: readonly Burden[]
   /** How many cards it was played with, if that has changed since. */
   size?: number
   /** For Potions: see `HandFacts`. */
@@ -67,18 +75,19 @@ const asPlayed = ({ card, as }: Arrangement['cards'][number]): CardFacts => (isJ
 const asPrinted = ({ card }: Arrangement['cards'][number]): CardFacts => (isJoker(card) ? {} : card)
 
 /**
- * Adds up a hand in the order the rules give: each card's own value and what the Constellation does to it, Potions,
- * Tarots, doubling, and then the bonus and whatever changes the whole hand. Nothing drops below 0.
+ * Adds up a hand in the order the rules give: each card's own value and what the Constellation does to it, Burdens,
+ * Potions, Tarots, doubling, and then the bonus and whatever changes the whole hand. Nothing drops below 0.
  */
 export function score({ hand, cards }: Arrangement, conditions: Conditions = {}): HandScore {
-  const { constellation: sky, isLast = false, tarots = [], works = [], size = cards.length, repeats = false, follows = false } = conditions
+  const { constellation: sky, isLast = false, tarots = [], works = [], burdens = [], size = cards.length, repeats = false, follows = false } = conditions
   const points = cards.map((card) => card.points)
   const steps: ScoreStep[] = points.map((value, card) => ({ type: 'card', card, points: value }))
   const none = cards.map(() => 0)
-  const guards = having(works, 'protects')
-  const isSafe = cards.map(({ card }) => guards.some((work) => RITUALS[work.id].protects!(card, work)))
+  const safe = cards.map(({ card }) => isSafe(card, works))
+  // What has burned up is worth nothing, whatever comes after.
+  const isAsh = cards.map(() => false)
   const changeCards = (by: ScoreSource, wanted: number[], keepEmpty: boolean) => {
-    const real = wanted.map((change, i) => (change < 0 && isSafe[i] ? 0 : Math.max(change, -points[i])))
+    const real = wanted.map((change, i) => (isAsh[i] || (change < 0 && safe[i]) ? 0 : Math.max(change, -points[i])))
     if (keepEmpty || real.some(Boolean)) {
       real.forEach((change, i) => (points[i] += change))
       steps.push({ type: 'effect', by, cards: real, hand: 0 })
@@ -96,6 +105,15 @@ export function score({ hand, cards }: Arrangement, conditions: Conditions = {})
       return (isEmpty ? 0 : (effect.worth?.(card, facts) ?? points[i]) - points[i]) + (effect.add?.(card) ?? 0) + (isLast ? (effect.lastHand ?? 0) : 0)
     })
     fromSky = changeCards({ kind: 'constellation', id: sky }, change, false)
+  }
+
+  if (burdens.length > 0 || cards.some(({ card }) => card.marks)) {
+    for (const id of THEMES) {
+      const { gives, takes } = BURDENS[id]
+      const burden = burdenOf(burdens, id)
+      changeCards({ kind: 'burden', id }, cards.map(({ card }, i) => (gives?.(card, burden) ?? 0) - (safe[i] ? 0 : (takes?.(card, points[i]) ?? 0))), false)
+      if (id === 'fiery') cards.forEach(({ card }, i) => (isAsh[i] = card.marks?.burnt === true && !safe[i]))
+    }
   }
 
   const byRitual = (id: RitualId): ScoreSource => ({ kind: 'ritual', id })
@@ -130,7 +148,7 @@ export function score({ hand, cards }: Arrangement, conditions: Conditions = {})
 const strength = (hand: HandId) => HANDS.findIndex(({ id }) => id === hand)
 
 /** What a player's turn is played under: what their Rituals do, and what they did before. */
-export type Setting = Pick<Conditions, 'works' | 'isLast' | 'follows'> & {
+export type Setting = Pick<Conditions, 'works' | 'burdens' | 'isLast' | 'follows'> & {
   /** The kinds of hand they have played this round. */
   before?: readonly HandId[]
 }
@@ -182,8 +200,19 @@ export function changeInHand(card: TableCard, sky: ConstellationId, works: reado
   if (!isJoker(card)) {
     const { worth, add } = constellation(sky)
     change = Math.max((worth?.(card, [card, { rank: '2' }]) ?? value) - value + (add?.(card) ?? 0), -value)
-    if (change < 0 && having(works, 'protects').some((work) => RITUALS[work.id].protects!(card, work))) change = 0
+    if (change < 0 && isSafe(card, works)) change = 0
   }
   const loses = change < 0
   return having(works, 'card').reduce((sum, { id }) => sum + RITUALS[id].card!(card, loses), change)
+}
+
+/** All that Burdens do to one card, for whoever holds it or has played it. `isAsh` when they leave nothing of it. */
+export function changeByBurdens(card: TableCard, burdens: readonly Burden[], works: readonly Work[] = []): { change: number; isAsh: boolean } {
+  const safe = isSafe(card, works)
+  if (card.marks?.burnt && !safe) return { change: 0, isAsh: true }
+  const change = THEMES.reduce((sum, id) => {
+    const { gives, takes } = BURDENS[id]
+    return sum + (gives?.(card, burdenOf(burdens, id)) ?? 0) - (safe ? 0 : (takes?.(card, 0) ?? 0))
+  }, 0)
+  return { change, isAsh: false }
 }

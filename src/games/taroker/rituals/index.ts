@@ -1,4 +1,5 @@
 import { RITUALS as TEXTS, type RitualType } from '../../../data'
+import type { TableCard } from '../cards'
 import type { Active, RitualId, Work } from '../state'
 import { BOUNTIES } from './bounties'
 import type { RitualEffect } from './effect'
@@ -28,6 +29,9 @@ export const having = (works: readonly Work[], part: keyof RitualEffect) => work
 /** Adds up a number over everything that is working. */
 export const sumOf = (works: readonly Work[], part: 'holds' | 'extraRituals' | 'extraTarots' | 'showsNext') =>
   works.reduce((sum, { id }) => sum + (RITUALS[id][part] ?? 0), 0)
+
+/** Whether something keeps this card of theirs from losing value. */
+export const isSafe = (card: TableCard, works: readonly Work[]) => having(works, 'protects').some((work) => RITUALS[work.id].protects!(card, work))
 
 /** Every Ritual a player has in play, with what is attached to it, each once. */
 export const partsOf = (active: Active): RitualId[] => [active.id, ...(active.with ? partsOf(active.with) : []), ...(active.wrapped ? [LINEN_WRAPS] : [])]

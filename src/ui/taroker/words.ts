@@ -1,9 +1,10 @@
-import { RITUALS, TAROTS } from '../../data'
+import { RITUALS, TAROTS, THEME_TEXTS } from '../../data'
 import type { Rank } from '../../engine/cards'
 import constellations from '../../data/constellations.json'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import type { HandScore, ScoreSource } from '../../games/taroker/scoring'
 import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
+import type { Theme } from '../../games/taroker/themes'
 import type { TarokerView } from '../../games/taroker/view'
 import { rankName, suitName } from '../cards/catalogue'
 
@@ -35,7 +36,22 @@ export type SkyInfo = (typeof constellations)[number]
 const ZODIAC = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpius', 'sagittarius', 'capricornus', 'aquarius', 'pisces']
 /** The older figures are drawn with thinner lines, which need to be a little brighter to be seen. */
 export const isThin = ({ id }: SkyInfo) => !ZODIAC.includes(id)
-export const sourceName = (by: ScoreSource) => (by.kind === 'tarot' ? tarotName(by.id) : by.kind === 'ritual' ? ritualName(by.id) : skyCard(by.id).name)
+const themes = new Map(THEME_TEXTS.map((theme) => [theme.id, theme]))
+/** A theme's name, colour and text, and those of its Burden. */
+export const themeCard = (id: Theme) => themes.get(id)!
+export const burdenName = (id: Theme) => themeCard(id).burden
+export function sourceName(by: ScoreSource): string {
+  switch (by.kind) {
+    case 'constellation':
+      return skyCard(by.id).name
+    case 'tarot':
+      return tarotName(by.id)
+    case 'ritual':
+      return ritualName(by.id)
+    case 'burden':
+      return burdenName(by.id)
+  }
+}
 
 /** "You", "You and Rook" or "Ash, Vesper and Rook" */
 export const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)

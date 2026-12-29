@@ -1,6 +1,6 @@
 import { isJoker, RANKS, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
-import { isFace, keyOf, type TableCard } from './cards'
+import { isBlind, isFace, keyOf, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
 import { handSizeOf } from './drawing'
 import { withAltarInPlay } from './laying'
@@ -12,6 +12,7 @@ import {
   tarotOf,
   WINS_NEEDED,
   type Active,
+  type Burden,
   type HeldTarot,
   type LogEntry,
   type Pending,
@@ -40,7 +41,7 @@ export function worksOn(played: readonly PlayedHand[], index: number): Working[]
 }
 
 /** A player's hands on the table, with their scores as they are now. */
-export function tableHands({ played, handsLeft, active }: Pick<Player, 'played' | 'handsLeft' | 'active'>, sky: ConstellationId): TableHand[] {
+export function tableHands({ played, handsLeft, active, burdens }: Pick<Player, 'played' | 'handsLeft' | 'active' | 'burdens'>, sky: ConstellationId): TableHand[] {
   const works = worksOf(active)
   return played.map(({ hand, cards, ...rest }, i) => ({
     ...rest,
@@ -51,6 +52,7 @@ export function tableHands({ played, handsLeft, active }: Pick<Player, 'played' 
         isLast: handsLeft === 0 && i === played.length - 1,
         tarots: worksOn(played, i),
         works,
+        burdens,
         size: rest.size,
         repeats: played.slice(0, i).some((earlier) => earlier.hand === hand),
         follows: rest.follows,
@@ -64,8 +66,9 @@ export const roundScore = (hands: readonly TableHand[]) => hands.reduce((sum, ha
 export const fullScore = ({ gains }: Pick<Player, 'gains'>, hands: readonly TableHand[]) => gains.reduce((sum, { points }) => sum + points, roundScore(hands))
 
 /** What the hand a player plays next is played under. */
-export const settingOf = ({ active, played, lastTurn, handsLeft }: Pick<Player, 'active' | 'played' | 'lastTurn' | 'handsLeft'>): Setting => ({
+export const settingOf = ({ active, burdens, played, lastTurn, handsLeft }: Pick<Player, 'active' | 'burdens' | 'played' | 'lastTurn' | 'handsLeft'>): Setting => ({
   works: worksOf(active),
+  burdens,
   before: played.map(({ hand }) => hand),
   isLast: handsLeft === 1,
   follows: lastTurn === 'hand',
@@ -95,6 +98,9 @@ export interface PublicPlayer {
   /** Rituals in play, and the points they gave their player. */
   active: Active[]
   gains: Player['gains']
+  burdens: Burden[]
+  /** The ones their Tarots of this round will bring them. */
+  owed: Player['owed']
 }
 export type PublicLogEntry =
   | Exclude<LogEntry, { type: 'discard' }>
@@ -110,7 +116,10 @@ export type PublicPending =
 /** What one player can see. */
 export interface TarokerView {
   you: Seat
+  /** Your cards, in the order you keep them. Without those you cannot see. */
   hand: TableCard[]
+  /** Those: the name each goes by, and its place among all your cards. What they are is not in here. */
+  blind: { key: string; at: number }[]
   /** The themes in your own Tarot deck. Null while you still have to choose them. */
   themes: Theme[] | null
   /** Your own Tarots. Others only see how many. */
@@ -161,14 +170,17 @@ export function roundLimits({ constellation: sky, tiebreak }: Pick<TarokerState,
 export const stillTied = (state: Pick<TarokerState, 'players' | 'tiebreak' | 'winners'>): Seat[] =>
   state.tiebreak > 0 ? state.winners : state.players.flatMap((player, seat) => (player.wins >= WINS_NEEDED ? [seat] : []))
 
-export const ranksHeld = (hand: readonly TableCard[]): Rank[] => RANKS.filter((rank) => hand.some((card) => !isJoker(card) && card.rank === rank))
+/** The ranks someone can see in their hand. */
+export const ranksHeld = (hand: readonly TableCard[]): Rank[] => RANKS.filter((rank) => hand.some((card) => !isBlind(card) && !isJoker(card) && card.rank === rank))
 
 function pendingFor(state: TarokerState, pending: Pending, seat: Seat): PublicPending {
   const mine = pending.seat === seat
   if (pending.type === 'rank') return { ...pending, ranks: mine ? ranksHeld(state.players[seat].hand) : [] }
   if (pending.type === 'pick') {
     if (!mine) return { ...pending, options: [], cards: [] }
-    const { hand, draw, discards } = state.players[seat]
+    const { draw, discards } = state.players[seat]
+    // A blind card can be picked too, but there is nothing to show of it.
+    const hand = state.players[seat].hand.filter((card) => !isBlind(card))
     if (pending.of === 'pile') return { ...pending, cards: discards.slice(state.soFar.discards - 1, state.soFar.discards) }
     const from = pending.of === 'hand' ? hand : pending.of === 'deck' ? draw : []
     return { ...pending, cards: pending.options.flatMap((key) => from.find((card) => keyOf(card) === key) ?? []) }
@@ -182,7 +194,7 @@ const faceDown = ({ size }: TableHand): TableHand => ({ hand: 'high-card', name:
 
 /** What one player may know about something that happened. */
 function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: number) => boolean, isRunning: boolean): PublicLogEntry {
-  if (entry.type === 'round' || entry.type === 'roundEnd' || entry.seat === seat) {
+  if (entry.type === 'round' || entry.type === 'roundEnd' || entry.type === 'burden' || entry.seat === seat) {
     return entry.type === 'discard' ? { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length } : entry
   }
   // Discards are face down: others see how many, not which.
@@ -207,7 +219,8 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   const isHiddenAt = (at: number) => (other: Seat, hand: number) => at > began && state.players[other].played[hand] !== undefined && hides(other, state.players[other].played[hand])
   return {
     you: seat,
-    hand: you.hand,
+    hand: you.hand.filter((card) => !isBlind(card)),
+    blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),
     themes: you.themes,
     tarots: you.tarots,
     tarotsToDraw: you.tarotDeck.length + you.usedTarots.length,
@@ -239,6 +252,8 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
         isChoosing: phase === 'themes' ? player.themes === null : choosing !== null && !choosing.isReady,
         active,
         gains: player.gains,
+        burdens: player.burdens,
+        owed: player.owed,
       }
     }),
     dealer,

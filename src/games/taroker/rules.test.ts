@@ -236,8 +236,8 @@ describe('what a player can see', () => {
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual([
-      'active', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'played', 'ritualsInHand', 'score',
-      'tarotsInHand', 'turns', 'wins',
+      'active', 'burdens', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'owed', 'played', 'ritualsInHand',
+      'score', 'tarotsInHand', 'turns', 'wins',
     ])
     expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')

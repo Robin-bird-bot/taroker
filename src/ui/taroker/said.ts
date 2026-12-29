@@ -3,7 +3,7 @@ import { HAND } from '../../games/taroker/hands'
 import type { LogLine } from '../table/Panel'
 import { COLORS } from './colors'
 import { suitName } from '../cards/catalogue'
-import { listed, plural, rankWord, result, ritualName, skyCard, tarotName, withArticle } from './words'
+import { burdenName, listed, plural, rankWord, result, ritualName, skyCard, tarotName, withArticle } from './words'
 
 /* What has happened, in words: on the table, in the log and for screen readers. Never a card that is hidden. */
 
@@ -66,6 +66,13 @@ function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrappe
   return `used ${name}${tarot ? ` to take away ${tarotName(tarot)}` : ''}`
 }
 
+/** How a Burden came or went. That it lost a stack can be seen on its badge. */
+function burdenDid({ burden, did, stacks, suit }: Entry<'burden'>): string | null {
+  if (did === 'faded') return null
+  if (did === 'got') return `received ${burdenName(burden)}${stacks === 1 ? '' : ` x${stacks}`}${suit ? `, for ${suitName(suit)}` : ''}`
+  return `${did === 'cured' ? 'cured' : 'got rid of'} ${burdenName(burden)}`
+}
+
 const choosing = (view: TarokerView) => view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : []))
 /** Who everybody is waiting for while themes or Rituals are chosen. */
 export const waitingFor = (view: TarokerView, seats: number[]) => `Waiting for ${listed(seats.map((seat) => nameOf(view, seat)))}`
@@ -108,7 +115,7 @@ export function logLines(view: TarokerView): LogLine[] {
           break
         }
         const along = entry.hand.tarots.map(({ tarot }) => tarotName(tarot))
-        lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}: ${entry.hand.total}` })
+        lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}${entry.spare ? ` and lost ${plural(entry.spare, 'card')}` : ''}: ${entry.hand.total}` })
         break
       }
       case 'discard':
@@ -122,6 +129,11 @@ export function logLines(view: TarokerView): LogLine[] {
         break
       case 'ritual':
         lines.push({ who: who(entry.seat), text: ritualDid(view, entry) })
+        break
+      case 'burden': {
+        const text = burdenDid(entry)
+        if (text) lines.push({ who: who(entry.seat), text })
+      }
     }
   }
   if (view.champion !== null) lines.push({ who: who(view.champion), text: 'won the game' })

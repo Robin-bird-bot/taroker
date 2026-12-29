@@ -29,7 +29,8 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   if (power) return power
   const helper = tarotForCards(view, goodEnough)
   if (helper) return { type: 'tarot', seat, ...helper }
-  if (hand.length === 0) return discardAction(seat, [])
+  // With nothing in sight, a card they cannot see is better than none.
+  if (hand.length === 0) return view.blind.length > 0 ? { type: 'play', seat, cards: [view.blind[0].key] } : discardAction(seat, [])
 
   const plan = bestPlan(view)
   const mayDiscard = view.players[seat].discardsLeft > 0 && soFar.hands === 0

@@ -105,12 +105,22 @@ export interface Choosing {
   before: { active: Active[]; rituals: number }
 }
 
+/** A Burden that a player has. It goes by the name of its theme. */
+export interface Burden {
+  id: Theme
+  /** It loses one after every round, and is gone without any. */
+  stacks: number
+  /** Sanguine: the suit it wants. */
+  suit?: Suit
+}
+
 export interface Player {
   name: string
   /** Rounds won. */
   wins: number
   /** The Constellations of those rounds, oldest first. */
   constellations: ConstellationId[]
+  /** In the order they keep it in. For some Burdens it matters which cards are beside each other. */
   hand: TableCard[]
   draw: TableCard[]
   /** Cards discarded this round, newest last. Cards played this round are in `played`. */
@@ -138,6 +148,9 @@ export interface Player {
   usedRituals: RitualId[]
   /** Rituals in play, in the order they were played. */
   active: Active[]
+  burdens: Burden[]
+  /** Burdens on their way, from the Tarots they played this round. */
+  owed: Pick<Burden, 'id' | 'stacks'>[]
   /** Points that belong to the player and not to a hand, by the Ritual that gave them. */
   gains: { ritual: RitualId; points: number }[]
   /** Suits and ranks that are out of their deck for the whole game. */
@@ -214,6 +227,16 @@ export interface RitualNote {
   /** What only its player may know. */
   own?: { cards?: TableCard[]; tarot?: TarotId }
 }
+/** What became of a Burden. `got` says how many stacks were added. After `faded` it has one less than before. */
+export interface BurdenNote {
+  type: 'burden'
+  round: number
+  seat: Seat
+  burden: Theme
+  did: 'got' | 'faded' | 'ended' | 'cured'
+  stacks?: number
+  suit?: Suit
+}
 /** One card or one Tarot of a hand on the table. */
 export interface Spot {
   seat: Seat
@@ -224,13 +247,15 @@ export interface Spot {
 
 export type LogEntry =
   | { type: 'round'; round: number; constellation: ConstellationId }
-  | { type: 'play'; round: number; seat: Seat; hand: TableHand }
+  /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. */
+  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number }
   | { type: 'discard'; round: number; seat: Seat; cards: TableCard[] }
   /** `on` is the hand it landed on, and how much that hand gained or lost. `at` is the player it was aimed at. */
   | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: { seat: Seat; hand: HandId; change: number }; at?: Seat }
   /** What someone picked. `cards` is how many cards moved because of it. */
   | { type: 'chose'; round: number; seat: Seat; tarot: TarotId; rank?: Rank; cards: number; at?: Seat }
   | RitualNote
+  | BurdenNote
   | { type: 'roundEnd'; round: number; winners: Seat[] }
 
 export interface TarokerState {

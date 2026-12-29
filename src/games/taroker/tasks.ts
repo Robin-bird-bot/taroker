@@ -1,5 +1,6 @@
 import { firstAble, leftOf, type Seat } from '../../engine/turns'
-import { keyOf, type TableCard } from './cards'
+import { goBlind, openEyes, strikeAll } from './burdens'
+import { keyOf, nameOf, type TableCard } from './cards'
 import { drawCards, handSizeOf, worksFor } from './drawing'
 import { having, RITUALS } from './rituals'
 import { closeRound, endRound } from './rounds'
@@ -72,6 +73,7 @@ function startTurn(state: TarokerState, seat: Seat): TarokerState {
   const { discards, extraDraws } = state.players[seat]
   let next: TarokerState = { ...state, turn: seat, soFar: { ...NEW_TURN, discards: discards.length } }
   next = drawCards(withPlayer(next, seat, ({ turns }) => ({ turns: turns + 1, extraDraws: 0 })), seat, extraDraws)
+  next = strikeAll(next, seat)
   for (const { id } of having(worksFor(next, seat), 'turnStarts')) next = RITUALS[id].turnStarts!(next, seat)
   return next
 }
@@ -87,7 +89,9 @@ export function closeTurn(state: TarokerState, seat: Seat, threw: TableCard[] | 
 /** Which Ritual lets this player do something while drawing back up. */
 const helper = (state: TarokerState, seat: Seat, part: 'offersDiscards' | 'drawsSpare') => having(worksFor(state, seat), part)[0]?.id
 
-function drawUp(state: TarokerState, seat: Seat): TarokerState {
+function drawUp(before: TarokerState, seat: Seat): TarokerState {
+  // The turn is over, so they can see everything again. For the next one, other cards may go blind.
+  const state = goBlind(openEyes(before, seat), seat, () => true, true)
   const { hand, draw } = state.players[seat]
   const need = handSizeOf(state.players[seat], state.constellation) - hand.length
   if (need <= 0) return state
@@ -101,7 +105,8 @@ function drawRest(state: TarokerState, task: Extract<Task, { do: 'drawRest' }>):
   if (left > 0 && !fromPile && digger !== undefined && state.soFar.discards > 0) {
     return { ...soon(state, task), pending: { type: 'pick', ritual: digger, seat, of: 'pile', options: ['discards', 'draw'], min: 1, max: 1 } }
   }
-  const next = drawCards(state, seat, left)
+  const held = state.players[seat].hand.map(nameOf)
+  const next = goBlind(drawCards(state, seat, left), seat, (card) => !held.includes(nameOf(card)), false)
   if (!hasSpare) return next
   const drew = next.players[seat].hand.map(keyOf).filter((key) => !had.includes(key))
   return drew.length < 2 ? next : { ...next, pending: { type: 'pick', ritual: helper(next, seat, 'drawsSpare')!, seat, of: 'hand', options: drew, min: 1, max: 1 } }

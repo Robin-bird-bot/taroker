@@ -1,7 +1,7 @@
 import { isJoker, type SuitedCard } from '../../engine/cards'
 import { shuffle } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { keyOf, turnInto, type TableCard } from './cards'
+import { keyOf, open, turnInto, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
 import { having, RITUALS, sumOf, worksOf } from './rituals'
 import { HAND_SIZE, noteRitual, withPlayer, type Active, type Player, type RitualId, type TarokerState, type Work } from './state'
@@ -58,7 +58,7 @@ export function settle(state: TarokerState, seat: Seat): TarokerState {
     for (;;) {
       const eaten = state.players[seat].hand.filter(RITUALS[id].eats!)
       if (eaten.length === 0) break
-      state = withPlayer(state, seat, ({ hand, away }) => ({ hand: hand.filter((card) => !eaten.includes(card)), away: [...away, ...eaten] }))
+      state = withPlayer(state, seat, ({ hand, away }) => ({ hand: hand.filter((card) => !eaten.includes(card)), away: [...away, ...eaten.map(open)] }))
       state = takeTop(gain(state, seat, id, eaten.length, eaten), seat, eaten.length)
     }
   }
@@ -80,7 +80,7 @@ export const takeIn = (state: TarokerState, seat: Seat, cards: TableCard[]): Tar
 /** Takes these cards out of a player's deck and hand for the rest of the round. What left the hand is drawn again. */
 export function banish(state: TarokerState, seat: Seat, isGone: (card: SuitedCard) => boolean): TarokerState {
   const goes = (card: TableCard) => !isJoker(card) && isGone(card)
-  const lost = state.players[seat].hand.filter(goes)
+  const lost = state.players[seat].hand.filter(goes).map(open)
   const next = withPlayer(state, seat, ({ hand, draw, away }) => ({
     hand: hand.filter((card) => !goes(card)),
     draw: draw.filter((card) => !goes(card)),
@@ -111,11 +111,11 @@ export function top(state: TarokerState, seat: Seat): TarokerState {
 export const dropCards = (state: TarokerState, seat: Seat, keys: string[]): TarokerState =>
   withPlayer(state, seat, ({ hand, discards }) => ({
     hand: hand.filter((card) => !keys.includes(keyOf(card))),
-    discards: [...discards, ...hand.filter((card) => keys.includes(keyOf(card)))],
+    discards: [...discards, ...hand.filter((card) => keys.includes(keyOf(card))).map(open)],
   }))
 /** Throws cards from the hand on the discard pile. Potions and Tomes can do something with that. */
 export function throwOut(state: TarokerState, seat: Seat, keys: string[], isTurn: boolean): TarokerState {
-  const cards = state.players[seat].hand.filter((card) => keys.includes(keyOf(card)))
+  const cards = state.players[seat].hand.filter((card) => keys.includes(keyOf(card))).map(open)
   let next = dropCards(state, seat, keys)
   for (const { id } of having(worksFor(state, seat), 'discarded')) next = RITUALS[id].discarded!(next, seat, cards, isTurn)
   return next
