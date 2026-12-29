@@ -2,7 +2,8 @@ import { isJoker } from '../../../engine/cards'
 import { keyOf, type TableCard } from '../cards'
 import { rankPoints, type ScoredCard } from '../hands'
 import type { PowerUse } from '../rituals/effect'
-import { powersNow, type TarokerAction } from '../rules'
+import type { ConstellationId } from '../constellations'
+import { powersNow, type PowerSource, type TarokerAction } from '../rules'
 import type { RitualId, TarotId } from '../state'
 import type { TarokerView } from '../view'
 import { bestTotal, changeOn, GOOD_ENOUGH, weightOf, without, worthKeeping } from './judge'
@@ -55,6 +56,17 @@ const TAROT_VALUES: Partial<Record<TarotId, (view: TarokerView, use: PowerUse, p
   // The Fool goes back to whoever played it.
   'plagued-fool': (view, { on }, paid) => swapped(view, on!, paid) + handAfter(view, paid) / 2 - ANY,
 }
+/** What the Constellation offers. */
+const SKY_VALUES: Partial<Record<ConstellationId, (view: TarokerView, use: PowerUse, paid: TableCard[]) => number>> = {
+  // A Sword for as much of a rival's hand. Those that are needed stay, but nothing is worth keeping for after the round.
+  'sagittarius-rising': (view, { on }, paid) => {
+    const { played } = view.players[on!.seat]
+    const [card] = paid
+    const points = isJoker(card) ? 0 : Math.min(rankPoints(card.rank), played[on!.hand].total)
+    const cost = bestTotal(view, view.hand) - bestTotal(view, without(view.hand, paid)) + (view.players[view.you].handsLeft > 1 ? 3 : 0)
+    return points * -weightOf(view, on!.seat) - cost
+  },
+}
 /** What one card is worth that nobody has seen yet, and a Tarot for a rival. */
 const ANY = 4
 /** Less than this is not worth it. */
@@ -62,12 +74,12 @@ const LEAST = 2
 
 /** The best use of a card power right now, if any is worth it. */
 export function powerMove(view: TarokerView): TarokerAction | null {
-  let best: { from: { ritual: RitualId } | { tarot: TarotId }; use: PowerUse; value: number } | null = null
-  for (const { ritual, tarot, uses } of powersNow(view)) {
-    const valueOf = ritual !== undefined ? VALUES[ritual] : TAROT_VALUES[tarot]
+  let best: { from: PowerSource; use: PowerUse; value: number } | null = null
+  for (const { uses, ...from } of powersNow(view)) {
+    const valueOf = from.ritual !== undefined ? VALUES[from.ritual] : from.tarot !== undefined ? TAROT_VALUES[from.tarot] : SKY_VALUES[from.sky]
     for (const use of uses) {
       const value = valueOf?.(view, use, view.hand.filter((card) => use.cards.includes(keyOf(card)))) ?? 0
-      if (value > (best?.value ?? LEAST)) best = { from: ritual !== undefined ? { ritual } : { tarot }, use, value }
+      if (value > (best?.value ?? LEAST)) best = { from: from as PowerSource, use, value }
     }
   }
   return best && { type: 'power', seat: view.you, ...best.from, ...best.use }

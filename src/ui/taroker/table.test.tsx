@@ -206,10 +206,11 @@ describe('the end of a round', () => {
     [[0, 3], true, undefined, 'Shared with Rook'],
     [[1, 2, 3], false, 'Ash, Vesper and Rook', ''],
   ])('names the winner when it is somebody else, with the score and the stars: %j', (winners, won, who, note) => {
-    const data = dataOf({ ...done, winners, players: done.players.map((player, seat) => ({ ...player, wins: winners.includes(seat) ? 2 : 1 })) })
+    const log = done.log.map((entry) => (entry.type === 'roundEnd' ? { ...entry, winners, given: NAMES.map((_, seat) => (winners.includes(seat) ? 1 : 0)) } : entry))
+    const data = dataOf({ ...done, log, winners, players: done.players.map((player, seat) => ({ ...player, wins: winners.includes(seat) ? 2 : 1 })) })
     expect(data.ending).toMatchObject({ won, isGame: false, note })
     expect(data.ending?.who).toBe(who)
-    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: COLORS[seat], score: data.players.find((player) => player.seat === seat)?.score, stars: 2, isNew: true })))
+    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: COLORS[seat], score: data.players.find((player) => player.seat === seat)?.score, stars: 2, fresh: 1 })))
     expect(data.players.filter((player) => player.isWinner)).toHaveLength(winners.length)
     const html = draw(data)
     expect(html).toContain(`aria-label="${won ? 'Round won' : `${who} won the round`}"`)

@@ -17,8 +17,8 @@ export interface EndingWinner {
   color: string
   score: number
   stars: number
-  /** The last of their stars is for this round. */
-  isNew: boolean
+  /** How many of their stars, the last ones, are for this round. */
+  fresh: number
 }
 
 export interface EndingInfo {
@@ -135,7 +135,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
     if (shown.current) return won && !isGame ? twinkles(word) : undefined
     shown.current = true
     const { innerWidth: width, innerHeight: height } = window
-    if (effects) for (const winner of winners.filter(({ isNew }) => isNew)) begin(giveStar(winner, isGame ? (won ? 1500 : 1100) : 700))
+    if (effects) for (const winner of winners) for (let i = 0; i < winner.fresh; i++) begin(giveStar({ ...winner, stars: winner.stars - winner.fresh + 1 + i }, (isGame ? (won ? 1500 : 1100) : 700) + i * 420))
     if (won === null) later(60, () => sound.even())
     else if (won) {
       later(isGame ? letters.length * 75 + 120 : 120, () => {

@@ -386,5 +386,39 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - When a second hand in one turn is free, it is only an offer, so time running out means Done. A second hand that a Ritual makes you play is played, like any other
 - Choosing your themes has no timer
 
+**Constellations, in general**
+- What a Constellation allows or forbids counts for new hands only. Hands already on the table are never made illegal
+- Nobody can get stuck: with no legal hand and no discard left you get one more discard, and with no cards left to draw your round is over. Only cards you can see count for this. What you throw away with that extra discard cannot come back in the same turn
+- Extra plays, discards and cards also count in a tiebreak
+- Relic of Stars swaps everything at once: hand size, plays, discards and changed cards. With a smaller hand size the last cards go back on the draw pile. The two Constellations you did not choose go to the bottom of their bag
+- Cards that a Constellation makes you discard (Aries Rising, Boötes) are not a discard turn, so Rituals about discarding do not see them
+
+**Rising and Ascended**
+- Boötes: the extra cards come after the altar, also for the first cards of the round, and you discard as many as were extra
+- Cancer Rising needs four cards of one suit that you can see. Cancer Ascended changes 0 to 7 cards. Jokers and cursed face-down cards never change
+- Aquarius Ascended starts with your second turn
+- Aries Rising is skipped when you have no hands left to play
+- Monoceros Rising also plays its card after your last turn
+- Pisces Rising's 4 cards and Virgo's wish come after drawing back up, and only if you have another turn. A rank that is gone from your pile is made for you
+- Pisces Ascended: the free pair draws back up at once and your turn goes on. It does not work together with the turns of Hanged Man and Hermit
+- Sagittarius Rising takes off the plain value of the Sword, from a face-up hand. The Sword goes to your discards
+- Sagittarius Ascended: one hand each turn until somebody has 100 at the end of a turn, then everyone else gets one more turn. It also ends when the cards run out
+- Crux Rising gives back every Tarot of the round, Fools too. Crux Ascended gives them back at the start of your next turn, without Fools. A Tarot that still lies on a hand keeps working there
+- Libra Rising: closest to 60. Libra Ascended counts the cards on the table, exactly as many as it says
+- Hydrus: a straight of 4 cards scores like any other straight
+
+**Planets and Anomalies**
+- Mars: everything you threw away in discard turns, halved and rounded down. Jokers count 10. A score can go below 0
+- Venus: 2 counts as King and so on up to King as 2. Aces stay 11
+- Pluto: every card becomes a 2, 3, 4 or 5 of its own suit, and Jokers stay
+- Saturn doubles only what Tarots add
+- Uranus rolls when it is revealed, and everybody sees the roll
+- Eclipse: there is no altar, and Rituals wait for the next round. Burdens still work
+- Supernova: with fewer than 5 turns, the ten cards come on your last one
+- False Star: a Tarot for each full 40 points. In a tiebreak the tie is played again
+- Comet and Aurora never give more victories than are needed
+- Blood Moon takes a victory and your newest Constellation from everyone under 100, the winner too. In a tiebreak it takes nothing
+- Invasion takes up to 3 random Tarots from each winner, back to their deck
+
 ## Open
 - Needed before star levels are added: Taroker question 7

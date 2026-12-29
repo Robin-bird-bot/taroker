@@ -1,5 +1,6 @@
 import type { Seed } from '../../../engine/random'
 import { keyOf, type TableCard } from '../cards'
+import { isLimited } from '../constellations'
 import { longest } from '../hands'
 import { having } from '../rituals'
 import { canPlayMore, createGame, discardAction, playAction, taroker, type TarokerAction } from '../rules'
@@ -37,6 +38,8 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   // With nothing in sight, a card they cannot see is better than none.
   const mayStop = canPlayMore({ ...view, turn: seat })
   if (mayStop && handsNow(view).length === 0) return { type: 'done', seat }
+  // Nothing they can see may be played. The rules see to it that they can discard then.
+  if (handsNow(view).length === 0 && isLimited(view.constellation) && view.players[seat].discardsLeft > 0) return { type: 'discard', seat, cards: uselessNow(view) }
   if (hand.length === 0) return view.blind.length > 0 ? { type: 'play', seat, cards: [view.blind[0].key] } : discardAction(seat, [])
 
   const plan = bestPlan(view)
@@ -57,12 +60,19 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   return playAction(seat, cards, plan.hand.hand, plan.tarots, hides)
 }
 
+/** What to throw away when nothing can be played: everything but the start of something, and at least one card. */
+function uselessNow(view: TarokerView): string[] {
+  const kept = worthKeeping(view)
+  const useless = [...without(view.hand, kept).map(keyOf), ...view.blind.map(({ key }) => key)]
+  return useless.length > 0 ? useless : view.hand.slice(0, 1).map(keyOf)
+}
+
 /**
  * Blind cards to play along with a hand that has room for more. They can only make it better: when they do not fit,
  * the best hand among the cards counts and the rest go to the discard pile, and new ones come for them.
  */
 function inTheDark(view: TarokerView, { hand, tarots }: Plan): string[] {
-  const room = longest(readingOf(myWorks(view), view.soFar.empress)) - hand.cards.length
+  const room = longest(readingOf(myWorks(view), view.soFar.empress, view.constellation)) - hand.cards.length
   const dark = view.blind.map(({ key }) => key).slice(0, Math.max(0, room))
   const picked = [...hand.cards.map(({ card }) => keyOf(card)), ...dark]
   return dark.length > 0 && tarots.every((held) => cannotJoin(view, tarotOf(held), picked, null) === null) ? dark : []

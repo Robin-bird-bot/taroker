@@ -17,6 +17,7 @@ import { thumb, useThumb } from '../../table/thumb'
 import { TurnTimer } from '../../table/TurnTimer'
 import { held, type LookedAt, type OnLook } from '../looking'
 import { burdenArt, Pips, SkyName, Wins } from '../pieces'
+import { signed } from '../words'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
 import type { Box } from './altarPlaces'
@@ -244,9 +245,10 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
             ))}
             {player.gains.length > 0 && (
               <li className="gains">
-                {player.gains.map(({ ritual, points }) => (
-                  <span key={ritual.id} data-gain={`${player.seat}-${ritual.id}`} role="img" aria-label={`${ritual.name}: +${points}`}>
-                    <img src={ritualArt(ritual.id)} alt="" />+{points}
+                {player.gains.map(({ key, name, ritual, points }) => (
+                  <span key={key} data-gain={`${player.seat}-${key}`} role="img" aria-label={`${name}: ${signed(points)}`}>
+                    {ritual ? <img src={ritualArt(ritual.id)} alt="" /> : `${name} `}
+                    {signed(points)}
                   </span>
                 ))}
               </li>

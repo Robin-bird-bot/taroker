@@ -121,7 +121,7 @@ See `docs/phases/phase-6c.md`.
 - [x] Blurry item art fixed
 - [ ] 25 Rising and 25 Ascended Constellations: rules, cards, reveals, tables, borders, music
 - [ ] 12 Planets and 6 Anomalies, and Cloudy Sky as a basic one
-- [ ] Four ways the chances move, four levels, own odds
+- [x] Four ways the chances move, four levels, own odds
 - [x] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
 - [x] Turn timer
 - [ ] The ritual circle shows what everyone picked

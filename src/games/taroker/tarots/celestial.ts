@@ -42,7 +42,7 @@ const isAbove = (card: TableCard, { hand, cards: [first] }: PlayedHand) =>
   hand.includes('straight') && !isJoker(card) && !isJoker(first.card) && (card.rank === 'A' ? first.card.rank === 'K' : RANKS.indexOf(card.rank) === RANKS.indexOf(first.card.rank) + 1)
 /** Puts a card into whichever of a player's hands gains most from it. Null when it fits none. */
 function add(state: TarokerState, seat: Seat, card: TableCard): TarokerState | null {
-  const worth = (now: TarokerState) => roundScore(tableHands(now.players[seat], now.constellation))
+  const worth = (now: TarokerState) => roundScore(tableHands(now.players[seat], now))
   const ways = state.players[seat].played
     .filter((hand) => belongs(card, hand))
     .map(({ id }) => changeHand(state, { seat, id }, (hand) => ({ cards: isAbove(card, hand) ? [valued(card), ...hand.cards] : [...hand.cards, valued(card)] })))

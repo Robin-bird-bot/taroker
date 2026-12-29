@@ -5,6 +5,7 @@ import { longest, type HandId } from '../../games/taroker/hands'
 import { having, worksOf } from '../../games/taroker/rituals'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { powersNow } from '../../games/taroker/rules'
+import { CONSTELLATION_IDS, type ConstellationId } from '../../games/taroker/constellations'
 import { handsFrom, readingOf, type HandScore } from '../../games/taroker/scoring'
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
@@ -17,7 +18,8 @@ import { handKey, spotKey } from './spots'
  */
 
 /** What gives you a card power: a Ritual by its number, or a Tarot by its name. */
-export type PowerId = RitualId | TarotId
+export type PowerId = RitualId | TarotId | ConstellationId
+export const isSky = (by: PowerId): by is ConstellationId => CONSTELLATION_IDS.includes(by as ConstellationId)
 
 /** What you have done at the table that is not a move yet. */
 export interface Selection {
@@ -67,7 +69,7 @@ export function pickNext(view: TarokerView, { picked }: Selection, id: string): 
 export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined; isUnseen: boolean } {
   const cards = pickedCards(view, selection)
   const setting = settingNow(view)
-  if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!)) }
+  if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!, setting.empress, view.constellation)) }
   const all = handsFrom(cards, view.constellation, setting)
   return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0], isUnseen: false }
 }
@@ -145,9 +147,9 @@ export const canHide = ({ players, you }: TarokerView) => having(worksOf(players
 export function powersFor(view: TarokerView, selection: Selection): { by: PowerId; uses: PowerUse[] }[] {
   if (pickedTarots(view, selection).length > 0) return []
   const keys = pickedCards(view, selection).map(keyOf)
-  return powersNow(view).flatMap(({ ritual, tarot, uses }) => {
+  return powersNow(view).flatMap(({ ritual, tarot, sky, uses }) => {
     const fitting = uses.filter(({ cards }) => cards.length === 0 || (cards.length === keys.length && cards.every((key) => keys.includes(key))))
-    return fitting.length > 0 ? [{ by: ritual ?? tarot!, uses: fitting }] : []
+    return fitting.length > 0 ? [{ by: (ritual ?? tarot ?? sky)!, uses: fitting }] : []
   })
 }
 /** Where a power can be used, once its button has been pressed. One that also needs one of your own hands asks for that second. */

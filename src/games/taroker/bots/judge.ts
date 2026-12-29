@@ -1,8 +1,9 @@
 import { everyPlayingCard, isJoker, RANKS, SUITS, type Rank, type SuitedCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
+import { constellation } from '../constellations'
 import { handsPerTurn } from '../drawing'
-import { LONE_JOKER, rankPoints } from '../hands'
+import { LONE_JOKER, rankPoints, straightSpan } from '../hands'
 import { having, worksOf } from '../rituals'
 import { changeByBurdens, changeInHand, legalHands, readingOf } from '../scoring'
 import { tarotOf, type Attached, type HeldTarot, type TableHand, type Work } from '../state'
@@ -31,8 +32,10 @@ export function cardWorth(view: TarokerView, card: TableCard): number {
   const works = myWorks(view)
   const { change, isAsh } = changeByBurdens(card, view.players[view.you].burdens, works)
   if (isAsh) return isReal(card) ? 0 : 3
-  if (!isReal(card)) return Math.max(0, (readingOf(works).emptyJokers ? 0 : LONE_JOKER) + change) + 5
-  return Math.max(0, rankPoints(card.rank) + changeInHand(card, view.constellation, works) + change)
+  const fromSky = changeInHand(card, view.constellation, works, view.roll)
+  if (!isReal(card)) return Math.max(0, (readingOf(works).emptyJokers ? 0 : LONE_JOKER) + fromSky + change) + 5
+  const value = rankPoints(card.rank) + fromSky + change
+  return constellation(view.constellation).below ? value : Math.max(0, value)
 }
 /** Cards on fire are worth nothing after this turn. So playing these saves something, if there is another turn. */
 export const saves = (view: TarokerView, cards: readonly TableCard[]) =>
@@ -52,7 +55,7 @@ export function worthKeeping(view: TarokerView): TableCard[] {
   const run = longest(RUNS.map((ranks) => ranks.flatMap((rank) => suited.find((card) => card.rank === rank) ?? [])))
   const with_ = (cards: TableCard[]) => [...jokers, ...cards]
   // One card short of a straight or a flush.
-  const near = readingOf(myWorks(view)).four ? 3 : 4
+  const near = straightSpan(readingOf(myWorks(view), false, view.constellation)).from - 1
 
   // For two hands in one turn, every pair counts.
   if (playsTwo(view)) {
@@ -77,7 +80,7 @@ export const bestTotal = (view: TarokerView, cards: TableCard[], more?: Work[], 
 
 /** What a player's hands would score in all if they were these. */
 export const scoreAfter = (view: TarokerView, seat: Seat, played: Omit<TableHand, 'name' | 'steps' | 'total'>[], handsLeft = view.players[seat].handsLeft) =>
-  fullScore(view.players[seat], tableHands({ ...view.players[seat], played, handsLeft }, view.constellation))
+  fullScore(view.players[seat], tableHands({ ...view.players[seat], played, handsLeft }, view))
 /** How much one change to a hand on the table would change its player's score. */
 export function changeOn(view: TarokerView, seat: Seat, index: number, change: (hand: TableHand) => Partial<TableHand>): number {
   const { played } = view.players[seat]

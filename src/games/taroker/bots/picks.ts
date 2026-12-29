@@ -8,7 +8,7 @@ import type { Answer } from '../tarots'
 import type { PublicPending, TarokerView } from '../view'
 import { worthNow } from './altar'
 import { answerTarot } from './asked'
-import { bestTotal, cardWorth, countOf, GOOD_ENOUGH, highest, isReal, without, worthKeeping } from './judge'
+import { bestTotal, cardWorth, countOf, GOOD_ENOUGH, handsNow, highest, isReal, without, worthKeeping } from './judge'
 
 /* How a bot answers what cards ask. */
 
@@ -19,8 +19,8 @@ const WANTED: TarotId[] = [
   'hermit', 'judgement', 'strength', 'devil', 'moon', 'tower', 'magician', 'fool', 'temperance', 'world', 'justice', 'star', 'chariot', 'lovers', 'hierophant', 'high-priestess',
   'emperor', 'empress', 'death', 'hanged-man', 'sun', 'wheel-of-fortune',
 ]
-const rankWorth = (view: TarokerView, rank: Rank) => rankPoints(rank) + changeInHand({ suit: 'cups', rank }, view.constellation)
-const suitWorth = (view: TarokerView, suit: Suit) => changeInHand({ suit, rank: '9' }, view.constellation)
+const rankWorth = (view: TarokerView, rank: Rank) => rankPoints(rank) + changeInHand({ suit: 'cups', rank }, view.constellation, [], view.roll)
+const suitWorth = (view: TarokerView, suit: Suit) => changeInHand({ suit, rank: '9' }, view.constellation, [], view.roll)
 const inSuit = (view: TarokerView, suit: Suit) => view.hand.filter((card) => isReal(card) && card.suit === suit).length
 
 /** How good each option is for a Ritual that asks for one thing. The best ones are picked. */
@@ -76,6 +76,19 @@ const pickFor = (view: TarokerView, pending: Pick): string[] => {
   return picks.length >= min ? picks : [...picks, ...options.filter((option) => !picks.includes(option))].slice(0, min)
 }
 
+/** What the Constellation asks: a rank to build on, or cards to part with. */
+function pickForSky(view: TarokerView, { of, options, min }: Extract<PublicPending, { type: 'pick'; sky: ConstellationId }>): string[] {
+  if (of === 'ranks') return highest(options as Rank[], (rank) => countOf(view.hand, rank) * 8 + rankWorth(view, rank)).slice(0, min)
+  const best = handsNow(view)[0]?.cards.map(({ card }) => card) ?? []
+  const kept = worthKeeping(view)
+  // One that nobody can see is worth about as much as any card.
+  const useOf = (key: string) => {
+    const card = view.hand.find((each) => keyOf(each) === key)
+    return card ? (best.includes(card) ? 40 : 0) + (kept.includes(card) ? 20 : 0) + cardWorth(view, card) : 8
+  }
+  return highest(options, (key) => -useOf(key)).slice(0, min)
+}
+
 /** A valuable rank that this turn's best hand does not need. */
 export function spareRank(view: TarokerView, used: TableCard[]): Rank | null {
   const spare = without(view.hand, used).filter(isReal).filter((card) => countOf(used, card.rank) === 0)
@@ -86,7 +99,7 @@ export function spareRank(view: TarokerView, used: TableCard[]): Rank | null {
 /** Picks what a card asks for. `used` are the cards of the best hand they hold. */
 export function answer(view: TarokerView, pending: PublicPending, used: TableCard[]): Answer {
   const { hand } = view
-  if (pending.type === 'pick') return { picks: pending.tarot ? answerTarot(view, pending) : pickFor(view, pending) }
+  if (pending.type === 'pick') return { picks: pending.tarot ? answerTarot(view, pending) : pending.sky ? pickForSky(view, pending) : pickFor(view, pending) }
   if (pending.type === 'rank') {
     const worth = (rank: Rank) => cardWorth(view, hand.find((card) => isReal(card) && card.rank === rank)!)
     // Justice builds on the biggest group. The Sun gives up something this hand does not need.

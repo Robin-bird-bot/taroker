@@ -9,7 +9,7 @@ import { crossing, dug, facesToBurn, joined, likelySuit, looseCards, lowCard, mo
 
 /* How a bot answers what the themed Tarots ask. `themed.ts` says what they are worth, and picks the same things. */
 
-export type TarotQuestion = Extract<PublicPending, { type: 'pick'; ritual?: undefined }>
+export type TarotQuestion = Extract<PublicPending, { type: 'pick'; tarot: TarotId }>
 
 /** Whether the hand that the Tarot lies on has just been played. If not, this turn's hand still needs its cards. */
 const isPlayed = ({ log }: TarokerView) => log.findLast(({ type }) => type === 'play' || type === 'tarot')?.type === 'play'

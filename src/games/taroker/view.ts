@@ -1,13 +1,13 @@
 import { isJoker, RANKS, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { isBlind, isFace, keyOf, type TableCard } from './cards'
-import { constellation, type ConstellationId } from './constellations'
+import { constellation, type Around, type ConstellationId } from './constellations'
 import { handSizeOf } from './drawing'
 import type { HandId } from './hands'
 import { withAltarInPlay } from './laying'
 import { costOf } from './playing'
 import { sumOf, worksOf } from './rituals'
-import { score, type Setting, type Working } from './scoring'
+import { asPlayed, score, type Setting, type Working } from './scoring'
 import type { GameSettings } from './settings'
 import {
   NEW_TURN,
@@ -52,8 +52,22 @@ export function worksOn(played: readonly PlayedHand[], index: number): Working[]
   return [...[...own, ...reached].sort((a, b) => a.at - b.at).map(({ at: _, ...working }) => working), ...hits]
 }
 
+/** What the Constellation of a round is, with the number that was rolled for it. */
+type Round = Pick<TarokerState, 'constellation' | 'roll'>
+type Hands = readonly Pick<PlayedHand, 'hand' | 'cards'>[]
+/** What a Constellation can ask about a player. For a hand on the table, `at` says which it is. */
+function aroundOf(played: Hands, wins: number, kind: HandId | null, roll: number, at?: number): Around {
+  return {
+    roll,
+    wins,
+    highCards: played.flatMap(({ hand, cards }, i) => (i !== at && hand === 'high-card' ? cards.slice(0, 1).map(asPlayed) : [])),
+    ranks: played.flatMap(({ cards }) => cards.flatMap((card) => asPlayed(card).rank ?? [])),
+    kind,
+  }
+}
+
 /** A player's hands on the table, with their scores as they are now. */
-export function tableHands({ played, handsLeft, active, burdens }: Pick<Player, 'played' | 'handsLeft' | 'active' | 'burdens'>, sky: ConstellationId): TableHand[] {
+export function tableHands({ played, handsLeft, active, burdens, wins }: Pick<Player, 'played' | 'handsLeft' | 'active' | 'burdens' | 'wins'>, { constellation: sky, roll }: Round): TableHand[] {
   const works = worksOf(active)
   return played.map(({ hand, cards, ...rest }, i) => ({
     ...rest,
@@ -70,31 +84,37 @@ export function tableHands({ played, handsLeft, active, burdens }: Pick<Player, 
         empress: rest.empress,
         repeats: played.slice(0, i).some((earlier) => earlier.hand === hand),
         follows: rest.follows,
+        around: aroundOf(played, wins, null, roll, i),
+        struck: rest.struck,
       },
     ),
   }))
 }
 
 export const roundScore = (hands: readonly TableHand[]) => hands.reduce((sum, hand) => sum + hand.total, 0)
-/** Everything a player has scored: their hands, and the points their Rituals gave them. */
+/** Everything a player has scored: their hands, and the points that Rituals and the Constellation gave them. */
 export const fullScore = ({ gains }: Pick<Player, 'gains'>, hands: readonly TableHand[]) => gains.reduce((sum, { points }) => sum + points, roundScore(hands))
 
-/** What the hand a player plays next is played under. `soFar` is what they did in this turn, if it is theirs. */
-export function settingOf({ active, burdens, played, lastTurn, handsLeft }: Pick<Player, 'active' | 'burdens' | 'played' | 'lastTurn' | 'handsLeft'>, soFar: SoFar = NEW_TURN): Setting {
+type InTurn = Pick<Player, 'active' | 'burdens' | 'lastTurn' | 'handsLeft' | 'wins'> & { played: Hands; sky: Pick<Player['sky'], 'kind'> }
+/** What the hand a player plays next is played under. What was done in this turn only matters if it is theirs. */
+export function settingOf({ players, turn, soFar: now, constellation: sky, roll, raceOver }: Round & Pick<TarokerState, 'turn' | 'soFar' | 'raceOver'> & { players: readonly InTurn[] }, seat: Seat): Setting {
+  const { active, burdens, played, lastTurn, handsLeft, wins, sky: { kind } } = players[seat]
+  const soFar = turn === seat ? now : NEW_TURN
   const { empress, chain } = soFar
   return {
     works: worksOf(active),
     burdens,
     before: played.map(({ hand }) => hand),
-    isLast: handsLeft === costOf({ turn: 0, soFar, players: [{ active, handsLeft }] }),
+    isLast: handsLeft === costOf({ turn: 0, soFar, constellation: sky, raceOver, players: [{ active, handsLeft }] }),
     follows: lastTurn === 'hand',
     ...(empress && { empress }),
-    ...(chain && { bars: { chain } }),
+    bars: chain ? { chain } : {},
+    around: aroundOf(played, wins, kind, roll),
   }
 }
 
 /** The same for the player who is looking. */
-export const settingNow = ({ players, you, turn, soFar }: TarokerView): Setting => settingOf(players[you], turn === you ? soFar : NEW_TURN)
+export const settingNow = (view: TarokerView): Setting => settingOf(view, view.you)
 
 export interface PublicPlayer {
   name: string
@@ -122,6 +142,8 @@ export interface PublicPlayer {
   /** Rituals in play, and the points they gave their player. */
   active: Active[]
   gains: Player['gains']
+  /** What the Constellation remembers about them, as far as you may know it. */
+  sky: Pick<Player['sky'], 'kind' | 'grown'>
   burdens: Burden[]
   /** The ones their Tarots of this round will bring them. */
   owed: Player['owed']
@@ -172,6 +194,10 @@ export interface TarokerView {
   soFar: SoFar
   pending: PublicPending | null
   constellation: ConstellationId
+  /** Uranus: the number that was rolled. */
+  roll: number
+  /** Sagittarius Ascended: somebody has enough points. */
+  raceOver: boolean
   /** How many cards you draw back up to, and how many turns a round has. The Constellation can change them. */
   handSize: number
   handsPerRound: number
@@ -185,10 +211,10 @@ export interface TarokerView {
 
 /** How many turns everyone gets this round, before their Rituals change it. */
 export function roundLimits({ settings: { hands, discards }, constellation: sky, tiebreak }: Pick<TarokerState, 'settings' | 'constellation' | 'tiebreak'>) {
-  const { extraPlays = 0 } = constellation(sky)
+  const all = constellation(sky)
   return {
-    handsPerRound: (tiebreak > 0 ? 1 : hands) + extraPlays,
-    discardsPerRound: tiebreak > 0 ? 0 : discards,
+    handsPerRound: (all.plays ?? (tiebreak > 0 ? 1 : hands)) + (all.extraPlays ?? 0),
+    discardsPerRound: all.discards ?? (tiebreak > 0 ? 0 : discards),
   }
 }
 
@@ -240,9 +266,9 @@ function entryFor(entry: LogEntry, seat: Seat, isRunning: boolean): PublicLogEnt
     const { unseen: _, ...rest } = entry
     return entry.hand.faceDown && isRunning ? { ...rest, hand: faceDown(entry.hand) } : rest
   }
-  if (entry.type !== 'ritual' && entry.type !== 'chose') return entry
+  if (entry.type !== 'ritual' && entry.type !== 'chose' && entry.type !== 'sky') return entry
   const { own: _, ...open } = entry
-  if (open.type === 'chose' || !open.on || !(open.isHidden && isRunning)) return open
+  if (open.type !== 'ritual' || !open.on || !(open.isHidden && isRunning)) return open
   const { took: __, put: ___, on, ...rest } = open
   return { ...rest, on: { seat: on.seat, hand: on.hand } } satisfies RitualNote
 }
@@ -272,7 +298,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     discards: you.discards,
     players: state.players.map((each, other) => {
       const player = other === seat ? you : each
-      const played = tableHands(player, state.constellation).map((hand) => (hides(other, hand) ? faceDown(hand) : hand))
+      const played = tableHands(player, state).map((hand) => (hides(other, hand) ? faceDown(hand) : hand))
       const { choosing } = player
       const { active, rituals } = choosing && other !== seat ? choosing.before : { active: player.active, rituals: player.rituals.length }
       return {
@@ -293,6 +319,8 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
         isChoosing: phase === 'themes' ? player.themes === null : choosing !== null && !choosing.isReady,
         active,
         gains: player.gains,
+        // The kind of a hand that lies face down is a secret.
+        sky: { grown: player.sky.grown, kind: other !== seat && !isOpen && player.played.some(({ faceDown }) => faceDown) ? null : player.sky.kind },
         burdens: player.burdens,
         owed: player.owed,
       }
@@ -307,6 +335,8 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     soFar: turn === seat ? soFar : { ...soFar, kings: 0, ...(soFar.chain && { chain: [] }) },
     pending: pending && pendingFor(state, pending, seat),
     constellation: state.constellation,
+    roll: state.roll,
+    raceOver: state.raceOver,
     handSize: handSizeOf(you, state),
     ...roundLimits(state),
     winners,

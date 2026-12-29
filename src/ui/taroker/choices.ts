@@ -7,7 +7,7 @@ import { tarotOf, type HeldTarot, type RitualId, type TarotPick } from '../../ga
 import { settingNow, type PublicPending, type TarokerView } from '../../games/taroker/view'
 import { handKey, seatKey, spotKey } from './spots'
 import type { TarokerScene } from './tableData'
-import { nextWantOf, tarotWants, wantsOf } from './wants'
+import { nextWantOf, skyWants, tarotWants, wantsOf } from './wants'
 import { asItem, cardName, rankName, suitName, type AnyCard } from '../cards/catalogue'
 import { rankWord, ritualCard, skyCard, tarotCard, tarotName, type SkyInfo } from './words'
 
@@ -25,6 +25,8 @@ export interface NamedCard {
 export interface Worker {
   ritual?: RitualText
   tarot?: AnyCard
+  /** Or the Constellation. */
+  sky?: SkyInfo
   name: string
   wants: string
 }
@@ -107,7 +109,7 @@ function lying(players: TarokerScene['players'], { on, options }: TarotPick): Re
 export function choice(view: TarokerScene): TableChoice | null {
   const { pending } = view
   if (pending?.seat !== view.you) return null
-  if (pending.type === 'pick') return pending.tarot ? themedChoice(view, pending) : ritualChoice(view, pending)
+  if (pending.type === 'pick') return pending.tarot ? themedChoice(view, pending) : pending.sky ? skyChoice(view, pending) : ritualChoice(view, pending)
   const { tarot } = pending
   const worker = { tarot: tarotFace(tarot).item, name: tarotName(tarot), wants: tarotCard(tarot).full }
   const shared = { id: `${tarot}-${view.log.length}`, worker, of: 'cards' as const }
@@ -183,6 +185,16 @@ function themedChoice({ players, log }: TarokerScene, pending: Extract<Asking, {
     default:
       return null
   }
+}
+
+type SkyAsking = Extract<Asking, { sky: ConstellationId }>
+export const skyWorker = ({ sky, min }: Pick<SkyAsking, 'sky' | 'min'>): Worker => ({ sky: skyCard(sky), name: skyCard(sky).name, wants: skyWants(sky, min) })
+/** The Constellation asks: for a rank, or for cards to part with. */
+function skyChoice(view: TarokerScene, pending: SkyAsking): TableChoice {
+  const { sky, of, options, min: least, max: most, cards } = pending
+  const asked = { id: `${sky}-${view.log.length}-${options.join()}`, worker: skyWorker(pending), of: 'cards' as const, least, most }
+  if (of === 'ranks') return { ...asked, pick: 'take', from: 'nowhere', cards: rankCards(options) }
+  return { ...asked, pick: 'cross', from: 'fan', cards: ownCards(options, cards) }
 }
 
 function ritualChoice(view: TarokerScene, pending: Extract<Asking, { ritual: number }>): TableChoice | null {

@@ -76,6 +76,8 @@ export interface PlayedHand extends Arrangement, Part {
   parts?: Part[]
   /** What Tarots on other hands do to it. */
   hits?: { tarot: TarotId; points: number }[]
+  /** Sagittarius: the value of all Swords that were thrown at it. */
+  struck?: number
   /** Played right after another hand of the same player, with no discard in between. */
   follows?: true
   /** Relic of Shadows. Only its player knows what it is, until the round ends. */
@@ -130,6 +132,30 @@ export interface Burden {
   suit?: Suit
 }
 
+/** What the Constellation of the round has to remember about a player. All of it starts anew with every round. */
+export interface UnderSky {
+  /** Places their hand has gained. */
+  grown: number
+  /** The first kind of hand they played. */
+  kind: HandId | null
+  /** Play turns they were given. */
+  plays: number
+  /** The value of everything they threw away in discard turns. */
+  tossed: number
+  /** Cards to draw once they have drawn back up, and cards whose rank they may choose. */
+  extra: number
+  wishes: number
+  /** What they held when their last turn started, by name. */
+  held: string[]
+  /** The Tarots they have used, but for those that came back. */
+  used: HeldTarot[]
+  /** Supernova: their cards have come. */
+  burst: boolean
+}
+export const CLEAR_SKY: UnderSky = { grown: 0, kind: null, plays: 0, tossed: 0, extra: 0, wishes: 0, held: [], used: [], burst: false }
+/** Points for a player and not for a hand, and what gave them: a Ritual or the Constellation. */
+export type Gain = { points: number } & ({ ritual: RitualId; sky?: undefined } | { sky: ConstellationId; ritual?: undefined })
+
 export interface Player {
   name: string
   /** Rounds won. */
@@ -167,8 +193,9 @@ export interface Player {
   burdens: Burden[]
   /** Burdens on their way, from the Tarots they played this round. */
   owed: Pick<Burden, 'id' | 'stacks'>[]
-  /** Points that belong to the player and not to a hand, by the Ritual that gave them. */
-  gains: { ritual: RitualId; points: number }[]
+  /** Points that belong to the player and not to a hand. The Constellation can also take some. */
+  gains: Gain[]
+  sky: UnderSky
   /** Suits and ranks that are out of their deck for the whole game. */
   gone: { suits: Suit[]; ranks: Rank[] }
   /** Cards nobody can draw this round: those that are gone, and those that were eaten. */
@@ -208,7 +235,9 @@ export type Pending =
   /** A rank the player holds. */
   | { type: 'rank'; tarot: TarotId; seat: Seat }
   /** What a Ritual asks. `min` to `max` of the options, each once. For some, the order counts. */
-  | (Question & { ritual: RitualId; tarot?: undefined; from?: Seat })
+  | (Question & { ritual: RitualId; tarot?: undefined; sky?: undefined; from?: Seat })
+  /** What the Constellation asks. */
+  | (Question & { sky: ConstellationId; ritual?: undefined; tarot?: undefined })
   /** What a Tarot asks. */
   | TarotPick
 interface Question {
@@ -222,6 +251,7 @@ interface Question {
 export interface TarotPick extends Question {
   tarot: TarotId
   ritual?: undefined
+  sky?: undefined
   held: HeldTarot
   /** The hand it lies on. */
   on?: HandRef
@@ -309,6 +339,34 @@ export interface TarotNote {
   /** What only its player may know. */
   own?: { cards: TableCard[] }
 }
+/** What the Constellation did for a player, or to them. */
+export interface SkyNote {
+  type: 'sky'
+  round: number
+  seat: Seat
+  sky: ConstellationId
+  /**
+   * - `gave` and `took`: the numbers say what. With `on`, points were taken off that hand by the player
+   * - `changed`: cards in their hand became others
+   * - `threw`: cards left their hand
+   * - `back`: Tarots came back to their hand
+   * - `helped`: they could not play anything, so they got a discard turn
+   * - `stuck`: they could not play anything and had nothing left to draw, so the round is over for them
+   * - `won`: they were the first to have enough points
+   */
+  did: 'gave' | 'took' | 'changed' | 'threw' | 'back' | 'helped' | 'stuck' | 'won'
+  cards?: number
+  tarots?: number
+  points?: number
+  /** Play turns, places in the hand and victories. */
+  plays?: number
+  places?: number
+  wins?: number
+  rank?: Rank
+  on?: Spot
+  /** What only its player may know. */
+  own?: { cards?: TableCard[]; tarots?: HeldTarot[] }
+}
 /** One card or one Tarot of a hand on the table. */
 export interface Spot {
   seat: Seat
@@ -322,15 +380,17 @@ export type Unseen = Record<string, string>
 
 export type LogEntry =
   | { type: 'round'; round: number; constellation: ConstellationId }
-  /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. */
-  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen }
+  /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. `isBySky`: the Constellation played it. */
+  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen; isBySky?: true }
   | { type: 'discard'; round: number; seat: Seat; cards: TableCard[]; unseen?: Unseen }
   /** `on` is the hand it landed on, and how much that hand gained or lost. `at` is the player it was aimed at. */
   | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: HandRef & { hand: HandId; change: number }; at?: Seat }
   | TarotNote
   | RitualNote
   | BurdenNote
-  | { type: 'roundEnd'; round: number; winners: Seat[] }
+  | SkyNote
+  /** `given`: the victories each player has more than before, or fewer. */
+  | { type: 'roundEnd'; round: number; winners: Seat[]; given: number[] }
 
 export interface TarokerState {
   seed: Seed
@@ -360,6 +420,10 @@ export interface TarokerState {
   todo: Task[]
   /** The one that affects everyone this round. */
   constellation: ConstellationId
+  /** Uranus: the number that was rolled for the round. */
+  roll: number
+  /** Sagittarius Ascended: somebody has enough points, so everyone else has one more turn. */
+  raceOver: boolean
   skies: Skies
   /** Who won the round that just ended. Everyone who tied. */
   winners: Seat[]
@@ -399,6 +463,12 @@ export function noteRitual(state: TarokerState, seat: Seat, ritual: RitualId, di
   const isHidden = what.on && state.players[what.on.seat].played[what.on.hand]?.faceDown
   return note(state, { type: 'ritual', round: state.round, seat, ritual, did, ...what, ...(isHidden && { isHidden }) })
 }
+/** Writes down what the Constellation did. */
+export const noteSky = (state: TarokerState, seat: Seat, did: SkyNote['did'], what: Partial<SkyNote> = {}): TarokerState =>
+  note(state, { type: 'sky', round: state.round, seat, sky: state.constellation, did, ...what })
+/** The state with something changed that the Constellation remembers about a player. */
+export const withSky = (state: TarokerState, seat: Seat, change: (sky: UnderSky) => Partial<UnderSky>): TarokerState =>
+  withPlayer(state, seat, ({ sky }) => ({ sky: { ...sky, ...change(sky) } }))
 /** Writes down what came of a Tarot. */
 export const noteTarot = (state: TarokerState, seat: Seat, tarot: TarotId, cards: number, what: Partial<TarotNote> = {}): TarokerState =>
   note(state, { type: 'chose', round: state.round, seat, tarot, cards, ...what })

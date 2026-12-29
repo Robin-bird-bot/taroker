@@ -1,5 +1,5 @@
 import { altarRefusal, freePlaces, partnersOf, stillHeld } from '../altar'
-import { constellation, CONSTELLATION_IDS } from '../constellations'
+import { BY_TIER, constellation } from '../constellations'
 import { rankPoints, type HandId } from '../hands'
 import { LINEN_WRAPS, potionsOfOthers, RITUAL_IDS, RITUALS, typeOf } from '../rituals'
 import type { TarokerAction } from '../rules'
@@ -56,7 +56,7 @@ const FITS: Partial<Record<RitualId, (view: TarokerView) => number>> = {
   /* Swiftness */ 63: ({ handsPerRound }) => (handsPerRound > 1 ? usual(63) : 0),
   /* Foresight */ 61: (view) => Math.max(2, usual(61) + (GOOD_ENOUGH - bestTotal(view, view.hand)) / 3),
   /* Royalstart */ 52: (view) => usual(52) + (view.hand.some((card) => isReal(card) && rankPoints(card.rank) > 10 && card.rank !== 'A') ? 0 : 4),
-  /* Stars */ 69: (view) => usual(69) + mean(CONSTELLATION_IDS.map((sky) => bestTotal(view, view.hand, [], sky))) - bestTotal(view, view.hand),
+  /* Stars */ 69: (view) => usual(69) + mean(BY_TIER.basic.map((sky) => bestTotal(view, view.hand, [], sky))) - bestTotal(view, view.hand),
   /* Protection */ 70: (view) => 1 + lost(view),
   /* Stonewall */ 80: (view) => 1 + lost(view) * 0.55,
   /* Purity */ 245: (view) => relief(view, 'now', THEMES),
@@ -72,7 +72,7 @@ export const potionsAround = ({ players, you }: TarokerView): RitualId[] => poti
 
 /** Points this round's cards are about to lose. */
 function lost(view: TarokerView): number {
-  const loss = (cards: Parameters<typeof changeInHand>[0][]) => cards.map((card) => Math.max(0, -changeInHand(card, view.constellation)))
+  const loss = (cards: Parameters<typeof changeInHand>[0][]) => cards.map((card) => Math.max(0, -changeInHand(card, view.constellation, [], view.roll)))
   return loss(view.hand).reduce((sum, points) => sum + points, 0) * 0.7 + cardsLater(view) * mean(loss(DECK))
 }
 
@@ -82,7 +82,7 @@ export function worthNow(view: TarokerView, id: RitualId): number {
   if (fits) return fits(view)
   const { card, hand, reading } = RITUALS[id]
   if (card) {
-    const each = (cards: Parameters<typeof card>[0][]) => cards.map((one) => card(one, changeInHand(one, view.constellation) < 0))
+    const each = (cards: Parameters<typeof card>[0][]) => cards.map((one) => card(one, changeInHand(one, view.constellation, [], view.roll) < 0))
     const [now] = handsNow(view, view.hand, [{ id }])
     return each(now?.cards.map((made) => made.card) ?? []).reduce((sum, points) => sum + points, 0) + cardsLater(view) * mean(each(DECK))
   }

@@ -34,9 +34,7 @@ export function drawSky({ skies, seed, players, settings: { sky } }: Source, rou
   let chance: number
   ;[chance, seed] = random(seed)
   chance *= 100
-  // Until the rare ones have their rules, all rounds are basic ones.
-  const kinds = sky.kinds.filter((tier) => BY_TIER[tier].length > 0)
-  const odds = oddsIn({ ...sky, kinds: kinds.length > 0 ? kinds : ['basic'] }, round)
+  const odds = oddsIn(sky, round)
   // Rounding can leave a last bit over. Then it is the last kind that can come at all.
   const tier = TIERS.find((_, i) => (chance -= odds[i]) < 0) ?? TIERS.findLast((_, i) => odds[i] > 0)!
   if (tier === 'basic') {

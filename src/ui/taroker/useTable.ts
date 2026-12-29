@@ -10,7 +10,7 @@ import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
 import { find } from '../feel/stage'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
-import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
+import { canHide, isSky, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
 import { tierOf } from './scoring'
 import { keepThemes, lastThemes } from './themeChoice'
 import { act, arrangeHand, runOut, turnOver } from './store'
@@ -68,7 +68,7 @@ export function useTable(
     const { alone } = planFor(view, selection)
     move(alone ? { type: 'tarot', seat: view.you, tarot: alone } : pickedHand())
   }
-  const use = (by: PowerId, how: PowerUse) => move({ type: 'power', seat: view.you, ...(typeof by === 'number' ? { ritual: by } : { tarot: by }), ...how })
+  const use = (by: PowerId, how: PowerUse) => move({ type: 'power', seat: view.you, ...(typeof by === 'number' ? { ritual: by } : isSky(by) ? { sky: by } : { tarot: by }), ...how })
   const power = (by: PowerId | null) => {
     const now = newest.current
     if (busy || (by ?? now.power ?? null) === null) return

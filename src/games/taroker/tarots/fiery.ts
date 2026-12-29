@@ -26,6 +26,7 @@ function join(state: TarokerState, on: HandRef, other: PlayedHand, isBetter: boo
     tarots: [...hand.tarots, ...other.tarots],
     size: hand.size + other.size,
     parts: [...partsOf(hand), ...partsOf(other)],
+    ...((hand.struck || other.struck) && { struck: (hand.struck ?? 0) + (other.struck ?? 0) }),
     ...((hand.hits || other.hits) && { hits: [...(hand.hits ?? []), ...(other.hits ?? [])] }),
   }))
 }

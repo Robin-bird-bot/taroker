@@ -21,7 +21,7 @@ const share = (drawn: ConstellationId[], fits: (id: ConstellationId) => boolean)
 
 describe('drawing Constellations', () => {
   const MANY = 10_000
-  it.skipIf(BY_TIER.rising.length === 0).each(SKY_WAYS.flatMap((way) => SKY_LEVELS.map((level) => [way, level] as const)))('keeps to the chances: %s, %s', (way, level) => {
+  it.each(SKY_WAYS.flatMap((way) => SKY_LEVELS.map((level) => [way, level] as const)))('keeps to the chances: %s, %s', (way, level) => {
     for (const round of [1, 3, 8]) {
       const settings = sky({ way, level })
       const drawn = draw(settings, round, MANY, round)

@@ -3,6 +3,7 @@ import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import { altarMove } from './bots/altar'
 import { handsNow } from './bots/judge'
 import { keyOf } from './cards'
+import { isLimited } from './constellations'
 import { canPlayMore, discardAction, playAction, powersNow, taroker, type TarokerAction } from './rules'
 import { tarotOf, type HeldTarot, type TarokerState } from './state'
 import { TAROTS } from './tarots'
@@ -58,6 +59,7 @@ export function wildPlayer(first: Seed) {
     if (mayStop && below(4) === 0) return { type: 'done', seat }
     if (!mayStop && view.players[seat].discardsLeft > 0 && view.hand.length > 0 && below(3) === 0) return discardAction(seat, some(view.hand, 1, view.hand.length))
     const hands = handsNow(view)
+    if (hands.length === 0 && !mayStop && isLimited(view.constellation)) return { type: 'discard', seat, cards: some([...view.hand.map(keyOf), ...view.blind.map(({ key }) => key)], 1, 3) }
     if (hands.length === 0) return mayStop ? { type: 'done', seat } : view.blind.length > 0 ? { type: 'play', seat, cards: [view.blind[0].key] } : discardAction(seat, [])
     const { hand, cards } = hands[below(Math.min(hands.length, 12))]
     const used = cards.map(({ card }) => card)

@@ -1,28 +1,15 @@
 import { canPlayAlone, playAlone } from '../altar'
 import { cure } from '../burdens/stacks'
 import { keyOf } from '../cards'
-import { constellation, type ConstellationId } from '../constellations'
-import { drawCards, drawRituals, drawTarots, dropCards, handsPerTurn, payTarots, refill, takeIn } from '../drawing'
+import type { ConstellationId } from '../constellations'
+import { drawCards, drawRituals, dropCards, payTarots, refill, takeIn } from '../drawing'
 import { placesIn } from '../settings'
 import { lookAhead, putBack } from '../skies'
-import { noteRitual, withPlayer, type TarokerState } from '../state'
+import { noteRitual, withPlayer } from '../state'
 import { soon, type Task } from '../tasks'
+import { changeSky } from '../underSky'
 import { ask } from './asking'
 import type { RitualEffect } from './effect'
-
-/** Another Constellation takes over for everyone, with everything it changes about the round. */
-function changeSky(state: TarokerState, sky: ConstellationId): TarokerState {
-  const old = constellation(state.constellation)
-  const now = constellation(sky)
-  const plays = (now.extraPlays ?? 0) - (old.extraPlays ?? 0)
-  let next: TarokerState = { ...state, constellation: sky }
-  for (const seat of state.inRound) {
-    next = withPlayer(next, seat, (player) => ({ handsLeft: Math.max(player.handsLeft + plays * handsPerTurn(player), Math.min(player.handsLeft, 1)) }))
-    if ((now.extraCards ?? 0) > (old.extraCards ?? 0)) next = refill(next, seat)
-    next = drawTarots(next, seat, now.extraTarots ?? 0)
-  }
-  return next
-}
 
 export const RELICS: Record<number, RitualEffect> = {
   /* Chance */ 59: {

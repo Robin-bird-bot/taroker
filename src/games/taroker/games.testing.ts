@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { playBotGame } from './bots'
+import { constellation } from './constellations'
 import { partsOf, RITUAL_IDS } from './rituals'
 import { taroker } from './rules'
 import { stepPoints } from './scoring'
@@ -28,7 +29,7 @@ export function checkGames(seats: number, games: number, first = 1) {
         if (!action || !['play', 'tarot', 'power', 'choose'].includes(action.type)) return
         for (const player of taroker.viewFor(state, 0).players) {
           for (const { total, steps, faceDown } of player.played) {
-            if (total < 0) throw new Error('a hand below 0')
+            if (total < 0 && !constellation(state.constellation).below) throw new Error('a hand below 0')
             if (!faceDown && steps.reduce((sum, step) => sum + stepPoints(step), 0) !== total) throw new Error(`Seed ${seed * 7919}: a hand of ${total} does not add up`)
           }
         }

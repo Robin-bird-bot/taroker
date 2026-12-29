@@ -160,7 +160,7 @@ export const give = (state: TarokerState, seat: Seat, hand: TableCard[]): Taroke
 }
 
 /** Each hand's total for one player. */
-export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation).map(({ total }) => total)
+export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state).map(({ total }) => total)
 
 const DECK = new Set(everyPlayingCard().map(keyOf))
 /** Every one of them, each once. */
@@ -243,4 +243,14 @@ export function anySettings(first: number, at: 'least' | 'most' | 'any' = 'any')
     places: oneOf(['one-by-one', 'open'] as const), locked: between(LIMITS.locked),
     sky: { way: oneOf(SKY_WAYS), level: oneOf(SKY_LEVELS), kinds: at === 'any' && kinds.length > 0 ? kinds : TIERS, own: at === 'any' && chance(25) ? TIERS.map(() => below(101)) : null },
   }
+}
+
+/** Plays until the round is over, however long that takes within reason. */
+export function wholeRound(state: TarokerState, choose: (state: TarokerState, seat: Seat) => TarokerAction, after: (state: TarokerState) => TarokerState = (now) => now): TarokerState {
+  for (let step = 0; step < 1500; step++) {
+    const [seat] = taroker.waitingFor(state)
+    if (seat === undefined) return state
+    state = after(act(state, choose(state, seat)))
+  }
+  throw new Error('The round did not end')
 }

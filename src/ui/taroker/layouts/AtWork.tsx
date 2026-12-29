@@ -6,17 +6,19 @@ import type { Screen } from '../../table/screen'
 import type { Worker } from '../choices'
 import type { Box } from './altarPlaces'
 import { windowPlace, windowWidth } from './columns'
+import { skyArt } from '../pieces'
 import { RitualItem } from './Rituals'
 
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
 
 /** Its picture, its name and what to choose. At the top of a list of Rituals, or in a window of its own. */
-export function AtWorkHead({ ritual, tarot, name, wants }: Worker) {
+export function AtWorkHead({ ritual, tarot, sky, name, wants }: Worker) {
   return (
     <div className="at-work">
       <span className={`at-work-item ${tarot ? 'tall' : ''}`}>
         {ritual && <RitualItem ritual={ritual} glows />}
         {tarot && <Card item={tarot} game="taroker" showText={false} decorative />}
+        {sky?.figure && <img src={skyArt(sky.figure)} alt="" />}
       </span>
       <p>
         <b>{name}</b>

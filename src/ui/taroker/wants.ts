@@ -1,3 +1,4 @@
+import type { ConstellationId } from '../../games/taroker/constellations'
 import type { RitualId, TarotId, TarotPick } from '../../games/taroker/state'
 
 /** What a Ritual wants from you while it waits, by its number. */
@@ -42,6 +43,9 @@ export const wantsOf = (ritual: RitualId, isYours = false) => (isYours && YOURS[
 export const nextWantOf = (ritual: RitualId) => NEXT[ritual] ?? wantsOf(ritual)
 /** Tome of Secrets asks for a player before it asks for a Tarot. */
 export const WANTS_PLAYER = 'Choose a player'
+
+/** What the Constellation wants. Those that ask for cards want them gone. */
+export const skyWants = (sky: ConstellationId, count: number) => (sky === 'virgo-rising' ? 'Choose a rank. You draw one card of it' : `Choose ${cards(count)} to discard`)
 
 const cards = (count: number) => `${count} card${count === 1 ? '' : 's'}`
 type Wants = string | ((pick: Pick<TarotPick, 'min' | 'max'>) => string)

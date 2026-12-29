@@ -133,6 +133,8 @@ button.ritual-row:focus-visible { outline: calc(0.35 * var(--u)) solid var(--pap
   font: calc(2.2 * var(--f)) / 1.15 Alagard, DotGothic, serif;
 }
 .at-work-item { flex: none; }
+/* A Constellation asks: a square piece out of its card */
+.at-work-item > img { display: block; width: var(--item); height: var(--item); object-fit: cover; }
 .at-work-item.tall { --card-w: calc(6 * var(--u)); width: var(--card-w); }
 :is(.sideways, .upright) .at-work { --item: calc(6.4 * var(--u)); }
 .sideways .at-work { font-size: calc(1.45 * var(--f)); }

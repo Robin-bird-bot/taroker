@@ -242,7 +242,7 @@ describe('what a player can see', () => {
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual([
       'active', 'aside', 'burdens', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'owed', 'played', 'ritualsInHand',
-      'score', 'tarotsInHand', 'turns', 'wins',
+      'score', 'sky', 'tarotsInHand', 'turns', 'wins',
     ])
     expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')

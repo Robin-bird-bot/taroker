@@ -14,8 +14,10 @@ import { noteRitual, withPlayer, type Active, type Player, type RitualId, type T
 export const worksFor = (state: TarokerState, seat: Seat): Work[] => worksOf(state.players[seat].active)
 
 /** How many cards a player draws back up to. */
-export const handSizeOf = ({ active }: Pick<Player, 'active'>, { settings, constellation: sky }: Pick<TarokerState, 'settings' | 'constellation'>) =>
-  settings.handSize + (constellation(sky).extraCards ?? 0) + sumOf(worksOf(active), 'holds')
+export function handSizeOf({ active, wins, sky: { grown } }: Pick<Player, 'active' | 'wins' | 'sky'>, { settings, constellation: sky }: Pick<TarokerState, 'settings' | 'constellation'>): number {
+  const { holds = settings.handSize, extraCards = 0, slots } = constellation(sky)
+  return Math.max(1, holds + extraCards + grown + (slots?.({ wins }) ?? 0) + sumOf(worksOf(active), 'holds'))
+}
 
 /** How many hands a player plays in one turn. */
 export const handsPerTurn = ({ active }: Pick<Player, 'active'>) => Math.max(1, ...worksOf(active).map(({ id }) => RITUALS[id].handsPerTurn ?? 1))

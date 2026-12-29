@@ -4,6 +4,7 @@ import type { Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
 import { charge } from './burdens/stacks'
 import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
+import { constellation, type ConstellationId } from './constellations'
 import { throwOut, worksFor } from './drawing'
 import { longest, type HandId } from './hands'
 import { canPlayMore, costOf, letGo } from './playing'
@@ -15,7 +16,7 @@ import { barred, handsFrom, legalHands, readingOf } from './scoring'
 import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type RitualId, type TarokerState, type TarotId, type Unseen } from './state'
 import { TAROTS, type Answer } from './tarots'
 import type { Landed } from './tarots/effect'
-import { closeTurn, endTurn, goOn, later } from './tasks'
+import { closeTurn, drawingUp, endTurn, goOn, later } from './tasks'
 import { stacksOf, themeOf, type Theme } from './themes'
 import { cannotJoin, noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
 
@@ -39,14 +40,14 @@ export type TarokerAction =
   | { type: 'done'; seat: Seat }
   /** A Tarot played by itself, on a hand already on the table, or at a player. */
   | ({ type: 'tarot'; seat: Seat; tarot: HeldTarot } & Aim)
-  /** A card power that one of your Rituals gives you, or a Tarot on the table. It does not use the turn. */
+  /** A card power that one of your Rituals gives you, or a Tarot on the table, or the Constellation. It does not use the turn. */
   | ({ type: 'power'; seat: Seat } & PowerSource & PowerUse)
   /** The answer to what a Tarot or a Ritual asked. */
   | ({ type: 'choose'; seat: Seat } & Answer)
   | AltarAction
   | { type: 'nextRound' }
 /** What a card power comes from. */
-export type PowerSource = { ritual: RitualId; tarot?: undefined } | { tarot: TarotId; ritual?: undefined }
+export type PowerSource = { ritual: RitualId; tarot?: undefined; sky?: undefined } | { tarot: TarotId; ritual?: undefined; sky?: undefined } | { sky: ConstellationId; ritual?: undefined; tarot?: undefined }
 type Move<Type> = Extract<TarokerAction, { type: Type }>
 
 /** Puts a Tarot on a hand. Strength throws off everything that was there. */
@@ -58,7 +59,7 @@ function attach(state: TarokerState, on: { seat: Seat; hand: number }, added: At
 }
 const attached = (held: HeldTarot, by: Seat, cards: TableCard[], at: number): Attached => ({ tarot: tarotOf(held), held, by, cards, at })
 
-const handsOf = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation)
+const handsOf = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state)
 
 /** Everyone's Rituals see a Tarot being played. */
 function tarotPlayed(state: TarokerState, by: Seat, on?: Seat): TarokerState {
@@ -87,16 +88,16 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
   const cards = takeCards(player.hand, keys, keyOf)
   if (!cards) return refused('Those cards are not in your hand.')
   if (cards.taken.length === 0) return refused('Pick at least one card.')
-  const setting = settingOf(player, state.soFar)
+  const setting = settingOf(state, seat)
   const isUnseen = cards.taken.some(isBlind)
   const shown = cards.taken.map(open)
-  const most = longest(readingOf(setting.works!, setting.empress))
+  const most = longest(readingOf(setting.works!, setting.empress, state.constellation))
   if (isUnseen && shown.length > most) return refused(`A hand has ${most} cards at most.`)
   let possible = handsFrom(shown, state.constellation, setting)
   if (isUnseen && possible.length === 0) possible = legalHands(shown, state.constellation, setting)
   if (possible.length === 0) {
-    const [other] = handsFrom(shown, state.constellation, { ...setting, bars: {} })
-    return refused((other && barred(state.soFar, other.hand)) ?? 'That is not a hand.')
+    const [other] = handsFrom(shown, state.constellation, { ...setting, bars: undefined })
+    return refused((other && barred(other, state.constellation, setting)) ?? 'That is not a hand.')
   }
   const made = as === undefined || isUnseen ? possible[0] : possible.find(({ hand }) => hand === as)
   if (!made) return refused('Those cards cannot make that hand.')
@@ -118,8 +119,9 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
   const place = { seat, hand: player.played.length }
   let next = withPlayer(state, seat, ({ played, handsLeft }) => ({
     hand: cards.rest,
-    handsLeft: handsLeft - costOf(state),
+    handsLeft: handsLeft - costOf(state, made.hand),
     lastTurn: 'hand',
+    sky: { ...player.sky, kind: player.sky.kind ?? made.hand, used: [...player.sky.used, ...tarots] },
     played: [
       ...played,
       { id: at, hand: made.hand, cards: made.cards, tarots: [], size: made.cards.length, ...(setting.empress && { empress: true as const }), ...(setting.follows && { follows: true as const }), ...(faceDown && { faceDown }) },
@@ -147,7 +149,8 @@ function discard(state: TarokerState, { seat, cards: keys }: Move<'discard'>): O
   const thrown = cards.taken.map(open)
   next = note(next, { type: 'discard', round: state.round, seat, cards: thrown, ...unseenIn(cards.taken) })
   // Drawing back up comes before anything a Ritual draws on top of that.
-  next = throwOut(later(next, { do: 'drawUp', seat }), seat, keys, true)
+  next = throwOut(later(next, ...drawingUp(seat)), seat, keys, true)
+  next = constellation(state.constellation).thrown?.(next, seat, thrown) ?? next
   return allowed(goOn(closeTurn(next, seat, thrown)))
 }
 
@@ -170,7 +173,7 @@ function playTarot(state: TarokerState, { seat, tarot: held, on, at, cards }: Mo
   const tarot = tarotOf(held)
   const { play: way, use, endsTurn } = TAROTS[tarot]
   const entry = { type: 'tarot' as const, round: state.round, seat, tarot }
-  const spent = pay(withPlayer(state, seat, ({ tarots }) => ({ tarots: tarots.filter((id) => id !== held) })), seat, held)
+  const spent = pay(withPlayer(state, seat, ({ tarots, sky }) => ({ tarots: tarots.filter((id) => id !== held), sky: { ...sky, used: [...sky.used, held] } })), seat, held)
 
   if (way === 'alone' || way === 'player') {
     const used = isCopy(held) ? spent : withPlayer(spent, seat, ({ usedTarots }) => ({ usedTarots: [...usedTarots, held] }))
@@ -198,12 +201,14 @@ export function powersNow(view: TarokerView): (PowerSource & { uses: PowerUse[] 
   if (view.phase !== 'playing' || view.turn !== view.you || view.pending) return []
   const fromRituals = having(worksOf(view.players[view.you].active), 'options').map((work) => ({ ritual: work.id, uses: RITUALS[work.id].options!(view, work) }))
   const fromTarots = (Object.keys(TAROTS) as TarotId[]).flatMap((tarot) => (TAROTS[tarot].options ? [{ tarot, uses: TAROTS[tarot].options(view) }] : []))
-  return [...fromRituals, ...fromTarots].filter(({ uses }) => uses.length > 0)
+  const { options } = constellation(view.constellation)
+  const fromSky = options ? [{ sky: view.constellation, uses: options(view) }] : []
+  return [...fromRituals, ...fromTarots, ...fromSky].filter(({ uses }) => uses.length > 0)
 }
-function usePower(state: TarokerState, { type: _, seat, ritual, tarot, ...wanted }: Move<'power'>): Outcome<TarokerState> {
-  const use = powersNow(viewFor(state, seat)).find((power) => power.ritual === ritual && power.tarot === tarot)?.uses.find((each) => sameUse(each, wanted))
+function usePower(state: TarokerState, { type: _, seat, ritual, tarot, sky, ...wanted }: Move<'power'>): Outcome<TarokerState> {
+  const use = powersNow(viewFor(state, seat)).find((power) => power.ritual === ritual && power.tarot === tarot && power.sky === sky)?.uses.find((each) => sameUse(each, wanted))
   if (!use) return refused('That cannot be done now.')
-  return allowed(goOn((ritual !== undefined ? RITUALS[ritual].use! : TAROTS[tarot].power!)(state, seat, use)))
+  return allowed(goOn((ritual !== undefined ? RITUALS[ritual].use! : tarot !== undefined ? TAROTS[tarot].power! : constellation(sky).use!)(state, seat, use)))
 }
 
 function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>): Outcome<TarokerState> {
@@ -214,7 +219,7 @@ function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>
     if (new Set(picks).size !== picks.length || !picks.every((pick) => options.includes(pick))) return refused('Pick from what you were shown.')
     if (picks.length < min || picks.length > max) return refused(min === max ? `Pick ${min}.` : `Pick ${min} to ${max}.`)
     const next = { ...state, pending: null }
-    const result = pending.tarot ? TAROTS[pending.tarot].picked!(next, pending, picks) : RITUALS[pending.ritual].chosen!(next, pending, picks)
+    const result = pending.tarot ? TAROTS[pending.tarot].picked!(next, pending, picks) : pending.sky ? constellation(pending.sky).chosen!(next, pending, picks) : RITUALS[pending.ritual].chosen!(next, pending, picks)
     return typeof result === 'string' ? refused(result) : allowed(goOn(result))
   }
   const result = TAROTS[pending.tarot].answer!(state, pending, { cards, rank })

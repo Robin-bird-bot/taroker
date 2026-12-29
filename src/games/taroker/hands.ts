@@ -42,6 +42,11 @@ export interface Arrangement {
 
 /** What a player's Rituals change about which cards make a hand. */
 export interface Reading {
+  /** The fewest and the most cards of a straight, or of a flush, if they are not all five. */
+  straights?: { from: number; to: number }
+  flushes?: { from: number; to: number }
+  /** A pair is two ranks beside each other, and nothing else. King and Ace are neighbours, and so are Ace and 2. */
+  neighbors?: true
   /** Straights and flushes can also have four cards. */
   four?: true
   /** Straights and flushes can also have six cards. */
@@ -53,10 +58,13 @@ export interface Reading {
   /** A flush can have any number of cards from two up, and a straight flush from four up. */
   anyFlush?: true
 }
-/** The most cards a hand can have, if it is not a flush of any size. */
-const usual = ({ six }: Reading) => (six ? 6 : 5)
+/** How many cards a straight can have, and a flush. */
+const span = ({ four, six }: Reading, own = { from: 5, to: 5 }) => ({ from: Math.min(four ? 4 : 5, own.from), to: Math.max(six ? 6 : 5, own.to) })
+export const straightSpan = (reading: Reading) => span(reading, reading.straights)
+export const flushSpan = (reading: Reading) => (reading.anyFlush ? { from: 2, to: 99 } : span(reading, reading.flushes))
 /** The most cards a hand can have. */
-export const longest = (reading: Reading) => (reading.anyFlush ? 99 : usual(reading))
+export const longest = (reading: Reading) => Math.max(straightSpan(reading).to, flushSpan(reading).to)
+const isWithin = (size: number, { from, to }: { from: number; to: number }) => size >= from && size <= to
 
 /** Rank order in a straight. The Ace is at both ends, so it can go before a 2 or after a King. */
 const LADDER: Rank[] = [...RANKS, 'A']
@@ -97,7 +105,7 @@ export function arrangements(cards: readonly TableCard[], reading: Reading = {})
   const jokers = cards.filter(isJoker)
   const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
   const found = [
-    ...(size <= 4 ? matchingHands(suited, jokers) : []),
+    ...(size === 2 && reading.neighbors ? neighbors(suited, jokers) : size <= 4 ? matchingHands(suited, jokers) : []),
     ...(size === 5 ? twoGroups('full-house', [3, 2], suited, jokers) : []),
     ...longHands(suited, jokers, reading),
   ]
@@ -149,18 +157,31 @@ function matchingHands(suited: SuitedCard[], jokers: TableCard[]): Arrangement[]
   return found
 }
 
+const BESIDE = (rank: Rank): Rank[] => {
+  const at = RANKS.indexOf(rank)
+  return [RANKS[(at + 1) % RANKS.length], RANKS[(at + RANKS.length - 1) % RANKS.length]]
+}
+/** A pair of two ranks beside each other. A Joker can stand for either neighbour. */
+function neighbors(suited: SuitedCard[], jokers: TableCard[]): Arrangement[] {
+  const [first, second] = byRank(suited).flatMap(({ cards }) => cards)
+  if (!first) return [build('pair', jokers.map((card) => joker(card, {})))]
+  if (!second) return BESIDE(first.rank).map((rank) => build('pair', [natural(first), joker(jokers[0], { rank })]))
+  return BESIDE(first.rank).includes(second.rank) ? [build('pair', [natural(first), natural(second)])] : []
+}
+
 /** Straights and flushes, of as many cards as there are. */
 function longHands(suited: SuitedCard[], jokers: TableCard[], reading: Reading): Arrangement[] {
   const size = suited.length + jokers.length
-  const isLong = size <= usual(reading) && (size >= 5 || (size === 4 && reading.four === true))
-  if (!isLong && !(reading.anyFlush && size > 1)) return []
+  const isLong = isWithin(size, straightSpan(reading))
+  const isFlush = isWithin(size, flushSpan(reading))
+  if (!isLong && !isFlush) return []
   const suit = suited[0]?.suit ?? SUITS[0]
   const oneSuit = suited.every((card) => card.suit === suit)
-  const runs = isLong || (oneSuit && size >= 4) ? straights(suited, jokers, reading, oneSuit ? suit : undefined) : []
+  const runs = isLong || (oneSuit && reading.anyFlush && size >= 4) ? straights(suited, jokers, reading, oneSuit ? suit : undefined) : []
   const found: Arrangement[] = []
   if (oneSuit) found.push(...runs.map(({ run, cards }) => build(isRoyal(run) ? 'royal-flush' : 'straight-flush', cards)))
   // Real cards that make a straight flush are only that. A Joker can stand for a card outside the run instead.
-  if (oneSuit && (runs.length === 0 || jokers.length > 0)) {
+  if (oneSuit && isFlush && (runs.length === 0 || jokers.length > 0)) {
     const high = byRank(suited).flatMap((group) => group.cards)
     found.push(build('flush', [...sortHigh(high).map(natural), ...jokers.map((card) => joker(card, { suit }))]))
   }
@@ -195,9 +216,9 @@ function straights(suited: SuitedCard[], jokers: TableCard[], reading: Reading, 
 export function couldBecome(cards: readonly TableCard[], reading: Reading): boolean {
   const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
   const isOneSuit = suited.every((card) => card.suit === suited[0].suit)
-  if (cards.length > usual(reading)) return isOneSuit
-  if (suited.length < 3 || isOneSuit) return true
+  if (suited.length < 3 || (isOneSuit && cards.length <= flushSpan(reading).to)) return true
   const ranks = new Set(suited.map((card) => card.rank))
-  if (ranks.size <= 2) return true
-  return ranks.size === suited.length && runsOf(usual(reading), reading).some((run) => suited.every((card) => run.includes(card.rank)))
+  if (ranks.size <= 2 && cards.length <= 5) return true
+  const { to } = straightSpan(reading)
+  return cards.length <= to && ranks.size === suited.length && runsOf(to, reading).some((run) => suited.every((card) => run.includes(card.rank)))
 }

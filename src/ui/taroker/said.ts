@@ -106,6 +106,35 @@ function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapp
   return `used ${name}${tarot ? ` to take away ${tarotName(tarot)}` : ''}`
 }
 
+/** What the Constellation did for a player, or to them. */
+function skyDid(view: TarokerScene, { seat, sky, did, cards = 0, tarots = 0, points = 0, plays, places = 0, wins, rank, on }: Entry<'sky'>): string {
+  const { name } = skyCard(sky)
+  switch (did) {
+    case 'gave':
+      if (rank) return `drew ${/^[A8]/.test(rank) ? 'an' : 'a'} ${rankWord(rank, 1)} from ${name}`
+      if (plays) return `got another play turn from ${name}`
+      if (places) return `can hold ${plural(places, 'more card')}`
+      if (tarots) return `drew ${plural(tarots, 'Tarot')} from ${name}`
+      return points ? `gained ${points} from ${name}` : `drew ${plural(cards, 'extra card')} from ${name}`
+    case 'took':
+      if (on) return `threw a Sword at ${whose(view, on.seat, seat)} hand: -${points}`
+      if (wins) return `lost a victory to ${name}`
+      return tarots ? `lost ${plural(tarots, 'Tarot')} to ${name}` : `lost ${points} to ${name}`
+    case 'changed':
+      return `had ${plural(cards, 'card')} changed by ${name}`
+    case 'threw':
+      return `discarded ${plural(cards, 'card')} for ${name}`
+    case 'back':
+      return `got ${plural(tarots, 'Tarot')} back from ${name}`
+    case 'helped':
+      return 'had no hand to play, and got one more discard'
+    case 'stuck':
+      return 'had no hand to play and no cards to draw, so their round is over'
+    case 'won':
+      return `reached ${points} points. Everyone else has one more turn`
+  }
+}
+
 /** How a Burden came or went. That it lost a stack can be seen on its badge. */
 function burdenDid({ burden, did, stacks, suit, by }: Entry<'burden'>): string | null {
   const how = by === undefined ? '' : ` with ${ritualName(by)}`
@@ -128,6 +157,7 @@ export function message(view: TarokerScene): string {
   if (last?.type === 'tarot') return `${nameOf(view, last.seat)} ${tarotPlayed(view, last)}`
   if (last?.type === 'chose') return `${nameOf(view, last.seat)} ${chose(view, last)}`
   if (last?.type === 'ritual') return `${nameOf(view, last.seat)} ${ritualDid(view, last)}`
+  if (last?.type === 'sky') return `${nameOf(view, last.seat)} ${skyDid(view, last)}`
   return last?.type === 'round' && view.tiebreak > 0 ? 'One hand each, no discards' : ''
 }
 
@@ -147,7 +177,8 @@ export function logLines(view: TarokerScene): LogLine[] {
         break
       case 'roundEnd': {
         const what = isTiebreak ? 'the tiebreak' : 'the round'
-        if (entry.winners.length === 1) lines.push({ who: who(entry.winners[0]), text: `won ${what}` })
+        if (entry.winners.length === 0) lines.push({ text: `Nobody won ${what}` })
+        else if (entry.winners.length === 1) lines.push({ who: who(entry.winners[0]), text: `won ${what}` })
         else lines.push({ text: `${listed(entry.winners.map((seat) => nameOf(view, seat)))} tied ${what}` })
         break
       }
@@ -157,7 +188,7 @@ export function logLines(view: TarokerScene): LogLine[] {
           break
         }
         const along = entry.hand.tarots.map(({ tarot }) => tarotName(tarot))
-        lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}${entry.spare ? ` and lost ${plural(entry.spare, 'card')}` : ''}: ${entry.hand.total}` })
+        lines.push({ who: who(entry.seat), text: `played ${withArticle(entry.hand)}${along.length > 0 ? ` with ${listed(along)}` : ''}${entry.spare ? ` and lost ${plural(entry.spare, 'card')}` : ''}${entry.isBySky ? ` for ${skyCard(view.constellation).name}` : ''}: ${entry.hand.total}` })
         break
       }
       case 'discard':
@@ -171,6 +202,9 @@ export function logLines(view: TarokerScene): LogLine[] {
         break
       case 'ritual':
         lines.push({ who: who(entry.seat), text: ritualDid(view, entry) })
+        break
+      case 'sky':
+        lines.push({ who: who(entry.seat), text: skyDid(view, entry) })
         break
       case 'burden': {
         const text = burdenDid(entry)

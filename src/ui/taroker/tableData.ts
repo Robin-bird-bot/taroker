@@ -18,11 +18,11 @@ import type { FanCard } from '../table/Fan'
 import type { LogLine } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { nextWantOf, tarotWants, WANTS_PLAYER, wantsOf } from './wants'
-import { choice, face, pointing, ritualWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
+import { choice, face, pointing, ritualWorker, skyWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
 import { burdenInfo, burdenLines, lookOf, type BurdenInfo, type BurdenLine, type CardLook } from './burdens'
 import { COLORS } from './colors'
 import { handInOrder } from './handOrder'
-import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type PowerId, type Selection } from './picks'
+import { canHide, isSky, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type PowerId, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
 import { viewOf } from './sight'
 import { openPlaces } from './layouts/altarPlaces'
@@ -100,8 +100,8 @@ export interface TablePlayer {
   /** Their Rituals in play. */
   rituals: RitualInPlay[]
   hands: TableHand[]
-  /** Points that belong to no hand, by the Ritual that gave them. */
-  gains: { ritual: RitualText; points: number }[]
+  /** Points that belong to no hand, and what gave or took them: a Ritual, or the Constellation. */
+  gains: { key: string; name: string; ritual?: RitualText; points: number }[]
   /** Their Burdens, and what each of them does to them. */
   burdens: BurdenInfo[]
   trouble: BurdenLine[]
@@ -296,7 +296,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       goal: view.settings.wins,
       won: constellations.map(skyCard),
       rituals: active.map((each) => inPlay(seat, each)),
-      gains: gains.map(({ ritual, points }) => ({ ritual: ritualCard(ritual), points })),
+      gains: gains.map(({ ritual, sky, points }) => (ritual === undefined ? { key: sky, name: skyCard(sky).name, points } : { key: `${ritual}`, name: ritualName(ritual), ritual: ritualCard(ritual), points })),
       burdens: burdenInfo(view.players[seat]),
       trouble: burdenLines(view.players[seat]),
       color: COLORS[seat],
@@ -322,7 +322,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   const hand = handInOrder(order, [
     ...view.hand.map((card): TableData['hand'][number] => ({
       ...face(card), picked: isPicked(keyOf(card)), look: lookOf(card, you, true),
-      chip: view.isSkyHidden || isBlind(card) ? 0 : changeInHand(card, view.constellation, works),
+      chip: view.isSkyHidden || isBlind(card) ? 0 : changeInHand(card, view.constellation, works, view.roll),
     })),
     ...view.tarots.map((id): TableData['hand'][number] => ({ ...tarotFace(id), id, picked: isPicked(id), special: true, isMuted: noTarots })),
   ])
@@ -345,7 +345,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
     prompt: prompt(view, plan, cards.length, isUnseen, busy),
     aiming: aiming(view, plan, targets, selection.on ?? null, ready, busy),
-    powers: ready ? powersFor(seen, selection).map(({ by }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by) } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
+    powers: ready ? powersFor(seen, selection).map(({ by }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by) } : isSky(by) ? { name: skyCard(by).name } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
     faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
@@ -433,7 +433,8 @@ function circle(view: TarokerScene): CircleData | null {
 /** How many hands your round has. With two in a turn there are more, and one turn fewer. */
 function handsOf({ players, you, handsPerRound }: TarokerScene): number {
   const each = handsPerTurn(players[you])
-  return handsPerRound > 1 ? handsPerRound * each - (each > 1 ? each : 0) : handsPerRound
+  // The Constellation or a Ritual can give more on the way.
+  return Math.max(players[you].handsLeft, handsPerRound > 1 ? handsPerRound * each - (each > 1 ? each : 0) : handsPerRound)
 }
 
 function aiming(view: TarokerScene, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
@@ -443,13 +444,14 @@ function aiming(view: TarokerScene, plan: Plan, power: ReturnType<typeof powerTa
     if (!answers || pending.type !== 'pick') return null
     const asks = pending.tarot
       ? { from: '', worker: { tarot: tarotFace(pending.tarot).item, name: tarotName(pending.tarot), wants: tarotWants(pending) } }
-      : { from: ritualKey(you, pending.ritual), worker: ritualWorker(pending.ritual, WANTS_PLAYER) }
+      : { from: pending.ritual === undefined ? '' : ritualKey(you, pending.ritual), worker: pending.ritual === undefined ? skyWorker(pending) : ritualWorker(pending.ritual, WANTS_PLAYER) }
     return { by: 'ritual', targets: [...answers.keys()], ...asks }
   }
   if (power) {
     const targets = [...power.uses.keys()]
     const { by } = power
     const card = on ?? [...power.uses.values()][0]?.[0].cards[0]
+    if (isSky(by)) return { by: 'ritual', from: card, targets, worker: { sky: skyCard(by), name: skyCard(by).name, wants: 'Choose the hand that loses its value' } }
     if (typeof by !== 'number') return { by: 'ritual', from: card, targets, worker: { tarot: tarotFace(by).item, name: tarotName(by), wants: 'Choose the card to swap it for' } }
     const isYours = targets.every((key) => key.startsWith(`${you}-`))
     return { by: 'ritual', from: card ?? ritualKey(you, by), targets, worker: ritualWorker(by, on ? nextWantOf(by) : wantsOf(by, isYours)) }
@@ -470,12 +472,24 @@ function newestHand(view: TarokerScene): string {
   return last ? handKey(last.seat, view.players[last.seat].played.length - 1) : ''
 }
 
+/** What the Constellation did at the end of the round, in a few words. */
+function skySaid(view: TarokerScene): string {
+  const { nobodyWins, victories = 1 } = constellation(view.constellation)
+  const sky = skyCard(view.constellation).name
+  const at = view.log.findLastIndex(({ type }) => type === 'roundEnd')
+  const lost = view.log.slice(at + 1).filter((entry) => entry.type === 'sky' && entry.did === 'took' && entry.wins !== undefined)
+  if (lost.length > 0) return `${sky} takes a victory from ${listed(lost.map((entry) => ('seat' in entry ? (entry.seat === view.you ? 'you' : view.players[entry.seat].name) : '')))}`
+  if (view.tiebreak > 0) return ''
+  return nobodyWins ? `Nobody can win under ${sky}` : victories > 1 && view.winners.length > 0 ? `${sky} counts as ${victories} victories` : ''
+}
+
 function ending(view: TarokerScene): EndingInfo | null {
   const { phase, champions, you, players, tiebreak, settings } = view
   const goal = settings.wins
   if (phase !== 'roundEnd' && phase !== 'gameOver') return null
   const isGame = phase === 'gameOver'
-  const more = view.tiebreakNext ? 'One more hand each to decide the game' : ''
+  const more = [isGame && champions.length === 0 ? '' : skySaid(view), view.tiebreakNext ? 'One more hand each to decide the game' : ''].filter(Boolean).join('. ')
+  const last = view.log.findLast((entry) => entry.type === 'roundEnd')
   // A tiebreak that ends in another tie has no winner yet.
   if (!isGame && tiebreak > 0) return { won: null, isGame, note: more }
   const seats = isGame ? champions : view.winners
@@ -484,7 +498,7 @@ function ending(view: TarokerScene): EndingInfo | null {
   const winners = seats.map((seat) => ({
     seat, name: nameOf(seat), color: COLORS[seat], score: players[seat].score, stars: Math.min(goal, players[seat].wins),
     // A tiebreak decides the game, and gives no star. After the last round, whoever is ahead may not have won it.
-    isNew: tiebreak === 0 && view.winners.includes(seat),
+    fresh: last?.type === 'roundEnd' ? Math.max(0, last.given[seat]) : 0,
   }))
   if (!seats.includes(you)) return { won: false, isGame, note: more, who: listed(seats.map(nameOf)), winners, goal }
   const shared = seats.length > 1 && `Shared with ${listed(seats.filter((seat) => seat !== you).map(nameOf))}`

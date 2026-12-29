@@ -1,6 +1,7 @@
 import { firstAble, leftOf, type Seat } from '../../engine/turns'
 import { goBlind, openEyes, strikeAll } from './burdens'
 import { keyOf, nameOf, type TableCard } from './cards'
+import { constellation } from './constellations'
 import { drawCards, dropCards, handSizeOf, worksFor } from './drawing'
 import type { HandId } from './hands'
 import { afterHand, playMore } from './playing'
@@ -10,6 +11,7 @@ import { NEW_TURN, tarotOf, withPlayer, type RitualId, type TarokerState, type T
 import { TAROTS } from './tarots'
 import type { Landed } from './tarots/effect'
 import { find } from './tarots/onHand'
+import { seeFirst, seesMore, sift, skyDrew, skyEnds, skyStarts, unstick } from './underSky'
 
 /*
  * What still has to happen before anyone can act again. Each step may ask a player something, and the rest waits in
@@ -22,8 +24,8 @@ export type Task =
   | { do: 'late'; seat: Seat; ritual: RitualId; count: number }
   /** What a player chose at the altar can start to work. */
   | { do: 'start'; seat: Seat }
-  /** All Rituals have done what they do at the start, so the first turn begins. */
-  | { do: 'firstTurn' }
+  /** All Rituals have done what they do at the start, so the first turn begins. Before that, some Constellations show everyone more cards. */
+  | { do: 'firstTurn'; hasSeen?: true }
   /** A Tarot does what it does on the hand it has landed on, or after the last turn of the round. */
   | { do: 'land' | 'lateTarot'; at: Landed }
   /** What comes after a hand has been played: `id` on the table, with these cards. */
@@ -36,9 +38,15 @@ export type Task =
   | { do: 'drewUp'; seat: Seat; tarot: TarotId }
   /** The rest of that, card by card: how many are left, and which cards were in the hand before. */
   | { do: 'drawRest'; seat: Seat; left: number; had: string[]; hasSpare: boolean; fromPile: boolean; isMidTurn?: true }
+  /** The Constellation has a part in the end of a turn: before drawing back up, and after. */
+  | { do: 'skyEnds' | 'skyDrew'; seat: Seat }
+  /** They saw this many cards more than they may keep, on top of those they had. */
+  | { do: 'sift'; seat: Seat; had: string[]; count: number }
   | { do: 'nextTurn'; seat: Seat }
   /** The last turn is over. Some Rituals still ask something. */
   | { do: 'askAtEnd' }
+  /** The Constellation adds to the scores, now that they are final. */
+  | { do: 'judge' }
   | { do: 'closeRound' }
 
 /** Does these after everything else that is waiting. */
@@ -48,11 +56,15 @@ export const soon = (state: TarokerState, ...tasks: Task[]): TarokerState => ({ 
 
 /** Does everything that is waiting, until a player has to pick something. */
 export function goOn(state: TarokerState): TarokerState {
-  while (state.pending === null && state.todo.length > 0) {
-    const [task, ...todo] = state.todo
-    state = run({ ...state, todo }, task)
+  for (;;) {
+    while (state.pending === null && state.todo.length > 0) {
+      const [task, ...todo] = state.todo
+      state = run({ ...state, todo }, task)
+    }
+    const free = unstick(state)
+    if (free === state) return state
+    state = free
   }
-  return state
 }
 
 function run(state: TarokerState, task: Task): TarokerState {
@@ -64,7 +76,18 @@ function run(state: TarokerState, task: Task): TarokerState {
     case 'start':
       return withPlayer(state, task.seat, ({ active }) => ({ active: active.map(({ waits: _, ...each }) => each) }))
     case 'firstTurn':
+      if (!task.hasSeen && constellation(state.constellation).sees) return seeFirst(soon(state, { do: 'firstTurn', hasSeen: true }))
       return startTurn({ ...state, phase: 'playing' }, firstOf(state))
+    case 'skyEnds':
+      return skyEnds(state, task.seat)
+    case 'skyDrew':
+      return skyDrew(state, task.seat)
+    case 'sift':
+      return sift(state, task)
+    case 'judge': {
+      const { judges } = constellation(state.constellation)
+      return judges ? turnOrder(state).reduce((next, seat) => judges(next, seat), state) : state
+    }
     case 'land':
     case 'lateTarot': {
       // The hand may have been joined with another by now, or be gone.
@@ -102,13 +125,14 @@ function startTurn(state: TarokerState, seat: Seat): TarokerState {
   const { discards, extraDraws } = state.players[seat]
   let next: TarokerState = { ...state, turn: seat, soFar: { ...NEW_TURN, discards: discards.length } }
   next = drawCards(withPlayer(next, seat, ({ turns }) => ({ turns: turns + 1, extraDraws: 0 })), seat, extraDraws)
-  next = strikeAll(next, seat)
+  next = strikeAll(skyStarts(next, seat), seat)
   for (const { id } of having(worksFor(next, seat), 'turnStarts')) next = RITUALS[id].turnStarts!(next, seat)
   return next
 }
 
 /** Gets everything ready that comes after a turn: drawing back up, and then the next player. */
-export const endTurn = (state: TarokerState, seat: Seat) => closeTurn(later(wake(state, seat), { do: 'drawUp', seat }), seat, null)
+export const endTurn = (state: TarokerState, seat: Seat) => closeTurn(later(wake(state, seat), ...drawingUp(seat)), seat, null)
+export const drawingUp = (seat: Seat): Task[] => [{ do: 'skyEnds', seat }, { do: 'drawUp', seat }, { do: 'skyDrew', seat }]
 /** Celestial Hermit: the hand that was set aside comes back, and what is left of the other one is discarded. */
 function wake(state: TarokerState, seat: Seat): TarokerState {
   if (!state.soFar.trance) return state
@@ -133,9 +157,12 @@ function drawUp(before: TarokerState, seat: Seat, isMidTurn?: true): TarokerStat
   if (need <= 0) return state
   const old = helper(state, seat, 'offersDiscards') === undefined ? 0 : state.soFar.discards
   const hasSpare = helper(state, seat, 'drawsSpare') !== undefined && draw.length + old > need
+  const left = need + (hasSpare ? 1 : 0)
+  const count = Math.max(0, Math.min(seesMore(state, need), draw.length + old - left))
+  const had = hand.map(keyOf)
   // Whatever comes on top of a full hand comes after it.
-  const more = lasting.map((tarot): Task => ({ do: 'drewUp', seat, tarot }))
-  return soon(state, { do: 'drawRest', seat, left: need + (hasSpare ? 1 : 0), had: hand.map(keyOf), hasSpare, fromPile: false, ...(isMidTurn && { isMidTurn }) }, ...more)
+  const more = [...(count > 0 ? [{ do: 'sift', seat, had, count } as const] : []), ...lasting.map((tarot): Task => ({ do: 'drewUp', seat, tarot }))]
+  return soon(state, { do: 'drawRest', seat, left: left + count, had, hasSpare, fromPile: false, ...(isMidTurn && { isMidTurn }) }, ...more)
 }
 function drawRest(state: TarokerState, task: Extract<Task, { do: 'drawRest' }>): TarokerState {
   const { seat, left, had, hasSpare, fromPile } = task

@@ -268,7 +268,7 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   const isShown = !isYou && level() > 0 && byTarot.length > 0
   const total = isShown ? hand.total - byTarot.reduce((sum, step) => sum + stepPoints(step), 0) : hand.total
   let scene: TarokerScene = {
-    ...withPlayer(from, seat, (player) => ({ played: [...player.played, { ...hand, total }], handsLeft: player.handsLeft - 1 })),
+    ...withPlayer(from, seat, (player) => ({ played: [...player.played, { ...hand, total }], handsLeft: Math.max(player.handsLeft - 1, Math.min(player.handsLeft, to.players[seat].handsLeft)) })),
     hand: isYou ? without(from.hand, [...played, ...over], unseen) : from.hand,
     tarots: from.tarots.filter((tarot) => to.tarots.includes(tarot)),
     log: to.log,

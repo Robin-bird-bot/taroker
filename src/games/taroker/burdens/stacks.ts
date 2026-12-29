@@ -1,6 +1,7 @@
 import { SUITS } from '../../../engine/cards'
 import { randomBelow } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
+import { constellation } from '../constellations'
 import { worksFor } from '../drawing'
 import { having, RITUALS, worksOf } from '../rituals'
 import { note, withPlayer, type Burden, type BurdenNote, type RitualId, type TarokerState } from '../state'
@@ -51,7 +52,7 @@ function end(state: TarokerState, seat: Seat, { id, stacks, suit }: Burden, did:
  * same moment, so this also counts for someone whose Rituals start to work after those of the player who was cured.
  */
 function paid(state: TarokerState, count: number): TarokerState {
-  if (count === 0) return state
+  if (count === 0 || constellation(state.constellation).noRituals) return state
   for (const seat of state.inRound) {
     const chosen = state.players[seat].active.map(({ waits: _, ...each }) => each)
     for (const { id } of having(worksOf(chosen), 'burdensEnded')) state = RITUALS[id].burdensEnded!(state, seat, count)

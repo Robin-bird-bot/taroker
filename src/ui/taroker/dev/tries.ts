@@ -189,7 +189,7 @@ export function endAs(state: TarokerState, won: boolean, isGame: boolean): Tarok
     winners: [winner],
     phase: isGame ? 'gameOver' : 'roundEnd',
     champions: isGame ? [winner] : [],
-    log: [...state.log, { type: 'roundEnd', round: state.round, winners: [winner] }],
+    log: [...state.log, { type: 'roundEnd', round: state.round, winners: [winner], given: state.players.map((_, seat) => (seat === winner ? 1 : 0)) }],
   }
 }
 
