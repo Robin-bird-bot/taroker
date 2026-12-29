@@ -53,6 +53,8 @@ export type TarokerScene = Omit<TarokerView, 'blind'> & {
   isAltarDown?: boolean
   /** Everyone is ready, but the ritual circle is still there to show what they chose. */
   isAtCircle?: boolean
+  /** The player at the circle whose choice is being shown. */
+  picker?: number
   /** You pressed Begin. The Rituals on the altar come into play one by one, and these have left it already. */
   entering?: RitualId[]
 }
@@ -152,7 +154,9 @@ const STAND_IN = 'Plagued Fool'
 /** The players who play this round, while the last of them are still choosing their Rituals. */
 export interface CircleData {
   label: string
-  seats: { seat: number; name: string; color: string; isYou: boolean; isReady: boolean; rituals: RitualInPlay[] }[]
+  /** Everyone is ready, and what they picked is being shown. */
+  isShowing: boolean
+  seats: { seat: number; name: string; color: string; isYou: boolean; isReady: boolean; isPicker: boolean; rituals: RitualInPlay[] }[]
 }
 
 /** The five themes, while you choose which of them go in your Tarot deck. */
@@ -421,13 +425,15 @@ function circle(view: TarokerScene): CircleData | null {
   const { players, you, inRound } = view
   const seats = players.map((_, i) => (you + 1 + i) % players.length).filter((seat) => inRound.includes(seat))
   return {
-    label: waiting.length > 0 ? waitingFor(view, waiting) : 'Everyone is ready',
+    label: waiting.length > 0 ? waitingFor(view, waiting) : 'What everyone picked',
+    isShowing: view.picker !== undefined,
     seats: seats.map((seat) => ({
       seat,
       name: players[seat].name,
       color: COLORS[seat],
       isYou: seat === you,
       isReady: !players[seat].isChoosing,
+      isPicker: view.picker === seat,
       rituals: players[seat].active.map((each) => inPlay(seat, each)),
     })),
   }

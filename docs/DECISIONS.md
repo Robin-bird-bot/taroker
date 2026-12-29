@@ -428,5 +428,11 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - The music keeps its own speed. With Speed on fast it starts further on, so that its big moment still lands together with the picture
 - Uranus carries its number with it while it rolls in. In the prototype the number waits in the middle
 
+**The eye button and the ritual circle**
+- The eye button dims the Constellation's picture. The border of a rare one stays, and so do its reveal and what it does at the end of a round. "None" also leaves out the flash behind the table
+- On phones the Log button got smaller to make room for the eye button
+- What everyone picked is one show for everybody: player by player, starting left of the dealer. Your own Rituals come from beside you and go back. The others' rise out of the portal, because nobody has seen them yet, and then go to their owner. In the sketch they come out one by one first and are then all shown again
+- If you are the last to choose, the circle opens only for this. If nobody picked anything it opens and closes again. (One older sentence in `TABLES.md` still says it is skipped; the newer line below it was followed)
+
 ## Open
 - Needed before star levels are added: Taroker question 7

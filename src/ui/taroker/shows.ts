@@ -16,7 +16,7 @@ import { COLORS } from './colors'
 import { playAlone, showAnswer } from './effects/alone'
 import { foldBanners } from './effects/banners'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
-import { burnAtCircle, closeCircle, openCircle, outOfPortal, readyUp } from './effects/circle'
+import { burnAtCircle, closeCircle, drawBack, openCircle, readyUp, showPicked } from './effects/circle'
 import { drawUp, glowIn, holdsCard } from './effects/hand'
 import { layOut } from './effects/layOut'
 import { countTo, playOnHand, suitsOf } from './effects/onHand'
@@ -72,12 +72,12 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
     settle(stage.element)
     return
   }
-  if (isAtCircle) {
-    // Everything that was chosen comes out first, for all to see. Then it starts to work.
+  if (isAtCircle || isAtAltar(from)) {
+    // What everyone picked is shown first, also to whoever was the last to choose. Then it starts to work.
     const shown = to.log.slice(at).findIndex((entry) => entry.type !== 'ritual' || (entry.did !== 'placed' && entry.did !== 'away'))
     const chosen = to.log.slice(at, shown < 0 ? undefined : at + shown) as Entry<'ritual'>[]
     const before = scene
-    scene = await skippable(() => showChoices(before, set, chosen.filter(({ seat }) => seat !== you)))
+    scene = await skippable(() => showChoices(before, set, chosen, isAtCircle))
     at += chosen.length
     known = 0
   }
@@ -200,17 +200,28 @@ async function lightUp(from: TarokerScene, to: TarokerScene, set: SetScene): Pro
   }
   return scene
 }
-/** What the others chose rises out of the portal, player by player, and the circle closes. */
-async function showChoices(from: TarokerScene, set: SetScene, chosen: Entry<'ritual'>[]): Promise<TarokerScene> {
-  let scene = from
-  for (const [i, { seat, ritual, did, with: attached, wrapped }] of chosen.entries()) {
-    if (did === 'away') scene = await burnAtCircle(scene, set, seat, ritual)
-    else {
-      const next = withPlayer(scene, seat, ({ active }) => ({ active: [...active, activeFrom({ id: ritual, with: attached, wrapped })] }))
-      await outOfPortal(scene, next, set, seat, ritual, chosen.length - i > 4)
-      scene = next
-    }
+/** What everyone picked, one player after another. Then the circle closes. If you were the last to choose, it opens for this. */
+async function showChoices(from: TarokerScene, set: SetScene, chosen: Entry<'ritual'>[], isOpen: boolean): Promise<TarokerScene> {
+  let scene: TarokerScene = { ...from, isAtCircle: true }
+  if (!isOpen) {
+    set(scene)
+    await openCircle()
   }
+  drawBack()
+  for (const picker of new Set(chosen.map(({ seat }) => seat))) {
+    const theirs = chosen.filter(({ seat }) => seat === picker)
+    scene = { ...scene, picker }
+    set(scene)
+    // What you threw away was gone before you got here.
+    for (const { ritual, did } of theirs) if (did === 'away' && picker !== from.you) scene = await burnAtCircle(scene, set, picker, ritual)
+    const picked = theirs.filter(({ did }) => did === 'placed')
+    if (picked.length === 0) continue
+    const after = picker === from.you ? scene : withPlayer(scene, picker, ({ active }) => ({ active: [...active, ...picked.map(({ ritual, with: attached, wrapped }) => activeFrom({ id: ritual, with: attached, wrapped }))] }))
+    await showPicked(scene, after, set, picker, picked.map(({ ritual }) => ritual))
+    scene = after
+  }
+  scene = { ...scene, picker: undefined }
+  set(scene)
   await closeCircle()
   scene = { ...scene, isAtCircle: false }
   set(scene)

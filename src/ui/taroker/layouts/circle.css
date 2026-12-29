@@ -69,6 +69,21 @@
   40% { opacity: 0.18; }
 }
 .circle li.ready .circle-dots { visibility: hidden; }
+/* What everyone picked: the player whose turn it is to be shown stands out */
+.circle li { transition: opacity 0.12s steps(3); }
+.circle.showing li:not(.picker) { opacity: 0.45; }
+.circle.showing { cursor: pointer; }
+.circle-who {
+  position: fixed;
+  z-index: 98;
+  translate: -50% -100%;
+  color: var(--c);
+  font-family: Alagard, DotGothic, serif;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0.11em 0 #05020a, 0.08em 0 0 #05020a, -0.08em 0 0 #05020a, 0 -0.08em 0 #05020a;
+  pointer-events: none;
+}
 
 .circle-rituals {
   display: flex;

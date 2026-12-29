@@ -124,7 +124,7 @@ See `docs/phases/phase-6c.md`.
 - [x] Four ways the chances move, four levels, own odds
 - [x] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
 - [x] Turn timer
-- [ ] The ritual circle shows what everyone picked
+- [x] The ritual circle shows what everyone picked
 - [ ] Hand guide, and the eye button
 - [ ] Bots that can play under every Constellation and every setting
 

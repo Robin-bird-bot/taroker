@@ -138,8 +138,15 @@ describe('the ritual circle', () => {
     // Whoever is still choosing sees their altar, and nothing of this.
     expect(circleOf(begin(state, 0, 2), 1)).toBe(null)
     expect(circleOf(begin(state, 0, 2, 1))).toBe(null)
-    // With nobody left to wait for, it is skipped.
+    // With nobody left to wait for, it only opens to show what everyone picked.
     expect(circleOf(begin(state, 2, 1, 0))).toBe(null)
+  })
+  it('shows what everyone picked, with one player standing out', () => {
+    const view = taroker.viewFor(begin(altarWith([85, 75]), 2, 1, 0), 0)
+    const { circle } = tableData({ ...view, isAtCircle: true, picker: 1 }, NOTHING, [], false)
+    expect(circle).toMatchObject({ label: 'What everyone picked', isShowing: true })
+    expect(circle!.seats.filter(({ isPicker }) => isPicker).map(({ seat }) => seat)).toEqual([1])
+    expect(renderToStaticMarkup(<Circle circle={circle!} screen={SCREENS[0]} onLook={nothing} />)).toMatch(/class="circle +showing"[^]*class="ready picker/)
   })
   it('shows your own Rituals, and never what someone else has chosen', () => {
     let state = act(altarWith([85, 75]), { type: 'place', seat: 0, ritual: 85 })
