@@ -1,3 +1,19 @@
+/* Art saved at its true size, one pixel of the picture for one pixel of art. Enlarged, it has to stay sharp. This goes by
+   the folder a picture is in, so nothing new can be forgotten. The large pictures of playing cards and Tarots are the
+   opposite: they are shrunk, and the browser does that best by itself. See docs/UI.md. */
+img[src*='art/rituals/'],
+[style*='art/rituals/'],
+img[src*='art/burdens/'],
+[style*='art/burdens/'],
+img[src*='art/constellations/'],
+[style*='art/constellations/'],
+img[src*='art/effects/'],
+.ritual-item > img {
+  image-rendering: pixelated;
+}
+/* The one picture that is shown smaller than it is */
+.rituals-button > img[src*='art/rituals/altar'] { image-rendering: auto; }
+
 /* Small pictures saved at their own size: shields, mana, marks, perk cards. Enlarged, their pixels stay sharp. */
 .px {
   display: block;

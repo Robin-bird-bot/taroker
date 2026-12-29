@@ -90,8 +90,14 @@ describe('pixel art look from docs/UI.md', () => {
       }
     }
   })
-  it('lets the browser shrink pixel images normally', () => {
-    // The effects are drawn at a low resolution and enlarged, so there it is right.
+  it('keeps small pixel art sharp, by the folder it is in', () => {
+    const rule = styles.find(({ path }) => path.endsWith('ui/feel/pixels.css'))!.text.split('image-rendering: pixelated')[0]
+    for (const folder of ['rituals', 'burdens', 'constellations', 'effects']) {
+      expect(rule).toContain(`img[src*='art/${folder}/']`)
+    }
+  })
+  it('lets the browser shrink the large pictures of cards normally', () => {
+    // Everything that is drawn at a low resolution and enlarged has its style in `feel/`, so only there it is right.
     for (const { path, text } of styles.filter((style) => !style.path.includes('ui/feel/'))) expect(text, path).not.toMatch(/image-rendering|imageRendering/)
   })
   it('does not load the Most Wave font itself', () => {
