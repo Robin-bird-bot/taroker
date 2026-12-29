@@ -61,7 +61,7 @@
 | 2026-12-26 | Warot: using a Joker that is your last card in play loses you the round |
 | 2026-12-26 | Warot: a player can have up to 3 Tarots active at once |
 | 2026-12-26 | Taroker: 2 discard turns per round. Each can discard any number of cards and uses one turn however many that is |
-| 2026-12-26 | Players arrange their own hand by dragging. There is no Sort button. The order is only how the hand is shown, so it is kept on the device and is not a game action |
+| 2026-12-26 | Players arrange their own hand by dragging. There is no Sort button. The order is only how the hand is shown, so it is kept on the device and is not a game action. Changed for Taroker in phase 6b: Burdens work on neighbouring cards, so there the order is part of the game |
 | 2026-12-26 | The table's edge is plain: one line with notched corners and a thinner line inside it. This replaces the pixel rail |
 | 2026-12-26 | Taroker: played hands keep one steady size, with an outline in the player's colour right against the cards |
 | 2026-12-26 | The round and the Constellation's name are one quiet line of text in the table's top line |
@@ -271,6 +271,43 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - A Ritual that cannot be played is dimmed. A click says why
 - With more Rituals than fit an upright phone, the last one shows only half, so it is clear that the list scrolls
 - Saved Taroker games from before phase 6a are dropped, because a saved game has a new shape
+
+### Taroker and Warot: picked while building phase 6b
+
+**Warot and phones**
+- Subterfuge: a neighbour whose numbers depend on the swapped card really changes with it
+- On a phone every card from your hand waits for Confirm, also when only its perk is used. The powers on Rituals in Taroker need no Confirm
+- Upright, the Menu and Rituals buttons are hidden while your hand is raised
+
+**Endings**
+- A tiebreak gives no star of its own. A tie says "Shared with ..."
+- The Constellation no longer flies to the winner of a round. Its star does. Warot's endings are as they were
+
+**Choosing Rituals together**
+- Your own Rituals come into play right after your Begin. You see the others' only when everyone is ready
+- Computer players take about 4 to 14 seconds. Which Rituals still lie face down is part of the saved game
+- Relic of Chance follows the places that are open. An Eternatome that holds Tome of Morphing without a Potion comes back to your hand with it
+- The window about whatever is at work also shows for the powers on Rituals, and shows the full text of a Tarot. An ordinary Tarot you aim yourself only has its arrow
+
+**Themes**
+- Computer players take 0 to 3 random themes. Nobody sees what the others took
+- Your last choice is kept on the device and is lit the next time, also for a rematch
+- When your deck cannot be split evenly over your themes, chance decides which get one more
+- Saved Taroker games from before phase 6b are dropped
+
+**Burdens**
+- The order of your cards is part of the game now, because infection and Sanguine work on the cards next to each other. Before, it was only how your hand was shown (2026-12-26). Tarots still lie wherever you put them
+- Burdens count after the Constellation and before Potions and Tarots. A burned-out card stays at 0
+- Jokers can be cursed and infected. Nothing turns into a Joker
+- What happened to a card goes along when it moves to another player, except blindness. A card you keep for the next round loses it, and a cursed one is itself again
+- Each sick neighbour has its own chance to infect a card. Infected cards of a player without the Burden go on as with one stack
+- Cards you draw in the middle of a turn, through a Tarot or a Ritual, do not go blind. After your last turn nothing goes blind any more
+- Playing cards you cannot see: with any of them picked, the box that names your hand shows "?". Cards that turn out not to belong to the hand go to your discard pile, and do not count as discarded for Rituals
+- Burdens strike before Rituals that work at the start of a turn
+- Stacks fade and new Burdens arrive when you go on to the next round, also before a tiebreak
+- Everyone can see each other's Burdens and stacks, and what is on its way
+- A tap on a portrait opens the window about its Burdens, not only holding it
+- With Relic of Protection, the window of a card says that a Ritual keeps it from losing points
 
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play

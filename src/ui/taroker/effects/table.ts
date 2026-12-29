@@ -1,5 +1,6 @@
 import type { Seat } from '../../../engine/turns'
 import { keyOf, type TableCard } from '../../../games/taroker/cards'
+import { faceOfCard } from '../../feel/cards'
 import { tarotOf, type HeldTarot } from '../../../games/taroker/state'
 import type { PublicPlayer } from '../../../games/taroker/view'
 import { FAN } from '../../table/fanLayout'
@@ -7,7 +8,9 @@ import type { Screen } from '../../table/screen'
 import { takeOut, type Loose, type Place } from '../../feel/cards'
 import { topOf } from '../../feel/moves'
 import { find, middle, stage, type Spot } from '../../feel/stage'
+import { lookOf } from '../burdens'
 import { centerOf, rowsFor } from '../layouts/columns'
+import { burdenArt } from '../pieces'
 import type { TarokerScene } from '../tableData'
 
 /* Where things are on the Taroker table, and small changes to what it shows. Shared by every show. */
@@ -21,8 +24,9 @@ export const withPlayer = (scene: TarokerScene, seat: number, change: (player: P
   ...scene,
   players: scene.players.map((player, i) => (i === seat ? { ...player, ...change(player) } : player)),
 })
-export const without = (hand: TableCard[], cards: TableCard[]) => {
-  const gone = new Set(cards.map(keyOf))
+/** `unseen` says what some of them were called while you could not see them. */
+export const without = (hand: TableCard[], cards: TableCard[], unseen: Record<string, string> = {}) => {
+  const gone = new Set(cards.map(keyOf).map((key) => unseen[key] ?? key))
   return hand.filter((card) => !gone.has(keyOf(card)))
 }
 
@@ -53,6 +57,16 @@ export function onTable(id: string) {
 }
 export type OnTable = NonNullable<ReturnType<typeof onTable>>
 
+/** A picture of a card with what Burdens did to it, for whoever plays it. */
+export function markedFace(card: TableCard, owner: PublicPlayer): HTMLElement {
+  const look = lookOf(card, owner, false)
+  const face = faceOfCard(card)
+  if (!look) return face
+  const whole = document.createElement('span')
+  whole.className = 'with-spot'
+  whole.append(face, ...look.layers.map((layer) => Object.assign(document.createElement('i'), { className: `on-card burden-${layer}`, style: `background-image:url(${burdenArt(`card-${layer}`)})` })))
+  return whole
+}
 /** A copy of a Tarot's picture. Every one of them waits unseen beside the table. */
 export function tarotFace(id: HeldTarot, withText = true): HTMLElement {
   const face = document.querySelector(`.wardrobe [data-face="${tarotOf(id)}"] .card`)!.cloneNode(true) as HTMLElement

@@ -25,6 +25,7 @@ import {
   type TableHand,
   type TarokerState,
   type TarotId,
+  type Unseen,
 } from './state'
 import { TAROTS } from './tarots'
 import type { Theme } from './themes'
@@ -104,7 +105,8 @@ export interface PublicPlayer {
 }
 export type PublicLogEntry =
   | Exclude<LogEntry, { type: 'discard' }>
-  | { type: 'discard'; round: number; seat: Seat; count: number }
+  /** Your own can also say which cards you could not see. */
+  | { type: 'discard'; round: number; seat: Seat; count: number; unseen?: Unseen }
 
 /** A choice, as one player sees it. Only the one who must answer sees the cards. */
 export type PublicPending =
@@ -195,11 +197,16 @@ const faceDown = ({ size }: TableHand): TableHand => ({ hand: 'high-card', name:
 /** What one player may know about something that happened. */
 function entryFor(entry: LogEntry, seat: Seat, isHidden: (seat: Seat, hand: number) => boolean, isRunning: boolean): PublicLogEntry {
   if (entry.type === 'round' || entry.type === 'roundEnd' || entry.type === 'burden' || entry.seat === seat) {
-    return entry.type === 'discard' ? { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length } : entry
+    if (entry.type !== 'discard') return entry
+    const { cards, ...rest } = entry
+    return { ...rest, count: cards.length }
   }
   // Discards are face down: others see how many, not which.
   if (entry.type === 'discard') return { type: 'discard', round: entry.round, seat: entry.seat, count: entry.cards.length }
-  if (entry.type === 'play') return entry.hand.faceDown && isRunning ? { ...entry, hand: faceDown(entry.hand) } : entry
+  if (entry.type === 'play') {
+    const { unseen: _, ...rest } = entry
+    return entry.hand.faceDown && isRunning ? { ...rest, hand: faceDown(entry.hand) } : rest
+  }
   if (entry.type !== 'ritual') return entry
   const { own: _, ...open } = entry
   if (!open.on || !isHidden(open.on.seat, open.on.hand)) return open

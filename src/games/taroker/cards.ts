@@ -44,6 +44,8 @@ const BLIND = 'blind-'
  */
 export const keyOf = (card: TableCard): string => (isBlind(card) ? `${BLIND}${card.marks!.blind}` : nameOf(card))
 export const isBlindKey = (key: string) => key.startsWith(BLIND)
+/** Stands for a blind card where only that name is known. It says nothing about what the card is. */
+export const unseen = (key: string): TableCard => ({ joker: 1, marks: { blind: Number(key.slice(BLIND.length)) } })
 /** The same for what the card really is, blind or not. Only for the rules. */
 export const nameOf = (card: TableCard): string =>
   (card.was ?? cardId(card)) + (card.from === undefined ? '' : `@${card.from}`) + (card.extra === undefined ? '' : `+${card.extra}`)

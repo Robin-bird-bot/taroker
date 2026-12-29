@@ -19,3 +19,32 @@
 @media (prefers-reduced-motion: reduce) {
   .banner-figure { animation: none; }
 }
+
+/* What Burdens put over a card and around a portrait: 16 pictures each */
+.on-card,
+.on-face {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: 1600% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: burden 1.28s steps(16) infinite;
+}
+@keyframes burden {
+  to { background-position-x: 106.6667%; }
+}
+.on-card.burden-blind { animation-duration: 3.2s; }
+.on-card.burden-burnt { animation-duration: 2.4s; }
+.on-card.burden-corrupted { animation-duration: 2.1s; }
+.on-card:is(.burden-infected1, .burden-infected2, .burden-infected3) { animation-duration: 2.4s; }
+.on-card.burden-hexed { animation-duration: 2.8s; }
+.on-face.burden-celestial { animation-duration: 3.2s; }
+.on-face:is(.burden-corrupted, .burden-plagued) { animation-duration: 2.2s; }
+.on-face.burden-hexed { animation-duration: 2.8s; }
+.on-face:not(.on) { visibility: hidden; }
+.badges img { image-rendering: pixelated; }
+.still :is(.on-card, .on-face) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .on-card, .on-face { animation: none; }
+}

@@ -1,5 +1,5 @@
 import { isJoker } from '../../../engine/cards'
-import { keyOf, turnBack, type TableCard } from '../../../games/taroker/cards'
+import { clean, isBlind, keyOf, turnBack, type TableCard } from '../../../games/taroker/cards'
 import type { RitualId } from '../../../games/taroker/state'
 import { backOfCard, burnUp, faceOfCard, go, takeOut, type Loose } from '../../feel/cards'
 import { drawIn, poseOf } from '../../feel/moves'
@@ -8,8 +8,10 @@ import { level, move, nap } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { middle, stage } from '../../feel/stage'
 import { holds } from '../rituals'
+import { sameCards } from '../sight'
 import type { TarokerScene } from '../tableData'
 import { flareOf, glowOf } from './items'
+import { goDark, openEyes } from './sight'
 import { faceOf, fanCard, inFan, pile, withPlayer, without, type SetScene } from './table'
 
 /* Cards and Tarots coming into your hand, changing in it, and leaving it. */
@@ -34,22 +36,27 @@ export async function bring(scene: TarokerScene, cards: TableCard[], set: SetSce
   let next: TarokerScene = { ...scene, hand }
   set(next)
   const fresh = new Set(cards.map(keyOf))
-  await drawIn(inFan().flatMap((element) => (fresh.has(element.dataset.card!) ? [{ element }] : [])), pile('draw'), backArt(), () => {
+  /** You never see a new card first that goes dark at once. */
+  const isUnseen = new Set(cards.filter(isBlind).map(keyOf))
+  await drawIn(inFan().flatMap((element) => (fresh.has(element.dataset.card!) ? [{ element, isBack: isUnseen.has(element.dataset.card!) }] : [])), pile('draw'), backArt(), () => {
     next = withPlayer(next, scene.you, ({ cardsToDraw }) => ({ cardsToDraw: cardsToDraw - 1 }))
     set(next)
   })
   return next
 }
 
-/** New cards come up from the pile until your hand is as the rules left it. Then those that turned into others turn over. */
+/**
+ * New cards come up from the pile until your hand is as the rules left it. What you could not see turns up first, and
+ * other cards go dark after that. Then those that a Ritual turned into others turn over.
+ */
 export async function drawUp(scene: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
-  const held = new Map(scene.hand.map((card) => [keyOf(card), card]))
-  const fresh = to.hand.filter((card) => !held.has(keyOf(card)))
-  const asDrawn = to.hand.map((card) => held.get(keyOf(card)) ?? turnBack(card))
-  let next = scene
-  if (fresh.length > 0) next = await bring(scene, fresh, set, asDrawn)
-  else if (asDrawn.length !== scene.hand.length) set((next = { ...scene, hand: asDrawn }))
-  return turnCards(next, to, set)
+  let next = await openEyes(scene, to, set)
+  const cards = sameCards(next.hand, to.hand)
+  const fresh = cards.flatMap(({ before, after }) => (before ? [] : [after]))
+  const asDrawn = cards.map(({ before, after }) => before ?? (isBlind(after) ? after : turnBack(clean(after))))
+  if (fresh.length > 0) next = await bring(next, fresh, set, asDrawn)
+  else if (asDrawn.length !== next.hand.length) set((next = { ...next, hand: asDrawn }))
+  return turnCards(await goDark(next, to, set), to, set)
 }
 
 const isSame = (a: TableCard, b: TableCard) => (isJoker(a) || isJoker(b) ? isJoker(a) && isJoker(b) && a.joker === b.joker : a.rank === b.rank && a.suit === b.suit)
@@ -66,12 +73,16 @@ export async function turnCards(scene: TarokerScene, to: TarokerScene, set: SetS
   const now = new Map(to.hand.map((card) => [keyOf(card), card]))
   const turning = scene.hand.flatMap((before) => {
     const after = now.get(keyOf(before))
-    return after && !isSame(before, after) ? [{ before, after, by: turnedBy(scene, before, after) }] : []
+    // A curse has its own way of changing a card, and leaves a mark.
+    const isCursed = after && (after.marks?.cursed ?? 0) > (before.marks?.cursed ?? 0)
+    return after && !isCursed && !isSame(before, after) ? [{ before, after: { ...after, marks: before.marks }, by: turnedBy(scene, before, after) }] : []
   })
   if (turning.length === 0) return scene
   if (!level()) {
-    set(to)
-    return { ...scene, hand: to.hand }
+    const turned = new Map(turning.map(({ before, after }) => [before, after]))
+    const next = { ...scene, hand: scene.hand.map((card) => turned.get(card) ?? card) }
+    set(next)
+    return next
   }
   for (const id of new Set(turning.map(({ by }) => by))) if (id !== null) flareOf(scene, scene.you, id)
   await nap(160)
@@ -102,7 +113,7 @@ export async function turnCards(scene: TarokerScene, to: TarokerScene, set: SetS
 export const lift = (cards: TableCard[]): { card: TableCard; loose: Loose }[] =>
   cards.flatMap((card) => {
     const element = fanCard(keyOf(card))
-    return element ? [{ card, loose: takeOut(faceOfCard(card), poseOf(element)) }] : []
+    return element ? [{ card, loose: takeOut(isBlind(card) ? backOfCard() : faceOfCard(card), poseOf(element)) }] : []
   })
 
 /** Cards that are out of the round leave your hand and burn. */

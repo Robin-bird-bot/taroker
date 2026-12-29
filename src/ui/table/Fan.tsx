@@ -82,6 +82,8 @@ interface Props {
   onTwice?: (id: string) => boolean
   /** What lies over a card, such as its numbers. */
   over?: (id: string) => ReactNode
+  /** Another card is being looked at, or none is. For a window that says more about it. */
+  onHot?: (id: string | null) => void
 }
 
 /** A press may move this many pixels and still count as a click or tap. Further, and it is a drag or a slide. */
@@ -110,7 +112,7 @@ const NOTCH = 40
  *
  * A card dragged with the mouse stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', takesOut = false, sinks = false, onLift, lowersOnPick, aim, onTwice, over }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', takesOut = false, sinks = false, onLift, lowersOnPick, aim, onTwice, over, onHot }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const { fanSize: scale, straight } = useSettings()
   const { shape } = screen
@@ -145,6 +147,10 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   const rowUp = rowAbove(shape, above.length, isUp, isUp ? high.size.raised : FAN[shape].raised, lift)
   const tellLift = useEffectEvent(() => onLift?.(lift))
   useEffect(() => tellLift(), [lift])
+
+  const hotId = state.raised && state.hot !== null && !held ? (visible[state.hot]?.id ?? null) : null
+  const tellHot = useEffectEvent(() => onHot?.(hotId))
+  useEffect(() => tellHot(), [hotId])
 
   const kinds = [
     { id: 'playing', name: 'Playing cards', side: -1 as const, back: 'playing' as const },

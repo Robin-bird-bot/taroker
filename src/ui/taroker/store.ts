@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { chooseMove, chooseThemes } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
+import { keyOf } from '../../games/taroker/cards'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
+import { orderFor } from './handOrder'
 import { isTarot } from './picks'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
@@ -13,12 +15,12 @@ export const opponentNames = (count: number) => NAMES.slice(1, count + 1)
 /** What is kept on the device. Raise the version when any of it changes shape. */
 interface Saved {
   state: TarokerState
-  /** How you keep your hand, as card keys and Tarot ids. Only how it is shown, so it is not part of the game. */
+  /** How you keep your hand, as card keys and Tarot ids. The game knows the order of the cards too: see `handOrder.ts`. */
   order: string[]
   /** Rituals you have just drawn and not turned over yet. */
   closed: RitualId[]
 }
-const SAVE_VERSION = 5
+const SAVE_VERSION = 6
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -55,7 +57,14 @@ export function newGame(opponents: number, seed = anySeed()) {
 export const leaveGame = () => set(null)
 
 export function arrangeHand(order: string[]) {
-  if (table) set({ ...table, order })
+  if (!table) return
+  const result = taroker.applyAction(table.state, { type: 'arrange', seat: YOU, order: orderFor(table.state, YOU, order) })
+  set({ ...table, state: result.ok ? result.state : table.state, order: stillHeld(table.state, order) })
+}
+/** Without the cards that have left your hand. One that comes back later is a new card. */
+function stillHeld({ players }: TarokerState, order: string[]): string[] {
+  const held = players[YOU].hand.map(keyOf)
+  return order.filter((id) => isTarot(id) || held.includes(id))
 }
 
 /** The Rituals that come with a new round are drawn face down. */
@@ -77,7 +86,7 @@ export function act(action: TarokerAction): boolean {
   set({
     ...table,
     state: result.state,
-    order: isSame ? table.order : table.order.filter(isTarot),
+    order: isSame ? stillHeld(result.state, table.order) : table.order.filter(isTarot),
     closed: closedIn(result.state, table),
   })
   return true

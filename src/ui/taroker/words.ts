@@ -5,8 +5,8 @@ import type { ConstellationId } from '../../games/taroker/constellations'
 import type { HandScore, ScoreSource } from '../../games/taroker/scoring'
 import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
 import type { Theme } from '../../games/taroker/themes'
-import type { TarokerView } from '../../games/taroker/view'
 import { rankName, suitName } from '../cards/catalogue'
+import type { TarokerScene } from './tableData'
 
 /** "a Flush", but "Two Pair" and "Three of a Kind" stand alone. */
 export const withArticle = (hand: HandScore) => (/^(Two|Three|Four) /.test(hand.name) ? hand.name : `a ${hand.name}`)
@@ -57,7 +57,7 @@ export function sourceName(by: ScoreSource): string {
 export const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
 /** How the round or the game ended: "Rook wins the round". */
-export function result(view: TarokerView): string {
+export function result(view: TarokerScene): string {
   const isOver = view.champion !== null
   const winners = isOver ? [view.champion!] : view.winners
   const names = listed(winners.map((seat) => view.players[seat].name))

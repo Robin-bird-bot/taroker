@@ -1,6 +1,6 @@
 import { THEME_TEXTS, type RitualText, type ThemeText } from '../../data'
 import type { PlayingCard } from '../../engine/cards'
-import { keyOf } from '../../games/taroker/cards'
+import { isBlind, keyOf } from '../../games/taroker/cards'
 import { constellation } from '../../games/taroker/constellations'
 import { altarRefusal, partnersOf } from '../../games/taroker/altar'
 import { onAltar } from '../../games/taroker/laying'
@@ -14,14 +14,16 @@ import type { TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
 import type { EndingInfo } from '../table/Ending'
 import type { FanCard } from '../table/Fan'
-import { inOrder } from '../table/order'
 import type { LogLine } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { nextWantOf, WANTS_PLAYER, wantsOf } from './wants'
 import { choice, face, ritualWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
+import { burdenInfo, burdenLines, lookOf, type BurdenInfo, type BurdenLine, type CardLook } from './burdens'
 import { COLORS } from './colors'
+import { handInOrder } from './handOrder'
 import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
+import { viewOf } from './sight'
 import { openPlaces } from './layouts/altarPlaces'
 import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
@@ -33,8 +35,11 @@ import { jokerName, listed, ritualCard, signed, skyCard, sourceName, tarotCard, 
  * then name it in the import at the top of `TarokerGame.tsx`.
  */
 
-/** What is on the table right now. While something is played out it is a step behind the game. */
-export type TarokerScene = TarokerView & {
+/**
+ * What is on the table right now. While something is played out it is a step behind the game. The cards you cannot see
+ * are in `hand` too, as backs: see `sight.ts`.
+ */
+export type TarokerScene = Omit<TarokerView, 'blind'> & {
   /** The first cards of the game are still in the pile. */
   isUndealt?: boolean
   /** This round's Constellation has not been revealed yet. */
@@ -71,7 +76,7 @@ export interface TableHand {
   score: number
   /** Above 0 when it has gained since it was played, below 0 when it has lost. */
   mood: number
-  cards: NamedCard[]
+  cards: (NamedCard & { look?: CardLook })[]
   /** Shown at its right end: the Tarots on it, then the face cards The Devil burned. */
   extras: (NamedCard & { isBurned?: boolean })[]
   /** How it scored, in order. */
@@ -92,6 +97,9 @@ export interface TablePlayer {
   hands: TableHand[]
   /** Points that belong to no hand, by the Ritual that gave them. */
   gains: { ritual: RitualText; points: number }[]
+  /** Their Burdens, and what each of them does to them. */
+  burdens: BurdenInfo[]
+  trouble: BurdenLine[]
   isYou: boolean
   isTurn: boolean
   /** Won the round or game that just ended. */
@@ -160,7 +168,7 @@ export interface TableData {
   /** The hand on the table that was played last. */
   newest: string
   /** Your cards, in the order you keep them. */
-  hand: FanCard[]
+  hand: (FanCard & { look?: CardLook })[]
   /** How many cards you have left to draw. */
   drawCount: number
   /** Your discard pile, newest last. */
@@ -236,7 +244,7 @@ export interface TableActions {
   turnOver: (ritual: number) => void
   /** Leaves the altar: what lies on it comes into play. */
   begin: () => void
-  /** Keeps your cards in a new order. Not a move in the game. */
+  /** Keeps your cards in a new order. Burdens reach the cards beside them, so the game knows it too. */
   arrange: (ids: string[]) => void
   /** On to the next round, the tiebreak or another game. */
   next: () => void
@@ -258,6 +266,8 @@ export interface TableProps {
  * for your last game. While the table is `busy` showing something, nothing on it can be used.
  */
 export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean, closed: RitualId[] = [], themes: string[] = []): TableData {
+  /** What the rules know, with only the cards you can see. */
+  const seen = viewOf(view)
   const count = view.players.length
   const playing = view.phase === 'playing'
   const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
@@ -269,6 +279,8 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       won: constellations.map(skyCard),
       rituals: active.map((each) => inPlay(seat, each)),
       gains: gains.map(({ ritual, points }) => ({ ritual: ritualCard(ritual), points })),
+      burdens: burdenInfo(view.players[seat]),
+      trouble: burdenLines(view.players[seat]),
       color: COLORS[seat],
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
@@ -280,18 +292,21 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   const you = view.players[view.you]
   const yourTurn = playing && view.turn === view.you && !view.pending
   const ready = yourTurn && !busy
-  const plan = planFor(view, selection)
-  const cards = pickedCards(view, selection)
-  const { all, playing: playingHand } = possibleHands(view, selection)
+  const plan = planFor(seen, selection)
+  const cards = pickedCards(seen, selection)
+  const { all, playing: playingHand, isUnseen } = possibleHands(seen, selection)
   const isTarotOnly = plan.alone !== null || plan.aimed !== null
   const noTarots = constellation(view.constellation).noTarots === true && !view.isSkyHidden
   const isPicked = (id: string) => selection.picked.includes(id)
   const works = worksOf(you.active)
   const hasSecondHand = playing && canPlayMore(view)
-  const targets = ready ? powerTargets(view, selection) : null
-  const hand = inOrder(order, [
-    ...view.hand.map((card): FanCard => ({ ...face(card), picked: isPicked(keyOf(card)), chip: view.isSkyHidden ? 0 : changeInHand(card, view.constellation, works) })),
-    ...view.tarots.map((id): FanCard => ({ ...tarotFace(id), id, picked: isPicked(id), special: true, isMuted: noTarots })),
+  const targets = ready ? powerTargets(seen, selection) : null
+  const hand = handInOrder(order, [
+    ...view.hand.map((card): TableData['hand'][number] => ({
+      ...face(card), picked: isPicked(keyOf(card)), look: lookOf(card, you, true),
+      chip: view.isSkyHidden || isBlind(card) ? 0 : changeInHand(card, view.constellation, works),
+    })),
+    ...view.tarots.map((id): TableData['hand'][number] => ({ ...tarotFace(id), id, picked: isPicked(id), special: true, isMuted: noTarots })),
   ])
   // Cards you only see coming lie after your own.
   const coming = view.nextCards.map(face).filter(({ id }) => !hand.some((card) => card.id === id))
@@ -310,20 +325,20 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     discards: view.discards.map(face),
     log: logLines(view),
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
-    prompt: prompt(view, plan, cards.length, busy),
+    prompt: prompt(view, plan, cards.length, isUnseen, busy),
     aiming: aiming(view, plan, targets, selection.on ?? null, ready, busy),
-    powers: ready ? powersFor(view, selection).map(({ ritual }) => ({ ritual: ritualCard(ritual), isOn: ritual === selection.power })) : [],
-    faceDown: ready && canHide(view) && playingHand && plan.along.length === 0 ? selection.faceDown === true : null,
+    powers: ready ? powersFor(seen, selection).map(({ ritual }) => ({ ritual: ritualCard(ritual), isOn: ritual === selection.power })) : [],
+    faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
     banners: view.phase === 'themes' && view.themes === null ? { themes: THEME_TEXTS, chosen: themes } : null,
-    altar: altar(view, closed),
+    altar: altar(view, seen, closed),
     places: placesFor(view),
     circle: circle(view),
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: handsOf(view) },
     discardsLeft: { left: you.discardsLeft, of: view.discardsPerRound },
-    canPlay: ready && !plan.problem && (plan.alone !== null || (!plan.aimed && all.length > 0)),
+    canPlay: ready && !plan.problem && (plan.alone !== null || (!plan.aimed && (all.length > 0 || isUnseen))),
     // With nothing left to hold, discarding nothing is the only way on.
     hasSecondHand,
     canDiscard: hasSecondHand ? ready : ready && !isTarotOnly && plan.along.length === 0 && (view.hand.length === 0 || (cards.length > 0 && you.discardsLeft > 0)),
@@ -332,7 +347,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 }
 
 /** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */
-export const placesFor = (view: TarokerView) => Math.max(placesIn(view), view.players[view.you].active.length)
+export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'tiebreak'>) => Math.max(placesIn(view), view.players[view.you].active.length)
 
 const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
 /** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */
@@ -341,7 +356,7 @@ export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.i
 export const stillChoosing = (view: TarokerScene): number[] =>
   isChoosingTime(view) && !isAtAltar(view) && !view.players[view.you].isChoosing ? view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])) : []
 
-function altar(view: TarokerScene, closed: RitualId[]): AltarData | null {
+function altar(view: TarokerScene, seen: TarokerView, closed: RitualId[]): AltarData | null {
   if (!isAtAltar(view)) return null
   const open = openPlaces(placesFor(view))
   const { you, entering = [] } = view
@@ -360,9 +375,9 @@ function altar(view: TarokerScene, closed: RitualId[]): AltarData | null {
       ritual: ritualCard(id),
       isPlaced: placed.includes(id),
       isClosed: closed.includes(id),
-      refusal: placed.includes(id) ? null : altarRefusal(view, id),
+      refusal: placed.includes(id) ? null : altarRefusal(seen, id),
       worker: ritualWorker(id),
-      partners: placed.includes(id) ? null : (partnersOf(view, id)?.map(ritualCard) ?? null),
+      partners: placed.includes(id) ? null : (partnersOf(seen, id)?.map(ritualCard) ?? null),
     })),
     places: Array.from({ length: ALTAR_PLACES }, (_, i) => (open.includes(i) ? (places[open.indexOf(i)] ?? null) : 'locked')),
     isOver: view.entering !== undefined,
@@ -388,12 +403,12 @@ function circle(view: TarokerScene): CircleData | null {
 }
 
 /** How many hands your round has. With two in a turn there are more, and one turn fewer. */
-function handsOf({ players, you, handsPerRound }: TarokerView): number {
+function handsOf({ players, you, handsPerRound }: TarokerScene): number {
   const each = handsPerTurn(players[you])
   return handsPerRound > 1 ? handsPerRound * each - (each > 1 ? each : 0) : handsPerRound
 }
 
-function aiming(view: TarokerView, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
+function aiming(view: TarokerScene, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
   const { pending, you } = view
   if (pending?.type === 'pick' && pending.of === 'players') {
     if (pending.seat !== you || busy) return null
@@ -421,7 +436,7 @@ function newestHand(view: TarokerScene): string {
   return last ? handKey(last.seat, view.players[last.seat].played.length - 1) : ''
 }
 
-function ending(view: TarokerView): EndingInfo | null {
+function ending(view: TarokerScene): EndingInfo | null {
   const { phase, champion, you, players, tiebreak } = view
   if (phase !== 'roundEnd' && phase !== 'gameOver') return null
   const isGame = phase === 'gameOver'
@@ -454,7 +469,7 @@ function tableHand(view: TarokerScene, seat: number, index: number, hand: Played
     name: hand.name,
     score: hand.total,
     mood: asPlayed?.type === 'play' ? hand.total - asPlayed.hand.total : 0,
-    cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), ...(as && { name: jokerName(as) }) })),
+    cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), look: lookOf(card, view.players[seat], false), ...(as && { name: jokerName(as) }) })),
     extras: [
       // Two of the same can be played together, with Tome of Secrets. So each also gets a number.
       ...hand.tarots.map(({ tarot, at }, i) => ({ ...tarotFace(tarot), id: `${tarot}-${at}-${hand.tarots.slice(0, i).filter((other) => other.tarot === tarot && other.at === at).length}` })),
@@ -495,7 +510,7 @@ export function scoreLines(hand: HandScore & Partial<Pick<PlayedHand, 'tarots'>>
   ]
 }
 
-function prompt(view: TarokerView, plan: Plan, cards: number, busy: boolean): TableData['prompt'] {
+function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean, busy: boolean): TableData['prompt'] {
   const yourTurn = view.turn === view.you
   const say = (text: string, note = '', isDim = true) => ({ text, note, isDim })
   if (view.phase !== 'playing') return say('')
@@ -503,6 +518,8 @@ function prompt(view: TarokerView, plan: Plan, cards: number, busy: boolean): Ta
   if (tarot) return say(tarotName(tarot), yourTurn && !busy ? (plan.problem ?? '') : '', false)
   const along = plan.along.length > 0 ? `with ${plan.along.map(tarotName).join(', ')}` : ''
   const note = plan.problem && yourTurn && !busy && cards > 0 ? plan.problem : along
+  // Nobody can say what these will be.
+  if (isUnseen) return say('?', note || 'You cannot see every card', false)
   if (cards > 0 || along) return say('Not a hand', note)
   if (yourTurn && (busy || view.pending)) return say('')
   if (yourTurn && view.hand.length === 0) return say('No cards left', 'Discard to pass')

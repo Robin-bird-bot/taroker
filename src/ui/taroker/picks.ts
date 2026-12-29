@@ -1,11 +1,11 @@
 import { isJoker } from '../../engine/cards'
-import { isFace, keyOf, type TableCard } from '../../games/taroker/cards'
+import { isBlind, isFace, keyOf, unseen, type TableCard } from '../../games/taroker/cards'
 import { constellation } from '../../games/taroker/constellations'
-import type { HandId } from '../../games/taroker/hands'
+import { longest, type HandId } from '../../games/taroker/hands'
 import { having, worksOf } from '../../games/taroker/rituals'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { powersNow } from '../../games/taroker/rules'
-import { handsFrom, type HandScore } from '../../games/taroker/scoring'
+import { handsFrom, readingOf, type HandScore } from '../../games/taroker/scoring'
 import { TAROT_IDS, tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { cannotAim, noTarotsNow, settingOf, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
@@ -34,7 +34,11 @@ export const NOTHING: Selection = { picked: [], chosen: null, held: null, power:
 
 export const isTarot = (id: string): id is HeldTarot => (TAROT_IDS as readonly string[]).includes(tarotOf(id as HeldTarot))
 const rulesOf = (tarot: HeldTarot) => TAROTS[tarotOf(tarot)]
-export const pickedCards = (view: TarokerView, { picked }: Selection): TableCard[] => view.hand.filter((card) => picked.includes(keyOf(card)))
+/** The ones you cannot see are among them, without anything to say about them. */
+export const pickedCards = (view: TarokerView, { picked }: Selection): TableCard[] => [
+  ...view.hand.filter((card) => picked.includes(keyOf(card))),
+  ...view.blind.flatMap(({ key }) => (picked.includes(key) ? [unseen(key)] : [])),
+]
 const pickedTarots = (view: TarokerView, { picked }: Selection): HeldTarot[] => picked.filter(isTarot).filter((id) => view.tarots.includes(id))
 
 const joins = (id: string) => !isTarot(id) || rulesOf(id).play === 'on-or-with'
@@ -53,10 +57,16 @@ export function pickNext(view: TarokerView, { picked }: Selection, id: string): 
   return [...picked.filter(goTogether), id]
 }
 
-/** The hands the picked cards can make, best first, and the one that will be played. */
-export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined } {
-  const all = handsFrom(pickedCards(view, selection), view.constellation, settingOf(view.players[view.you]))
-  return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0] }
+/**
+ * The hands the picked cards can make, best first, and the one that will be played. With a card you cannot see among
+ * them there is no saying what they make. They can still be played, as long as there are not too many.
+ */
+export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined; isUnseen: boolean } {
+  const cards = pickedCards(view, selection)
+  const setting = settingOf(view.players[view.you])
+  if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!)) }
+  const all = handsFrom(cards, view.constellation, setting)
+  return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0], isUnseen: false }
 }
 
 /** Where a Tarot can go: hands on the table by seat and place, or players by seat. */
@@ -92,7 +102,7 @@ export function planFor(view: TarokerView, selection: Selection): Plan {
     return { ...none, aimed: targets, problem: noTarotsNow(view) ?? devilProblem(view, aimed, selection) ?? (isNowhere ? NOWHERE[rulesOf(aimed).highCardOnly ? 'high' : 'any'] : null) }
   }
   const { playing } = possibleHands(view, selection)
-  const wrong = playing?.hand === 'high-card' ? undefined : tarots.find((id) => rulesOf(id).highCardOnly)
+  const wrong = playing?.hand === 'high-card' || (cards.length === 1 && isBlind(cards[0])) ? undefined : tarots.find((id) => rulesOf(id).highCardOnly)
   return { ...none, along: tarots, problem: wrong ? 'Only with a High Card' : tarots.length > 0 ? noTarotsNow(view) : null }
 }
 const NOWHERE = { high: 'No High Card to put it on', any: 'Nothing to put it on yet' }

@@ -2,14 +2,17 @@ import { CONSTELLATION_IDS } from '../../../games/taroker/constellations'
 import { RITUAL_IDS } from '../../../games/taroker/rituals'
 import { TAROT_IDS, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
+import { THEMES } from '../../../games/taroker/themes'
 import { stopShows } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
 import { tryOut } from '../store'
-import { ritualName, skyCard, tarotName } from '../words'
+import { burdenName, ritualName, skyCard, tarotName } from '../words'
 import { setChoosingPace } from '../useChoosingBots'
-import { ATTACKS, clearRituals, endAs, giveRitual, giveTarot, nextUnder, openAltar, rivalPlays, withYourHand, yourTurn } from './tries'
+import {
+  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, receiveBurdens, rivalPlays, strikeNow, withYourHand, yourTurn,
+} from './tries'
 import '../../table/test-panel.css'
 
 const ALONE = TAROT_IDS.filter((id) => ['alone', 'player'].includes(TAROTS[id].play))
@@ -54,6 +57,21 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
         {RITUAL_IDS.map((id) => (
           <button key={id} onClick={() => go((state) => giveRitual(state, id))}>{ritualName(id)}</button>
         ))}
+      </div>
+      <p>Get a Burden</p>
+      <div>
+        {THEMES.map((id) => (
+          <button key={id} onClick={() => go((state) => giveBurden(state, id))}>{burdenName(id)}</button>
+        ))}
+        <button onClick={() => go(receiveBurdens)}>After a round</button>
+        <button onClick={() => go(clearBurdens)}>Clear Burdens</button>
+      </div>
+      <p>It does something to your hand now</p>
+      <div>
+        {THEMES.map((id) => (
+          <button key={id} onClick={() => go((state) => strikeNow(state, id))}>{burdenName(id)}</button>
+        ))}
+        <button onClick={() => go(goOnNow)}>Next turn</button>
       </div>
       <p>Next round under</p>
       <div>

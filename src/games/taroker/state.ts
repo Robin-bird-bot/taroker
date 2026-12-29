@@ -245,11 +245,14 @@ export interface Spot {
   tarot?: number
 }
 
+/** Cards that were played or thrown away unseen: what each one turned out to be, and the name it went by. For its player only. */
+export type Unseen = Record<string, string>
+
 export type LogEntry =
   | { type: 'round'; round: number; constellation: ConstellationId }
   /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. */
-  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number }
-  | { type: 'discard'; round: number; seat: Seat; cards: TableCard[] }
+  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen }
+  | { type: 'discard'; round: number; seat: Seat; cards: TableCard[]; unseen?: Unseen }
   /** `on` is the hand it landed on, and how much that hand gained or lost. `at` is the player it was aimed at. */
   | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: { seat: Seat; hand: HandId; change: number }; at?: Seat }
   /** What someone picked. `cards` is how many cards moved because of it. */

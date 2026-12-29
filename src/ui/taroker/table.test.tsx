@@ -17,6 +17,8 @@ import { TarokerTable } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
 import { Pips } from './pieces'
 import type { Selection } from './picks'
+import { orderFor } from './handOrder'
+import { sceneOf } from './sight'
 import { scoreLines, tableData, type PanelName, type TableActions, type TableData } from './tableData'
 import { COLORS } from './colors'
 import { jokerName, result } from './words'
@@ -34,7 +36,7 @@ const actions: TableActions = {
 }
 const NONE: Selection = { picked: [], chosen: null }
 const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, busy = false, order: string[] = []) =>
-  tableData(taroker.viewFor(state, 0), { ...NONE, picked: picked.map(cardId), ...more }, order, busy)
+  tableData(sceneOf(taroker.viewFor(state, 0)), { ...NONE, picked: picked.map(cardId), ...more }, order, busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
   renderToStaticMarkup(<TarokerTable data={data} actions={actions} covered={false} screen={SCREENS[shape]} />)
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
@@ -336,7 +338,9 @@ describe('the order you keep your cards in', () => {
     expect(ids(yours(cards), [])).toEqual(cards.map(cardId))
   })
   it.each(['played', 'discarded'])('survives cards being %s and new ones drawn, which join at the end', (how) => {
-    const state = yours(cards)
+    const kept = taroker.applyAction(yours(cards), { type: 'arrange', seat: 0, order: orderFor(yours(cards), 0, mine) })
+    if (!kept.ok) throw new Error(kept.reason)
+    const state = kept.state
     const gone = [cards[0]]
     const result = taroker.applyAction(state, how === 'played' ? playAction(0, gone) : discardAction(0, gone))
     if (!result.ok) throw new Error(result.reason)

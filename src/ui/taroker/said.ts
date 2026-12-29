@@ -1,4 +1,5 @@
-import type { PublicLogEntry, TarokerView } from '../../games/taroker/view'
+import type { PublicLogEntry } from '../../games/taroker/view'
+import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
 import type { LogLine } from '../table/Panel'
 import { COLORS } from './colors'
@@ -10,15 +11,15 @@ import { burdenName, listed, plural, rankWord, result, ritualName, skyCard, taro
 type Entry<Type> = Extract<PublicLogEntry, { type: Type }>
 
 /** Everything that has happened since this round began. */
-export const thisRound = (view: TarokerView) => view.log.slice(view.log.findLastIndex((entry) => entry.type === 'round'))
+export const thisRound = (view: TarokerScene) => view.log.slice(view.log.findLastIndex((entry) => entry.type === 'round'))
 
-export const roundName = (view: TarokerView) => (view.tiebreak > 0 ? 'Tiebreak' : `Round ${view.round}`)
+export const roundName = (view: TarokerScene) => (view.tiebreak > 0 ? 'Tiebreak' : `Round ${view.round}`)
 
-const nameOf = (view: TarokerView, seat: number) => view.players[seat].name
+const nameOf = (view: TarokerScene, seat: number) => view.players[seat].name
 /** "your" or "Ash's" */
-const whose = (view: TarokerView, seat: number, by: number) => (seat === by ? (seat === view.you ? 'your own' : 'their own') : seat === view.you ? 'your' : `${nameOf(view, seat)}'s`)
+const whose = (view: TarokerScene, seat: number, by: number) => (seat === by ? (seat === view.you ? 'your own' : 'their own') : seat === view.you ? 'your' : `${nameOf(view, seat)}'s`)
 
-function tarotPlayed(view: TarokerView, { seat, tarot, on, at }: Entry<'tarot'>): string {
+function tarotPlayed(view: TarokerScene, { seat, tarot, on, at }: Entry<'tarot'>): string {
   const name = `played ${tarotName(tarot)}`
   if (on) return `${name} on ${whose(view, on.seat, seat)} ${HAND[on.hand].name}`
   if (at !== undefined) return `${name} on ${at === view.you ? 'you' : nameOf(view, at)}`
@@ -26,7 +27,7 @@ function tarotPlayed(view: TarokerView, { seat, tarot, on, at }: Entry<'tarot'>)
 }
 
 /** What someone picked when a Tarot asked. */
-function chose(view: TarokerView, { seat, tarot, rank, cards, at }: Entry<'chose'>): string {
+function chose(view: TarokerScene, { seat, tarot, rank, cards, at }: Entry<'chose'>): string {
   if (tarot === 'justice') return cards === 0 ? `asked for ${rankWord(rank!, 2)}, but nobody had one` : `took ${cards} ${rankWord(rank!, cards)}`
   if (tarot === 'sun') return `burned every ${rankWord(rank!, 1)}: ${plural(cards, 'card')}`
   if (tarot === 'magician') return `kept 1 card and discarded ${cards}`
@@ -38,7 +39,7 @@ const [TOME_OF_DIMENSIONS, SIGIL_OF_ROYALSTART] = [243, 52]
 /** Chance picks the rank for Tome of Transport and Tome of Attraction. */
 const isByChance = (ritual: number) => ritual === 241 || ritual === 242
 /** What a Ritual did, or what someone did with one. Nothing when everyone can see it anyway. */
-function ritualDid(view: TarokerView, { seat, ritual, did, with: partner, wrapped, via, ranks, suits, constellation, at, points, tarots, cards, tarot }: Entry<'ritual'>): string {
+function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapped, via, ranks, suits, constellation, at, points, tarots, cards, tarot }: Entry<'ritual'>): string {
   const name = ritualName(ritual)
   if (did === 'placed') {
     const found = via === undefined ? '' : `, found by ${ritualName(via)}`
@@ -73,12 +74,12 @@ function burdenDid({ burden, did, stacks, suit }: Entry<'burden'>): string | nul
   return `${did === 'cured' ? 'cured' : 'got rid of'} ${burdenName(burden)}`
 }
 
-const choosing = (view: TarokerView) => view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : []))
+const choosing = (view: TarokerScene) => view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : []))
 /** Who everybody is waiting for while themes or Rituals are chosen. */
-export const waitingFor = (view: TarokerView, seats: number[]) => `Waiting for ${listed(seats.map((seat) => nameOf(view, seat)))}`
+export const waitingFor = (view: TarokerScene, seats: number[]) => `Waiting for ${listed(seats.map((seat) => nameOf(view, seat)))}`
 
 /** The last thing that happened, unless it is a hand, which shows itself. */
-export function message(view: TarokerView): string {
+export function message(view: TarokerScene): string {
   if (view.phase === 'themes') return view.themes ? waitingFor(view, choosing(view)) : ''
   if (view.phase !== 'playing' && view.phase !== 'rituals') return ''
   const last = thisRound(view).at(-1)
@@ -90,7 +91,7 @@ export function message(view: TarokerView): string {
 }
 
 /** Discards are face down, so the log only ever says how many. */
-export function logLines(view: TarokerView): LogLine[] {
+export function logLines(view: TarokerScene): LogLine[] {
   const who = (seat: number) => ({ name: nameOf(view, seat), color: COLORS[seat] })
   const lines: LogLine[] = []
   let round = 0
@@ -140,7 +141,7 @@ export function logLines(view: TarokerView): LogLine[] {
   return lines
 }
 
-export function spoken(view: TarokerView): string {
+export function spoken(view: TarokerScene): string {
   if (view.phase === 'themes') return view.themes ? waitingFor(view, choosing(view)) : 'Choose the themes for your Tarot deck'
   if (view.phase === 'roundEnd' || view.phase === 'gameOver') return result(view)
   const last = thisRound(view).at(-1)

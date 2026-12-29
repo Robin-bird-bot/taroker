@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, type CSSProperties } from 'react'
 import type { Screen, Shape } from '../../table/screen'
 import type { LookedAt } from '../looking'
 import { burdenArt, SkyCard } from '../pieces'
+import { BurdenLines } from './Burdens'
 import { RitualList } from './Rituals'
 
 export interface Looking {
@@ -23,25 +24,30 @@ const WIDE: Record<Shape, number> = { computer: 40, sideways: 38, upright: 46 }
 const SKY: Record<Shape, number> = { computer: 13, sideways: 10.5, upright: 13 }
 const NONE: Record<Shape, number> = { computer: 28, sideways: 28, upright: 26 }
 const THEME: Record<Shape, number> = { computer: 35, sideways: 43, upright: 38 }
+const BURDENS: Record<Shape, number> = { computer: 38, sideways: 46, upright: 44 }
+/** A phone held sideways has no room for more than this below each other. Then they lie in two columns. */
+const IN_A_COLUMN = 3
+const TWO_COLUMNS = 92
 const GAP = 1.4
 const EDGE = 2.4
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
 
 /**
- * The full card of a Ritual in play, the Constellations somebody won under, or what a theme is about. It lies below a
+ * The full card of a Ritual in play, the Constellations somebody won under, what a theme is about, or what is wrong with a card. It lies below a
  * button at the top of the screen and above one at the bottom. A banner is tall, so it goes beside that if there is room.
  */
 export function Look({ at, isTap, x, left, right, above, below, screen, onClose }: Looking & { screen: Screen; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const { shape } = screen
   const won = 'won' in at ? at.won.length : 0
-  const wide = 'theme' in at ? THEME[shape] : 'held' in at ? WIDE[shape] : won ? won * SKY[shape] + (won - 1) * GAP + EDGE : NONE[shape]
+  const isTwo = 'why' in at && shape === 'sideways' && at.why.length > IN_A_COLUMN
+  const wide = 'theme' in at ? THEME[shape] : isTwo ? TWO_COLUMNS : 'why' in at ? BURDENS[shape] : 'held' in at ? WIDE[shape] : won ? won * SKY[shape] + (won - 1) * GAP + EDGE : NONE[shape]
   const close = useEffectEvent(onClose)
   useEffect(() => {
     if (!isTap) return
     const onDown = (event: PointerEvent) => {
       const { target } = event
-      if (target instanceof Element && !target.closest('.look, .ritual-square, .circle-ritual, .wins, .banner')) close()
+      if (target instanceof Element && !target.closest('.look, .ritual-square, .circle-ritual, .wins, .banner, .picture-button')) close()
     }
     window.addEventListener('pointerdown', onDown, true)
     return () => window.removeEventListener('pointerdown', onDown, true)
@@ -51,7 +57,7 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
   return (
     <div
       ref={box}
-      className="box look"
+      className={`box look${isTwo ? ' two' : ''}`}
       role="status"
       style={{
         width: u(wide),
@@ -73,6 +79,8 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
             </div>
           </div>
         </div>
+      ) : 'why' in at ? (
+        <BurdenLines why={at.why} />
       ) : 'held' in at ? (
         <RitualList rituals={at.held.parts} />
       ) : won ? (

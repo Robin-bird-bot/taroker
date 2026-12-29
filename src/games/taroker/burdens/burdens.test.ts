@@ -209,6 +209,9 @@ describe('Blind', () => {
     const [hand] = next.players[0].played
     expect([hand.hand, text(hand.cards.map(({ card }) => card)), text(next.players[0].discards)]).toEqual(['pair', '9c 9s', 'Ks Jc'])
     expect(next.log.at(-1)).toMatchObject({ type: 'play', spare: 2 })
+    // Only their player is told which of them were what.
+    expect([0, 1].map((seat) => taroker.viewFor(next, seat).log.at(-1))).toMatchObject([{ unseen: { 'swords-K': 'blind-500', 'cups-9': 'blind-501' } }, { spare: 2 }])
+    expect(taroker.viewFor(next, 1).log.at(-1)).not.toHaveProperty('unseen')
     expect(missing(next)).toBeNull()
   })
   it('gives nothing away by refusing something', () => {

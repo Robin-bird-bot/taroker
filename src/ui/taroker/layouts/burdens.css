@@ -1,0 +1,163 @@
+/* Burdens on the table: badges on a portrait, numbers on cards, and the window that explains them.
+   The moving pictures themselves are in ../../feel/burdens.css. */
+
+.picture {
+  position: relative;
+  flex: none;
+  display: block;
+}
+.portrait { position: relative; }
+.picture-button {
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+  z-index: 5;
+  cursor: help;
+}
+.picture-button:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
+
+/* A badge for each Burden, over the lower edge of the portrait */
+.badges {
+  --z: calc(2.75 * var(--u));
+  position: absolute;
+  z-index: 4;
+  left: -10%;
+  right: -10%;
+  bottom: calc(-0.5 * var(--z));
+  display: flex;
+  justify-content: center;
+  gap: calc(0.32 * var(--u));
+}
+.badges > span {
+  position: relative;
+  flex: none;
+  width: var(--z);
+  height: var(--z);
+  background: #120d1a;
+  outline: calc(0.18 * var(--u)) solid var(--sc);
+}
+.badges img { display: block; width: 100%; height: 100%; }
+.badges b {
+  position: absolute;
+  right: -6%;
+  top: -22%;
+  padding: 0.1em 0.15em 0;
+  background: #0a0810;
+  color: #ffffff;
+  font: calc(1.35 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.badges .suit-mark {
+  position: absolute;
+  right: -8%;
+  bottom: -8%;
+  width: 52%;
+  height: 52%;
+  padding: 6%;
+  background: #0a0810;
+}
+.sideways .badges { --z: calc(1.75 * var(--u)); }
+/* Upright the name is right under the portrait, so they stand at the top of it */
+.upright .badges { --z: calc(1.95 * var(--u)); top: calc(0.3 * var(--u)); bottom: auto; }
+:is(.sideways, .upright) .badges b { font-size: calc(1.05 * var(--f)); }
+
+.suit-mark.swords { color: #ffffff; }
+.suit-mark.cups { color: #4a90ff; }
+.suit-mark.pentagrams { color: #ff4a3d; }
+.suit-mark.wands { color: #b06cff; }
+
+/* All that Burdens add to a card or take from it. The number above it in the hand is for everything else */
+.burden-chip { top: 46%; }
+.hand-cards .burden-chip,
+.open-cards .burden-chip {
+  padding: 0.16em 0.2em;
+  outline-width: 0.12em;
+  font-size: calc(0.23 * var(--card-w));
+}
+.open-cards .burden-chip { font-size: calc(0.15 * var(--card-w)); }
+
+/* What is wrong with a card or a player */
+.burden-lines {
+  display: grid;
+  gap: calc(0.9 * var(--u));
+  padding: calc(0.3 * var(--u)) 0;
+}
+.burden-lines li {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.1 * var(--u));
+}
+.burden-lines li + li {
+  padding-top: calc(0.9 * var(--u));
+  border-top: calc(0.2 * var(--u)) solid var(--line);
+}
+.burden-lines .burden-icon { flex: none; width: calc(4.4 * var(--u)); }
+.burden-lines b {
+  color: color-mix(in srgb, var(--c) 72%, #fff);
+  font: calc(2.3 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+}
+.burden-lines i {
+  margin-left: 0.6em;
+  font: calc(1.9 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+}
+.look .burden-lines p {
+  margin-top: calc(0.3 * var(--u));
+  text-align: left;
+  font: calc(1.6 * var(--f)) / 1.3 DotGothic, monospace;
+}
+.sideways .burden-lines .burden-icon { width: calc(3.6 * var(--u)); }
+.two .burden-lines { grid-template-columns: 1fr 1fr; column-gap: calc(2.4 * var(--u)); }
+.two .burden-lines li:nth-child(2) { padding-top: 0; border-top: 0; }
+
+/* After a round: the new Burdens arrive, over everything */
+.receiving {
+  position: absolute;
+  z-index: 70;
+  inset: 0;
+}
+.receiving::before {
+  content: '';
+  position: absolute;
+  inset: -20vh -50vw;
+  background: rgb(8 6 12 / 92%);
+}
+.receiving > div {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+}
+.receiving .banner-figure {
+  flex: none;
+  width: var(--banner);
+  height: calc(var(--banner) * 1.875);
+  filter: none;
+}
+.receiving .portrait { --size: calc(var(--portrait) * var(--u)); }
+.receiving p {
+  display: flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+  height: calc(2.6 * var(--f));
+  white-space: nowrap;
+  font: calc(2.4 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.receiving p b { color: #ffffff; font: calc(2.4 * var(--f)) / 1 EditUndo, DotGothic, monospace; }
+.receiving .suit-mark { width: 1em; height: 1em; }
+.sideways .receiving > div { gap: calc(0.7 * var(--u)); }
+.sideways .receiving p { font-size: calc(1.9 * var(--f)); }
+.upright .receiving p { gap: calc(0.4 * var(--u)); font-size: calc(1.55 * var(--f)); }
+.upright .receiving p b { font-size: calc(1.6 * var(--f)); }
+
+/* A curse, just before it changes a card */
+.hex-flash {
+  position: absolute;
+  z-index: 5;
+  inset: -6%;
+  pointer-events: none;
+  background: #ff6ad5;
+  outline: calc(1.4 * var(--u)) solid #c98aff;
+  outline-offset: calc(-1.4 * var(--u));
+}
+/* What lies over a new card waits until the card has come up from the pile */
+.fan-card:has(> .one-sided) > .on-card { visibility: hidden; }
+.show-card .with-spot { display: block; }

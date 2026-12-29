@@ -1,3 +1,6 @@
+import { isJoker } from '../../../engine/cards'
+import { BURDENS, burdenOf, goBlind, strikeAll } from '../../../games/taroker/burdens'
+import { owe, receive } from '../../../games/taroker/burdens/stacks'
 import { keyOf } from '../../../games/taroker/cards'
 import type { ConstellationId } from '../../../games/taroker/constellations'
 import { partsOf, RITUALS } from '../../../games/taroker/rituals'
@@ -6,6 +9,7 @@ import { handsFrom } from '../../../games/taroker/scoring'
 import { ALTAR_PLACES, noteRitual, WINS_NEEDED, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { goOn, soon, type Task } from '../../../games/taroker/tasks'
+import { THEMES, type Theme } from '../../../games/taroker/themes'
 import { YOU } from '../store'
 
 /*
@@ -138,3 +142,34 @@ export function endAs(state: TarokerState, won: boolean, isGame: boolean): Tarok
     log: [...state.log, { type: 'roundEnd', round: state.round, winners: [winner] }],
   }
 }
+
+// ---------- Burdens ----------
+
+/** One more stack of a Burden, for you or for somebody else. */
+export const giveBurden = (state: TarokerState, id: Theme, seat = YOU, stacks = 1): TarokerState => receive(state, seat, id, stacks)
+/** Everyone is rid of all their Burdens. What they did to your cards stays. */
+export const clearBurdens = (state: TarokerState): TarokerState => state.players.reduce((next, _, seat) => withPlayer(next, seat, () => ({ burdens: [], owed: [] })), state)
+/** You and the others are each promised something, and the next round begins. */
+export function receiveBurdens(state: TarokerState): TarokerState {
+  state.players.forEach((_, seat) => {
+    for (let i = 0; i < (seat === YOU ? 2 : (seat + state.round) % 3); i++) state = owe(state, seat, THEMES[(seat + i + state.round) % THEMES.length], 1 + ((seat + i) % 3))
+  })
+  return nextUnder(state, state.constellationDeck[0] ?? state.constellation)
+}
+/** A Burden does something to your cards right now. As often as it takes, so that there is something to see. */
+export function strikeNow(state: TarokerState, id: Theme): TarokerState {
+  const ready = { ...inPlay(state), turn: YOU }
+  const mine = ready.players[YOU].burdens
+  // Sanguine of a suit you hold, so that it has something to feed on.
+  const suit = ready.players[YOU].hand.flatMap((card) => (isJoker(card) ? [] : [card.suit]))[0]
+  const burdens = [...mine.filter((burden) => burden.id !== id), burdenOf(mine, id) ?? { id, stacks: 2, ...(id === 'corrupted' && { suit: suit ?? 'cups' }) }]
+  let next = ready
+  for (let i = 0; i < 40; i++) {
+    const asked = withPlayer({ ...ready, seed: ready.seed + i }, YOU, () => ({ burdens }))
+    next = id === 'celestial' ? goBlind(asked, YOU, () => true, true) : BURDENS[id].strikes!(asked, YOU, burdenOf(burdens, id)!)
+    if (JSON.stringify(next.players[YOU].hand) !== JSON.stringify(ready.players[YOU].hand)) break
+  }
+  return withPlayer(next, YOU, () => ({ burdens: mine }))
+}
+/** What happens to your cards when your next turn begins: fires go out, and the infection spreads. */
+export const goOnNow = (state: TarokerState): TarokerState => strikeAll({ ...inPlay(state), turn: YOU }, YOU)

@@ -4,30 +4,33 @@ import { aimOff, aimTo } from '../../feel/arrow'
 import { level } from '../../feel/run'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
+import { useSettings } from '../../settings'
 import { Confirm } from '../../table/Confirm'
 import { Ending } from '../../table/Ending'
 import { LOW } from '../../table/fanLayout'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { Pile } from '../../table/Pile'
-import { Portrait } from '../../table/Portrait'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { thumb, useThumb } from '../../table/thumb'
-import type { LookedAt, OnLook } from '../looking'
+import { held, type LookedAt, type OnLook } from '../looking'
 import { Pips, SkyName, Wins } from '../pieces'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
 import type { Box } from './altarPlaces'
 import { AtWork } from './AtWork'
 import { Banners } from './Banners'
+import { OnCard, Picture } from './Burdens'
 import { Choice } from './Choice'
 import { Circle } from './Circle'
 import { AREA, columnsFor, type Columns } from './columns'
 import { Look, type Looking } from './Look'
 import { ritualArt, RitualItem, RitualSquare } from './Rituals'
 import { TableSky } from './Sky'
+import { useCardWindow } from './useCardWindow'
 import './taroker-table.css'
+import './burdens.css'
 
 const CARD_BACK = { kind: 'back', id: 'back', of: 'playing' } as const
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
@@ -53,6 +56,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   }
   const place = { left: u(columns.left), width: u(columns.width * players.length) }
 
+  const { effects } = useSettings()
   const whole = useRef<HTMLDivElement>(null)
   useStage(whole, screen)
   // Upright, a big hand reaches past the buttons, so they make way for it.
@@ -64,7 +68,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
   const look = (at: LookedAt | null, button: HTMLElement, isTap: boolean) => {
-    const id = at && ('theme' in at ? `theme ${at.theme.id}` : 'held' in at ? `ritual ${at.held.id}` : `won ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat}`)
+    const id = at && ('theme' in at ? `theme ${at.theme.id}` : 'held' in at ? `ritual ${at.held.id}` : 'why' in at ? `why ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat ?? button.dataset.card ?? button.dataset.look}` : `won ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat}`)
     if (!at || !id || (isTap && looking?.isTap && looking.id === id)) return setLooking(null)
     const table = whole.current!.getBoundingClientRect()
     const { left, right, top, bottom } = button.getBoundingClientRect()
@@ -76,6 +80,9 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   // The window belongs to a banner, or to a button at the circle or on the table, and one of them has just gone.
   const [isCircleUp, isChoosingThemes] = [data.circle !== null, data.banners !== null]
   useEffect(() => setLooking(null), [isCircleUp, isChoosingThemes])
+
+  /** A card in your hand that Burdens did something to says what, while it is being looked at. */
+  const onHot = useCardWindow(data.hand, looking, look)
 
   /** A Ritual that is used up closes its window. */
   const isThere = (at: LookedAt) => !('held' in at) || players.some(({ rituals }) => rituals.some(({ id }) => id === at.held.id))
@@ -196,7 +203,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${effects === 'off' ? 'still' : ''}`}
       style={screenStyle(screen)}
       inert={covered}
       onPointerOver={onOver}
@@ -221,6 +228,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
                   columns={columns}
                   targets={aiming?.targets ?? []}
                   hot={hot ?? (isStillAsked ? asked.target : null)}
+                  onLook={look}
                   onOpen={() => {
                     if (hand.faceDown === 'theirs') return sound.drop()
                     setFan(LOW)
@@ -306,6 +314,8 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         specialName="Tarots"
         takesOut
         onLift={setReach}
+        onHot={onHot}
+        over={(id) => <OnCard look={data.hand.find((card) => card.id === id)?.look} />}
         aim={{
           can: (id) => data.aimable.includes(id),
           over: (id, at) => {
@@ -415,11 +425,11 @@ function targetBoxes(unit: number): Box[] {
 }
 
 function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: OnLook }) {
-  const { name, color, score, won, rituals, isYou, isTurn, isWinner, isOut } = player
+  const { name, color, score, won, rituals, burdens, trouble, isYou, isTurn, isWinner, isOut } = player
   const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot'].filter(Boolean).join(' ')
   return (
     <li data-seat={player.seat} data-target={target} className={classes} style={{ '--c': color } as CSSProperties}>
-      <Portrait />
+      <Picture name={name} burdens={burdens} why={trouble} onLook={onLook} />
       <div className="who">
         <h2>{name}</h2>
         <b className="seat-score">{score}</b>
@@ -438,7 +448,7 @@ function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?:
   )
 }
 
-function PlayedHand({ hand, columns, targets, hot, onOpen }: { hand: TableHand; columns: Columns; targets: string[]; hot: string | null; onOpen: () => void }) {
+function PlayedHand({ hand, columns, targets, hot, onOpen, onLook }: { hand: TableHand; columns: Columns; targets: string[]; hot: string | null; onOpen: () => void; onLook: OnLook }) {
   const step = columns.step(hand.cards.length + hand.extras.length)
   const size = { '--card-w': u(columns.card), '--step': u(step - columns.card) } as CSSProperties
   const target = targets.includes(hand.id) ? hand.id : undefined
@@ -452,11 +462,12 @@ function PlayedHand({ hand, columns, targets, hot, onOpen }: { hand: TableHand; 
   const inside = (
     <>
       <span className="hand-cards" style={size}>
-        {hand.cards.map(({ id, item, name }, i) =>
-          isOpen ? (
-            <span key={id} className="with-spot">
+        {hand.cards.map(({ id, item, name, look }, i) =>
+          isOpen || look ? (
+            <span key={id} className="with-spot" data-look={`${hand.id}-c${i}`} {...(look && held({ why: look.why }, onLook))}>
               <Card item={item} game="taroker" decorative />
-              {spot('c', i, name)}
+              <OnCard look={look} />
+              {isOpen && spot('c', i, name)}
             </span>
           ) : (
             <Card key={id} item={item} game="taroker" decorative />

@@ -3,6 +3,7 @@ import { Card } from '../../cards/Card'
 import { screenStyle, type Screen, type Shape } from '../../table/screen'
 import { Veil } from '../../table/Veil'
 import type { TableHand } from '../tableData'
+import { OnCard } from './Burdens'
 import './taroker-table.css'
 
 /** The widest a card gets, in u. */
@@ -19,15 +20,16 @@ export function OpenHand({ hand, color, screen, onClose }: { hand: TableHand; co
   const [marked, setMarked] = useState<number | null>(null)
   const mark = (card: number) => setMarked(marked === card ? null : card)
 
-  const cards = [...hand.cards, ...hand.extras]
+  const cards: ((typeof hand.cards)[number])[] = [...hand.cards, ...hand.extras]
   const row = perRow(screen.shape, cards.length)
   const width = Math.min(CARD[screen.shape], (screen.width - 4 - (row - 1)) / row)
   return (
     <Veil label={hand.name} onClose={onClose} className={screen.shape} style={{ ...screenStyle(screen), '--c': color } as CSSProperties}>
       <div className="open-cards" style={{ '--card-w': `calc(${width.toFixed(3)} * var(--u))`, gridTemplateColumns: `repeat(${row}, auto)` } as CSSProperties}>
-        {cards.map(({ id, item, name }, i) => (
+        {cards.map(({ id, item, name, look }, i) => (
           <button key={id} className={i < hand.cards.length ? '' : item.kind === 'tarot' ? 'extra' : 'burned'} data-inside aria-label={name} aria-pressed={marked === i} onClick={() => mark(i)}>
             <Card item={item} game="taroker" showText={false} decorative />
+            <OnCard look={look} />
           </button>
         ))}
       </div>

@@ -1,9 +1,10 @@
 import type { RitualText } from '../../data'
 import { RANKS, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
-import { keyOf, type TableCard } from '../../games/taroker/cards'
+import { isBlind, isBlindKey, keyOf, unseen, type TableCard } from '../../games/taroker/cards'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
-import type { PublicPending, TarokerView } from '../../games/taroker/view'
+import type { PublicPending } from '../../games/taroker/view'
+import type { TarokerScene } from './tableData'
 import { nextWantOf, wantsOf } from './wants'
 import { asItem, cardName, rankName, suitName, type AnyCard } from '../cards/catalogue'
 import { rankWord, ritualCard, skyCard, tarotCard, tarotName, type SkyInfo } from './words'
@@ -61,6 +62,7 @@ export interface CardChoice extends Asked {
 export type TableChoice = CardChoice | (Asked & { of: 'rituals'; rituals: RitualText[] }) | (Asked & { of: 'skies'; skies: SkyInfo[] })
 
 export const face = (card: TableCard): NamedCard => {
+  if (isBlind(card)) return { id: keyOf(card), item: { kind: 'back', id: 'back', of: 'playing' }, name: 'A card you cannot see' }
   const item = asItem(card)
   return { id: keyOf(card), item, name: cardName(item) }
 }
@@ -72,7 +74,7 @@ const standIn = (id: string, card: PlayingCard, name: string): NamedCard => ({ i
 const HIGH_FIRST = ['A', ...RANKS.slice(1).reverse()] as Rank[]
 
 /** What you are being asked, unless it is a player: then you point at one on the table. Nobody sees what another player is choosing from. */
-export function choice(view: TarokerView): TableChoice | null {
+export function choice(view: TarokerScene): TableChoice | null {
   const { pending } = view
   if (pending?.seat !== view.you) return null
   if (pending.type === 'pick') return ritualChoice(view, pending)
@@ -102,7 +104,7 @@ export const ritualWorker = (id: RitualId, wants = wantsOf(id)): Worker => ({ ri
 /** Tome of Dimensions asks which cards to keep. Anything else that asks about your hand throws cards away. */
 const TOME_OF_DIMENSIONS = 243
 
-function ritualChoice(view: TarokerView, pending: Extract<PublicPending, { type: 'pick' }>): TableChoice | null {
+function ritualChoice(view: TarokerScene, pending: Extract<PublicPending, { type: 'pick' }>): TableChoice | null {
   const { ritual: id, of, options, min: least, max: most } = pending
   const asked = { id: `${id}-${view.log.length}-${of}-${options.join()}`, worker: ritualWorker(id) }
   const cards = { ...asked, of: 'cards' as const, least, most }
@@ -127,7 +129,7 @@ function ritualChoice(view: TarokerView, pending: Extract<PublicPending, { type:
       return { ...asked, of: 'skies', skies: options.map((option) => skyCard(option as ConstellationId)) }
     case 'hand': {
       const isKept = id === TOME_OF_DIMENSIONS
-      return { ...cards, pick: most === 1 ? 'take' : isKept ? 'raise' : 'cross', from: 'fan', cards: pending.cards.map(face) }
+      return { ...cards, pick: most === 1 ? 'take' : isKept ? 'raise' : 'cross', from: 'fan', cards: options.flatMap((key) => (isBlindKey(key) ? unseen(key) : (pending.cards.find((card) => keyOf(card) === key) ?? []))).map(face) }
     }
     case 'deck':
       return { ...cards, pick: 'swap', from: 'deck', perRow: options.length / 2, cards: pending.cards.map(face) }

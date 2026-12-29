@@ -3,7 +3,7 @@ import { allowed, refused, type GameRules, type Outcome } from '../../engine/gam
 import { takeCards } from '../../engine/piles'
 import type { Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
-import { isBlind, keyOf, open, type TableCard } from './cards'
+import { isBlind, keyOf, nameOf, open, type TableCard } from './cards'
 import { handsPerTurn, throwOut, worksFor } from './drawing'
 import { longest, type HandId } from './hands'
 import { having, RITUALS, worksOf } from './rituals'
@@ -11,7 +11,7 @@ import type { PowerUse } from './rituals/effect'
 import { throwOff } from './rituals/onTheTable'
 import { chooseThemes, nextRound } from './rounds'
 import { handsFrom, legalHands, readingOf } from './scoring'
-import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type Player, type RitualId, type TarokerState } from './state'
+import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type Player, type RitualId, type TarokerState, type Unseen } from './state'
 import { TAROTS, type Answer } from './tarots'
 import { closeTurn, endTurn, goOn, later } from './tasks'
 import type { Theme } from './themes'
@@ -65,6 +65,9 @@ function tarotPlayed(state: TarokerState, by: Seat, on?: Seat): TarokerState {
   return next
 }
 
+const unseenIn = (cards: TableCard[]): { unseen?: Unseen } =>
+  cards.some(isBlind) ? { unseen: Object.fromEntries(cards.filter(isBlind).map((card) => [nameOf(card), keyOf(card)])) } : {}
+
 function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDown }: Move<'play'>): Outcome<TarokerState> {
   const player = state.players[seat]
   const cards = takeCards(player.hand, keys, keyOf)
@@ -107,7 +110,7 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
     discards: [...player.discards, ...spare],
   }))
   for (const tarot of tarots) next = attach(next, place, attached(tarot, seat, [], at))
-  next = note(next, { type: 'play', round: state.round, seat, hand: handsOf(next, seat)[place.hand], ...(spare.length > 0 && { spare: spare.length }) })
+  next = note(next, { type: 'play', round: state.round, seat, hand: handsOf(next, seat)[place.hand], ...(spare.length > 0 && { spare: spare.length }), ...unseenIn(cards.taken) })
   for (let i = 0; i < tarots.length; i++) next = tarotPlayed(next, seat)
   return allowed(goOn(afterHand(next, seat, made.hand, shown.filter((card) => !spare.includes(card)))))
 }
@@ -139,7 +142,7 @@ function discard(state: TarokerState, { seat, cards: keys }: Move<'discard'>): O
   const cost = player.discardsLeft > 0 ? { discardsLeft: player.discardsLeft - 1 } : { handsLeft: player.handsLeft - 1 }
   let next = withPlayer(state, seat, () => ({ ...cost, lastTurn: 'discard' }))
   const thrown = cards.taken.map(open)
-  next = note(next, { type: 'discard', round: state.round, seat, cards: thrown })
+  next = note(next, { type: 'discard', round: state.round, seat, cards: thrown, ...unseenIn(cards.taken) })
   // Drawing back up comes before anything a Ritual draws on top of that.
   next = throwOut(later(next, { do: 'drawUp', seat }), seat, keys, true)
   return allowed(goOn(closeTurn(next, seat, thrown)))

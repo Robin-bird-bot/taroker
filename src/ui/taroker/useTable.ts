@@ -13,16 +13,18 @@ import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHand
 import { tierOf } from './scoring'
 import { keepThemes, lastThemes } from './themeChoice'
 import { act, arrangeHand, turnOver } from './store'
+import { viewOf } from './sight'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
 export function useTable(
-  view: TarokerScene,
+  scene: TarokerScene,
   busy: boolean,
   order: string[],
   closed: RitualId[],
   others: Pick<TableActions, 'next' | 'openPanel' | 'openHand'>,
 ): { data: TableData; actions: TableActions } {
+  const view = viewOf(scene)
   const [selection, setSelection] = useState(NOTHING)
   const [themes] = useState(lastThemes)
   // Several cards can be put back in one go, before the screen is redrawn. So the newest selection is also kept here.
@@ -41,7 +43,7 @@ export function useTable(
   const pick = (id: string) => {
     if (busy || view.phase !== 'playing') return
     const now = newest.current
-    if (!isTarot(id) && !view.hand.some((card) => keyOf(card) === id)) return
+    if (!isTarot(id) && !scene.hand.some((card) => keyOf(card) === id)) return
     const picked = pickNext(view, now, id)
     if (!picked) return sound.drop()
     // Changing the cards goes back to the best hand they make. Adding a Tarot does not change the cards.
@@ -110,7 +112,7 @@ export function useTable(
     else sound.drop()
   }
   return {
-    data: tableData(view, selection, order, busy, closed, themes),
+    data: tableData(scene, selection, order, busy, closed, themes),
     actions: {
       ...others,
       pick,
