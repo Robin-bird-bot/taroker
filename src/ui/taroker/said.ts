@@ -1,6 +1,7 @@
 import type { PublicLogEntry } from '../../games/taroker/view'
 import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
+import type { TarotId } from '../../games/taroker/state'
 import type { LogLine } from '../table/Panel'
 import { COLORS } from './colors'
 import { suitName } from '../cards/catalogue'
@@ -26,8 +27,46 @@ function tarotPlayed(view: TarokerScene, { seat, tarot, on, at }: Entry<'tarot'>
   return tarot === 'wheel-of-fortune' ? `${name} and skipped the turn` : name
 }
 
+const cardsOf = (count: number) => plural(count, 'card')
+const guessed = ({ suit, isRight }: Entry<'chose'>) => `guessed ${suitName(suit!)} and was ${isRight ? 'right' : 'wrong'}`
+const thrown = ({ cards }: Entry<'chose'>, whose: string) => (cards === 0 ? `kept the next cards of ${whose} deck` : `discarded ${cardsOf(cards)} from ${whose} deck`)
+/** What came of a themed Tarot. `whose` is "your" or "their", and `who` a player it was about. */
+const THEMED: Partial<Record<TarotId, (entry: Entry<'chose'>, whose: string, who: string) => string>> = {
+  'fiery-devil': ({ cards }) => `burned ${plural(cards, 'face card')}`,
+  'fiery-sun': ({ cards, rank }) => `picked ${rankWord(rank!, 2)}: ${cardsOf(cards)} discarded`,
+  'fiery-lovers': () => 'joined two hands into one',
+  'fiery-wheel': ({ cards }, _, who) => `passed ${cardsOf(cards)} to ${who}`,
+  'fiery-fool': (_, whose) => `burned the top card of ${whose} deck`,
+  'celestial-justice': thrown,
+  'celestial-magician': thrown,
+  'celestial-moon': ({ cards }, whose) => `put the next ${cardsOf(cards)} of ${whose} deck in order`,
+  'celestial-star': ({ cards }, whose) => (cards === 0 ? `took ${whose} own cards back` : `traded ${cardsOf(cards)}`),
+  'celestial-judgement': ({ cards }, whose) => (cards === 0 ? 'added no cards' : `added ${cardsOf(cards)} to ${whose} hands`),
+  'celestial-fool': () => 'swapped a face-down Joker for the real card',
+  'corrupted-priestess': ({ cards, points }) => `swapped ${cardsOf(cards)}${points ? ', and it is another hand now' : ''}`,
+  'corrupted-tower': ({ cards, points }) => (cards === 0 ? 'built nothing' : `built a second hand worth ${points}`),
+  'corrupted-hierophant': ({ cards }) => (cards === 0 ? 'kept the Rituals' : `discarded ${plural(cards / 2, 'Ritual')} and drew ${cardsOf(cards)}`),
+  'plagued-justice': ({ cards }) => `drew ${cardsOf(cards)}`,
+  'plagued-hermit': () => 'took one more card with Plagued Hermit',
+  'plagued-priestess': ({ cards, points = 0 }) => `put ${cardsOf(cards)} there: ${points || '-0'}`,
+  'plagued-world': ({ cards }, whose) => `put ${plural(cards, 'Plagued Tarot')} back in ${whose} deck`,
+  'plagued-devil': ({ cards }, whose) => `took ${cardsOf(cards)} from ${whose} discard pile`,
+  'plagued-death': ({ cards }) => `took ${cardsOf(cards)} out of other hands`,
+  'plagued-fool': ({ cards, rank }) => (cards === 0 ? 'put a card back and got rid of Plagued Fool' : `put Plagued Fool in the place of a ${rank ? rankWord(rank, 1) : 'Joker'}`),
+  'hexed-justice': ({ cards }) => `made rivals discard ${cardsOf(cards)}`,
+  'hexed-moon': () => 'chose the card that gains 8',
+  'hexed-hierophant': ({ cards }) => (cards === 0 ? 'swapped nothing' : `swapped ${cardsOf(cards)} with Hexed Hierophant`),
+  'hexed-magician': guessed,
+  'hexed-emperor': ({ cards }, whose) => `put ${whose} next ${plural(cards, 'Tarot')} in order`,
+  'hexed-hanged-man': (entry) => (entry.suit ? guessed(entry) : 'lost the card that was bet'),
+  'hexed-star': ({ points = 0 }) => (points > 0 ? `gained ${points} from Hexed Star: no other hand is of that kind` : `took ${-points} from every other hand of that kind with Hexed Star`),
+  'hexed-fool': ({ cards, rank }) => `made rivals discard every ${rankWord(rank!, 1)}: ${cardsOf(cards)}`,
+}
 /** What someone picked when a Tarot asked. */
-function chose(view: TarokerScene, { seat, tarot, rank, cards, at }: Entry<'chose'>): string {
+function chose(view: TarokerScene, entry: Entry<'chose'>): string {
+  const { seat, tarot, rank, cards, at } = entry
+  const themed = THEMED[tarot]
+  if (themed) return themed(entry, seat === view.you ? 'your' : 'their', at === view.you ? 'you' : at === undefined ? '' : nameOf(view, at))
   if (tarot === 'justice') return cards === 0 ? `asked for ${rankWord(rank!, 2)}, but nobody had one` : `took ${cards} ${rankWord(rank!, cards)}`
   if (tarot === 'sun') return `burned every ${rankWord(rank!, 1)}: ${plural(cards, 'card')}`
   if (tarot === 'magician') return `kept 1 card and discarded ${cards}`

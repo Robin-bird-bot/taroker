@@ -74,3 +74,30 @@
   height: 17cqw;
   display: block;
 }
+
+/* Themed Tarots: the picture has its own frame, so their text stands inside it and the name is written over it */
+.pixel-tarot.themed .pt-band {
+  inset-inline: 7cqw;
+  bottom: 27cqw;
+  padding: 2cqw 2cqw 2.4cqw;
+}
+.pt-band em {
+  display: block;
+  margin-top: 0.8cqw;
+  font-style: normal;
+  opacity: 0.78;
+}
+.pt-written {
+  --p: var(--panel);
+  position: absolute;
+  inset-inline: 0;
+  top: calc(147cqw - var(--name) / 2);
+  text-align: center;
+  font: var(--name) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    1cqw 0 0 var(--p), -1cqw 0 0 var(--p), 0 1cqw 0 var(--p), 0 -1cqw 0 var(--p),
+    1cqw 1cqw 0 var(--p), -1cqw -1cqw 0 var(--p), 1cqw -1cqw 0 var(--p), -1cqw 1cqw 0 var(--p),
+    2cqw 0 0 var(--p), -2cqw 0 0 var(--p);
+}

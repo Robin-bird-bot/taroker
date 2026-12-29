@@ -4,7 +4,7 @@ import { isFace, keyOf, type TableCard } from '../cards'
 import type { HandScore } from '../scoring'
 import type { TarokerAction } from '../rules'
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../state'
-import { cannotAim, noTarotsNow, tarotRefusal, type TarokerView } from '../view'
+import { cannotAim, cannotJoin, noTarotsNow, tarotRefusal, type TarokerView } from '../view'
 import { attached, bestTotal, changeOn, countOf, handsNow, isReal, myWorks, playsTwo, rivalsOf, rulesOf, scoreAfter, threat, weightOf, without, worthKeeping } from './judge'
 import { spareRank } from './picks'
 
@@ -41,7 +41,7 @@ export function bestPlan(view: TarokerView): Plan {
   // Strength goes first, or it would throw the others off.
   const inOrder = joining.sort((a, b) => Number(rulesOf(b).clears ?? 0) - Number(rulesOf(a).clears ?? 0))
   const totalWith = (hand: HandScore, tarots: HeldTarot[]) =>
-    scoreAfter(view, you, [...played, { ...hand, size: hand.cards.length, tarots: tarots.map((tarot) => attached(view, tarot, you)) }], handsLeft - 1)
+    scoreAfter(view, you, [...played, { id: -1, ...hand, size: hand.cards.length, tarots: tarots.map((tarot) => attached(view, tarot, you)) }], handsLeft - 1)
 
   const singles = inOrder.some((id) => rulesOf(id).highCardOnly) ? options.filter((hand) => hand.hand === 'high-card') : []
   // With two hands in a turn, what is left over has to make the other one.
@@ -49,11 +49,12 @@ export function bestPlan(view: TarokerView): Plan {
   let best: Plan & { value: number } = { hand: options[0], tarots: [], total: 0, value: -Infinity }
   for (const hand of new Set([...options.slice(0, 8), ...singles])) {
     const tarots: HeldTarot[] = []
+    const used = hand.cards.map(({ card }) => card)
     let total = totalWith(hand, tarots)
-    const next = goesOn ? bestTotal(view, without(view.hand, hand.cards.map(({ card }) => card))) : 0
+    const next = goesOn ? bestTotal(view, without(view.hand, used)) : 0
     let value = total + next
     for (const id of inOrder) {
-      if (rulesOf(id).highCardOnly && hand.hand !== 'high-card') continue
+      if (cannotJoin(view, tarotOf(id), used.map(keyOf), { hand: hand.hand, cards: used })) continue
       const after = totalWith(hand, [...tarots, id])
       const gain = after - total + (rulesOf(id).reaches ? futureReach(view, hand) : 0)
       if (gain < cost) continue

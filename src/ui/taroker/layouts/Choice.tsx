@@ -6,6 +6,7 @@ import type { Screen, Shape } from '../../table/screen'
 import type { CardChoice, NamedCard, TableChoice } from '../choices'
 import { TurningCircle } from '../effects/TurningCircle'
 import { SkyCard } from '../pieces'
+import type { TableActions } from '../tableData'
 import type { Box } from './altarPlaces'
 import { AtWork, AtWorkHead } from './AtWork'
 import { besideRow, NAME_OVER, rowsFor, skiesFor, twoRows } from './columns'
@@ -18,33 +19,69 @@ interface Props {
   screen: Screen
   ready: boolean
   onAnswer: (picks: string[]) => void
+  comesTo: TableActions['comesTo']
 }
 
 /** What a Tarot or a Ritual is asking about, in the middle over the darkened table. The game waits here, also after a reload. */
-export function Choice({ choice, screen, ready, onAnswer }: Props) {
+export function Choice({ choice, screen, ready, onAnswer, comesTo }: Props) {
   const take = (id: string) => {
     sound.pick(3)
     onAnswer([id])
   }
+  // Until its cards lie there it takes no answer, but it still keeps clicks off the table under it.
   return (
-    <div className="choice" role="group" aria-label={`${choice.worker.name}: ${choice.worker.wants}`} inert={!ready}>
-      {choice.of === 'cards' && <Cards choice={choice} screen={screen} onAnswer={onAnswer} onTake={take} />}
-      {choice.of === 'rituals' && (
-        <div className="box panel ritual-panel">
-          <AtWorkHead {...choice.worker} />
-          <RitualList rituals={choice.rituals} onPick={(id) => take(`${id}`)} />
-        </div>
-      )}
-      {choice.of === 'skies' && <AtWork worker={choice.worker} screen={screen} avoid={() => skiesFor(screen, choice.skies.length).boxes} />}
-      {choice.of === 'skies' &&
-        choice.skies.map((sky, i) => {
-          const { card, at } = skiesFor(screen, choice.skies.length)
-          return (
-            <button key={sky.id} className="choice-sky" data-choice={sky.id} style={{ width: u(card), left: u(at[i].x - card / 2), top: u(at[i].y) }} onClick={() => take(sky.id)}>
-              <SkyCard sky={sky} />
-            </button>
-          )
-        })}
+    <div className="choice" role="group" aria-label={`${choice.worker.name}: ${choice.worker.wants}`}>
+      <div inert={!ready}>
+        {choice.of === 'cards' && <Cards choice={choice} screen={screen} onAnswer={onAnswer} onTake={take} comesTo={comesTo} />}
+        {choice.of === 'rituals' &&
+          (choice.isAny ? (
+            <AnyRituals choice={choice} onAnswer={onAnswer} />
+          ) : (
+            <div className="box panel ritual-panel">
+              <AtWorkHead {...choice.worker} />
+              <RitualList rituals={choice.rituals} onPick={(id) => take(`${id}`)} />
+            </div>
+          ))}
+        {choice.of === 'skies' && <AtWork worker={choice.worker} screen={screen} avoid={() => skiesFor(screen, choice.skies.length).boxes} />}
+        {choice.of === 'skies' &&
+          choice.skies.map((sky, i) => {
+            const { card, at } = skiesFor(screen, choice.skies.length)
+            return (
+              <button key={sky.id} className="choice-sky" data-choice={sky.id} style={{ width: u(card), left: u(at[i].x - card / 2), top: u(at[i].y) }} onClick={() => take(sky.id)}>
+                <SkyCard sky={sky} />
+              </button>
+            )
+          })}
+      </div>
+    </div>
+  )
+}
+
+/** Any number of Rituals can be crossed out, also none. */
+function AnyRituals({ choice, onAnswer }: { choice: Extract<TableChoice, { of: 'rituals' }>; onAnswer: (picks: string[]) => void }) {
+  const [crossed, setCrossed] = useState<number[]>([])
+  return (
+    <div className="box panel ritual-panel any">
+      <AtWorkHead {...choice.worker} />
+      <RitualList
+        rituals={choice.rituals}
+        crossed={crossed}
+        onPick={(id) => {
+          const isCrossed = crossed.includes(id)
+          if (isCrossed) sound.pick(2)
+          else sound.drop()
+          setCrossed(isCrossed ? crossed.filter((other) => other !== id) : [...crossed, id])
+        }}
+      />
+      <button
+        className="tb gold named"
+        onClick={() => {
+          sound.pick(4)
+          onAnswer(crossed.map(String))
+        }}
+      >
+        Done
+      </button>
     </div>
   )
 }
@@ -57,22 +94,30 @@ const TALLEST = NARROW * TALL.tarot
 /** The Done button, in units. */
 const DONE = { wide: 16, high: 7 }
 
-function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; screen: Screen; onAnswer: (picks: string[]) => void; onTake: (id: string) => void }) {
+function Cards({ choice, screen, onAnswer, onTake, comesTo }: Omit<Props, 'choice' | 'ready'> & { choice: CardChoice; onTake: (id: string) => void }) {
   const { cards, pick, least, most, perRow } = choice
   /** What has been clicked so far, oldest first. */
   const [picked, setPicked] = useState<string[]>([])
-  /** For `swap`: how they lie now. */
+  /** For `swap` and `order`: how they lie now. */
   const [order, setOrder] = useState(() => cards.map(({ id }) => id))
   const isPicked = (id: string) => picked.includes(id)
 
   const first = pick === 'into' ? picked[0] : undefined
-  const lying = pick === 'swap' ? order : cards.map(({ id }) => id).filter((id) => id !== first)
+  const isMoving = pick === 'swap' || pick === 'order'
+  const lying = isMoving ? order : cards.map(({ id }) => id).filter((id) => id !== first)
   const rows = pick === 'swap' ? twoRows(screen, lying.length) : rowsFor(screen, lying.length, perRow)
   const aside = besideRow(screen)
   const placeOf = ({ id, item }: NamedCard): CSSProperties => {
     const wide = (id === first ? aside.card : rows.card) * (item.kind === 'tarot' ? NARROW : 1)
     const { x, y } = id === first ? aside : rows.at[lying.indexOf(id)]
     return { '--card-w': u(wide), left: u(x - wide / 2), top: u(y - (wide * TALL[item.kind]) / 2) } as CSSProperties
+  }
+
+  /** What a card is, and for cards that lie in an order, also where. */
+  const placeName = ({ id, name }: NamedCard) => {
+    const at = order.indexOf(id)
+    if (pick === 'order') return `${name}, ${at + 1}`
+    return pick === 'swap' ? `${name}, ${ROW_NAMES[at < order.length / 2 ? 0 : 1]} ${(at % (order.length / 2)) + 1}` : name
   }
 
   const click = (id: string) => {
@@ -82,7 +127,7 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
       sound.pick(3)
       return onAnswer([...picked, id])
     }
-    if (pick === 'swap' && picked.length === 1 && !isPicked(id)) {
+    if (isMoving && picked.length === 1 && !isPicked(id)) {
       const [other] = picked
       sound.flick()
       setOrder(order.map((each) => (each === id ? other : each === other ? id : each)))
@@ -92,7 +137,7 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
     if (isPicked(id) === (pick === 'cross')) sound.pick(picked.length + 1)
     else sound.drop()
     // With as many as there can be, the first one picked makes way.
-    setPicked(isPicked(id) ? without : [...picked.slice(pick === 'swap' || pick === 'into' ? 1 : Math.max(0, picked.length + 1 - most)), id])
+    setPicked(isPicked(id) ? without : [...picked.slice(isMoving || pick === 'into' ? 1 : Math.max(0, picked.length + 1 - most)), id])
   }
 
   // What the first card turns into: an arrow points from it to the others.
@@ -105,28 +150,32 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
     return aimOff
   }, [first, aside, screen.u, choice.worker.ritual])
 
+  const told = comesTo(picked)
+  const wants = told?.text ?? (first && choice.next ? choice.next : choice.worker.wants)
   const isRow = pick === 'swap'
-  const hasDone = pick === 'cross' || pick === 'raise' || isRow
+  const hasDone = pick === 'cross' || pick === 'raise' || isMoving
+  const hasButtons = hasDone || pick === 'offer'
   /** Where the cards lie, with the names of the rows and the button, and where the first card goes. */
   const taken = (): Box[] => {
     const around = ({ x, y }: { x: number; y: number }, wide: number, more = 0): Box => ({ x: x - wide / 2, y: y - (wide * TALLEST) / 2 - more, wide, high: wide * TALLEST + more })
     return [
-      ...rows.at.map((at) => around(at, rows.card, isRow && screen.shape === 'upright' ? NAME_OVER : 0)),
-      ...(hasDone ? [{ x: screen.width / 2 - DONE.wide / 2, y: rows.bottom + 2.2, ...DONE }] : []),
+      ...rows.at.map((at, i) => around(at, rows.card, (isRow && screen.shape === 'upright') || (pick === 'order' && i === 0) ? NAME_OVER : 0)),
+      ...(hasButtons ? [{ x: screen.width / 2 - DONE.wide / 2, y: rows.bottom + 2.2, ...DONE }] : []),
       ...(pick === 'into' ? [around(aside, aside.card)] : []),
     ]
   }
   return (
     <div ref={box} className={`choice-cards ${pick}`}>
       {choice.hasCircle && <TurningCircle />}
-      <AtWork worker={first && choice.next ? { ...choice.worker, wants: choice.next } : choice.worker} screen={screen} avoid={taken} />
+      <AtWork worker={{ ...choice.worker, wants }} screen={screen} avoid={taken} />
       {cards.map((card, i) => (
         <button
           key={card.id}
-          className={`choice-card ${card.item.kind === 'back' ? 'face-down' : ''}`}
+          className={`choice-card ${card.item.kind === 'back' ? 'face-down' : ''} ${card.isMuted ? 'muted' : ''}`}
+          disabled={card.isMuted || pick === 'offer'}
           data-choice={card.id}
-          aria-label={isRow ? `${card.name}, ${ROW_NAMES[order.indexOf(card.id) < order.length / 2 ? 0 : 1]} ${(order.indexOf(card.id) % (order.length / 2)) + 1}` : card.name}
-          aria-pressed={pick === 'take' ? undefined : isPicked(card.id)}
+          aria-label={placeName(card)}
+          aria-pressed={pick === 'take' || pick === 'offer' ? undefined : isPicked(card.id)}
           style={placeOf(card)}
           onPointerEnter={() => sound.riffle(i)}
           onClick={() => click(card.id)}
@@ -143,14 +192,28 @@ function Cards({ choice, screen, onAnswer, onTake }: { choice: CardChoice; scree
             </span>
           )
         })}
+      {pick === 'order' && (
+        <span className="row-name next" style={{ left: u(rows.at[0].x - rows.card / 2), top: u(rows.at[0].y - rows.card * (cards[0].item.kind === 'tarot' ? TALLEST / 2 : 0.7) - NAME_OVER) }}>
+          Next
+        </span>
+      )}
+      {pick === 'offer' && (
+        <div className="offers" style={{ top: u(rows.bottom + 2.2) }}>
+          {choice.offers!.map(({ id, name }) => (
+            <button key={id} className="tb gold named" data-offer={id} onClick={() => onTake(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       {hasDone && (
         <button
           className="tb gold named done"
-          disabled={!isRow && picked.length < least}
+          disabled={!isMoving && (picked.length < least || told?.isNo)}
           style={{ top: u(rows.bottom + 2.2) }}
           onClick={() => {
             sound.pick(4)
-            onAnswer(isRow ? order : picked)
+            onAnswer(isMoving ? order : picked)
           }}
         >
           Done

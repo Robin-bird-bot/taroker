@@ -15,7 +15,7 @@ import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { thumb, useThumb } from '../../table/thumb'
 import { held, type LookedAt, type OnLook } from '../looking'
-import { Pips, SkyName, Wins } from '../pieces'
+import { burdenArt, Pips, SkyName, Wins } from '../pieces'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
 import type { Box } from './altarPlaces'
@@ -84,8 +84,12 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   /** A card in your hand that Burdens did something to says what, while it is being looked at. */
   const onHot = useCardWindow(data.hand, looking, look)
 
-  /** A Ritual that is used up closes its window. */
-  const isThere = (at: LookedAt) => !('held' in at) || players.some(({ rituals }) => rituals.some(({ id }) => id === at.held.id))
+  /** A window closes when what it belongs to has gone: a Ritual that is used up, or a card on the table with nothing wrong any more. */
+  const isThere = ({ id, at }: Looking) => {
+    if ('held' in at) return players.some(({ rituals }) => rituals.some((ritual) => ritual.id === at.held.id))
+    const [, hand, card] = /^why (\d-\d+)-c(\d+)$/.exec(id) ?? []
+    return !hand || players.some(({ hands }) => hands.some((each) => each.id === hand && each.cards[Number(card)]?.look))
+  }
 
   // ---- Aiming a Tarot or a card power: point at something it can go on and an arrow shows. Click it, or drag a Tarot there.
   /** What the arrow is pointing at. */
@@ -146,7 +150,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     const { left, width, bottom } = (target.closest('.hand') ?? target).getBoundingClientRect()
     setSpot({ x: (left + width / 2 - table.left) / screen.u, y: (bottom - table.top) / screen.u + 1 })
     // The arrow ends below the button, which could not be read under it.
-    aimTo(tipOf(asked.tarot), [left + width / 2, bottom + 7.5 * screen.u], AIM)
+    aimTo(tipOf(asked.tarot), [left + width / 2, bottom + 7.5 * screen.u], AIM, { isStraight: true })
   })
   useLayoutEffect(() => {
     if (!isStillAsked) return setSpot(null)
@@ -349,10 +353,11 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
 
       {data.powers.length > 0 && (
         <div className="powers" style={lift ? { translate: `0 ${u(-lift)}` } : undefined}>
-          {data.powers.map(({ ritual, isOn }) => (
-            <button key={ritual.id} className="power" aria-pressed={isOn} onClick={() => (setFan(LOW), actions.power(ritual.id))}>
-              <RitualItem ritual={ritual} />
-              {ritual.name}
+          {data.powers.map(({ id, name, ritual, theme, isOn }) => (
+            <button key={id} className="power" aria-pressed={isOn} onClick={() => (setFan(LOW), actions.power(id))}>
+              {ritual && <RitualItem ritual={ritual} />}
+              {theme && <img className="burden-icon" src={burdenArt(`icon-${theme}`)} alt="" />}
+              {name}
             </button>
           ))}
         </div>
@@ -406,8 +411,8 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {aiming?.worker && !choice && <AtWork key={aiming.worker.name} worker={aiming.worker} screen={screen} avoid={() => targetBoxes(screen.u)} />}
       {data.banners && <Banners banners={data.banners} screen={screen} ready={!covered && !data.isBusy} actions={actions} onLook={look} />}
       {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
-      {looking && !choice && !altar && isThere(looking.at) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
-      {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}
+      {looking && !choice && !altar && isThere(looking) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
+      {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} comesTo={actions.comesTo} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />
       )}
@@ -474,9 +479,9 @@ function PlayedHand({ hand, columns, targets, hot, onOpen, onLook }: { hand: Tab
           ),
         )}
         {hand.cards.length === 0 && hand.extras.length === 0 && <span className="no-cards" />}
-        {hand.extras.map(({ id, item, name, isBurned }, i) =>
-          isBurned ? (
-            <span key={id} className="burned">
+        {hand.extras.map(({ id, item, name, isUnder }, i) =>
+          isUnder ? (
+            <span key={id} className={`under ${isUnder}`}>
               <Card item={item} game="taroker" decorative />
             </span>
           ) : (

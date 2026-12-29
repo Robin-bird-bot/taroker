@@ -31,7 +31,7 @@ export function checkGames(seats: number, games: number, first = 1) {
       expect(game.phase).toBe('gameOver')
       expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
     }
-    expect([...used].sort()).toEqual([...TAROT_IDS].sort())
+    expect([...used]).toEqual(expect.arrayContaining([...TAROT_IDS]))
     expect([...played].sort()).toEqual([...RITUAL_IDS].sort())
   }, 90_000)
 }

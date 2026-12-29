@@ -124,11 +124,22 @@ export function table(state: TarokerState, seat: Seat, text: string, tarots: Hel
     hand: player.hand.filter((card) => !keys.includes(keyOf(card))),
     draw: player.draw.filter((card) => !keys.includes(keyOf(card))),
     handsLeft: player.handsLeft - 1,
-    played: [...player.played, { hand: made.hand, cards: made.cards, tarots: attached, size: wanted.length }],
+    played: [...player.played, { id: state.log.length * 100 + player.played.length, hand: made.hand, cards: made.cards, tarots: attached, size: wanted.length }],
     tarots: player.tarots.filter((id) => !tarots.includes(id)),
     tarotDeck: player.tarotDeck.filter((id) => !tarots.includes(id)),
   }))
 }
+
+/** A game where it is player 0's first turn, and nobody has anything but cards. */
+export const myTurn = (seats = 3): TarokerState => ({ ...start(seats), turn: 0, dealer: 0 })
+/** Player 0 plays this Tarot, whatever Tarots they held: by itself, or on a hand. */
+export function useTarot(state: TarokerState, tarot: HeldTarot, seat?: Seat, hand = 0): TarokerState {
+  const held = state.players[0].tarots.includes(tarot) ? state : hold(state, 0, '', [tarot])
+  const ready = held === state ? state : withPlayer(held, 0, () => ({ hand: state.players[0].hand, draw: state.players[0].draw }))
+  return act(ready, { type: 'tarot', seat: 0, tarot, ...(seat !== undefined && { on: { seat, hand } }) })
+}
+/** The names of some cards, or of everything someone holds. */
+export const named = (list: TableCard[]) => list.map(keyOf).join(' ')
 
 /** Gives a player these Burdens, instead of the ones they have. */
 export const burden = (state: TarokerState, seat: Seat, ...burdens: Burden[]): TarokerState => withPlayer(state, seat, () => ({ burdens }))
@@ -159,11 +170,11 @@ export function missing(state: TarokerState): string | null {
   const cardsOf = state.players.map((): string[] => [])
   const tarotsOf = state.players.map(({ tarots, tarotDeck, usedTarots }): string[] => [...tarots.filter((id) => !isCopy(id)), ...tarotDeck, ...usedTarots])
   const own = (list: TableCard[], holder: Seat) => {
-    for (const { from = holder, ...card } of list) if (card.extra === undefined) cardsOf[from].push(nameOf(card))
+    for (const { from = holder, ...card } of list) if (card.extra === undefined) cardsOf[from].push(card.veil === undefined ? nameOf(card) : state.veiled[card.veil])
   }
   const everywhere = state.players.flatMap((player) => [...player.hand, ...player.discards, ...player.played.flatMap((hand) => hand.cards.map(({ card }) => card))])
   state.players.forEach((player, seat) => {
-    own([...player.hand, ...player.draw, ...player.discards, ...player.away, ...player.played.flatMap((hand) => hand.cards.map(({ card }) => card))], seat)
+    own([...player.hand, ...player.draw, ...player.discards, ...player.away, ...player.aside, ...player.played.flatMap((hand) => hand.cards.map(({ card }) => card))], seat)
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return
     for (const { held, by, cards: burning } of player.played.flatMap((hand) => hand.tarots)) {
       if (!isCopy(held)) tarotsOf[by].push(held)
@@ -171,6 +182,8 @@ export function missing(state: TarokerState): string | null {
     }
   })
   if (state.players.some(({ draw }) => draw.some(({ marks }) => marks))) return 'a card in a draw pile still has marks'
+  if (state.players.some(({ draw, discards }) => [...draw, ...discards].some(({ veil, stand }) => veil !== undefined || stand))) return 'a card in a pile is still face down'
+  if (state.phase !== 'playing' && state.players.some(({ aside }) => aside.length > 0)) return 'a hand is still set aside'
   if (state.players.some(({ discards, away, played }) => [...discards, ...away, ...played.flatMap((hand) => hand.cards.map(({ card }) => card))].some(isBlind))) return 'a card outside a hand is blind'
   if (everywhere.some((card) => card.from !== undefined && !state.players[card.from])) return 'a card has no owner'
   for (const [seat, list] of cardsOf.entries()) if (!isAll(list, DECK)) return `player ${seat} has ${list.length} cards`

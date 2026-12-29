@@ -495,6 +495,12 @@ export const sound = {
     hiss(0.3, { f: 1200, to: 5200, v: 0.14, kind: band })
     tone(70, 0.3, { type: soft, v: 0.26, at: 0.12, to: 40 })
   },
+  /** Space tears open. */
+  tear: () => {
+    hiss(0.4, { f: 300, to: 1800, v: 0.3 })
+    tone(62, 0.5, { type: soft, v: 0.36, to: 33 })
+    for (let i = 0; i < 3; i++) sound.whip(i)
+  },
   /** An eye closes. */
   shut: () => {
     tone(196, 0.3, { type: soft, v: 0.16, to: 98 })

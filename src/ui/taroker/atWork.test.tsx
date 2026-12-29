@@ -60,11 +60,11 @@ describe('the window for an item at work', () => {
       ...[72, 73, 81, 236].map((ritual) => pick(ritual, 'rituals', ['85', '75'])),
     ]
     for (const question of questions) {
-      const { ritual } = question as Extract<Pending, { type: 'pick' }>
+      const ritual = (question as Extract<Pending, { type: 'pick' }>).ritual!
       const { choice } = dataOf({ ...state, pending: question })
       expect(choice!.worker).toEqual({ ritual: ritualCard(ritual), name: ritualCard(ritual).name, wants: wantsOf(ritual) })
       expect(wantsOf(ritual)).not.toBe('Choose one')
-      const html = renderToStaticMarkup(<Choice choice={choice!} screen={SCREENS[0]} ready onAnswer={() => {}} />)
+      const html = renderToStaticMarkup(<Choice choice={choice!} screen={SCREENS[0]} ready onAnswer={() => {}} comesTo={() => null} />)
       expect(html.match(/class="at-work"/g)).toHaveLength(1)
       expect(html).toContain(ritualCard(ritual).art)
     }

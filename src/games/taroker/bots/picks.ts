@@ -11,7 +11,7 @@ import { bestTotal, cardWorth, countOf, GOOD_ENOUGH, isReal, without, worthKeepi
 
 /* How a bot answers what cards ask. */
 
-type Pick = Extract<PublicPending, { type: 'pick' }>
+type Pick = Extract<PublicPending, { type: 'pick'; ritual: RitualId }>
 
 /** Tarots worth copying, best first. */
 const WANTED: TarotId[] = [
@@ -86,7 +86,7 @@ export function spareRank(view: TarokerView, used: TableCard[]): Rank | null {
 /** Picks what a card asks for. `used` are the cards of the best hand they hold. */
 export function answer(view: TarokerView, pending: PublicPending, used: TableCard[]): Answer {
   const { hand } = view
-  if (pending.type === 'pick') return { picks: pickFor(view, pending) }
+  if (pending.type === 'pick') return { picks: pending.tarot ? pending.options.slice(0, pending.min) : pickFor(view, pending) }
   if (pending.type === 'rank') {
     const worth = (rank: Rank) => cardWorth(view, hand.find((card) => isReal(card) && card.rank === rank)!)
     // Justice builds on the biggest group. The Sun gives up something this hand does not need.

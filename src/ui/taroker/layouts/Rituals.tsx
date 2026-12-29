@@ -63,8 +63,8 @@ export function RitualSquare({ held, onLook }: { held: RitualInPlay; onLook: OnL
   )
 }
 
-/** Rituals with their names and what they do. With `onPick`, a click takes one. */
-export function RitualList({ rituals, onPick }: { rituals: RitualText[]; onPick?: (id: number) => void }) {
+/** Rituals with their names and what they do. With `onPick`, a click takes one, or crosses out as many as you like. */
+export function RitualList({ rituals, onPick, crossed }: { rituals: RitualText[]; onPick?: (id: number) => void; crossed?: number[] }) {
   return (
     <ul className="ritual-list">
       {rituals.map((ritual) => {
@@ -80,7 +80,7 @@ export function RitualList({ rituals, onPick }: { rituals: RitualText[]; onPick?
         return (
           <li key={ritual.id} className={ritual.type}>
             {onPick ? (
-              <button className="ritual-row" data-choice={ritual.id} onClick={() => onPick(ritual.id)}>
+              <button className="ritual-row" data-choice={ritual.id} aria-pressed={crossed?.includes(ritual.id)} onClick={() => onPick(ritual.id)}>
                 {inside}
               </button>
             ) : (

@@ -3,6 +3,7 @@ import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerRituals from './taroker-rituals.json'
 import tarokerTarots from './taroker-tarots.json'
+import tarokerThemed from './taroker-themed.json'
 import themes from './themes.json'
 import warotPerks from './warot-perks.json'
 import warotTarots from './warot-tarots.json'
@@ -25,6 +26,8 @@ export interface Tarot {
   colors: { panel: string; line: string; ink: string }
   /** Warot only: what each slot takes, in the order printed on the card. */
   perkSlots: Slot[]
+  /** Taroker's themed Tarots only: what playing it costs. */
+  themed?: { theme: string; burden: string; stacks: number }
 }
 
 /** The words of a Warot perk. */
@@ -88,6 +91,35 @@ export interface ThemeText {
   does: string
 }
 export const THEME_TEXTS: ThemeText[] = themes
+
+/** The words and the look of one of Taroker's 40 themed Tarots. */
+export interface ThemedText {
+  /** Its name in the rules, which is also what its picture is called. */
+  id: string
+  number: number
+  theme: string
+  name: string
+  text: string
+  /** What its player gets for it: the name of the Burden, and how many stacks. */
+  burden: string
+  stacks: number
+  /** On any hand, only on your own, or by itself. */
+  play: 'both' | 'mine' | 'solo'
+  colors: { panel: string; line: string; ink: string }
+}
+const THEMED_COLORS: Record<string, ThemedText['colors']> = {
+  fiery: { panel: '#fd8817', line: '#1a0a04', ink: '#3a1204' },
+  celestial: { panel: '#ffffff', line: '#000000', ink: '#000000' },
+  corrupted: { panel: '#d2313b', line: '#0c0204', ink: '#fff0ee' },
+  plagued: { panel: '#012522', line: '#eef2de', ink: '#d9ec8a' },
+  hexed: { panel: '#000000', line: '#915cec', ink: '#d9b8ff' },
+}
+export const THEMED_TEXTS: ThemedText[] = tarokerThemed.map(({ id, art, play, ...text }) => ({ ...text, id: art, number: id, play: play as ThemedText['play'], colors: THEMED_COLORS[text.theme] }))
+
+/** The same cards, the way every other Tarot is described. All they do is written on them. */
+export const THEMED_TAROTS: Tarot[] = THEMED_TEXTS.map(({ id, number, name, text, colors, theme, burden, stacks }) => ({
+  id, number, name, colors, art: `art/themed/${id}.png`, short: text, full: text, perkSlots: [], themed: { theme, burden, stacks },
+}))
 
 /** The Warot perks that are in the game so far. */
 export const PERKS = warotPerks as PerkText[]

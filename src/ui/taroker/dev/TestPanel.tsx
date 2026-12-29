@@ -1,17 +1,19 @@
+import { Fragment } from 'react'
 import { CONSTELLATION_IDS } from '../../../games/taroker/constellations'
 import { RITUAL_IDS } from '../../../games/taroker/rituals'
 import { TAROT_IDS, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
-import { THEMES } from '../../../games/taroker/themes'
+import { THEMED_TAROTS, THEMES } from '../../../games/taroker/themes'
 import { stopShows } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
-import { tryOut } from '../store'
-import { burdenName, ritualName, skyCard, tarotName } from '../words'
+import { tryOut, useTaroker, YOU } from '../store'
+import { burdenName, ritualName, skyCard, tarotName, themeCard } from '../words'
 import { setChoosingPace } from '../useChoosingBots'
 import {
-  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, receiveBurdens, rivalPlays, strikeNow, withYourHand, yourTurn,
+  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, receiveBurdens, rivalPlays, strikeNow, THEMED_ATTACKS, THEMED_OWN,
+  withThemes, withYourHand, yourTurn,
 } from './tries'
 import '../../table/test-panel.css'
 
@@ -23,6 +25,8 @@ const inTurn = (list: TarotId[]) => {
 }
 const nextAttack = inTurn(ATTACKS)
 const nextAlone = inTurn(ALONE)
+const nextThemed = inTurn(THEMED_ATTACKS)
+const nextOwn = inTurn(THEMED_OWN)
 
 /** Calls up anything in Taroker. Only there while the game runs on a computer it is being built on. */
 export default function TestPanel({ screen, onClose }: { screen: Screen; onClose: () => void }) {
@@ -31,6 +35,7 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
     stopShows()
     for (const each of [change, ...then]) tryOut(each)
   }
+  const players = useTaroker()?.state.players ?? []
   const rival = (tarot: TarotId) => go(withYourHand, (state) => rivalPlays(state, tarot), yourTurn)
   return (
     <Panel label="Test" screen={screen} onClose={onClose} className="test-panel">
@@ -40,11 +45,38 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
           <button key={id} onClick={() => (sound.magic(), go((state) => yourTurn(giveTarot(state, id))))}>{tarotName(id)}</button>
         ))}
       </div>
+      {THEMES.map((theme) => (
+        <Fragment key={theme}>
+          <p>Get a {themeCard(theme).name} Tarot</p>
+          <div>
+            {THEMED_TAROTS[theme].map((id) => (
+              <button key={id} onClick={() => (sound.magic(), go((state) => yourTurn(giveTarot(state, id))))}>{tarotName(id)}</button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
       <p>Another player plays one</p>
       <div>
         <button onClick={() => rival(nextAttack())}>On your hand</button>
         <button onClick={() => rival(nextAlone())}>By itself</button>
+        <button onClick={() => rival(nextThemed())}>Themed, on your hand</button>
+        <button onClick={() => rival(nextOwn())}>Themed, for themselves</button>
       </div>
+      {[YOU, 1].map((seat) => (
+        <Fragment key={seat}>
+          <p>Themes in {seat === YOU ? 'your deck' : 'the other decks'}. A new deck is shuffled at once</p>
+          <div>
+            {THEMES.map((theme) => {
+              const now = players[seat]?.themes ?? []
+              const next = THEMES.filter((other) => now.includes(other) !== (other === theme))
+              const seats = seat === YOU ? [YOU] : players.flatMap((_, other) => (other === YOU ? [] : [other]))
+              return (
+                <button key={theme} aria-pressed={now.includes(theme)} onClick={() => (sound.pick(2), tryOut((state) => withThemes(state, seats, next)))}>{themeCard(theme).name}</button>
+              )
+            })}
+          </div>
+        </Fragment>
+      ))}
       <p>Rituals</p>
       <div>
         {([['Open the altar', null], ['Altar, others ready first', 'before'], ['Altar, others ready last', 'after']] as const).map(([name, pace]) => (

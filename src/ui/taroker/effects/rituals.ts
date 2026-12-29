@@ -59,7 +59,7 @@ export async function putBack({ pending }: TarokerScene, { cards, skies }: Picks
   await Promise.all(
     back.map(async ({ id, card }, i) => {
       if (id === 'draw') return ontoPile(card, pile('draw'), i, false)
-      if (id === 'discards') return ontoPile(card, pile('discard'), i, false)
+      if (id === 'discards' || id === 'discard') return ontoPile(card, pile('discard'), i, false)
       if (isFromHand) return intoFan(card, fanCard(id), i)
       gone(card)
     }),

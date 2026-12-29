@@ -3,13 +3,14 @@ import { keyOf } from '../../games/taroker/cards'
 import type { HandId } from '../../games/taroker/hands'
 import { canPlayMore, discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
 import { tarotOf, type RitualId } from '../../games/taroker/state'
+import { comesTo, pointing } from './choices'
 import { TAROTS } from '../../games/taroker/tarots'
 import { THEMES } from '../../games/taroker/themes'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
 import { find } from '../feel/stage'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
-import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type Selection } from './picks'
+import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
 import { tierOf } from './scoring'
 import { keepThemes, lastThemes } from './themeChoice'
 import { act, arrangeHand, turnOver } from './store'
@@ -64,25 +65,28 @@ export function useTable(
     const isFaceDown = selection.faceDown === true && canHide(view) && along.length === 0
     move(playAction(view.you, pickedCards(view, selection), possibleHands(view, selection).playing?.hand, along, isFaceDown))
   }
-  const use = (ritual: number, how: PowerUse) => move({ type: 'power', seat: view.you, ritual, ...how })
-  const power = (ritual: number | null) => {
+  const use = (by: PowerId, how: PowerUse) => move({ type: 'power', seat: view.you, ...(typeof by === 'number' ? { ritual: by } : { tarot: by }), ...how })
+  const power = (by: PowerId | null) => {
     const now = newest.current
-    if (busy || (ritual ?? now.power ?? null) === null) return
-    if (ritual === null || ritual === now.power) {
+    if (busy || (by ?? now.power ?? null) === null) return
+    if (by === null || by === now.power) {
       sound.drop()
       return select({ ...now, power: null, on: null })
     }
-    const uses = powersFor(view, now).find((each) => each.ritual === ritual)?.uses
+    const uses = powersFor(view, now).find((each) => each.by === by)?.uses
     if (!uses) return
     sound.pick(4)
     // There is nothing to point at, or only one thing that needs no card from your hand.
-    if (!uses[0].on || (uses.length === 1 && uses[0].cards.length === 0)) use(ritual, uses[0])
-    else select({ ...now, power: ritual, on: null })
+    if (!uses[0].on || (uses.length === 1 && uses[0].cards.length === 0)) use(by, uses[0])
+    else select({ ...now, power: by, on: null })
   }
   const aim = (target: string, dragged?: string) => {
     if (busy) return
-    if (view.pending?.type === 'pick' && view.pending.of === 'players') {
-      if (act({ type: 'choose', seat: view.you, picks: [target.replace('seat-', '')] })) sound.pick(3)
+    const answers = pointing(view)
+    if (answers) {
+      const answer = answers.get(target)
+      if (answer && act({ type: 'choose', seat: view.you, picks: [answer] })) sound.pick(3)
+      else sound.drop()
       return
     }
     const powered = dragged ? null : powerTargets(view, newest.current)
@@ -92,7 +96,7 @@ export function useTable(
       sound.pick(3)
       // Taking a card also needs a hand to put it in.
       if (uses.length > 1) select({ ...newest.current, on: target })
-      else use(powered.ritual, uses[0])
+      else use(powered.by, uses[0])
       return
     }
     const tarot = dragged ?? planFor(view, newest.current).aimed?.tarot
@@ -141,6 +145,7 @@ export function useTable(
           if (card && 'rank' in card) act({ type: 'choose', seat: view.you, rank: card.rank })
         }
       },
+      comesTo: (picks) => comesTo(view, picks),
       chooseThemes: (chosen) => {
         const themes = THEMES.filter((theme) => chosen.includes(theme))
         if (busy || !act({ type: 'themes', seat: view.you, themes })) return

@@ -43,7 +43,7 @@ const withTarots = (text: string, ...tarots: TarotId[]) => {
 
 it('has an entry for each of the 22 cards', () => {
   expect(TAROT_IDS).toEqual(DATA.taroker.map(({ id }) => id))
-  expect(Object.keys(TAROTS)).toHaveLength(22)
+  expect(Object.keys(TAROTS).slice(0, 22)).toEqual(TAROT_IDS)
 })
 
 describe('on a hand', () => {

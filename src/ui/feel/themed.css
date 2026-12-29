@@ -1,0 +1,30 @@
+/* The moving layer of a themed Tarot, and what shines on the Celestial ones: 16 pictures in a strip. */
+.pt-whole {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+.themed-move,
+.themed-glare {
+  position: absolute;
+  pointer-events: none;
+  background-size: 1600% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: themed-move 2.2s steps(16) infinite;
+}
+@keyframes themed-move {
+  to { background-position-x: 106.6667%; }
+}
+.themed-move { inset: 0; }
+.themed-move.fiery { animation-duration: 1.5s; }
+.themed-move.celestial { animation-duration: 4.4s; }
+.themed-move.hexed { animation-duration: 3.4s; }
+.themed-glare { width: 132cqw; height: 76cqw; animation-duration: 2.8s; }
+.still :is(.themed-move, .themed-glare) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .themed-move, .themed-glare { animation: none; }
+}

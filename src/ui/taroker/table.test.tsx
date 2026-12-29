@@ -32,7 +32,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
-  aim: nothing, hold: nothing, answer: nothing, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
+  aim: nothing, hold: nothing, answer: nothing, comesTo: () => null, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
 }
 const NONE: Selection = { picked: [], chosen: null }
 const dataOf = (state: TarokerState, picked: PlayingCard[] = [], more: Partial<Selection> = {}, busy = false, order: string[] = []) =>

@@ -236,11 +236,12 @@ describe('what a player can see', () => {
     const view = taroker.viewFor(state, you)
     expect(view.hand).toEqual(state.players[you].hand)
     expect(Object.keys(view.players[0]).sort()).toEqual([
-      'active', 'burdens', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'owed', 'played', 'ritualsInHand',
+      'active', 'aside', 'burdens', 'cardsInHand', 'cardsToDraw', 'constellations', 'discardsLeft', 'gains', 'handsLeft', 'isChoosing', 'lastTurn', 'name', 'owed', 'played', 'ritualsInHand',
       'score', 'tarotsInHand', 'turns', 'wins',
     ])
     expect([view.players[you].cardsToDraw, view.discards]).toEqual([47, []])
     expect(view).not.toHaveProperty('seed')
+    expect(view).not.toHaveProperty('veiled')
     expect(view.log.slice(1)).toEqual([{ type: 'discard', round: 3, seat: thrower, count: 3 }])
     // Changing everything hidden changes nothing the player sees.
     const other = {

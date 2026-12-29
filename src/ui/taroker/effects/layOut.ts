@@ -6,7 +6,7 @@ import { find, middle, stage } from '../../feel/stage'
 import { choice as choiceOf, type CardChoice } from '../choices'
 import type { TarokerScene } from '../tableData'
 import { flareOf } from './items'
-import { center, drawPlace, fanCard, pile, seatPlace } from './table'
+import { cardAt, center, drawPlace, fanCard, pile, seatPlace } from './table'
 
 /* A Ritual asks you something: what you can pick from flies to where it then lies. The table shows it already, unseen. */
 
@@ -16,7 +16,7 @@ export async function layOut(scene: TarokerScene) {
   const choice = choiceOf(scene)
   const { pending } = scene
   if (!choice || pending?.type !== 'pick' || !level()) return
-  flareOf(scene, scene.you, pending.ritual)
+  if (pending.ritual !== undefined) flareOf(scene, scene.you, pending.ritual)
   const veil = find('.choice')
   if (veil) move(veil, [{ opacity: 0 }, { opacity: 1 }], 160, { easing: 'steps(4)', pseudoElement: '::before' })
   if (choice.of === 'rituals') {
@@ -42,7 +42,7 @@ async function skies() {
   await nap(380 + cards.length * 90)
 }
 
-async function cards({ from, seat }: CardChoice) {
+async function cards({ from, seat, spots }: CardChoice) {
   const lying = all('.choice-card')
   const [cx, cy] = center()
   const startOf = (element: HTMLElement) => {
@@ -51,12 +51,18 @@ async function cards({ from, seat }: CardChoice) {
       const held = fanCard(id)
       if (held) return poseOf(held)
     }
+    const spot = spots?.[id]
+    const there = spot ? cardAt(spot) : null
+    if (there) {
+      const [x, y] = middle(there)
+      return { x, y, wide: there.offsetWidth, lean: 0 }
+    }
     if (from === 'seat' && seat !== undefined) {
       const place = seatPlace(seat)
       return { ...place, wide: place.wide * 0.4 }
     }
     if (from === 'deck' || id === 'draw') return drawPlace()
-    const top = id === 'discards' ? topOf(pile('discard')) : null
+    const top = id === 'discards' || id === 'discard' ? topOf(pile('discard')) : null
     if (top) return { x: top.middle[0], y: top.middle[1], wide: top.wide, lean: 0 }
     return { x: cx, y: cy, wide: 3 * stage.u, lean: 0 }
   }

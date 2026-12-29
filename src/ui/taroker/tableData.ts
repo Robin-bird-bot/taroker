@@ -16,18 +16,18 @@ import type { EndingInfo } from '../table/Ending'
 import type { FanCard } from '../table/Fan'
 import type { LogLine } from '../table/Panel'
 import type { Screen } from '../table/screen'
-import { nextWantOf, WANTS_PLAYER, wantsOf } from './wants'
-import { choice, face, ritualWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
+import { nextWantOf, tarotWants, WANTS_PLAYER, wantsOf } from './wants'
+import { choice, face, pointing, ritualWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
 import { burdenInfo, burdenLines, lookOf, type BurdenInfo, type BurdenLine, type CardLook } from './burdens'
 import { COLORS } from './colors'
 import { handInOrder } from './handOrder'
-import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type Selection } from './picks'
+import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type PowerId, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
 import { viewOf } from './sight'
 import { openPlaces } from './layouts/altarPlaces'
 import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
-import { jokerName, listed, ritualCard, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
+import { jokerName, listed, ritualCard, ritualName, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
 
 /*
  * Everything a table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
@@ -77,8 +77,8 @@ export interface TableHand {
   /** Above 0 when it has gained since it was played, below 0 when it has lost. */
   mood: number
   cards: (NamedCard & { look?: CardLook })[]
-  /** Shown at its right end: the Tarots on it, then the face cards The Devil burned. */
-  extras: (NamedCard & { isBurned?: boolean })[]
+  /** Shown at its right end: the Tarots on it, then the cards under them. Most were burned, and Corrupted Tower builds with them. */
+  extras: (NamedCard & { isUnder?: 'burned' | 'built' })[]
   /** How it scored, in order. */
   lines: ScoreLine[]
   total: string
@@ -139,6 +139,11 @@ export interface AltarData {
   isOver: boolean
 }
 
+/** What the button says for a face-down Joker, or a Plagued Fool. */
+const SWAP_BACK = 'Swap back'
+/** What lies in the place of a card then. */
+const STAND_IN = 'Plagued Fool'
+
 /** The players who play this round, while the last of them are still choosing their Rituals. */
 export interface CircleData {
   label: string
@@ -182,11 +187,11 @@ export interface TableData {
   /**
    * What the picked Tarot or card power can be pointed at: hands by their id, players as "seat-1", one card of a hand as
    * "0-1-c2" and one Tarot on it as "0-1-t0". `from` is the card in your fan or the Ritual the arrow starts at.
-   * `worker` is the Ritual it is for. Null when nothing is being aimed.
+   * `worker` is the Ritual or the Tarot it is for. Null when nothing is being aimed.
    */
   aiming: { by: 'tarot' | 'ritual'; from: string; targets: string[]; worker?: Worker } | null
-  /** What the picked cards can do because of your Rituals. */
-  powers: { ritual: RitualText; isOn: boolean }[]
+  /** What the picked cards can do because of your Rituals, or of Tarots on the table. */
+  powers: { id: PowerId; name: string; ritual?: RitualText; theme?: string; isOn: boolean }[]
   /** Whether the hand is to be played face down. Null when that is not possible. */
   faceDown: boolean | null
   /** Tarots in your fan that can be dragged out over the table right now. */
@@ -227,13 +232,15 @@ export interface TableActions {
   /** Turns "face down" on or off for the hand you are about to play. */
   turnDown: () => void
   /** Uses a card power, or starts aiming it. Null calls it off. */
-  power: (ritual: number | null) => void
+  power: (id: PowerId | null) => void
   /** Puts a Tarot on something it can go on. Left out, that is the picked one. */
   aim: (target: string, tarot?: string) => void
   /** A Tarot is being dragged out over the table, or no longer is. */
   hold: (tarot: string | null) => void
   /** Answers what a Tarot or a Ritual asked: what was taken, picked or crossed out, or everything in its new order. */
   answer: (picks: string[]) => void
+  /** What these picks would come to, if that needs saying, and whether they are no good. */
+  comesTo: (picks: string[]) => { text: string; isNo: boolean } | null
   /** Before the first round: these themes go in your Tarot deck. */
   chooseThemes: (themes: string[]) => void
   /** At the altar: puts a Ritual on it, with what it is attached to, wraps or finds. */
@@ -327,7 +334,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
     prompt: prompt(view, plan, cards.length, isUnseen, busy),
     aiming: aiming(view, plan, targets, selection.on ?? null, ready, busy),
-    powers: ready ? powersFor(seen, selection).map(({ ritual }) => ({ ritual: ritualCard(ritual), isOn: ritual === selection.power })) : [],
+    powers: ready ? powersFor(seen, selection).map(({ by }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by) } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
     faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
@@ -410,15 +417,21 @@ function handsOf({ players, you, handsPerRound }: TarokerScene): number {
 
 function aiming(view: TarokerScene, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
   const { pending, you } = view
-  if (pending?.type === 'pick' && pending.of === 'players') {
-    if (pending.seat !== you || busy) return null
-    return { by: 'ritual', from: ritualKey(you, pending.ritual), targets: pending.options.map((seat) => seatKey(Number(seat))), worker: ritualWorker(pending.ritual, WANTS_PLAYER) }
+  if (pending) {
+    const answers = busy || pending.type !== 'pick' ? null : pointing(view)
+    if (!answers || pending.type !== 'pick') return null
+    const asks = pending.tarot
+      ? { from: '', worker: { tarot: tarotFace(pending.tarot).item, name: tarotName(pending.tarot), wants: tarotWants(pending) } }
+      : { from: ritualKey(you, pending.ritual), worker: ritualWorker(pending.ritual, WANTS_PLAYER) }
+    return { by: 'ritual', targets: [...answers.keys()], ...asks }
   }
   if (power) {
     const targets = [...power.uses.keys()]
-    const from = on ?? [...power.uses.values()][0]?.[0].cards[0] ?? ritualKey(you, power.ritual)
+    const { by } = power
+    const card = on ?? [...power.uses.values()][0]?.[0].cards[0]
+    if (typeof by !== 'number') return { by: 'ritual', from: card, targets, worker: { tarot: tarotFace(by).item, name: tarotName(by), wants: 'Choose the card to swap it for' } }
     const isYours = targets.every((key) => key.startsWith(`${you}-`))
-    return { by: 'ritual', from, targets, worker: ritualWorker(power.ritual, on ? nextWantOf(power.ritual) : wantsOf(power.ritual, isYours)) }
+    return { by: 'ritual', from: card ?? ritualKey(you, by), targets, worker: ritualWorker(by, on ? nextWantOf(by) : wantsOf(by, isYours)) }
   }
   if (!ready || !plan.aimed) return null
   return { by: 'tarot', from: plan.aimed.tarot, targets: [...plan.aimed.hands.map(({ seat, hand }) => handKey(seat, hand)), ...plan.aimed.players.map(seatKey)] }
@@ -469,11 +482,14 @@ function tableHand(view: TarokerScene, seat: number, index: number, hand: Played
     name: hand.name,
     score: hand.total,
     mood: asPlayed?.type === 'play' ? hand.total - asPlayed.hand.total : 0,
-    cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), look: lookOf(card, view.players[seat], false), ...(as && { name: jokerName(as) }) })),
+    cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), look: lookOf(card, view.players[seat], false), ...(as && { name: card.stand ? STAND_IN : jokerName(as) }) })),
     extras: [
       // Two of the same can be played together, with Tome of Secrets. So each also gets a number.
       ...hand.tarots.map(({ tarot, at }, i) => ({ ...tarotFace(tarot), id: `${tarot}-${at}-${hand.tarots.slice(0, i).filter((other) => other.tarot === tarot && other.at === at).length}` })),
-      ...hand.tarots.flatMap(({ cards }) => cards.map((card) => ({ ...face(card), name: `${cardName(asItem(card as PlayingCard))}, burned`, isBurned: true }))),
+      ...hand.tarots.flatMap(({ tarot, cards }) => cards.map((card) => {
+        const isBuilt = tarot === 'corrupted-tower'
+        return { ...face(card), name: `${cardName(asItem(card as PlayingCard))}, ${isBuilt ? 'in a second hand' : 'burned'}`, isUnder: isBuilt ? ('built' as const) : ('burned' as const) }
+      })),
     ],
     lines: scoreLines(hand),
     total: `${hand.total}`,
@@ -498,7 +514,7 @@ export function scoreLines(hand: HandScore & Partial<Pick<PlayedHand, 'tarots'>>
     ...hand.cards.map(({ card, as }, i) => {
       const changes = effects.filter(({ cards }) => cards[i])
       return {
-        label: as ? jokerName(as) : cardName(asItem(card)),
+        label: card.stand ? STAND_IN : as ? jokerName(as) : cardName(asItem(card)),
         detail: changes.length > 0 ? [bases[i], ...changes.map(({ by, cards }) => `${signed(cards[i])} ${sourceName(by)}`)].join(' ') : '',
         points: `${changes.reduce((sum, { cards }) => sum + cards[i], bases[i])}`,
         card: i,
@@ -523,6 +539,6 @@ function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean
   if (cards > 0 || along) return say('Not a hand', note)
   if (yourTurn && (busy || view.pending)) return say('')
   if (yourTurn && view.hand.length === 0) return say('No cards left', 'Discard to pass')
-  if (yourTurn && canPlayMore(view)) return say('Second hand')
+  if (yourTurn && canPlayMore(view)) return say(view.soFar.trance ? 'Play any hands' : view.soFar.chain ? 'Another kind of hand' : 'Second hand')
   return say(yourTurn ? 'Pick cards' : `${view.players[view.turn].name}'s turn`)
 }

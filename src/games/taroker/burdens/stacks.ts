@@ -39,12 +39,17 @@ export function endBurden(state: TarokerState, seat: Seat, id: Theme, did: 'ende
   return id === 'celestial' ? openEyes(next, seat) : next
 }
 
+/** Corrupted Temperance on one of their hands: they are rid of every Burden when the round is over. */
+const cures = ({ players }: TarokerState, seat: Seat) => players[seat].played.some(({ tarots }) => tarots.some(({ tarot }) => tarot === 'corrupted-temperance'))
+
 /** After a round: every Burden loses a stack, and then the new ones arrive for everyone together. Those keep all of theirs. */
 export function turnOver(state: TarokerState): TarokerState {
   state.players.forEach(({ burdens }, seat) => {
+    const isCured = cures(state, seat)
     for (const { id, stacks } of burdens) {
-      state =
-        stacks === 1
+      state = isCured
+        ? endBurden(state, seat, id, 'cured')
+        : stacks === 1
           ? endBurden(state, seat, id, 'ended')
           : say(withPlayer(state, seat, (player) => ({ burdens: player.burdens.map((each) => (each.id === id ? { ...each, stacks: stacks - 1 } : each)) })), seat, id, 'faded')
     }

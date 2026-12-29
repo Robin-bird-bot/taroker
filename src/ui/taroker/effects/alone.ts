@@ -14,7 +14,9 @@ import type { TarokerScene } from '../tableData'
 import { rankWord } from '../words'
 import { BLUES, circleTime, endCircle, magicCircle, startCircle } from './magicCircle'
 import { THEIRS, YOURS, type Entry } from './strike'
-import { flyMark, leave, night, toSeat } from './loose'
+import { flyMark, leave, night, showBacks, toSeat } from './loose'
+import { aloneThemed, answerThemed, heldOf, isThemed } from './themed'
+import type { Picks } from './rituals'
 import { center, drawPlace, fanCard, pile, portrait, rows, seatPlace, shownWide, takeChoice, tarotFace, withPlayer, without, type SetScene } from './table'
 
 /*
@@ -583,16 +585,6 @@ const ANSWERED: Partial<Record<TarotId, Answered>> = {
   },
 }
 
-/** A few face-down cards come out of a player's portrait. */
-async function showBacks(seat: number, count: number) {
-  const place = seatPlace(seat)
-  const { u } = stage
-  const wide = 7 * u
-  const cards = Array.from({ length: count }, () => takeOut(backOfCard(), { ...place, wide: 2 * u }, { x: place.x, y: place.y, wide }))
-  await Promise.all(cards.map((card, i) => go(card, [Math.max(wide, Math.min(window.innerWidth - wide, place.x + (i - (count - 1) / 2) * 5 * u)), place.y + 11 * u], { wide, ms: 280, delay: i * 60 })))
-  await nap(count ? 160 : 260)
-  return cards
-}
 /** A word over the show: the rank that was asked for. */
 function said(text: string) {
   const word = prop('asked')
@@ -845,9 +837,10 @@ export async function playAlone(from: TarokerScene, to: TarokerScene, set: SetSc
   }
   if (at !== undefined) return hang(from, to, set, seat, at)
   const isYou = seat === to.you
-  const element = isYou ? fanCard(tarot) : null
+  const held = heldOf(from, to, tarot)
+  const element = isYou ? fanCard(held) : null
   const start = element ? poseOf(element) : seatPlace(seat)
-  const scene: TarokerScene = { ...from, log: to.log, note: undefined, tarots: isYou ? from.tarots.filter((id) => id !== tarot) : from.tarots }
+  const scene: TarokerScene = { ...from, log: to.log, note: undefined, tarots: isYou ? from.tarots.filter((id) => id !== held) : from.tarots }
   set(scene)
   const [x, y] = center()
   const wide = shownWide()
@@ -857,11 +850,12 @@ export async function playAlone(from: TarokerScene, to: TarokerScene, set: SetSc
   sound.glow()
   // Yours you know. A rival's stays up long enough to read.
   if (!isYou) await nap(900)
-  return PLAYED[tarot]!({ scene, to, set, seat, isYou, card })
+  const show = { scene, to, set, seat, isYou, card }
+  return isThemed(tarot) ? aloneThemed(card, scene, to, set, { type: 'tarot', round: to.round, seat, tarot }) : PLAYED[tarot]!(show)
 }
 
-/** What came of something that was picked. */
-export async function showAnswer(from: TarokerScene, to: TarokerScene, set: SetScene, entry: Entry<'chose'>): Promise<TarokerScene> {
+/** What came of something that was picked. `isSaid`: the Tarot was played just now, so its own show has settled this. */
+export async function showAnswer(from: TarokerScene, to: TarokerScene, set: SetScene, entry: Entry<'chose'>, picks: Picks['cards'] = [], isSaid = false): Promise<TarokerScene> {
   if (!level()) {
     set(to)
     await nap(300)
@@ -871,5 +865,6 @@ export async function showAnswer(from: TarokerScene, to: TarokerScene, set: SetS
   const isYou = entry.seat === to.you
   // Yours stay on the table until the show has taken them over.
   if (!isYou) set({ ...scene, pending: null })
+  if (isThemed(entry.tarot)) return answerThemed(scene, to, set, entry, picks, isSaid)
   return ANSWERED[entry.tarot]!({ scene, to, set, seat: entry.seat, isYou, entry })
 }

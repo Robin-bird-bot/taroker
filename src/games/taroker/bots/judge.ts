@@ -7,7 +7,7 @@ import { having, worksOf } from '../rituals'
 import { changeInHand, legalHands, readingOf } from '../scoring'
 import { tarotOf, type Attached, type HeldTarot, type TableHand, type Work } from '../state'
 import { TAROTS } from '../tarots'
-import { fullScore, settingOf, tableHands, type TarokerView } from '../view'
+import { fullScore, settingNow, tableHands, type TarokerView } from '../view'
 
 /* How a bot judges cards, hands and players. It only ever knows what a person in its seat would. */
 
@@ -59,7 +59,7 @@ const RUNS: Rank[][] = Array.from({ length: 10 }, (_, start) => Array.from({ len
 
 /** Every hand these cards could make now, best first. `more` are Rituals to imagine in play as well. */
 export function handsNow(view: TarokerView, cards = view.hand, more: Work[] = [], sky = view.constellation) {
-  const setting = settingOf(view.players[view.you])
+  const setting = settingNow(view)
   return legalHands(cards, sky, { ...setting, works: [...setting.works!, ...more] })
 }
 export const bestTotal = (view: TarokerView, cards: TableCard[], more?: Work[], sky?: TarokerView['constellation']) => handsNow(view, cards, more, sky)[0]?.total ?? 0

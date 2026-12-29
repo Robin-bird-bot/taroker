@@ -6,15 +6,18 @@ import { having, worksOf } from '../../games/taroker/rituals'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { powersNow } from '../../games/taroker/rules'
 import { handsFrom, readingOf, type HandScore } from '../../games/taroker/scoring'
-import { TAROT_IDS, tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
+import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
-import { cannotAim, noTarotsNow, settingOf, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
+import { cannotAim, cannotJoin, noTarotsNow, settingNow, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
 import { handKey, spotKey } from './spots'
 
 /*
  * What you have picked in your fan and what it can do. The rules decide what is allowed. This only knows which
  * things go together: Tarots that join a hand can be picked with cards, the others stand alone.
  */
+
+/** What gives you a card power: a Ritual by its number, or a Tarot by its name. */
+export type PowerId = RitualId | TarotId
 
 /** What you have done at the table that is not a move yet. */
 export interface Selection {
@@ -25,14 +28,14 @@ export interface Selection {
   /** A Tarot being dragged out over the table. */
   held?: HeldTarot | null
   /** The card power being aimed, and what it was already pointed at when it needs two things. */
-  power?: RitualId | null
+  power?: PowerId | null
   on?: string | null
   /** The hand is to be played face down. */
   faceDown?: boolean
 }
 export const NOTHING: Selection = { picked: [], chosen: null, held: null, power: null, on: null, faceDown: false }
 
-export const isTarot = (id: string): id is HeldTarot => (TAROT_IDS as readonly string[]).includes(tarotOf(id as HeldTarot))
+export const isTarot = (id: string): id is HeldTarot => tarotOf(id as HeldTarot) in TAROTS
 const rulesOf = (tarot: HeldTarot) => TAROTS[tarotOf(tarot)]
 /** The ones you cannot see are among them, without anything to say about them. */
 export const pickedCards = (view: TarokerView, { picked }: Selection): TableCard[] => [
@@ -63,7 +66,7 @@ export function pickNext(view: TarokerView, { picked }: Selection, id: string): 
  */
 export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined; isUnseen: boolean } {
   const cards = pickedCards(view, selection)
-  const setting = settingOf(view.players[view.you])
+  const setting = settingNow(view)
   if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!)) }
   const all = handsFrom(cards, view.constellation, setting)
   return { all, playing: all.find(({ hand }) => hand === selection.chosen) ?? all[0], isUnseen: false }
@@ -99,13 +102,20 @@ export function planFor(view: TarokerView, selection: Selection): Plan {
   if (aimed) {
     const targets = targetsOf(view, aimed, selection)
     const isNowhere = targets.hands.length + targets.players.length === 0
-    return { ...none, aimed: targets, problem: noTarotsNow(view) ?? devilProblem(view, aimed, selection) ?? (isNowhere ? NOWHERE[rulesOf(aimed).highCardOnly ? 'high' : 'any'] : null) }
+    return { ...none, aimed: targets, problem: noTarotsNow(view) ?? devilProblem(view, aimed, selection) ?? (isNowhere ? nowhere(view, aimed) : null) }
   }
-  const { playing } = possibleHands(view, selection)
-  const wrong = playing?.hand === 'high-card' || (cards.length === 1 && isBlind(cards[0])) ? undefined : tarots.find((id) => rulesOf(id).highCardOnly)
-  return { ...none, along: tarots, problem: wrong ? 'Only with a High Card' : tarots.length > 0 ? noTarotsNow(view) : null }
+  const { playing, isUnseen } = possibleHands(view, selection)
+  const wrong = playing || isUnseen ? tarots.flatMap((id) => cannotJoin(view, tarotOf(id), cards.map(keyOf), playing ? { hand: playing.hand, cards } : null) ?? [])[0] : undefined
+  const isHigh = wrong !== undefined && tarots.some((id) => rulesOf(id).highCardOnly)
+  return { ...none, along: tarots, problem: isHigh ? 'Only with a High Card' : (wrong ?? (tarots.length > 0 ? noTarotsNow(view) : null)) }
 }
-const NOWHERE = { high: 'No High Card to put it on', any: 'Nothing to put it on yet' }
+/** Why there is no hand that a Tarot can go on. One for your own hands says what is wrong with those. */
+function nowhere(view: TarokerView, tarot: HeldTarot): string {
+  const { highCardOnly, mine } = rulesOf(tarot)
+  if (highCardOnly) return 'No High Card to put it on'
+  const reasons = view.players.flatMap(({ played }, seat) => played.flatMap(({ faceDown }, hand) => (faceDown || (mine && seat !== view.you) ? [] : (cannotAim(view, tarotOf(tarot), { on: { seat, hand } }) ?? []))))
+  return reasons[0] ?? 'Nothing to put it on yet'
+}
 
 /** The face cards picked to burn with The Devil. */
 export const toBurn = (view: TarokerView, tarot: HeldTarot, selection: Selection): string[] =>
@@ -131,18 +141,18 @@ export const canHide = ({ players, you }: TarokerView) => having(worksOf(players
 
 // ---------- Card powers ----------
 
-/** What the picked cards can do because of your Rituals. Some need no card at all. */
-export function powersFor(view: TarokerView, selection: Selection): { ritual: RitualId; uses: PowerUse[] }[] {
+/** What the picked cards can do because of your Rituals, and of Tarots on the table. Some need no card at all. */
+export function powersFor(view: TarokerView, selection: Selection): { by: PowerId; uses: PowerUse[] }[] {
   if (pickedTarots(view, selection).length > 0) return []
   const keys = pickedCards(view, selection).map(keyOf)
-  return powersNow(view).flatMap(({ ritual, uses }) => {
+  return powersNow(view).flatMap(({ ritual, tarot, uses }) => {
     const fitting = uses.filter(({ cards }) => cards.length === 0 || (cards.length === keys.length && cards.every((key) => keys.includes(key))))
-    return fitting.length > 0 ? [{ ritual, uses: fitting }] : []
+    return fitting.length > 0 ? [{ by: ritual ?? tarot!, uses: fitting }] : []
   })
 }
 /** Where a power can be used, once its button has been pressed. One that also needs one of your own hands asks for that second. */
-export function powerTargets(view: TarokerView, selection: Selection): { ritual: RitualId; uses: Map<string, PowerUse[]> } | null {
-  const power = powersFor(view, selection).find(({ ritual }) => ritual === selection.power)
+export function powerTargets(view: TarokerView, selection: Selection): { by: PowerId; uses: Map<string, PowerUse[]> } | null {
+  const power = powersFor(view, selection).find(({ by }) => by === selection.power)
   if (!power) return null
   const uses = new Map<string, PowerUse[]>()
   for (const use of power.uses) {
@@ -151,5 +161,5 @@ export function powerTargets(view: TarokerView, selection: Selection): { ritual:
     const key = selection.on ? handKey(view.you, use.to!) : on
     uses.set(key, [...(uses.get(key) ?? []), use])
   }
-  return { ritual: power.ritual, uses }
+  return { by: power.by, uses }
 }

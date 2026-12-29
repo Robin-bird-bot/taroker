@@ -11,3 +11,4 @@
   color: var(--paper);
 }
 .test-panel button:hover { border-color: var(--hot); }
+.test-panel button[aria-pressed='true'] { background: var(--line); border-color: var(--hot); }

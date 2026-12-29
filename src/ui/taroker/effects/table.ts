@@ -40,7 +40,7 @@ export const inFan = () =>
 export const faceOf = (element: HTMLElement) => element.firstElementChild as HTMLElement
 export const portrait = (seat: Seat) => find(`[data-seat="${seat}"] .portrait`)
 
-/** A played hand on the table: its cards, the Tarots on it, and the cards The Devil burned. */
+/** A played hand on the table: its cards, the Tarots on it, and the cards that lie under those. */
 export function onTable(id: string) {
   const hand = find(`[data-hand="${id}"]`)
   const row = hand?.querySelector<HTMLElement>('.hand-cards')
@@ -49,13 +49,18 @@ export function onTable(id: string) {
   const all = [...row.children] as HTMLElement[]
   return {
     hand, row, label, all,
-    cards: all.filter((card) => !card.matches('.extra, .burned')),
+    cards: all.filter((card) => !card.matches('.extra, .under')),
     tarots: all.filter((card) => card.matches('.extra')),
-    burned: all.filter((card) => card.matches('.burned')),
+    burned: all.filter((card) => card.matches('.under')),
     score: label.querySelector<HTMLElement>('b')!,
   }
 }
 export type OnTable = NonNullable<ReturnType<typeof onTable>>
+/** One card of a hand on the table, by the name it has there: see `spotKey`. */
+export function cardAt(spot: string): HTMLElement | null {
+  const [hand, card] = spot.split('-c')
+  return onTable(hand)?.cards[Number(card)] ?? null
+}
 
 /** A picture of a card with what Burdens did to it, for whoever plays it. */
 export function markedFace(card: TableCard, owner: PublicPlayer): HTMLElement {

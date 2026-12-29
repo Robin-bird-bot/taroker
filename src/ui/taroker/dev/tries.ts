@@ -1,15 +1,15 @@
 import { isJoker } from '../../../engine/cards'
 import { BURDENS, burdenOf, goBlind, strikeAll } from '../../../games/taroker/burdens'
 import { owe, receive } from '../../../games/taroker/burdens/stacks'
-import { keyOf } from '../../../games/taroker/cards'
+import { keyOf, type TableCard } from '../../../games/taroker/cards'
 import type { ConstellationId } from '../../../games/taroker/constellations'
 import { partsOf, RITUALS } from '../../../games/taroker/rituals'
 import { taroker, type TarokerAction } from '../../../games/taroker/rules'
 import { handsFrom } from '../../../games/taroker/scoring'
-import { ALTAR_PLACES, noteRitual, WINS_NEEDED, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
+import { ALTAR_PLACES, NEW_TURN, noteRitual, tarotOf, WINS_NEEDED, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { goOn, soon, type Task } from '../../../games/taroker/tasks'
-import { THEMES, type Theme } from '../../../games/taroker/themes'
+import { tarotDeckFor, THEMED_IDS, themeOf, THEMES, type Theme } from '../../../games/taroker/themes'
 import { YOU } from '../store'
 
 /*
@@ -29,12 +29,27 @@ const inPlay = (state: TarokerState): TarokerState => ({
   players: state.players.map((player) => ({ ...player, choosing: null })),
 })
 
-/** Takes a Tarot out of a player's deck and into their hand. One that lies on a hand stays there. */
+/** Takes a Tarot out of a player's deck and into their hand. One that lies on a hand stays there. A themed one that is not in their deck joins it. */
 export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): TarokerState {
   const { tarots, tarotDeck, usedTarots } = state.players[seat]
-  if (tarots.includes(id) || ![...tarotDeck, ...usedTarots].includes(id)) return state
-  const others = (list: HeldTarot[]) => list.filter((other) => other !== id)
-  return withPlayer(state, seat, () => ({ tarots: [...tarots, id], tarotDeck: others(tarotDeck), usedTarots: others(usedTarots) }))
+  const isSame = (held: HeldTarot) => tarotOf(held) === id
+  if (tarots.some(isSame)) return state
+  const inUse = state.players.flatMap((player) => player.played).flatMap((hand) => hand.tarots).some(({ by, held }) => by === seat && isSame(held))
+  const card = [...tarotDeck, ...usedTarots].find(isSame) ?? (themeOf(id) && !inUse ? id : null)
+  if (!card) return state
+  const others = (list: HeldTarot[]) => list.filter((other) => other !== card)
+  return withPlayer(state, seat, () => ({ tarots: [...tarots, card], tarotDeck: others(tarotDeck), usedTarots: others(usedTarots) }))
+}
+/** Gives players a new Tarot deck with these themes in it. What they hold, have used or played stays theirs. */
+export function withThemes(state: TarokerState, seats: number[], themes: Theme[]): TarokerState {
+  for (const seat of seats) {
+    const [deck, seed] = tarotDeckFor(themes, state.seed)
+    const { tarots, usedTarots } = state.players[seat]
+    const lying = state.players.flatMap(({ played }) => played.flatMap((hand) => hand.tarots)).flatMap(({ by, held }) => (by === seat ? [held] : []))
+    const taken = new Set([...tarots, ...usedTarots, ...lying])
+    state = withPlayer({ ...state, seed }, seat, () => ({ themes, tarotDeck: deck.filter((held) => !taken.has(held)) }))
+  }
+  return state
 }
 
 const EXAMPLE = { tome: 84, potion: 85, relic: 68 }
@@ -83,41 +98,64 @@ export function nextUnder(state: TarokerState, sky: ConstellationId): TarokerSta
   return act({ ...state, players, champion: null, phase: 'roundEnd', winners: [], pending: null, todo: [], constellationDeck }, { type: 'nextRound' })
 }
 
-/** Your best hand goes on the table, unless you already have one there. */
-export function withYourHand(state: TarokerState): TarokerState {
-  if (state.players[YOU].played.length > 0) return state
-  const { hand } = state.players[YOU]
-  const same = hand.filter((card) => 'rank' in card && hand.some((other) => other !== card && 'rank' in other && other.rank === card.rank))
-  const best = handsFrom(same.slice(0, 2), state.constellation)[0] ?? handsFrom(hand.slice(0, 1), state.constellation)[0]
+/** Your best pair, or a card, goes on the table, unless you already have a hand there. */
+export const withYourHand = (state: TarokerState): TarokerState => withHand(state, YOU)
+function withHand(state: TarokerState, seat: number, hands = 1): TarokerState {
+  if (state.players[seat].played.length >= hands) return state
+  const { hand, draw } = state.players[seat]
+  const isSame = (card: TableCard) => (other: TableCard) => other !== card && 'rank' in card && 'rank' in other && other.rank === card.rank
+  const first = hand.find((card) => hand.some(isSame(card))) ?? hand.find((card) => draw.some(isSame(card)))
+  const best = handsFrom(first ? [first, [...hand, ...draw].find(isSame(first))!] : hand.slice(0, 1), state.constellation)[0]
   if (!best) return state
   const used = best.cards.map(({ card }) => keyOf(card))
-  return withPlayer(state, YOU, (player) => ({
+  return withPlayer(state, seat, (player) => ({
     hand: player.hand.filter((card) => !used.includes(keyOf(card))),
-    played: [{ hand: best.hand, cards: best.cards, tarots: [], size: best.cards.length }],
+    draw: player.draw.filter((card) => !used.includes(keyOf(card))),
+    played: [...player.played, { id: state.log.length * 100 + seat * 10 + player.played.length, hand: best.hand, cards: best.cards, tarots: [], size: best.cards.length }],
     handsLeft: player.handsLeft - 1,
   }))
 }
 
+/** One of your Jokers lies in your first hand, together with a card that was there. */
+function withJoker(state: TarokerState): TarokerState {
+  const { played: [first, ...others], hand, draw } = state.players[YOU]
+  const joker = [...hand, ...draw].find(isJoker)
+  const card = first?.cards.find((each) => !isJoker(each.card))?.card
+  if (!joker || !card || first.cards.some((each) => isJoker(each.card))) return state
+  const pair = handsFrom([card, joker], state.constellation)[0]
+  const back = first.cards.map((each) => each.card).filter((each) => each !== card)
+  const without = (cards: typeof hand) => cards.filter((each) => each !== joker)
+  return withPlayer(state, YOU, () => ({ hand: [...without(hand), ...back], draw: without(draw), played: [{ ...first, hand: pair.hand, cards: pair.cards, size: 2 }, ...others] }))
+}
+
 /** What rivals use against you. */
 export const ATTACKS: TarotId[] = ['judgement', 'moon', 'devil', 'emperor', 'strength']
-/** Another player plays a Tarot on your first hand, or by itself, and then it is your turn again. */
+const isAlone = (id: TarotId) => TAROTS[id].play === 'alone' || TAROTS[id].play === 'player'
+/** The themed ones that someone plays on your hand, and those that they use for themselves. */
+export const THEMED_ATTACKS: TarotId[] = THEMED_IDS.filter((id) => !isAlone(id) && !TAROTS[id].mine)
+export const THEMED_OWN: TarotId[] = THEMED_IDS.filter((id) => isAlone(id) || TAROTS[id].mine)
+/** Another player plays a Tarot on your first hand, or on their own, or by itself, and then it is your turn again. */
 export function rivalPlays(state: TarokerState, tarot: TarotId, seat = 1): TarokerState {
-  const { play, burnsFaces } = TAROTS[tarot]
-  let ready: TarokerState = { ...inPlay(giveTarot(state, tarot, seat)), turn: seat }
-  if (burnsFaces && !ready.players[seat].hand.some((card) => 'rank' in card && 'JQK'.includes(card.rank))) {
-    // The Devil needs a face card.
+  const { play, burnsFaces, mine } = TAROTS[tarot]
+  const table = tarot === 'corrupted-fool' ? withJoker(state) : themeOf(tarot) ? withHand(withHand(state, seat), seat, tarot === 'fiery-lovers' ? 2 : 1) : state
+  let ready: TarokerState = { ...inPlay(giveTarot(table, tarot, seat)), turn: seat, soFar: NEW_TURN }
+  // The Devil needs a face card, and Fiery Wheel something to pass on.
+  const needs = (card: TableCard) =>
+    isJoker(card) ? false : burnsFaces || tarot === 'fiery-devil' ? 'JQK'.includes(card.rank) : tarot !== 'fiery-wheel' || card.suit === 'cups' || card.suit === 'swords'
+  if (!ready.players[seat].hand.some(needs))
     ready = withPlayer(ready, seat, ({ hand, draw }) => {
-      const face = draw.find((card) => 'rank' in card && 'JQK'.includes(card.rank))
-      return face ? { hand: [...hand, face], draw: draw.filter((card) => card !== face) } : {}
+      const card = draw.find(needs)
+      return card ? { hand: [...hand, card], draw: draw.filter((each) => each !== card) } : {}
     })
-  }
+  // Plagued Devil takes back what was discarded.
+  if (tarot === 'plagued-devil' && ready.players[seat].discards.length === 0) ready = withPlayer(ready, seat, ({ draw }) => ({ discards: draw.slice(-5), draw: draw.slice(0, -5) }))
   const faces = ready.players[seat].hand.filter((card) => 'rank' in card && 'JQK'.includes(card.rank)).map(keyOf)
   return act(ready, {
     type: 'tarot',
     seat,
     tarot,
     ...(play === 'player' && { at: YOU }),
-    ...((play === 'on' || play === 'on-or-with') && { on: { seat: YOU, hand: 0 } }),
+    ...((play === 'on' || play === 'on-or-with') && { on: { seat: mine ? seat : YOU, hand: 0 } }),
     ...(burnsFaces && { cards: faces }),
   })
 }

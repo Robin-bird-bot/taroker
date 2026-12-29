@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { TAROTS, THEME_TEXTS } from '../../data'
+import { TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import { everyPlayingCard, SUITS } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
@@ -9,6 +9,7 @@ import { Card } from '../cards/Card'
 import { useDeckImages } from '../cards/looks'
 import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
+import { fetchThemePictures } from './effects/themeShow'
 import { goBack } from '../router'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
@@ -41,6 +42,7 @@ export function TarokerGame() {
     for (const { art } of TAROTS.taroker) new Image().src = asset(art)
     for (const { id } of THEME_TEXTS) new Image().src = burdenArt(`figure-${id}`)
     fetchPictures()
+    fetchThemePictures()
     // Only needed once per visit.
   }, [])
 
@@ -57,7 +59,7 @@ export function TarokerGame() {
 /** Every Tarot's face and the marks of the suits, never seen here: the shows make copies of them. */
 const Wardrobe = memo(() => (
   <div className="wardrobe" aria-hidden="true">
-    {TAROTS.taroker.map((tarot) => (
+    {[...TAROTS.taroker, ...THEMED_TAROTS].map((tarot) => (
       <div key={tarot.id} data-face={tarot.id}>
         <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="taroker" decorative />
       </div>

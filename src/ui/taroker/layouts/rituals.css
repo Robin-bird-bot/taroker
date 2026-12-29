@@ -110,6 +110,8 @@ img.ritual-small {
 .upright .ritual-panel { width: calc(49 * var(--u)); }
 .upright .ritual-panel .ritual-list { grid-template-columns: 1fr; }
 button.ritual-row { min-height: 44px; }
+button.ritual-row[aria-pressed='true'] { opacity: 0.4; filter: grayscale(0.7); }
+.ritual-panel.any > button { display: block; margin: calc(1.4 * var(--u)) auto 0; }
 @media (hover: hover) {
   button.ritual-row:hover { filter: brightness(1.35); }
 }

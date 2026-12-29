@@ -7,6 +7,15 @@ export type TableCard = PlayingCard & {
   from?: Seat
   /** A Joker made by The Fool. It is in nobody's deck and is gone after the round. The number tells two apart. */
   extra?: number
+  /**
+   * Celestial Fool: a card that lies face down and acts as a Joker. Nobody knows what it is, so all there is here is a
+   * number. The rules find the real card in `veiled` of the state.
+   */
+  veil?: number
+  /** A Joker that does something once it is played: the Tarot that made it, which knows what. */
+  made?: 'hexed-fool'
+  /** Plagued Fool: it only takes the place of a card on the table and is worth nothing. */
+  stand?: true
   /** What it really is, by its `cardId`, while a Ritual or a Burden has turned it into something else. */
   was?: string
   marks?: Marks
@@ -48,13 +57,18 @@ export const isBlindKey = (key: string) => key.startsWith(BLIND)
 export const unseen = (key: string): TableCard => ({ joker: 1, marks: { blind: Number(key.slice(BLIND.length)) } })
 /** The same for what the card really is, blind or not. Only for the rules. */
 export const nameOf = (card: TableCard): string =>
-  (card.was ?? cardId(card)) + (card.from === undefined ? '' : `@${card.from}`) + (card.extra === undefined ? '' : `+${card.extra}`)
+  (card.was ?? cardId(card)) + (card.from === undefined ? '' : `@${card.from}`) + (card.extra === undefined ? '' : `+${card.extra}`) + (card.veil === undefined ? '' : `^${card.veil}`)
 
 const BY_ID = new Map(everyPlayingCard().map((card) => [cardId(card), card]))
 /** The card with another face. Turned back into what it really is, it is an ordinary card again. */
-export function turnInto({ from, extra, was, marks, ...old }: TableCard, face: PlayingCard): TableCard {
+export function turnInto({ from, extra, veil, made, was, marks, ...old }: TableCard, face: PlayingCard): TableCard {
   const really = was ?? cardId(old as PlayingCard)
-  return { ...face, ...(from !== undefined && { from }), ...(extra !== undefined && { extra }), ...(really !== cardId(face) && { was: really }), ...(marks && { marks }) }
+  return { ...face, ...(from !== undefined && { from }), ...(extra !== undefined && { extra }), ...(veil !== undefined && { veil }), ...(made && { made }), ...(really !== cardId(face) && { was: really }), ...(marks && { marks }) }
+}
+/** A card that lay face down, once it is known. `real` is its `cardId`. What happened to it stays, except a curse. */
+export function lift({ from, marks }: TableCard, real: string): TableCard {
+  const card: TableCard = { ...BY_ID.get(real)!, ...(from !== undefined && { from }) }
+  return marks ? mark({ ...card, marks }, { cursed: undefined }) : card
 }
 /** What the card really is. */
 export const turnBack = (card: TableCard): TableCard => (card.was === undefined ? card : turnInto(card, BY_ID.get(card.was)!))

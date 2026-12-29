@@ -1,4 +1,4 @@
-import { RITUALS, TAROTS, THEME_TEXTS } from '../../data'
+import { RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import type { Rank } from '../../engine/cards'
 import constellations from '../../data/constellations.json'
 import type { ConstellationId } from '../../games/taroker/constellations'
@@ -24,7 +24,8 @@ export function jokerName(as: NonNullable<HandScore['cards'][number]['as']>): st
 
 /** "+3" or "-3" */
 export const signed = (points: number) => (points < 0 ? `-${-points}` : `+${points}`)
-export const tarotCard = (id: HeldTarot) => TAROTS.taroker.find((tarot) => tarot.id === tarotOf(id))!
+const tarots = new Map([...TAROTS.taroker, ...THEMED_TAROTS].map((tarot) => [tarot.id, tarot]))
+export const tarotCard = (id: HeldTarot) => tarots.get(tarotOf(id))!
 export const tarotName = (id: HeldTarot) => tarotCard(id).name
 const rituals = new Map(RITUALS.map((ritual) => [ritual.id, ritual]))
 /** A Ritual's name, text, colour and picture. */

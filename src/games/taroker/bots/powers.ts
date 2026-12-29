@@ -55,6 +55,7 @@ const LEAST = 2
 export function powerMove(view: TarokerView): TarokerAction | null {
   let best: { ritual: RitualId; use: PowerUse; value: number } | null = null
   for (const { ritual, uses } of powersNow(view)) {
+    if (ritual === undefined) continue
     for (const use of uses) {
       const value = VALUES[ritual]?.(view, use, view.hand.filter((card) => use.cards.includes(keyOf(card)))) ?? 0
       if (value > (best?.value ?? LEAST)) best = { ritual, use, value }

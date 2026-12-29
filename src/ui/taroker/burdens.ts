@@ -56,13 +56,16 @@ function layersOf({ marks = {}, ...card }: TableCard, thirsty?: Suit): string[] 
 export function lookOf(card: TableCard, { burdens, active }: Owner, isHeld: boolean): CardLook | undefined {
   const sanguine = burdenOf(burdens, 'corrupted')
   const layers = layersOf(card, sanguine?.suit)
+  const plain = (why: BurdenLine): CardLook => ({ layers, chip: card.stand ? '0' : '', isGain: false, why: [why] })
+  if (card.stand) return plain(line('plagued', 'Plagued Fool', '', 'Worth 0. Put the same rank back here to be rid of it.'))
   if (isBlind(card)) return { layers, chip: '', isGain: false, why: [line('celestial', 'Blind', '', 'You can play this card, but you cannot see it until the turn is over.')] }
   const { fire, burnt, infected, cursed, fed, bled } = card.marks ?? {}
-  if (layers.length === 0 && !fed && !bled) return undefined
+  const joker = card.veil === undefined ? [] : [line('celestial', 'Face-down Joker', '', isHeld ? 'Counts as a Joker.' : 'Swap in the card it stands for to take the real one.')]
+  if (layers.length === 0 && !fed && !bled) return joker.length > 0 ? plain(joker[0]) : undefined
   const works = worksOf(active)
   const safe = isSafe(card, works)
   const { change, isAsh } = changeByBurdens(card, burdens, works)
-  const why: BurdenLine[] = []
+  const why: BurdenLine[] = joker
   const loses = (id: Theme, name: string, amount: number, text: string) => why.push(safe ? line(id, name, '', 'A Ritual keeps this card from losing any points.') : line(id, name, -amount, text))
   if (burnt) why.push(line('fiery', 'Burnt', '', safe ? 'A Ritual keeps this card from losing any points.' : 'Worth 0.'))
   else if (fire) why.push(line('fiery', 'On fire', 2, isHeld ? "Burns up if you don't play it this turn. Then it is worth 0." : 'It was played while on fire.'))

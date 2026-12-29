@@ -20,7 +20,7 @@ interface Saved {
   /** Rituals you have just drawn and not turned over yet. */
   closed: RitualId[]
 }
-const SAVE_VERSION = 6
+const SAVE_VERSION = 7
 
 interface Table extends Saved {
   /** Another game gets another number. */

@@ -1,4 +1,4 @@
-import { go, type Loose } from '../../feel/cards'
+import { backOfCard, go, takeOut, type Loose } from '../../feel/cards'
 import { kick } from '../../feel/moves'
 import { burst, WHITE } from '../../feel/particles'
 import { drop, frames, mix, move, nap, prop, soft } from '../../feel/run'
@@ -43,4 +43,15 @@ export async function toSeat(card: Loose, seat: number, delay = 0) {
   kick(portrait(seat), 1.08)
   sound.settle(1)
   drop(card.box)
+}
+
+/** A few face-down cards come out of a player's portrait. */
+export async function showBacks(seat: number, count: number) {
+  const place = seatPlace(seat)
+  const { u } = stage
+  const wide = 7 * u
+  const cards = Array.from({ length: count }, () => takeOut(backOfCard(), { ...place, wide: 2 * u }, { x: place.x, y: place.y, wide }))
+  await Promise.all(cards.map((card, i) => go(card, [Math.max(wide, Math.min(window.innerWidth - wide, place.x + (i - (count - 1) / 2) * 5 * u)), place.y + 11 * u], { wide, ms: 280, delay: i * 60 })))
+  await nap(count ? 160 : 260)
+  return cards
 }

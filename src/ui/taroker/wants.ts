@@ -1,4 +1,4 @@
-import type { RitualId } from '../../games/taroker/state'
+import type { RitualId, TarotId, TarotPick } from '../../games/taroker/state'
 
 /** What a Ritual wants from you while it waits, by its number. */
 const WANTS: Record<RitualId, string> = {
@@ -42,3 +42,36 @@ export const wantsOf = (ritual: RitualId, isYours = false) => (isYours && YOURS[
 export const nextWantOf = (ritual: RitualId) => NEXT[ritual] ?? wantsOf(ritual)
 /** Tome of Secrets asks for a player before it asks for a Tarot. */
 export const WANTS_PLAYER = 'Choose a player'
+
+const cards = (count: number) => `${count} card${count === 1 ? '' : 's'}`
+type Wants = string | ((pick: Pick<TarotPick, 'min' | 'max'>) => string)
+const [PUT_BACK, GUESS]: Wants[] = [({ min }) => `Choose ${cards(min)} from your hand to put there. The first goes where the first was`, 'Guess the suit of your next card']
+/** What a themed Tarot wants from you while it waits. Those that ask more than once have a line for each step. */
+const TAROT_WANTS: Partial<Record<TarotId, Wants | Record<string, Wants>>> = {
+  'fiery-devil': 'Choose face cards to burn',
+  'fiery-sun': 'Choose a rank. Everyone discards it from their hand',
+  'fiery-lovers': 'Choose the hand to join it with',
+  'fiery-wheel': { cards: 'Choose Cups and Swords to pass on', who: 'Choose who gets them' },
+  'celestial-justice': 'Your next cards. Choose any to discard',
+  'celestial-magician': ({ min }) => `Your next cards. Choose ${min} to discard`,
+  'celestial-moon': 'Choose two cards to swap them. The first one is drawn next',
+  'celestial-star': { trade: 'Choose any cards to trade for new ones', keep: 'Keep the new cards, or take yours back' },
+  'celestial-judgement': 'Choose which cards to add to your hands. The rest is discarded',
+  'corrupted-priestess': { table: ({ max }) => `Choose up to ${cards(max)} to swap`, hand: PUT_BACK },
+  'corrupted-tower': 'Choose up to 4 cards that make a hand together with one of the cards there',
+  'corrupted-hierophant': 'Choose any Rituals to discard. You draw 2 cards for each',
+  'plagued-hermit': 'Take your last discard, or draw one more card',
+  'plagued-priestess': ({ max }) => `Choose up to ${cards(max)}. The hand loses their value`,
+  'plagued-devil': 'Choose a card above 5 to discard',
+  'plagued-fool': 'Choose the card it takes the place of',
+  'hexed-moon': 'Choose the card that gains 8. Others of its suit lose 5',
+  'hexed-hierophant': { table: 'Choose Swords and Pentagrams to swap with your hand', hand: PUT_BACK },
+  'hexed-magician': { discard: 'Choose 5 or more cards to discard', guess: GUESS },
+  'hexed-emperor': 'Choose two Tarots to swap them. The first one is drawn next',
+  'hexed-hanged-man': { bet: 'Choose the card to bet', guess: GUESS, more: 'Right! Guess again, or stop here', lose: 'Wrong. Choose what you lose' },
+}
+export function tarotWants({ tarot, step, min, max }: TarotPick): string {
+  const all = TAROT_WANTS[tarot]
+  const wants = typeof all === 'object' ? all[step ?? ''] : all
+  return (typeof wants === 'function' ? wants({ min, max }) : wants) ?? 'Choose one'
+}

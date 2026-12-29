@@ -16,6 +16,7 @@ import { rollScore } from '../scoring'
 import { handKey } from '../spots'
 import { type TarokerScene } from '../tableData'
 import { countTo, playOnHand, showEach, suitsOf, type ChangedHand } from './onHand'
+import { heldOf, isThemed, strikeThemed } from './themed'
 import { fanCard, onTable, seatPlace, tarotFace, withPlayer, type OnTable, type SetScene } from './table'
 
 export type Entry<Type> = Extract<PublicLogEntry, { type: Type }>
@@ -48,9 +49,12 @@ function hold(place: OnTable) {
  * A Tarot put on a hand that is already on the table: an arrow, the card flies over, a light tap, then its own
  * animation while the number counts. `at` is its place in the log, which says which Tarot on the hand it is.
  */
-export async function strike(from: TarokerScene, to: TarokerScene, set: SetScene, { seat, tarot, on }: Entry<'tarot'>, at: number): Promise<TarokerScene> {
+export async function strike(from: TarokerScene, to: TarokerScene, set: SetScene, entry: Entry<'tarot'>, at: number): Promise<TarokerScene> {
+  const { seat, tarot, on } = entry
+  if (isThemed(tarot)) return strikeThemed(from, to, set, entry, at)
   const owner = on!.seat
   const isYou = seat === to.you
+  const held = heldOf(from, to, tarot)
   const index = to.players[owner].played.findIndex(({ tarots }) => tarots.some((each) => each.at === at))
   const [before, after] = [from.players[owner].played[index], to.players[owner].played[index]]
   const mine = after.tarots.find((each) => each.at === at)!
@@ -61,7 +65,7 @@ export async function strike(from: TarokerScene, to: TarokerScene, set: SetScene
     const card = isYou ? fanCard(key) : null
     return card ? poseOf(card) : seatPlace(seat)
   }
-  const tarotStart = start(tarot)
+  const tarotStart = start(held)
   const burning = mine.cards.map((card) => ({ card, place: start(keyOf(card)) }))
 
   let scene: TarokerScene = { ...from, log: to.log, note: undefined, hand: to.hand, tarots: to.tarots }
@@ -163,9 +167,9 @@ export async function ringOfLight() {
 /** Other hands of the same player that The World reaches, or no longer reaches, light up one by one. */
 export async function changeOthers(from: TarokerScene, to: TarokerScene, set: SetScene, owner: number, except: number): Promise<TarokerScene> {
   let scene = from
-  for (const [i, after] of to.players[owner].played.entries()) {
-    const before = scene.players[owner].played[i]
-    if (i === except || !before || before.total === after.total) continue
+  for (const [i, before] of from.players[owner].played.entries()) {
+    const after = to.players[owner].played.find(({ id }) => id === before.id)
+    if (i === except || !after || before.total === after.total) continue
     const place = onTable(handKey(owner, i))
     const lit = stepBy(after, 'world')
     if (place && level()) {

@@ -309,6 +309,25 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - A tap on a portrait opens the window about its Burdens, not only holding it
 - With Relic of Protection, the window of a card says that a Ritual keeps it from losing points
 
+**Themed Tarots**
+- Fiery Chariot: "both" are the two hands of that turn. The second one costs a hand, and Done skips it for free
+- Fiery Wheel: the neighbour discards as many at random, out of the cards they had. Fiery Lovers: the joined hand has the name of the stronger of the two
+- Fiery Sun, Fiery Wheel and other Tarots that make somebody discard never touch cards that are already played
+- Celestial Hermit and Corrupted Hanged Man can only be played before your first hand of the turn, and not together. The Hermit uses up its hand at once
+- Celestial Star: new cards you do not keep are discarded. Celestial Judgement: you choose which fitting cards are added, and the game puts each where it adds most
+- Celestial Fool: a real Joker in your hand stays open. To swap a face-down one back you need the rank it stands for, and the suit if it stands for one
+- Corrupted Priestess: +10 only when the new cards make another type of hand. When they make none, the hand keeps its old type
+- Corrupted Tower: the game picks the card you build through, the one that adds most. While you pick, the window says what the cards would make. No cards is an answer too
+- Corrupted Temperance counts your Burdens as they are, also those you get later in the round. It cures them only if it still lies on your hand, and Burdens you got this round still arrive
+- Plagued Hermit offers the last card discarded before your turn, or one from your deck, each time you fill your hand
+- Plagued World and Plagued Death can be used on the hand you are just playing. Its cards go to your discard pile and you get the play back
+- Plagued Devil takes the newest cards of your discard pile. Plagued Chariot infects the owner of the hand, at once
+- Plagued Death and Hexed Fool never touch hands that lie face down
+- Plagued Fool can take the place of a Joker, but then only the rank that Joker stood for gets rid of it
+- Hexed Moon stops working if the card you picked leaves the hand. Hexed Star also counts your own other hands, after Hexed Hierophant has swapped
+- Hexed Hanged Man can be put on a rival's hand, so you bet their card. A Joker counts as a right guess
+- When one card of a hand has to be picked, the hand is shown large in the middle, on every screen
+
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7

@@ -10,6 +10,8 @@ import { changed, HELLFIRE, onCards, pick, playNotes, smoke, spanOf, type Change
 import { RAGGED } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
+import { themeOf } from '../../../games/taroker/themes'
+import { themeShow } from './themeShow'
 
 /*
  * What each Tarot that goes on a hand looks like. The same animation plays in the middle of the screen, when the
@@ -24,7 +26,7 @@ export interface ChangedHand extends ChangedCards {
   hand: number
   /** The Tarot itself, once it lies beside the hand. */
   tarot: HTMLElement | null
-  /** The face cards burning with this Tarot. */
+  /** The cards that lie under this Tarot. */
   burned: HTMLElement[]
   /** Rolls the hand's number to its new one. It is only rolled once. */
   count: (ms?: number) => Promise<void>
@@ -304,11 +306,20 @@ const EFFECTS: Partial<Record<TarotId, Effect>> = {
   },
 }
 
+/** The themed Tarots share the show of their theme. */
+const themed = (tarot: TarotId): Effect => async ({ cards }) => {
+  const theme = themeOf(tarot)
+  const box = spanOf(cards)
+  if (!theme) return sound.magic()
+  themeShow(theme, [box.x, box.y], Math.min(box.width, box.height * 1.4))
+  await nap(520)
+}
+
 /** Plays a Tarot's animation on a hand. The number has been counted by the time it is over. */
 export async function playOnHand(tarot: TarotId, hand: ChangedHand) {
   const { cards, changes, count } = hand
   if (!isSkipping()) {
-    await (EFFECTS[tarot] ?? (async () => sound.magic()))(hand)
+    await (EFFECTS[tarot] ?? themed(tarot))(hand)
     // These change the hand as a whole, and count it themselves.
     if (tarot === 'moon' || tarot === 'devil' || tarot === 'judgement') return
   }

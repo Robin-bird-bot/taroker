@@ -258,9 +258,10 @@
 .gains img { height: calc(2.8 * var(--f)); }
 :is(.sideways, .upright) .gains { font-size: calc(1.9 * var(--f)); }
 
-/* The face cards The Devil burned */
+/* Cards under a Tarot: burned, or a second hand that Corrupted Tower built */
+.hand-cards .under { width: var(--card-w); }
+.hand-cards .built { translate: 0 -12%; }
 .hand-cards .burned {
-  width: var(--card-w);
   filter: brightness(0.5) sepia(0.6) hue-rotate(-40deg) saturate(2.4);
 }
 .hand:focus-visible { outline-offset: calc(0.3 * var(--u)); }
@@ -421,6 +422,8 @@
   animation: power 0.16s steps(4);
 }
 .power .ritual-item { --item: calc(3.4 * var(--u)); }
+.power .burden-icon { width: calc(3.4 * var(--u)); }
+.sideways .power .burden-icon { width: calc(2.6 * var(--u)); }
 .sideways .power { font-size: calc(1.45 * var(--f)); }
 .sideways .power .ritual-item { --item: calc(2.6 * var(--u)); }
 .power .ritual-smoke { display: none; }
@@ -458,12 +461,14 @@
 }
 .choice-card:focus-visible { outline: calc(0.4 * var(--u)) solid var(--paper); outline-offset: calc(0.4 * var(--u)); }
 /* Picked: it stands a little higher, with a gold edge */
-:is(.raise, .swap, .into) .choice-card[aria-pressed='true'] {
+:is(.raise, .swap, .order, .into) .choice-card[aria-pressed='true'] {
   translate: 0 calc(-1 * var(--u));
   outline: calc(0.35 * var(--u)) solid #ffb42e;
 }
-:is(.raise, .swap, .into) .choice-card[aria-pressed='true'] .card { filter: brightness(1.12); }
-:is(.swap, .into) .choice-card { transition: translate 0.1s, left 0.22s steps(8), top 0.22s steps(8); }
+:is(.raise, .swap, .order, .into) .choice-card[aria-pressed='true'] .card { filter: brightness(1.12); }
+/* It lies there too, but it is no use */
+.choice-card.muted .card { filter: brightness(0.4) saturate(0.4); }
+:is(.swap, .order, .into) .choice-card { transition: translate 0.1s, left 0.22s steps(8), top 0.22s steps(8); }
 .row-name {
   position: absolute;
   font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
@@ -514,13 +519,28 @@
   background: #ff6a58;
   clip-path: polygon(0 8%, 9% 0, 50% 42%, 91% 0, 100% 8%, 59% 50%, 100% 92%, 91% 100%, 50% 58%, 9% 100%, 0 92%, 41% 50%);
 }
-.choice .done {
+.choice :is(.done, .offers) {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
+}
+.offers {
+  display: flex;
+  gap: calc(1.6 * var(--u));
+}
+.choice :is(.done, .offers button),
+.ritual-panel.any > button {
   height: calc(4.8 * var(--f));
   padding: 0 calc(3.4 * var(--f)) calc(0.8 * var(--q));
   font-size: calc(2.4 * var(--f));
+  white-space: nowrap;
+}
+.upright .offers button { padding-inline: calc(1.6 * var(--f)); }
+/* A finger needs a little more than what is drawn */
+.choice :is(.done, .offers button, .ritual-panel.any > button)::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 
 /* ---------- Buttons and piles around the table ----------

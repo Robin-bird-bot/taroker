@@ -16,7 +16,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, choose: nothing, play: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
-  aim: nothing, hold: nothing, answer: nothing, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
+  aim: nothing, hold: nothing, answer: nothing, comesTo: () => null, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
 }
 const picking = (picked: string[], more: Partial<Selection> = {}): Selection => ({ ...NOTHING, picked, ...more })
 const dataOf = (state: TarokerState, picked: string[] = [], more: Partial<Selection> = {}, seat = 0) => tableData(taroker.viewFor(state, seat), picking(picked, more), [], false)
@@ -51,7 +51,7 @@ describe('what a Ritual asks', () => {
     expect(dataOf(state, [], {}, 1).choice).toBe(null)
     const options = state.pending!.type === 'pick' ? state.pending!.options : []
     for (const shape of EVERY_SHAPE) {
-      const html = renderToStaticMarkup(<Choice choice={choice!} screen={SCREENS[shape]} ready onAnswer={nothing} />)
+      const html = renderToStaticMarkup(<Choice choice={choice!} screen={SCREENS[shape]} ready onAnswer={nothing} comesTo={() => null} />)
       for (const option of options) expect(html).toContain(`data-choice="${option}"`)
     }
     const all = choice!.of === 'cards' && choice!.pick === 'swap' ? choice!.cards.map(({ id }) => id).reverse() : null

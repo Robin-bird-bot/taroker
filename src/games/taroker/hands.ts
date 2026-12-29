@@ -15,6 +15,8 @@ export const HANDS = [
   { id: 'high-card', name: 'High Card', cards: 1, needs: '1 card', bonus: 0 },
 ] as const
 export type HandId = (typeof HANDS)[number]['id']
+/** Its place among all hands: 0 is the strongest. */
+export const placeOf = (hand: HandId) => HANDS.findIndex(({ id }) => id === hand)
 export const HAND = Object.fromEntries(HANDS.map((hand) => [hand.id, hand])) as Record<HandId, (typeof HANDS)[number]>
 
 /** What a Joker is worth when nothing says which rank it stands for. */
@@ -48,9 +50,13 @@ export interface Reading {
   wraps?: true
   /** Their Jokers are worth nothing. */
   emptyJokers?: true
+  /** A flush can have any number of cards from two up, and a straight flush from four up. */
+  anyFlush?: true
 }
+/** The most cards a hand can have, if it is not a flush of any size. */
+const usual = ({ six }: Reading) => (six ? 6 : 5)
 /** The most cards a hand can have. */
-export const longest = ({ six }: Reading) => (six ? 6 : 5)
+export const longest = (reading: Reading) => (reading.anyFlush ? 99 : usual(reading))
 
 /** Rank order in a straight. The Ace is at both ends, so it can go before a 2 or after a King. */
 const LADDER: Rank[] = [...RANKS, 'A']
@@ -58,6 +64,7 @@ const LADDER: Rank[] = [...RANKS, 'A']
 const RING: Rank[] = [...RANKS, ...RANKS]
 /** Every row of `size` ranks that counts as a straight, from low to high. */
 export function runsOf(size: number, { wraps }: Reading = {}): readonly Rank[][] {
+  if (size > RANKS.length) return []
   const key = wraps ? -size : size
   const runs = RUNS.get(key) ?? Array.from({ length: wraps ? RANKS.length : LADDER.length - size + 1 }, (_, start) => RING.slice(start, start + size))
   RUNS.set(key, runs)
@@ -67,6 +74,8 @@ export function runsOf(size: number, { wraps }: Reading = {}): readonly Rank[][]
 const RUNS = new Map<number, Rank[][]>()
 const isRoyal = (run: Rank[]) => run.length >= 5 && run[run.length - 1] === 'A'
 
+/** What a card is worth in a hand that is already on the table. A Joker stands for nothing there. */
+export const valued = (card: TableCard): ScoredCard => (isJoker(card) ? joker(card, {}) : natural(card))
 const natural = (card: SuitedCard): ScoredCard => ({ card, points: rankPoints(card.rank) })
 /** One made by Tome of Shapeshift is worth nothing, whoever has it. */
 const isEmpty = (card: TableCard) => card.was !== undefined
@@ -90,7 +99,7 @@ export function arrangements(cards: readonly TableCard[], reading: Reading = {})
   const found = [
     ...(size <= 4 ? matchingHands(suited, jokers) : []),
     ...(size === 5 ? twoGroups('full-house', [3, 2], suited, jokers) : []),
-    ...(size >= 5 || (size === 4 && reading.four) ? longHands(suited, jokers, reading) : []),
+    ...longHands(suited, jokers, reading),
   ]
   if (!reading.emptyJokers || jokers.length === 0) return found
   return found.map((made) => ({ ...made, cards: made.cards.map((each) => (isJoker(each.card) ? { ...each, points: 0 } : each)) }))
@@ -142,9 +151,12 @@ function matchingHands(suited: SuitedCard[], jokers: TableCard[]): Arrangement[]
 
 /** Straights and flushes, of as many cards as there are. */
 function longHands(suited: SuitedCard[], jokers: TableCard[], reading: Reading): Arrangement[] {
+  const size = suited.length + jokers.length
+  const isLong = size <= usual(reading) && (size >= 5 || (size === 4 && reading.four === true))
+  if (!isLong && !(reading.anyFlush && size > 1)) return []
   const suit = suited[0]?.suit ?? SUITS[0]
   const oneSuit = suited.every((card) => card.suit === suit)
-  const runs = straights(suited, jokers, reading, oneSuit ? suit : undefined)
+  const runs = isLong || (oneSuit && size >= 4) ? straights(suited, jokers, reading, oneSuit ? suit : undefined) : []
   const found: Arrangement[] = []
   if (oneSuit) found.push(...runs.map(({ run, cards }) => build(isRoyal(run) ? 'royal-flush' : 'straight-flush', cards)))
   // Real cards that make a straight flush are only that. A Joker can stand for a card outside the run instead.
@@ -152,6 +164,7 @@ function longHands(suited: SuitedCard[], jokers: TableCard[], reading: Reading):
     const high = byRank(suited).flatMap((group) => group.cards)
     found.push(build('flush', [...sortHigh(high).map(natural), ...jokers.map((card) => joker(card, { suit }))]))
   }
+  if (!isLong) return found
   // With one suit, a Joker can still break the flush by standing for another suit.
   if (!oneSuit) found.push(...runs.map(({ cards }) => build('straight', cards)))
   else if (jokers.length > 0) found.push(...straights(suited, jokers, reading).map(({ cards }) => build('straight', cards)))
@@ -181,9 +194,10 @@ function straights(suited: SuitedCard[], jokers: TableCard[], reading: Reading, 
 /** Whether more cards could still turn these into a hand. Lets a search skip most sets of cards. */
 export function couldBecome(cards: readonly TableCard[], reading: Reading): boolean {
   const suited = cards.filter((card): card is SuitedCard => !isJoker(card))
-  if (suited.length < 3) return true
-  if (suited.every((card) => card.suit === suited[0].suit)) return true
+  const isOneSuit = suited.every((card) => card.suit === suited[0].suit)
+  if (cards.length > usual(reading)) return isOneSuit
+  if (suited.length < 3 || isOneSuit) return true
   const ranks = new Set(suited.map((card) => card.rank))
   if (ranks.size <= 2) return true
-  return ranks.size === suited.length && runsOf(longest(reading), reading).some((run) => suited.every((card) => run.includes(card.rank)))
+  return ranks.size === suited.length && runsOf(usual(reading), reading).some((run) => suited.every((card) => run.includes(card.rank)))
 }

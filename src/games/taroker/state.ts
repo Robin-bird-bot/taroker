@@ -54,12 +54,37 @@ export interface Attached {
   at: number
   /** Sigil of War: what it would add is taken away instead. */
   war?: true
+  /** What it does to the whole hand, once that is settled. */
+  points?: number
+  /** The card of the hand that it is about, by its `keyOf`. */
+  pick?: string
+  /** Plagued Chariot: whoever has this hand keeps the card after the round. */
+  stays?: true
+}
+/** One poker hand, as it counts for the bonus of a hand on the table. */
+export interface Part {
+  hand: HandId
+  /** How many cards it was played with. */
+  size: number
+  /** Played with Celestial Empress: a straight flush counts its bonus twice, and four cards cost nothing. */
+  empress?: true
+}
+/** Which hand on the table it is, even after others have gone. */
+export interface HandRef {
+  seat: Seat
+  id: number
 }
 /** A hand on the table. Its score is always worked out fresh, because later cards can change it. */
-export interface PlayedHand extends Arrangement {
+export interface PlayedHand extends Arrangement, Part {
+  /** No other hand of this game has the same. */
+  id: number
   tarots: Attached[]
   /** How many cards it was played with. Card powers can add one or take one out. */
   size: number
+  /** Fiery Lovers: the hands it was joined from. They all give their bonus. */
+  parts?: Part[]
+  /** What Tarots on other hands do to it. */
+  hits?: { tarot: TarotId; points: number }[]
   /** Played right after another hand of the same player, with no discard in between. */
   follows?: true
   /** Relic of Shadows. Only its player knows what it is, until the round ends. */
@@ -157,6 +182,10 @@ export interface Player {
   gone: { suits: Suit[]; ranks: Rank[] }
   /** Cards nobody can draw this round: those that are gone, and those that were eaten. */
   away: TableCard[]
+  /** Celestial Hermit: the hand they get back when they are done. */
+  aside: TableCard[]
+  /** Tarots that go on doing something until the round ends, wherever they are by then. */
+  lasting: TarotId[]
   /** Cards from their hand, by name, that stay with them for the next round. */
   kept: string[]
   /** Turns they have started this round. */
@@ -174,6 +203,12 @@ export type PickOf =
   | 'deck'
   /** Where the next card comes from: "discards" or "draw". */
   | 'pile'
+  /** Cards of one hand on the table. */
+  | 'table'
+  /** Your own hands on the table, by `id`. */
+  | 'hands'
+  /** One of two things to do. */
+  | 'offer'
 
 /** A choice the game is waiting for. It stops until `seat` answers. */
 export type Pending =
@@ -182,7 +217,29 @@ export type Pending =
   /** A rank the player holds. */
   | { type: 'rank'; tarot: TarotId; seat: Seat }
   /** What a Ritual asks. `min` to `max` of the options, each once. For some, the order counts. */
-  | { type: 'pick'; ritual: RitualId; seat: Seat; of: PickOf; options: string[]; min: number; max: number; from?: Seat }
+  | (Question & { ritual: RitualId; tarot?: undefined; from?: Seat })
+  /** What a Tarot asks. */
+  | TarotPick
+interface Question {
+  type: 'pick'
+  seat: Seat
+  of: PickOf
+  options: string[]
+  min: number
+  max: number
+}
+export interface TarotPick extends Question {
+  tarot: TarotId
+  ritual?: undefined
+  held: HeldTarot
+  /** The hand it lies on. */
+  on?: HandRef
+  /** Which of its questions this is, when it has more than one, and what it has to remember from the others. */
+  step?: string
+  memo: string[]
+  /** All the options, in the order that is wanted. */
+  isOrder?: true
+}
 
 /** A hand on the table, with its score as it is now. */
 export type TableHand = HandScore & Omit<PlayedHand, keyof Arrangement>
@@ -222,6 +279,8 @@ export interface RitualNote {
   /** The card that came off the table, and the one that took its place. */
   took?: TableCard
   put?: TableCard
+  /** The hand it was used on lay face down, so only its player may know which card it was. */
+  isHidden?: true
   /** The Tarot that was taken off a hand. */
   tarot?: TarotId
   /** What only its player may know. */
@@ -236,6 +295,25 @@ export interface BurdenNote {
   did: 'got' | 'faded' | 'ended' | 'cured'
   stacks?: number
   suit?: Suit
+}
+/** What came of a Tarot: what its player picked, or what happened by chance. */
+export interface TarotNote {
+  type: 'chose'
+  round: number
+  seat: Seat
+  tarot: TarotId
+  /** How many cards moved because of it. */
+  cards: number
+  rank?: Rank
+  suit?: Suit
+  /** What it did to the whole hand it lies on. */
+  points?: number
+  /** Someone guessed, and this is whether they were right. */
+  isRight?: boolean
+  /** The other player it was about. */
+  at?: Seat
+  /** What only its player may know. */
+  own?: { cards: TableCard[] }
 }
 /** One card or one Tarot of a hand on the table. */
 export interface Spot {
@@ -254,15 +332,16 @@ export type LogEntry =
   | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen }
   | { type: 'discard'; round: number; seat: Seat; cards: TableCard[]; unseen?: Unseen }
   /** `on` is the hand it landed on, and how much that hand gained or lost. `at` is the player it was aimed at. */
-  | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: { seat: Seat; hand: HandId; change: number }; at?: Seat }
-  /** What someone picked. `cards` is how many cards moved because of it. */
-  | { type: 'chose'; round: number; seat: Seat; tarot: TarotId; rank?: Rank; cards: number; at?: Seat }
+  | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: HandRef & { hand: HandId; change: number }; at?: Seat }
+  | TarotNote
   | RitualNote
   | BurdenNote
   | { type: 'roundEnd'; round: number; winners: Seat[] }
 
 export interface TarokerState {
   seed: Seed
+  /** What the face-down cards of Celestial Fool really are, by the number on them. No view shows this. */
+  veiled: Record<number, string>
   players: Player[]
   dealer: Seat
   round: number
@@ -300,8 +379,19 @@ export interface SoFar {
   tarots: number
   /** How many cards were in the discard pile when it began, less those taken out since. */
   discards: number
+  /** The suits in each hand played. */
+  suits: Suit[][]
+  /** Fiery Chariot: hands that can be played on top of the usual ones, and the Tarots that wait for the one after `first`. */
+  more?: number
+  pairs?: { held: HeldTarot; on: HandRef; first: number }[]
+  /** Corrupted Hanged Man: the kinds of hand played since. Each next one is free, and has to be another kind. */
+  chain?: HandId[]
+  /** Celestial Hermit: any number of hands, all together for one. */
+  trance?: true
+  /** Celestial Empress: a flush can be any size. */
+  empress?: true
 }
-export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0 }
+export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0, suits: [] }
 
 /** The state with one player changed. */
 export const withPlayer = (state: TarokerState, seat: Seat, change: (player: Player) => Partial<Player>): TarokerState => ({
@@ -311,5 +401,10 @@ export const withPlayer = (state: TarokerState, seat: Seat, change: (player: Pla
 
 export const note = (state: TarokerState, entry: LogEntry): TarokerState => ({ ...state, log: [...state.log, entry] })
 /** Writes down what a Ritual did. */
-export const noteRitual = (state: TarokerState, seat: Seat, ritual: RitualId, did: RitualNote['did'], what: Partial<RitualNote> = {}): TarokerState =>
-  note(state, { type: 'ritual', round: state.round, seat, ritual, did, ...what })
+export function noteRitual(state: TarokerState, seat: Seat, ritual: RitualId, did: RitualNote['did'], what: Partial<RitualNote> = {}): TarokerState {
+  const isHidden = what.on && state.players[what.on.seat].played[what.on.hand]?.faceDown
+  return note(state, { type: 'ritual', round: state.round, seat, ritual, did, ...what, ...(isHidden && { isHidden }) })
+}
+/** Writes down what came of a Tarot. */
+export const noteTarot = (state: TarokerState, seat: Seat, tarot: TarotId, cards: number, what: Partial<TarotNote> = {}): TarokerState =>
+  note(state, { type: 'chose', round: state.round, seat, tarot, cards, ...what })

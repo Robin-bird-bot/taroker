@@ -1,3 +1,4 @@
+import { THEMED_TEXTS } from '../../data'
 import { shuffle, type Seed } from '../../engine/random'
 import { TAROT_IDS, type HeldTarot, type TarotId } from './state'
 import { TAROTS } from './tarots'
@@ -19,6 +20,10 @@ export const THEMED_TAROTS = {
 } as const satisfies Record<Theme, readonly string[]>
 export type ThemedId = (typeof THEMED_TAROTS)[Theme][number]
 export const THEMED_IDS: ThemedId[] = THEMES.flatMap((theme) => [...THEMED_TAROTS[theme]])
+
+const STACKS = new Map(THEMED_TEXTS.map(({ id, stacks }) => [id, stacks]))
+/** How many stacks of its Burden a themed Tarot gives to whoever plays it. */
+export const stacksOf = (id: TarotId): number => STACKS.get(id) ?? 0
 
 /** The theme of a Tarot, or null for one of the ordinary 22. */
 export const themeOf = (id: TarotId): Theme | null => THEMES.find((theme) => id.startsWith(`${theme}-`)) ?? null

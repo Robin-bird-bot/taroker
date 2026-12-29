@@ -1,22 +1,25 @@
-import { isJoker } from '../../engine/cards'
 import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
 import { takeCards } from '../../engine/piles'
 import type { Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
-import { isBlind, keyOf, nameOf, open, type TableCard } from './cards'
-import { handsPerTurn, throwOut, worksFor } from './drawing'
+import { owe } from './burdens/stacks'
+import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
+import { throwOut, worksFor } from './drawing'
 import { longest, type HandId } from './hands'
+import { canPlayMore, costOf, letGo } from './playing'
 import { having, RITUALS, worksOf } from './rituals'
 import type { PowerUse } from './rituals/effect'
 import { throwOff } from './rituals/onTheTable'
 import { chooseThemes, nextRound } from './rounds'
-import { handsFrom, legalHands, readingOf } from './scoring'
-import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type Player, type RitualId, type TarokerState, type Unseen } from './state'
+import { barred, handsFrom, legalHands, readingOf } from './scoring'
+import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type RitualId, type TarokerState, type TarotId, type Unseen } from './state'
 import { TAROTS, type Answer } from './tarots'
+import type { Landed } from './tarots/effect'
 import { closeTurn, endTurn, goOn, later } from './tasks'
-import type { Theme } from './themes'
-import { noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
+import { stacksOf, themeOf, type Theme } from './themes'
+import { cannotJoin, noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
 
+export { canPlayMore } from './playing'
 export { createGame, MAX_PLAYERS, MIN_PLAYERS } from './rounds'
 
 export type TarokerAction =
@@ -36,12 +39,14 @@ export type TarokerAction =
   | { type: 'done'; seat: Seat }
   /** A Tarot played by itself, on a hand already on the table, or at a player. */
   | ({ type: 'tarot'; seat: Seat; tarot: HeldTarot } & Aim)
-  /** A card power that one of your Rituals gives you. It does not use the turn. */
-  | ({ type: 'power'; seat: Seat; ritual: RitualId } & PowerUse)
+  /** A card power that one of your Rituals gives you, or a Tarot on the table. It does not use the turn. */
+  | ({ type: 'power'; seat: Seat } & PowerSource & PowerUse)
   /** The answer to what a Tarot or a Ritual asked. */
   | ({ type: 'choose'; seat: Seat } & Answer)
   | AltarAction
   | { type: 'nextRound' }
+/** What a card power comes from. */
+export type PowerSource = { ritual: RitualId; tarot?: undefined } | { tarot: TarotId; ritual?: undefined }
 type Move<Type> = Extract<TarokerAction, { type: Type }>
 
 /** Puts a Tarot on a hand. Strength throws off everything that was there. */
@@ -65,6 +70,15 @@ function tarotPlayed(state: TarokerState, by: Seat, on?: Seat): TarokerState {
   return next
 }
 
+/** A themed Tarot has its price, whatever comes of it. */
+function pay(state: TarokerState, seat: Seat, held: HeldTarot): TarokerState {
+  const tarot = tarotOf(held)
+  const theme = themeOf(tarot)
+  return theme ? owe(state, seat, theme, stacksOf(tarot)) : state
+}
+/** What a Tarot does on its hand comes after everything that is waiting already. */
+const landing = (state: TarokerState, at: Landed) => (TAROTS[tarotOf(at.held)].lands ? later(state, { do: 'land', at }) : state)
+
 const unseenIn = (cards: TableCard[]): { unseen?: Unseen } =>
   cards.some(isBlind) ? { unseen: Object.fromEntries(cards.filter(isBlind).map((card) => [nameOf(card), keyOf(card)])) } : {}
 
@@ -73,68 +87,57 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
   const cards = takeCards(player.hand, keys, keyOf)
   if (!cards) return refused('Those cards are not in your hand.')
   if (cards.taken.length === 0) return refused('Pick at least one card.')
-  const setting = settingOf(player)
+  const setting = settingOf(player, state.soFar)
   const isUnseen = cards.taken.some(isBlind)
   const shown = cards.taken.map(open)
-  const most = longest(readingOf(setting.works!))
+  const most = longest(readingOf(setting.works!, setting.empress))
   if (isUnseen && shown.length > most) return refused(`A hand has ${most} cards at most.`)
   let possible = handsFrom(shown, state.constellation, setting)
   if (isUnseen && possible.length === 0) possible = legalHands(shown, state.constellation, setting)
-  if (possible.length === 0) return refused('That is not a hand.')
+  if (possible.length === 0) {
+    const [other] = handsFrom(shown, state.constellation, { ...setting, bars: {} })
+    return refused((other && barred(state.soFar, other.hand)) ?? 'That is not a hand.')
+  }
   const made = as === undefined || isUnseen ? possible[0] : possible.find(({ hand }) => hand === as)
   if (!made) return refused('Those cards cannot make that hand.')
   const spare = shown.filter((card) => !made.cards.some((each) => each.card === card))
   if (faceDown && having(worksFor(state, seat), 'faceDown').length === 0) return refused('You cannot play hands face down.')
   if (faceDown && tarots.length > 0) return refused('A face-down hand cannot have Tarots.')
   if (tarots.length > 0) {
-    const never = noTarotsNow(viewFor(state, seat))
+    const view = viewFor(state, seat)
+    const never = noTarotsNow(view)
     if (never) return refused(never)
     if (new Set(tarots).size !== tarots.length || !tarots.every((id) => player.tarots.includes(id))) return refused('You do not hold that Tarot.')
-    if (!tarots.every((id) => TAROTS[tarotOf(id)].play === 'on-or-with')) return refused('That Tarot is not played with a hand.')
-    const isPicky = tarots.some((id) => TAROTS[tarotOf(id)].highCardOnly)
-    // Whether it would be a High Card must not be given away either.
-    if (isPicky && isUnseen && shown.length > 1) return refused('Nobody can say yet what hand that will be.')
-    if (made.hand !== 'high-card' && isPicky) return refused('That only goes on a High Card.')
+    const hand = isUnseen ? null : { hand: made.hand, cards: made.cards.map(({ card }) => card) }
+    for (const held of tarots) {
+      const wrong = cannotJoin(view, tarotOf(held), keys, hand)
+      if (wrong) return refused(wrong)
+    }
   }
   const at = state.log.length
   const place = { seat, hand: player.played.length }
   let next = withPlayer(state, seat, ({ played, handsLeft }) => ({
     hand: cards.rest,
-    handsLeft: handsLeft - 1,
+    handsLeft: handsLeft - costOf(state),
     lastTurn: 'hand',
     played: [
       ...played,
-      { hand: made.hand, cards: made.cards, tarots: [], size: made.cards.length, ...(setting.follows && { follows: true as const }), ...(faceDown && { faceDown }) },
+      { id: at, hand: made.hand, cards: made.cards, tarots: [], size: made.cards.length, ...(setting.empress && { empress: true as const }), ...(setting.follows && { follows: true as const }), ...(faceDown && { faceDown }) },
     ],
     tarots: player.tarots.filter((id) => !tarots.includes(id)),
     discards: [...player.discards, ...spare],
   }))
-  for (const tarot of tarots) next = attach(next, place, attached(tarot, seat, [], at))
+  for (const tarot of tarots) next = attach(pay(next, seat, tarot), place, attached(tarot, seat, [], at))
   next = note(next, { type: 'play', round: state.round, seat, hand: handsOf(next, seat)[place.hand], ...(spare.length > 0 && { spare: spare.length }), ...unseenIn(cards.taken) })
   for (let i = 0; i < tarots.length; i++) next = tarotPlayed(next, seat)
-  return allowed(goOn(afterHand(next, seat, made.hand, shown.filter((card) => !spare.includes(card)))))
+  for (const held of tarots) next = landing(next, { by: seat, held, on: { seat, id: at }, isNew: true })
+  return allowed(goOn(later(next, { do: 'afterHand', seat, id: at, hand: made.hand, cards: shown.filter((card) => !spare.includes(card)) })))
 }
-/** Bounties are paid. Then the turn goes on if there is another hand in it, or ends. */
-function afterHand(state: TarokerState, by: Seat, hand: HandId, cards: TableCard[]): TarokerState {
-  const { kings, hands } = state.soFar
-  let next: TarokerState = { ...state, soFar: { ...state.soFar, hands: hands + 1, kings: kings + cards.filter((card) => !isJoker(card) && card.rank === 'K').length } }
-  for (const seat of state.inRound) {
-    for (const { id } of having(worksFor(state, seat), 'handPlayed')) next = RITUALS[id].handPlayed!(next, seat, { by, hand, cards, kings })
-  }
-  const { handsLeft, hand: held } = next.players[by]
-  if (!canPlayMore(next)) return endTurn(next, by)
-  // With no cards for it, the other hand is let go.
-  return held.length > 0 ? next : endTurn(withPlayer(next, by, () => ({ handsLeft: handsLeft - 1 })), by)
-}
-/** Whether the player whose turn it is can play another hand in the same turn. */
-export const canPlayMore = ({ players, turn, soFar }: Pick<TarokerState, 'turn' | 'soFar'> & { players: readonly Pick<Player, 'handsLeft' | 'active'>[] }) =>
-  soFar.hands > 0 && players[turn].handsLeft > 0 && soFar.hands < handsPerTurn(players[turn])
-
 function discard(state: TarokerState, { seat, cards: keys }: Move<'discard'>): Outcome<TarokerState> {
   const player = state.players[seat]
   const cards = takeCards(player.hand, keys, keyOf)
   if (!cards) return refused('Those cards are not in your hand.')
-  if (state.soFar.hands > 0) return refused('Play another hand, or say that you are done.')
+  if (state.soFar.hands > 0 || state.soFar.trance) return refused('Play another hand, or say that you are done.')
   // Any single card is a High Card, so only an empty hand leaves nothing to play.
   const isEmpty = player.hand.length === 0
   if (cards.taken.length === 0 && !isEmpty) return refused('Pick at least one card.')
@@ -158,7 +161,7 @@ function arrangeHand(state: TarokerState, { seat, order }: Move<'arrange'>): Out
 
 function done(state: TarokerState, seat: Seat): Outcome<TarokerState> {
   if (!canPlayMore(state)) return refused('There is nothing to let go.')
-  return allowed(goOn(endTurn(withPlayer(state, seat, ({ handsLeft }) => ({ handsLeft: handsLeft - 1 })), seat)))
+  return allowed(goOn(letGo(state, seat)))
 }
 
 function playTarot(state: TarokerState, { seat, tarot: held, on, at, cards }: Move<'tarot'>): Outcome<TarokerState> {
@@ -167,11 +170,12 @@ function playTarot(state: TarokerState, { seat, tarot: held, on, at, cards }: Mo
   const tarot = tarotOf(held)
   const { play: way, use, endsTurn } = TAROTS[tarot]
   const entry = { type: 'tarot' as const, round: state.round, seat, tarot }
-  const spent = withPlayer(state, seat, ({ tarots }) => ({ tarots: tarots.filter((id) => id !== held) }))
+  const spent = pay(withPlayer(state, seat, ({ tarots }) => ({ tarots: tarots.filter((id) => id !== held) })), seat, held)
 
   if (way === 'alone' || way === 'player') {
     const used = isCopy(held) ? spent : withPlayer(spent, seat, ({ usedTarots }) => ({ usedTarots: [...usedTarots, held] }))
-    const next = tarotPlayed(note(use!(used, seat, at ?? seat), { ...entry, ...(way === 'player' && { at }) }), seat)
+    // Rituals see it first: they can draw cards, and what it shows must not change after that.
+    const next = use!(tarotPlayed(note(used, { ...entry, ...(way === 'player' && { at }) }), seat), seat, at ?? seat, held)
     return allowed(goOn(endsTurn ? endTurn(next, seat) : next))
   }
   const burned = takeCards(state.players[seat].hand, cards ?? [], keyOf)!
@@ -180,35 +184,37 @@ function playTarot(state: TarokerState, { seat, tarot: held, on, at, cards }: Mo
   // The World changes other hands too, so this is what the whole round score gained or lost, as far as everyone can see it.
   const seen = (now: TarokerState) => roundScore(handsOf(now, on!.seat).filter(({ faceDown }) => !faceDown))
   const change = seen(next) - seen(state)
-  const noted = note(next, { ...entry, on: { seat: on!.seat, hand: state.players[on!.seat].played[on!.hand].hand, change } })
-  return allowed(tarotPlayed(noted, seat, on!.seat))
+  const { id, hand } = state.players[on!.seat].played[on!.hand]
+  const place = { seat: on!.seat, id }
+  const noted = note(next, { ...entry, on: { ...place, hand, change } })
+  return allowed(goOn(landing(tarotPlayed(noted, seat, on!.seat), { by: seat, held, on: place })))
 }
 
 const sameUse = (a: PowerUse, b: PowerUse) =>
   a.cards.length === b.cards.length && a.cards.every((key) => b.cards.includes(key)) && a.to === b.to &&
   (['seat', 'hand', 'card', 'tarot'] as const).every((part) => a.on?.[part] === b.on?.[part])
 /** Every way to use the card powers a player has right now. The rules, the table and the bots all ask here. */
-export function powersNow(view: TarokerView): { ritual: RitualId; uses: PowerUse[] }[] {
+export function powersNow(view: TarokerView): (PowerSource & { uses: PowerUse[] })[] {
   if (view.phase !== 'playing' || view.turn !== view.you || view.pending) return []
-  return having(worksOf(view.players[view.you].active), 'options').flatMap((work) => {
-    const uses = RITUALS[work.id].options!(view, work)
-    return uses.length > 0 ? [{ ritual: work.id, uses }] : []
-  })
+  const fromRituals = having(worksOf(view.players[view.you].active), 'options').map((work) => ({ ritual: work.id, uses: RITUALS[work.id].options!(view, work) }))
+  const fromTarots = (Object.keys(TAROTS) as TarotId[]).flatMap((tarot) => (TAROTS[tarot].options ? [{ tarot, uses: TAROTS[tarot].options(view) }] : []))
+  return [...fromRituals, ...fromTarots].filter(({ uses }) => uses.length > 0)
 }
-function usePower(state: TarokerState, { type: _, seat, ritual, ...wanted }: Move<'power'>): Outcome<TarokerState> {
-  const use = powersNow(viewFor(state, seat)).find((power) => power.ritual === ritual)?.uses.find((each) => sameUse(each, wanted))
+function usePower(state: TarokerState, { type: _, seat, ritual, tarot, ...wanted }: Move<'power'>): Outcome<TarokerState> {
+  const use = powersNow(viewFor(state, seat)).find((power) => power.ritual === ritual && power.tarot === tarot)?.uses.find((each) => sameUse(each, wanted))
   if (!use) return refused('That cannot be done now.')
-  return allowed(goOn(RITUALS[ritual].use!(state, seat, use)))
+  return allowed(goOn((ritual !== undefined ? RITUALS[ritual].use! : TAROTS[tarot].power!)(state, seat, use)))
 }
 
 function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>): Outcome<TarokerState> {
   const { pending } = state
   if (!pending) return refused('There is nothing to choose.')
   if (pending.type === 'pick') {
-    const { options, min, max, ritual } = pending
+    const { options, min, max } = pending
     if (new Set(picks).size !== picks.length || !picks.every((pick) => options.includes(pick))) return refused('Pick from what you were shown.')
     if (picks.length < min || picks.length > max) return refused(min === max ? `Pick ${min}.` : `Pick ${min} to ${max}.`)
-    const result = RITUALS[ritual].chosen!({ ...state, pending: null }, pending, picks)
+    const next = { ...state, pending: null }
+    const result = pending.tarot ? TAROTS[pending.tarot].picked!(next, pending, picks) : RITUALS[pending.ritual].chosen!(next, pending, picks)
     return typeof result === 'string' ? refused(result) : allowed(goOn(result))
   }
   const result = TAROTS[pending.tarot].answer!(state, pending, { cards, rank })
@@ -219,7 +225,18 @@ function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>
 
 const isAltarAction = (action: TarokerAction): action is AltarAction => ['place', 'takeBack', 'throwAway', 'begin'].includes(action.type)
 
+/** A card that lay face down in a hand is known once it has been discarded. */
+function turnUp(state: TarokerState): TarokerState {
+  if (!state.players.some(({ discards }) => discards.some(({ veil }) => veil !== undefined))) return state
+  const lifted = (card: TableCard) => (card.veil === undefined ? card : lift(card, state.veiled[card.veil]))
+  return { ...state, players: state.players.map((player) => ({ ...player, discards: player.discards.map(lifted) })) }
+}
+
 function applyAction(state: TarokerState, action: TarokerAction): Outcome<TarokerState> {
+  const result = apply(state, action)
+  return result.ok ? allowed(turnUp(result.state)) : result
+}
+function apply(state: TarokerState, action: TarokerAction): Outcome<TarokerState> {
   if (action.type === 'themes') return chooseThemes(state, action.seat, action.themes)
   if (state.phase === 'themes') return refused('Everyone chooses their themes first.')
   if (action.type === 'arrange') return arrangeHand(state, action)

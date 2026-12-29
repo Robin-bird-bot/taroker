@@ -24,6 +24,7 @@ import { reveal } from './effects/reveal'
 import { fade, receive } from './effects/receiving'
 import { playRitual, putBack, takePicks } from './effects/rituals'
 import { afterEach, keptCards } from './effects/steps'
+import { awake } from './effects/themed'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { strikes } from './effects/strikes'
 import { faceOf, fanCard, inFan, markedFace, onTable, pile, tarotFace, without, withPlayer, type SetScene } from './effects/table'
@@ -90,8 +91,13 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
     else if (entry.type === 'discard') scene = await tossOut(scene, now, set, entry)
     else if (entry.type === 'tarot') scene = await playTarot(scene, now, set, entry, at)
     else if (entry.type === 'chose') {
-      const answer = () => showAnswer(scene, now, set, entry)
+      const last = to.log[at - 1]
+      const isSaid = last?.type === 'tarot' && last.tarot === entry.tarot && last.seat === entry.seat
+      const answer = () => showAnswer(scene, now, set, entry, picks?.cards, isSaid)
       scene = await (entry.seat === you ? answer() : skippable(answer))
+    } else if (entry.type === 'burden') {
+      // Those that come and go between two rounds have been shown by now.
+      if (!isNewRound) scene = await (entry.did === 'got' ? receive : fade)(scene, set, [entry])
     } else if (entry.type === 'roundEnd') {
       scene = await endRound(scene, now, set)
       if (now.phase === 'gameOver') rest = scene
@@ -117,7 +123,10 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   if (picks) await putBack(from, picks)
 
   // Cards can also come at the start of your turn, or from a Tarot. And a new Constellation or Ritual can change every hand.
-  if (!rest && scene !== to && (!to.pending || to.pending.type === 'pick')) scene = await recount(await strikes(await drawUp(scene, to, set), to, set), to, set)
+  if (!rest && scene !== to && (!to.pending || to.pending.type === 'pick')) {
+    scene = await awake(scene, to, set)
+    scene = await recount(await strikes(await drawUp(scene, to, set), to, set), to, set)
+  }
   if (to.pending?.type === 'pick' && to.pending.seat === you) {
     set(to)
     await layOut(to)

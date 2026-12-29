@@ -30,10 +30,12 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   const helper = tarotForCards(view, goodEnough)
   if (helper) return { type: 'tarot', seat, ...helper }
   // With nothing in sight, a card they cannot see is better than none.
+  const mayStop = canPlayMore({ ...view, turn: seat })
+  if (mayStop && handsNow(view).length === 0) return { type: 'done', seat }
   if (hand.length === 0) return view.blind.length > 0 ? { type: 'play', seat, cards: [view.blind[0].key] } : discardAction(seat, [])
 
   const plan = bestPlan(view)
-  const mayDiscard = view.players[seat].discardsLeft > 0 && soFar.hands === 0
+  const mayDiscard = view.players[seat].discardsLeft > 0 && soFar.hands === 0 && !mayStop
   const spare = without(hand, worthKeeping(view))
   const isPoor = plan.total < (playsTwo(view) ? goodEnough * TWICE : goodEnough)
   const toss: TableCard[] = mayDiscard && (isPoor || knowsBetter(view, spare, plan.total)) ? spare : []
@@ -41,7 +43,7 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   if (aimed) return { type: 'tarot', seat, ...aimed }
   if (toss.length > 0) return discardAction(seat, toss)
   // The second hand of a turn is not worth playing for nothing.
-  if (plan.hand.total <= 0 && canPlayMore({ ...view, turn: seat })) return { type: 'done', seat }
+  if (plan.hand.total <= 0 && mayStop) return { type: 'done', seat }
   // Face down, nobody can reach it. But then no Tarots of their own can go on it either.
   const hides = plan.tarots.length === 0 && tarots.length < 3 && having(myWorks(view), 'faceDown').length > 0
   return playAction(seat, plan.hand.cards.map(({ card }) => card), plan.hand.hand, plan.tarots, hides)

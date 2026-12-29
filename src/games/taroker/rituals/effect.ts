@@ -23,7 +23,7 @@ export interface PowerUse {
   /** Your own hand on the table that gets the card. */
   to?: number
 }
-export type PickPending = Extract<Pending, { type: 'pick' }>
+export type PickPending = Extract<Pending, { type: 'pick'; ritual: RitualId }>
 
 /**
  * What a Ritual does, as pieces that join in at certain moments. Each uses only the pieces it needs.

@@ -1,7 +1,7 @@
 import { isJoker, type Rank, type SuitedCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import { handOver, keyOf, type TableCard } from '../cards'
-import { rankPoints, type ScoredCard } from '../hands'
+import { valued, type ScoredCard } from '../hands'
 import { isCopy, withPlayer, type Attached, type PlayedHand, type Spot, type TarokerState } from '../state'
 import type { TarokerView } from '../view'
 import type { PowerUse } from './effect'
@@ -25,7 +25,6 @@ const rivals = ({ inRound, you }: TarokerView) => inRound.filter((seat) => seat 
 const changeHand = (state: TarokerState, { seat, hand }: Spot, change: (old: PlayedHand) => Partial<PlayedHand>) =>
   withPlayer(state, seat, ({ played }) => ({ played: played.map((old, i) => (i === hand ? { ...old, ...change(old) } : old)) }))
 const loseCard = (state: TarokerState, seat: Seat, key: string) => withPlayer(state, seat, ({ hand }) => ({ hand: hand.filter((card) => keyOf(card) !== key) }))
-const scored = (card: TableCard): ScoredCard => ({ card, points: isReal(card) ? rankPoints(card.rank) : 0 })
 
 /** Tome of Transport: a card of the rank for a number or face card in one of your hands. */
 export const swaps = (view: TarokerView, ranks: Rank[]): PowerUse[] =>
@@ -35,14 +34,14 @@ export const swaps = (view: TarokerView, ranks: Rank[]): PowerUse[] =>
 /** Sigil of Thieves: your own card for a rival's Joker, if it is what the Joker stands for. */
 export const thefts = (view: TarokerView): PowerUse[] =>
   view.hand.filter(isReal).flatMap((card) =>
-    spots(view, rivals(view), ({ card: old, as }) => isJoker(old) && as?.rank === card.rank && (as.suit === undefined || as.suit === card.suit)).map((on) => ({ cards: [keyOf(card)], on })),
+    spots(view, rivals(view), ({ card: old, as }) => isJoker(old) && !old.stand && as?.rank === card.rank && (as.suit === undefined || as.suit === card.suit)).map((on) => ({ cards: [keyOf(card)], on })),
   )
 /** Puts a card from the hand in the place of one on the table. Gives back the card that came off, and the one that went on. */
 export function swap(state: TarokerState, seat: Seat, key: string, on: CardSpot): [TarokerState, took: TableCard, put: TableCard] {
   const card = state.players[seat].hand.find((held) => keyOf(held) === key)!
   const took = handOver(state.players[on.seat].played[on.hand].cards[on.card].card, on.seat, seat)
   const put = handOver(card, seat, on.seat)
-  const next = changeHand(loseCard(state, seat, key), on, ({ cards }) => ({ cards: cards.map((each, i) => (i === on.card ? scored(put) : each)) }))
+  const next = changeHand(loseCard(state, seat, key), on, ({ cards }) => ({ cards: cards.map((each, i) => (i === on.card ? valued(put) : each)) }))
   return [next, took, put]
 }
 
@@ -59,7 +58,7 @@ export function pull(state: TarokerState, seat: Seat, on: CardSpot, to: number):
   // It goes beside the cards of its own rank.
   const next = changeHand(taken, { seat, hand: to }, ({ cards }) => {
     const last = cards.findLastIndex(({ card: other }) => isReal(other) && isReal(old) && other.rank === old.rank)
-    return { cards: [...cards.slice(0, last + 1), scored(card), ...cards.slice(last + 1)] }
+    return { cards: [...cards.slice(0, last + 1), valued(card), ...cards.slice(last + 1)] }
   })
   return [next, card]
 }
@@ -73,10 +72,16 @@ export function offerings(view: TarokerView): PowerUse[] {
     return targets.map((on) => ({ cards: [keyOf(card)], on }))
   })
 }
-/** Tarots leave a hand. They count as used, and what burned with them is discarded. Copies are simply gone. */
+/**
+ * Tarots leave a hand. They count as used, and what lay under them is discarded. Copies are simply gone. One that took
+ * the place of a card leaves nothing there.
+ */
 export function throwOff(state: TarokerState, on: Spot, goes: (tarot: Attached, index: number) => boolean): TarokerState {
   const gone = state.players[on.seat].played[on.hand].tarots.filter(goes)
-  let next = changeHand(state, on, ({ tarots }) => ({ tarots: tarots.filter((tarot) => !gone.includes(tarot)) }))
+  let next = changeHand(state, on, ({ tarots, cards }) => ({
+    tarots: tarots.filter((tarot) => !gone.includes(tarot)),
+    cards: cards.filter(({ card }) => !card.stand || !gone.some(({ pick }) => pick === keyOf(card))),
+  }))
   for (const { held, by, cards } of gone) {
     next = withPlayer(next, by, (player) => ({ usedTarots: isCopy(held) ? player.usedTarots : [...player.usedTarots, held], discards: [...player.discards, ...cards] }))
   }

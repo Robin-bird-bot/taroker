@@ -80,7 +80,7 @@ export function centerOf({ shape, width, height }: Size) {
   return { x: width / 2, y: top + (height - bottom - top) * 0.46 }
 }
 const MOST_ROWS = 3
-const WINDOW_ROOM = 12.4
+const WINDOW_ROOM = { computer: 14, sideways: 0, upright: 12.4 }
 /** Places for this many cards, in as many rows as they need. Too many for the screen make them all smaller. */
 export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1): Rows {
   const { card: whole, across, up } = ROW[screen.shape]
@@ -91,8 +91,8 @@ export function rowsFor(screen: Size, count: number, perRow = Infinity, size = 1
   if (lines > MOST_ROWS && perRow === Infinity) return rowsFor(screen, count, perRow, size * 0.94)
   const middle = centerOf(screen)
   const high = card * TALL + gap
-  // On a low upright phone three rows leave room above them for the window that says what this is about.
-  if (screen.shape === 'upright' && lines === MOST_ROWS && perRow === Infinity && middle.y - up - (lines * high) / 2 < WINDOW_ROOM) return rowsFor(screen, count, perRow, size * 0.94)
+  // On a computer and on a low upright phone, three rows leave room above them for the window that says what this is about.
+  if (screen.shape !== 'sideways' && lines === MOST_ROWS && perRow === Infinity && middle.y - up - (lines * high) / 2 < WINDOW_ROOM[screen.shape]) return rowsFor(screen, count, perRow, size * 0.94)
   // A phone's edge is close. Many rows still start on the screen.
   const y = Math.max(middle.y - up, ((lines - 1) / 2) * high + (card * TALL) / 2 + 1)
   const at = Array.from({ length: count }, (_, i) => {
