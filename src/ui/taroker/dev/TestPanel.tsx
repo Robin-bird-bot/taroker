@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
-import { CONSTELLATION_IDS } from '../../../games/taroker/constellations'
+import { BY_TIER } from '../../../games/taroker/constellations'
 import { RITUAL_IDS } from '../../../games/taroker/rituals'
+import { TIERS } from '../../../games/taroker/settings'
 import { TAROT_IDS, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { THEMED_TAROTS, THEMES } from '../../../games/taroker/themes'
@@ -8,11 +9,13 @@ import { stopShows } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
+import { go as goTo } from '../../router'
+import { KINDS } from '../setup/SkyPage'
 import { tryOut, useTaroker, YOU } from '../store'
 import { burdenName, ritualName, skyCard, tarotName, themeCard } from '../words'
 import { setChoosingPace } from '../useChoosingBots'
 import {
-  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, readyFor, receiveBurdens, rivalPlays, strikeNow, THEMED_ATTACKS, THEMED_OWN,
+  atRound, ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, readyFor, receiveBurdens, rivalPlays, strikeNow, THEMED_ATTACKS, THEMED_OWN,
   withThemes, withYourHand, yourTurn,
 } from './tries'
 import '../../table/test-panel.css'
@@ -35,7 +38,9 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
     stopShows()
     for (const each of [change, ...then]) tryOut(each)
   }
-  const players = useTaroker()?.state.players ?? []
+  const { players = [], settings } = useTaroker()?.state ?? {}
+  const last = settings?.lastRound ?? 0
+  const rounds = [...Array.from({ length: last > 0 ? Math.min(last - 1, 8) : 8 }, (_, i) => i + 1), ...(last > 0 ? [last] : [])]
   const rival = (tarot: TarotId) => go(withYourHand, (state) => rivalPlays(state, tarot), yourTurn)
   return (
     <Panel label="Test" screen={screen} onClose={onClose} className="test-panel">
@@ -105,11 +110,22 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
         ))}
         <button onClick={() => go(goOnNow)}>Next turn</button>
       </div>
-      <p>Next round under</p>
+      {TIERS.map((tier) => (
+        <Fragment key={tier}>
+          <p>Next round under: {KINDS[tier].name}</p>
+          <div>
+            {BY_TIER[tier].map((id) => (
+              <button key={id} onClick={() => go((state) => nextUnder(state, id))}>{skyCard(id).name}</button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
+      <p>Go to a round, with the chances of that round</p>
       <div>
-        {CONSTELLATION_IDS.map((id) => (
-          <button key={id} onClick={() => go((state) => nextUnder(state, id))}>{skyCard(id).name}</button>
+        {rounds.map((round) => (
+          <button key={round} onClick={() => go((state) => atRound(state, round))}>{round === last ? `Last (${round})` : round}</button>
         ))}
+        <button onClick={() => (stopShows(), goTo({ screen: 'play', game: 'taroker', setup: 'all' }))}>Game settings</button>
       </div>
       <p>Endings</p>
       <div>

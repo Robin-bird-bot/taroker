@@ -3,7 +3,7 @@ import type { Rank } from '../../../engine/cards'
 import { chooseMove } from '.'
 import type { TableCard } from '../cards'
 import { taroker } from '../rules'
-import type { TarotId } from '../state'
+import { withPlayer, type TarotId } from '../state'
 import { act, hold, stack, start, table } from '../testing'
 
 describe('bots', () => {
@@ -31,10 +31,10 @@ describe('bots', () => {
     expect(result.ok && result.state.log.at(-1)).toMatchObject({ hand: { hand: 'two-pair', total: 24 } })
   })
   it('discard a poor one but keep the pair', () => {
-    const move = chooseMove(withHand(mixed(['4', '4', '9', '7', 'J', 'K', '2']), 2))
+    const move = chooseMove(withHand(mixed(['10', '10', '9', '7', '3', '5', '2']), 2))
     expect(move).toMatchObject({ type: 'discard' })
-    expect(move.type === 'discard' && move.cards).not.toContain('cups-4')
-    expect(move.type === 'discard' && move.cards).not.toContain('swords-4')
+    expect(move.type === 'discard' && move.cards).not.toContain('cups-10')
+    expect(move.type === 'discard' && move.cards).not.toContain('swords-10')
   })
   it('play the best they have when no discards are left', () => {
     expect(chooseMove(withHand(mixed(['4', '4', '9', '7', 'J', 'K', '2']), 0))).toMatchObject({ type: 'play' })
@@ -44,12 +44,14 @@ describe('bots', () => {
 describe('bots and Tarots', () => {
   const turn = (hand: string, tarots: TarotId[] = []) => hold({ ...start(3), turn: 0 }, 0, hand, tarots)
   const move = (state: ReturnType<typeof turn>) => chooseMove(taroker.viewFor(state, 0))
+  /** They have to play now. */
+  const noDiscards = (state: ReturnType<typeof turn>) => withPlayer(state, 0, () => ({ discardsLeft: 0 }))
 
   it('add one that helps the hand they are playing', () => {
-    expect(move(turn('Kw Kp Qw Qc 2s 3p 5p', ['star']))).toMatchObject({ type: 'play', tarots: ['star'] })
+    expect(move(noDiscards(turn('Kw Kp Qw Qc 2s 3p 5p', ['star'])))).toMatchObject({ type: 'play', tarots: ['star'] })
   })
   it('keep one that would do next to nothing', () => {
-    const played = move(turn('Kc Kp Qs Qc 2s 3p 5p', ['star']))
+    const played = move(noDiscards(turn('Kc Kp Qs Qc 2s 3p 5p', ['star'])))
     expect(played).toMatchObject({ type: 'play' })
     expect(played).not.toHaveProperty('tarots')
   })
@@ -64,7 +66,7 @@ describe('bots and Tarots', () => {
     expect(move(state)).toMatchObject({ tarot: 'devil', cards: ['wands-K'] })
   })
   it('take the Constellation into account', () => {
-    const kings = turn('Kc Kp 10s 9s 6s 4s 2s')
+    const kings = noDiscards(turn('Kc Kp 10s 9s 6s 4s 2s'))
     expect(move({ ...kings, constellation: 'sagittarius' })).toMatchObject({ type: 'play', cards: expect.arrayContaining(['swords-10', 'swords-2']) })
     expect(move({ ...kings, constellation: 'leo' })).toMatchObject({ type: 'play', cards: ['cups-K', 'pentagrams-K'] })
   })

@@ -4,6 +4,7 @@ import { drawCards } from '../drawing'
 import { playAction, taroker } from '../rules'
 import { scoreHand } from '../scoring'
 import type { TarokerState } from '../state'
+import { changeSky } from '../underSky'
 
 const [ME, ASH] = [0, 1]
 const mine = (state: TarokerState) => state.players[ME]
@@ -133,6 +134,17 @@ describe('Celestial Fool', () => {
     expect(totals(state, ME)).toEqual([26])
     state = act(state, { type: 'power', seat: ME, tarot: 'celestial-fool', cards: ['swords-K'], on: { seat: ME, hand: 0, card: 1 } })
     expect([totals(state, ME), named(mine(state).hand).split(' ').includes('cups-9'), missing(state)]).toEqual([[26], true, null])
+  })
+  it('hides what Pluto made of a card, and that is what comes back', () => {
+    const ready = stack(hold(myTurn(), ME, 'Kc Ks 2p', ['celestial-fool']), ME, '9c 5s 7w')
+    // Pluto makes 2s, 3s, 4s and 5s of everything.
+    const drawn = useTarot(changeSky(ready, 'pluto'), 'celestial-fool')
+    expect(missing(drawn)).toBeNull()
+    const joker = mine(drawn).hand.find((card) => card.veil !== undefined)!
+    const state = act(drawn, { type: 'discard', seat: ME, cards: [named([joker])] })
+    expect(missing(state)).toBeNull()
+    expect(mine(state).discards).toHaveLength(1)
+    expect(mine(state).discards.every((card) => 'rank' in card && '2345'.includes(card.rank))).toBe(true)
   })
   it('is known once it has been discarded', () => {
     const [, , , joker] = mine(drawn()).hand

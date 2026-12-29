@@ -4,7 +4,9 @@ import { RITUAL_IDS } from '../../../games/taroker/rituals'
 import { taroker } from '../../../games/taroker/rules'
 import { act, missing, start } from '../../../games/taroker/testing'
 import type { TarokerState } from '../../../games/taroker/state'
-import { clearRituals, giveRitual, openAltar } from './tries'
+import { CONSTELLATION_IDS } from '../../../games/taroker/constellations'
+import { STANDARD } from '../../../games/taroker/settings'
+import { atRound, clearRituals, giveRitual, nextUnder, openAltar } from './tries'
 
 const goOn = (state: TarokerState) => {
   for (let i = 0; state.phase !== 'roundEnd'; i++) {
@@ -30,4 +32,21 @@ it('opens the altar for you first, with something to choose from', () => {
   const state = openAltar(start(3))
   expect([state.phase, state.turn, state.players[0].rituals.length]).toEqual(['rituals', 0, 5])
   expect(missing(state)).toBeNull()
+})
+it('starts the next round under any Constellation', () => {
+  const now = start(2)
+  for (const id of CONSTELLATION_IDS) {
+    const state = nextUnder(now, id)
+    expect([state.constellation, state.round, missing(state)]).toEqual([id, now.round + 1, null])
+  }
+})
+it('goes to any round, also back to an earlier one, and the last round ends the game', () => {
+  const state = { ...start(2), settings: { ...STANDARD, lastRound: 6 } }
+  for (const round of [5, 2, 1, 6]) expect([atRound(state, round).round, missing(atRound(state, round))]).toEqual([round, null])
+  let last = atRound(state, 6)
+  for (let i = 0; last.phase !== 'gameOver'; i++) {
+    expect(i).toBeLessThan(900)
+    const [seat] = taroker.waitingFor(last)
+    last = act(last, seat === undefined ? { type: 'nextRound' } : chooseMove(taroker.viewFor(last, seat)))
+  }
 })

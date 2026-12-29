@@ -439,5 +439,11 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - It can be opened at any time. "Your hand" only picks the cards when it is your turn to play; before that it just shows them
 - With a mouse, pointing at a hand is enough to see it, as in the sketch
 
+**Computer players**
+- Before they throw cards away, they imagine drawing new ones a few times, from the cards they have not seen yet, and only do it when that looks better than what they can play now. They never look at a hidden card. This works under every Constellation, because the rules themselves count the points. It brought them from about 131 to 145 points a round
+- Three Constellations have something extra: under Mars they count what throwing away costs, under Supernova they use up their discards before the last hand so that the ten cards come, and under Libra Rising they aim for 60
+- Crux Ascended has a hole in its rules: Death gives a discard, and if it comes back every turn you can discard forever. Plagued Tarots that give a hand back can do the same. Computer players stop after 12 extra turns. Whether people should be stopped is Wyatt's decision
+- Fixed: a card hidden by Celestial Fool under Pluto lost what it really was, and its deck had a wrong card afterwards
+
 ## Open
 - Needed before star levels are added: Taroker question 7

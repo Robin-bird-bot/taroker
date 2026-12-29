@@ -7,7 +7,7 @@ import { Choices, refuse } from './controls'
 
 const WAYS: [SkyWay, string][] = [['set', 'Set'], ['increasing', 'Increasing'], ['ascending', 'Ascending'], ['mixed', 'Mixed']]
 const LEVELS: [SkyLevel, string][] = [['calm', 'Calm'], ['normal', 'Normal'], ['wild', 'Wild'], ['chaos', 'Chaos']]
-const KINDS: Record<Tier, { name: string; color: string }> = {
+export const KINDS: Record<Tier, { name: string; color: string }> = {
   basic: { name: 'Basic', color: '#5b78c8' },
   rising: { name: 'Rising', color: '#e8b04a' },
   ascended: { name: 'Ascended', color: '#d9554a' },

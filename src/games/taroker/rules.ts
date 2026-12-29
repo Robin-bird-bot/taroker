@@ -18,6 +18,7 @@ import { TAROTS, type Answer } from './tarots'
 import type { Landed } from './tarots/effect'
 import { closeTurn, drawingUp, endTurn, goOn, later } from './tasks'
 import { stacksOf, themeOf, type Theme } from './themes'
+import { inDeck } from './underSky'
 import { cannotJoin, noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
 
 export { canPlayMore } from './playing'
@@ -233,7 +234,7 @@ const isAltarAction = (action: TarokerAction): action is AltarAction => ['place'
 /** A card that lay face down in a hand is known once it has been discarded. */
 function turnUp(state: TarokerState): TarokerState {
   if (!state.players.some(({ discards }) => discards.some(({ veil }) => veil !== undefined))) return state
-  const lifted = (card: TableCard) => (card.veil === undefined ? card : lift(card, state.veiled[card.veil]))
+  const lifted = (card: TableCard) => (card.veil === undefined ? card : inDeck(state, lift(card, state.veiled[card.veil])))
   return { ...state, players: state.players.map((player) => ({ ...player, discards: player.discards.map(lifted) })) }
 }
 

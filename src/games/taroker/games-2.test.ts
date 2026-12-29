@@ -1,4 +1,4 @@
 import { checkGames } from './games.testing'
 
 // One file for each part, so they can run at the same time.
-checkGames(2, 334)
+checkGames(2, 170)

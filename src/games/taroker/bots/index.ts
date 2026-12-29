@@ -1,5 +1,5 @@
 import type { Seed } from '../../../engine/random'
-import { keyOf, type TableCard } from '../cards'
+import { keyOf } from '../cards'
 import { isLimited } from '../constellations'
 import { longest } from '../hands'
 import { having } from '../rituals'
@@ -10,19 +10,23 @@ import { tarotOf, type TarokerState } from '../state'
 import type { Theme } from '../themes'
 import { cannotJoin, type TarokerView } from '../view'
 import { altarMove } from './altar'
-import { bestTotal, GOOD_ENOUGH, handsNow, myWorks, playsTwo, saves, without, worthKeeping } from './judge'
+import { GOOD_ENOUGH, handsNow, myWorks, without, worthKeeping } from './judge'
 import { answer } from './picks'
 import { powerMove } from './powers'
 import { bestPlan, tarotForCards, tarotForTable, type Plan } from './tarots'
 import { chooseThemes } from './themes'
 import { tidyUp } from './tidy'
+import { worthTossing } from './tossing'
 
 export { GOOD_ENOUGH, worthKeeping } from './judge'
 export { chooseThemes } from './themes'
 export { tidyUp } from './tidy'
 
-/** Two hands in one turn have to be worth this much more. */
-const TWICE = 1.7
+/**
+ * How many turns more than usual a bot is willing to draw out a round. Under Crux Ascended a Death that comes back every
+ * turn would let it discard forever. After this it only plays its hands.
+ */
+const PATIENCE = 12
 
 /** Goes to the altar, answers a choice, uses a card power or a Tarot, discards toward something better, or plays the best hand. */
 export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): TarokerAction {
@@ -33,7 +37,8 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
   if (view.phase === 'rituals') return altarMove(view)
   const power = powerMove(view)
   if (power) return power
-  const helper = tarotForCards(view, goodEnough)
+  const isLate = view.players[seat].turns > view.handsPerRound + view.discardsPerRound + PATIENCE
+  const helper = isLate ? null : tarotForCards(view, goodEnough)
   if (helper) return { type: 'tarot', seat, ...helper }
   // With nothing in sight, a card they cannot see is better than none.
   const mayStop = canPlayMore({ ...view, turn: seat })
@@ -44,10 +49,8 @@ export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): Taroker
 
   const plan = bestPlan(view)
   const mayDiscard = view.players[seat].discardsLeft > 0 && soFar.hands === 0 && !mayStop && !soFar.chain && !soFar.empress
-  const spare = without(hand, worthKeeping(view))
-  const isPoor = plan.total + saves(view, plan.hand.cards.map(({ card }) => card)) < (playsTwo(view) ? goodEnough * TWICE : goodEnough)
-  const toss: TableCard[] = mayDiscard && (isPoor || knowsBetter(view, spare, plan.total)) ? spare : []
-  const aimed = tarotForTable(view, plan, toss)
+  const toss = mayDiscard && !isLate ? worthTossing(view, plan) : []
+  const aimed = isLate ? null : tarotForTable(view, plan, toss)
   if (aimed) return { type: 'tarot', seat, ...aimed }
   if (toss.length > 0) return discardAction(seat, toss)
   // The second hand of a turn is not worth playing for nothing.
@@ -77,10 +80,6 @@ function inTheDark(view: TarokerView, { hand, tarots }: Plan): string[] {
   const picked = [...hand.cards.map(({ card }) => keyOf(card)), ...dark]
   return dark.length > 0 && tarots.every((held) => cannotJoin(view, tarotOf(held), picked, null) === null) ? dark : []
 }
-
-/** Whether the next cards, when something shows them, are worth throwing these away for. */
-const knowsBetter = (view: TarokerView, spare: TableCard[], total: number) =>
-  view.nextCards.length > 0 && spare.length >= view.nextCards.length && bestTotal(view, [...without(view.hand, spare), ...view.nextCards]) > total + 4
 
 /** How much there is to weigh up, from 0 to 1. A person would think longer about it too. */
 export const difficulty = (view: TarokerView) =>

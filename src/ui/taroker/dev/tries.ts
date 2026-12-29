@@ -109,6 +109,9 @@ export function nextUnder(state: TarokerState, sky?: ConstellationId): TarokerSt
   return act({ ...state, players, champions: [], phase: 'roundEnd', winners: [], pending: null, todo: [], skies }, { type: 'nextRound' })
 }
 
+/** Starts this round of the game. Which Constellation it gets is up to chance, with the odds of that round. */
+export const atRound = (state: TarokerState, round: number): TarokerState => nextUnder({ ...state, round: round - 1, tiebreak: 0 })
+
 /** Your best pair, or a card, goes on the table, unless you already have a hand there. */
 export const withYourHand = (state: TarokerState): TarokerState => withHand(state, YOU)
 function withHand(state: TarokerState, seat: number, hands = 1): TarokerState {

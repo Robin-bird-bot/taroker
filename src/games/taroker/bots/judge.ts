@@ -5,7 +5,7 @@ import { constellation } from '../constellations'
 import { handsPerTurn } from '../drawing'
 import { LONE_JOKER, rankPoints, straightSpan } from '../hands'
 import { having, worksOf } from '../rituals'
-import { changeByBurdens, changeInHand, legalHands, readingOf } from '../scoring'
+import { changeByBurdens, changeInHand, legalHands, readingOf, type HandScore } from '../scoring'
 import { tarotOf, type Attached, type HeldTarot, type TableHand, type Work } from '../state'
 import { TAROTS } from '../tarots'
 import { fullScore, settingNow, tableHands, type TarokerView } from '../view'
@@ -72,10 +72,17 @@ export function worthKeeping(view: TarokerView): TableCard[] {
 const RUNS: Rank[][] = Array.from({ length: 10 }, (_, start) => Array.from({ length: 5 }, (_, i) => RANKS[(start + i) % RANKS.length]))
 
 /** Every hand these cards could make now, best first. `more` are Rituals to imagine in play as well. */
-export function handsNow(view: TarokerView, cards = view.hand, more: Work[] = [], sky = view.constellation) {
+export function handsNow(view: TarokerView, cards = view.hand, more: Work[] = [], sky = view.constellation): HandScore[] {
+  const isOwn = cards === view.hand && more.length === 0 && sky === view.constellation
+  const before = isOwn && KNOWN.get(view)
+  if (before) return before
   const setting = settingNow(view)
-  return legalHands(cards, sky, { ...setting, works: [...setting.works!, ...more] })
+  const hands = legalHands(cards, sky, { ...setting, works: [...setting.works!, ...more] })
+  if (isOwn) KNOWN.set(view, hands)
+  return hands
 }
+/** A bot looks at its own hand many times in one turn. A view never changes, so once is enough. */
+const KNOWN = new WeakMap<TarokerView, HandScore[]>()
 export const bestTotal = (view: TarokerView, cards: TableCard[], more?: Work[], sky?: TarokerView['constellation']) => handsNow(view, cards, more, sky)[0]?.total ?? 0
 
 /** What a player's hands would score in all if they were these. */
@@ -101,6 +108,17 @@ export const attached = (view: TarokerView, held: HeldTarot, seat: Seat, cards: 
 export const rivalsOf = ({ inRound, you }: TarokerView) => inRound.filter((seat) => seat !== you)
 /** How close a rival is to beating everyone. */
 export const threat = ({ players }: TarokerView, seat: Seat) => players[seat].score + players[seat].handsLeft * 25 + players[seat].wins * 5
+/**
+ * What a score is worth to the bot. More is better, but when the Constellation has a target, only how close it is
+ * counts. With hands still to play, that is how close it is to the way there.
+ */
+export function valueOf(view: TarokerView, score: number, handsLeft: number): number {
+  const { target } = constellation(view.constellation)
+  return target === undefined ? score : -Math.abs(target - handsLeft * EACH - score)
+}
+/** What a hand can easily be made to bring when somebody aims for a number. */
+const EACH = 18
+
 /** What a change to a player's score means to this bot: its own counts in full, and whoever is ahead counts against it most. */
 export function weightOf(view: TarokerView, seat: Seat): number {
   if (seat === view.you) return 1

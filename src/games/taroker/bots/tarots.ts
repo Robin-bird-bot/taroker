@@ -1,12 +1,13 @@
 import { isJoker, RANKS } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import { isFace, keyOf, type TableCard } from '../cards'
+import { constellation } from '../constellations'
 import type { HandScore } from '../scoring'
 import type { TarokerAction } from '../rules'
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../state'
 import { themeOf } from '../themes'
 import { cannotAim, cannotJoin, noTarotsNow, tarotRefusal, type TarokerView } from '../view'
-import { attached, bestTotal, changeOn, countOf, handsNow, highest, isReal, myWorks, playsTwo, rivalsOf, rulesOf, saves, scoreAfter, threat, weightOf, without, worthKeeping } from './judge'
+import { attached, bestTotal, changeOn, countOf, handsNow, highest, isReal, myWorks, playsTwo, rivalsOf, rulesOf, saves, scoreAfter, threat, valueOf, weightOf, without, worthKeeping } from './judge'
 import { costOfTarot } from './burdens'
 import { spareRank } from './picks'
 import { ALONE, moreFrom } from './themed'
@@ -30,11 +31,20 @@ export interface Plan {
   tarots: HeldTarot[]
   /** What the hand scores, together with the one that can follow it in the same turn. */
   total: number
+  /** What that is worth to the bot. The same, unless the Constellation has a target. */
+  worth: number
 }
 
 /** How much a Tarot would change a player's score if it were put on one of their hands. */
 const gainOn = (view: TarokerView, seat: Seat, index: number, held: HeldTarot, cards: TableCard[] = []): number =>
   changeOn(view, seat, index, ({ tarots }) => ({ tarots: [...(rulesOf(held).clears ? [] : tarots), attached(view, held, seat, cards)] }))
+
+/** What that change is worth to that player. With a target and hands still to play, nobody can say. */
+function worthOf(view: TarokerView, seat: Seat, gain: number): number {
+  const { score, handsLeft } = view.players[seat]
+  if (constellation(view.constellation).target === undefined) return gain
+  return handsLeft > 0 ? 0 : valueOf(view, score + gain, 0) - valueOf(view, score, 0)
+}
 
 /** The hand to play now and the Tarots worth playing with it. */
 export function bestPlan(view: TarokerView): Plan {
@@ -50,25 +60,26 @@ export function bestPlan(view: TarokerView): Plan {
   const singles = inOrder.some((id) => rulesOf(id).highCardOnly) ? options.filter((hand) => hand.hand === 'high-card') : []
   // With two hands in a turn, what is left over has to make the other one.
   const goesOn = playsTwo(view) || view.soFar.trance === true || (view.soFar.double === true && view.soFar.hands === 0)
-  let best: Plan & { value: number } = { hand: options[0], tarots: [], total: 0, value: -Infinity }
-  for (const hand of new Set([...options.slice(0, 8), ...singles])) {
+  const aims = constellation(view.constellation).target !== undefined
+  let best: Plan & { value: number } = { hand: options[0], tarots: [], total: 0, worth: 0, value: -Infinity }
+  for (const hand of new Set([...(aims ? options : options.slice(0, 8)), ...singles])) {
     const tarots: HeldTarot[] = []
     const used = hand.cards.map(({ card }) => card)
     let total = totalWith(hand, tarots)
     const next = goesOn ? bestTotal(view, without(view.hand, used)) : 0
-    let value = total + next + saves(view, used)
+    let value = valueOf(view, total + next, handsLeft - 1) + saves(view, used)
     const left = without(view.hand, used)
     for (const id of inOrder) {
       if (cannotJoin(view, tarotOf(id), used.map(keyOf), { hand: hand.hand, cards: used })) continue
       const after = totalWith(hand, [...tarots, id])
-      const gain = after - total + (rulesOf(id).reaches ? futureReach(view, hand) : 0) + moreFrom(view, id, { seat: you, hand, left }) - costOfTarot(view, id)
+      const gain = valueOf(view, after + next, handsLeft - 1) - valueOf(view, total + next, handsLeft - 1) + (rulesOf(id).reaches ? futureReach(view, hand) : 0) + moreFrom(view, id, { seat: you, hand, left }) - costOfTarot(view, id)
       const cost = priceOf(view, id)
       if (gain < cost) continue
       tarots.push(id)
       total = after
       value += gain - cost / 2
     }
-    if (value > best.value) best = { hand, tarots, total: hand.total + next, value }
+    if (value > best.value) best = { hand, tarots, total: hand.total + next, worth: aims ? valueOf(view, total + next, handsLeft - 1) : hand.total + next, value }
   }
   return best
 }
@@ -84,6 +95,7 @@ function futureReach(view: TarokerView, { cards }: HandScore): number {
 export function tarotForCards(view: TarokerView, goodEnough: number): TarotMove | null {
   const { hand, tarots, players, you } = view
   const me = players[you]
+  if (constellation(view.constellation).target !== undefined) return null
   const [now] = handsNow(view)
   const best = now?.total ?? 0
   const rivals = rivalsOf(view).filter((seat) => players[seat].handsLeft > 0)
@@ -143,7 +155,7 @@ export function tarotForTable(view: TarokerView, plan: Plan, toss: TableCard[]):
       if (seat !== you && !mayAttack) continue
       players[seat].played.forEach((_, index) => {
         if (cannotAim(view, tarotOf(tarot), { on: { seat, hand: index } })) return
-        const value = gainOn(view, seat, index, tarot, cards) * weightOf(view, seat) + moreFrom(view, tarot, { seat, hand: players[seat].played[index], index, left: without(hand, needed) }) - costOfTarot(view, tarot)
+        const value = worthOf(view, seat, gainOn(view, seat, index, tarot, cards)) * weightOf(view, seat) + moreFrom(view, tarot, { seat, hand: players[seat].played[index], index, left: without(hand, needed) }) - costOfTarot(view, tarot)
         if (value >= priceOf(view, tarot) && (!best || value > best.value)) {
           best = { move: { tarot, on: { seat, hand: index }, ...(burnsFaces && { cards: cards.map(keyOf) }) }, value }
         }

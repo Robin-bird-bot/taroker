@@ -126,7 +126,7 @@ See `docs/phases/phase-6c.md`.
 - [x] Turn timer
 - [x] The ritual circle shows what everyone picked
 - [x] Hand guide, and the eye button
-- [ ] Bots that can play under every Constellation and every setting
+- [x] Bots that can play under every Constellation and every setting
 
 ## Phase 6d: star levels
 - [ ] Star levels 2 and 3, and upgrading
