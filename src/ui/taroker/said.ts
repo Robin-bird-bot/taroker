@@ -107,10 +107,12 @@ function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapp
 }
 
 /** How a Burden came or went. That it lost a stack can be seen on its badge. */
-function burdenDid({ burden, did, stacks, suit }: Entry<'burden'>): string | null {
+function burdenDid({ burden, did, stacks, suit, by }: Entry<'burden'>): string | null {
+  const how = by === undefined ? '' : ` with ${ritualName(by)}`
+  if (did === 'blocked') return `blocked ${burdenName(burden)}${how}`
   if (did === 'faded') return null
   if (did === 'got') return `received ${burdenName(burden)}${stacks === 1 ? '' : ` x${stacks}`}${suit ? `, for ${suitName(suit)}` : ''}`
-  return `${did === 'cured' ? 'cured' : 'got rid of'} ${burdenName(burden)}`
+  return `${did === 'cured' ? 'cured' : 'got rid of'} ${burdenName(burden)}${how}`
 }
 
 const choosing = (view: TarokerScene) => view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : []))

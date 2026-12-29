@@ -292,9 +292,12 @@ export interface BurdenNote {
   round: number
   seat: Seat
   burden: Theme
-  did: 'got' | 'faded' | 'ended' | 'cured'
+  did: 'got' | 'faded' | 'ended' | 'cured' | 'blocked'
+  /** How many came. For one that is over: how many were left. */
   stacks?: number
   suit?: Suit
+  /** The Ritual that cured or blocked it, or that made it come at once. */
+  by?: RitualId
 }
 /** What came of a Tarot: what its player picked, or what happened by chance. */
 export interface TarotNote {

@@ -12,7 +12,7 @@ import { tryOut, useTaroker, YOU } from '../store'
 import { burdenName, ritualName, skyCard, tarotName, themeCard } from '../words'
 import { setChoosingPace } from '../useChoosingBots'
 import {
-  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, receiveBurdens, rivalPlays, strikeNow, THEMED_ATTACKS, THEMED_OWN,
+  ATTACKS, clearBurdens, clearRituals, endAs, giveBurden, giveRitual, giveTarot, goOnNow, nextUnder, openAltar, readyFor, receiveBurdens, rivalPlays, strikeNow, THEMED_ATTACKS, THEMED_OWN,
   withThemes, withYourHand, yourTurn,
 } from './tries'
 import '../../table/test-panel.css'
@@ -87,7 +87,7 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
       <p>Get a Ritual</p>
       <div>
         {RITUAL_IDS.map((id) => (
-          <button key={id} onClick={() => go((state) => giveRitual(state, id))}>{ritualName(id)}</button>
+          <button key={id} onClick={() => go((state) => readyFor(state, id), (state) => giveRitual(state, id))}>{ritualName(id)}</button>
         ))}
       </div>
       <p>Get a Burden</p>

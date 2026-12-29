@@ -109,7 +109,7 @@ See `docs/phases/phase-6b.md`.
 - [x] Themes: five banners at the start of a game, and Tarot decks built from them
 - [x] 40 themed Tarots
 - [x] Five Burdens: Burned, Blind, Sanguine, Infected and Cursed
-- [ ] 8 more Rituals that deal with Burdens (88 in all). Sigils 44, 45 and 46 keep waiting for Burdens that are not in the game
+- [x] 8 more Rituals that deal with Burdens (88 in all). Sigils 44, 45 and 46 keep waiting for Burdens that are not in the game
 - [x] Choosing Rituals at the same time, 1 then 2 then 3 of them, and the ritual circle
 - [x] New relics and wax seal bounties, the new Ritual draw, and the window that shows which item is at work
 - [x] Phone controls for both games

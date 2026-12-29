@@ -2,7 +2,7 @@ import { allowed, refused, type GameRules, type Outcome } from '../../engine/gam
 import { takeCards } from '../../engine/piles'
 import type { Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
-import { owe } from './burdens/stacks'
+import { charge } from './burdens/stacks'
 import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
 import { throwOut, worksFor } from './drawing'
 import { longest, type HandId } from './hands'
@@ -70,11 +70,11 @@ function tarotPlayed(state: TarokerState, by: Seat, on?: Seat): TarokerState {
   return next
 }
 
-/** A themed Tarot has its price, whatever comes of it. */
+/** A themed Tarot has its price, whatever comes of it, and before it works. */
 function pay(state: TarokerState, seat: Seat, held: HeldTarot): TarokerState {
   const tarot = tarotOf(held)
   const theme = themeOf(tarot)
-  return theme ? owe(state, seat, theme, stacksOf(tarot)) : state
+  return theme ? charge(state, seat, theme, stacksOf(tarot)) : state
 }
 /** What a Tarot does on its hand comes after everything that is waiting already. */
 const landing = (state: TarokerState, at: Landed) => (TAROTS[tarotOf(at.held)].lands ? later(state, { do: 'land', at }) : state)

@@ -1,8 +1,10 @@
 import { isJoker, SUITS, type Suit } from '../../../engine/cards'
 import { random } from '../../../engine/random'
+import { cure } from '../burdens/stacks'
 import { isFace, keyOf } from '../cards'
 import { activeOf, banish, changeActive, drawRituals, dropCards, payTarots, refill, takeIn, throwOut, top } from '../drawing'
-import { noteRitual, withPlayer } from '../state'
+import { noteRitual, withPlayer, type RitualId } from '../state'
+import type { Theme } from '../themes'
 import { typeOf } from '.'
 import { ask, asksRanks, setRanks } from './asking'
 import type { RitualEffect } from './effect'
@@ -13,7 +15,16 @@ const TOME_OF_RITUALS = 236
 /** How often a card of the chosen suit turns into the other one. */
 const SHIFT_CHANCE = 0.15
 
+/** Takes one Burden away and keeps it away. */
+const guard = (ritual: RitualId, theme: Theme): RitualEffect => ({ blocks: theme, enters: (state, seat) => cure(state, seat, ritual, [theme]) })
+
 export const SIGILS: Record<number, RitualEffect> = {
+  /* Burnguard */ 39: guard(39, 'fiery'),
+  /* Blindguard */ 40: guard(40, 'celestial'),
+  /* Corruption */ 41: guard(41, 'corrupted'),
+  /* Sickness */ 42: guard(42, 'plagued'),
+  /* Hexlessness */ 43: guard(43, 'hexed'),
+  /* Swiftmend */ 47: { mends: true },
   /* Eternatome */ 48: { notOffered: true, attaches: (id) => typeOf(id) === 'tome' && id !== TOME_OF_RITUALS },
   /* Permapotion */ 49: { notOffered: true, attaches: (id) => typeOf(id) === 'potion' },
   /* Rituals */ 50: {

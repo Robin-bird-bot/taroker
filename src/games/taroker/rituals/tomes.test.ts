@@ -50,7 +50,7 @@ describe('77 Tome of Cardsmith', () => {
       if (even.length > 0) suits.add(suitsOf(even)[0])
       expect(new Set(suitsOf(even)).size).toBeLessThan(2)
       expect(missing(state)).toBeNull()
-      state = backToMe(turn < 2 ? act(state, discardAction(ME, mine(state).hand.slice(0, 1))) : playNow(state, 'Kp Kc'))
+      state = backToMe(turn < 2 ? act(state, discardAction(ME, mine(state).hand.filter((card) => ranksOf([card])[0] !== 'K').slice(0, 1))) : playNow(state, 'Kp Kc'))
     }
     expect(suits.size).toBeGreaterThan(1)
   })
@@ -284,18 +284,14 @@ describe('238 Tome of Escape', () => {
 
 describe('239 Tome of Expense', () => {
   it('makes about 3 in 10 cards near the top face cards, instead of a little over 2', () => {
-    const share = (...rituals: RitualId[]) => {
-      let faces = 0
-      for (const seed of Array.from({ length: 400 }, (_, i) => i * 37 + 5)) {
-        const state = act({ ...altarWith(rituals), seed }, { type: 'begin', seat: ME })
-        const played = rituals.length > 0 ? playRituals({ ...altarWith(rituals), seed }, ...rituals) : state
-        faces += mine(played).draw.slice(0, 15).filter((card) => !isJoker(card) && isFace(card)).length
-      }
-      return faces / (400 * 15)
-    }
+    const share = (list: TableCard[]) => list.filter((card) => !isJoker(card) && isFace(card)).length / list.length
+    const before = altarWith([239])
+    const near = Array.from({ length: 400 }, (_, i) => share(mine(playRituals({ ...before, seed: i * 37 + 5 }, 239)).draw.slice(0, 15)))
+    const average = near.reduce((sum, each) => sum + each, 0) / near.length
     // The hand is always the same one, so what is left in the deck is not quite a whole deck.
-    expect(share(239)).toBeGreaterThan(Math.max(0.27, share() + 0.05))
-    expect(share(239)).toBeLessThan(0.36)
+    expect(average).toBeGreaterThan(share(mine(before).draw) + 0.05)
+    expect(average).toBeGreaterThan(0.27)
+    expect(average).toBeLessThan(0.36)
   })
 })
 

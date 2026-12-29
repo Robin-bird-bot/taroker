@@ -7,7 +7,7 @@ import { act, backToMe, burden, cards, choose, give, hold, marked, missing, newR
 import { discardAction, playAction, taroker } from '../rules'
 import { THEMES, type Theme } from '../themes'
 import { burdenOf, chanceOf, drainOf, goBlind, openEyes, spreadOf, strikeAll } from '.'
-import { endBurden, owe, receive } from './stacks'
+import { cure, owe, receive } from './stacks'
 
 const HAND = 'Ks 9c 9s 4p 2w 7w Jc'
 const [PROTECTION, STONEWALL, SHAPESHIFT, MONSTERS, SHADOWS, DIMENSIONS, CHOICE] = [70, 80, 78, 244, 65, 243, 67]
@@ -241,7 +241,7 @@ describe('coming and going', () => {
     expect(next.players.map(({ burdens }) => burdens)).toEqual([[{ id: 'plagued', stacks: 5 }, { id: 'hexed', stacks: 1 }], [{ id: 'fiery', stacks: 2 }]])
     expect(next.players.every(({ owed }) => owed.length === 0)).toBe(true)
     expect(next.log.flatMap((entry) => (entry.type === 'burden' ? [`${entry.seat} ${entry.burden} ${entry.did} ${entry.stacks ?? ''}`] : []))).toEqual([
-      '0 fiery ended ', '0 plagued faded ', '0 plagued got 3', '0 hexed got 1', '1 fiery got 2',
+      '0 fiery ended 1', '0 plagued faded ', '0 plagued got 3', '0 hexed got 1', '1 fiery got 2',
     ])
   })
   it('counts down 3, 2, 1 and is gone', () => {
@@ -251,7 +251,7 @@ describe('coming and going', () => {
   })
   it('lets a player see again when Blind ends', () => {
     const state = burden(give(start(2), 0, marked('Ks 9c', { Ks: { blind: 9 } })), 0, { id: 'celestial', stacks: 1 })
-    const next = endBurden(state, 0, 'celestial', 'cured')
+    const next = cure(state, 0, 40)
     expect([held(next).some(isBlind), next.players[0].burdens]).toEqual([false, []])
   })
 })

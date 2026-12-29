@@ -12,7 +12,7 @@ const goOn = (state: TarokerState) => {
     state = act(state, chooseMove(taroker.viewFor(state, taroker.waitingFor(state)[0])))
   }
 }
-const TENS = Array.from({ length: 8 }, (_, i) => RITUAL_IDS.slice(i * 10, i * 10 + 10))
+const TENS = Array.from({ length: 9 }, (_, i) => RITUAL_IDS.slice(i * 10, i * 10 + 10))
 it.each(TENS)('puts any Ritual into play, and the round goes on from there: %i and the next nine', (...ids) => {
   let state = start(2)
   for (const id of ids) {

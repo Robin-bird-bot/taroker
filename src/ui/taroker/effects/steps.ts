@@ -34,7 +34,19 @@ function before(view: TarokerScene, from: TarokerScene, at: number): TarokerScen
       players: next.players.map((player, seat) => ({ ...player, wins: from.players[seat].wins, constellations: from.players[seat].constellations })),
     }
   }
+  if (entry.type === 'burden') return withoutBurden(next, entry)
   return entry.type === 'ritual' ? takenBack(next, entry) : next
+}
+
+/** One that came goes away again, and one that is gone comes back. */
+function withoutBurden(view: TarokerScene, { seat, burden, did, stacks = 0, suit }: Entry<'burden'>): TarokerScene {
+  if (did === 'got') {
+    return withPlayer(view, seat, ({ burdens }) => ({
+      burdens: burdens.flatMap((each) => (each.id !== burden ? [each] : each.stacks > stacks ? [{ ...each, stacks: each.stacks - stacks }] : [])),
+    }))
+  }
+  if (did !== 'cured' && did !== 'ended') return view
+  return withPlayer(view, seat, ({ burdens }) => ({ burdens: [{ id: burden, stacks, ...(suit && { suit }) }, ...burdens] }))
 }
 
 function takenBack(view: TarokerScene, entry: Entry<'ritual'>): TarokerScene {

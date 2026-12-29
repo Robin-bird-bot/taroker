@@ -61,6 +61,16 @@ const examples: Partial<Record<RitualId, Active>> = {
   72: { id: EXAMPLE.relic },
   73: { id: EXAMPLE.relic },
 }
+const PURITY = 245
+/** The Rituals about Burdens have nothing to do without one: something to cure, or a Tarot that gives one. */
+export function readyFor(state: TarokerState, id: RitualId, seat = YOU): TarokerState {
+  const { blocks, mends, burdensEnded } = RITUALS[id]
+  if (mends) return giveTarot(state, 'fiery-justice', seat)
+  const needed: Theme[] = blocks ? [blocks] : id === PURITY ? ['fiery', 'plagued', 'hexed'] : burdensEnded ? ['hexed'] : []
+  const had = state.players[seat].burdens
+  if (needed.length === 0 || (id === PURITY ? had.length > 0 : burdenOf(had, needed[0]))) return state
+  return withPlayer(state, seat, () => ({ burdens: [...had, ...needed.map((theme) => ({ id: theme, stacks: burdensEnded ? 1 : 2, ...(theme === 'corrupted' && { suit: 'cups' as const }) }))] }))
+}
 /** Puts a Ritual into play for a player, right in the middle of the round, and lets it start to work. The oldest one makes room. */
 export function giveRitual(state: TarokerState, id: RitualId, seat = YOU): TarokerState {
   const active = examples[id] ?? { id }
@@ -68,7 +78,7 @@ export function giveRitual(state: TarokerState, id: RitualId, seat = YOU): Tarok
   const old = state.players[seat].active
   const others = old.filter((each) => !partsOf(each).some((part) => parts.includes(part))).slice(1 - ALTAR_PLACES)
   const gone = old.filter((each) => !others.includes(each)).flatMap(partsOf)
-  let next = withPlayer({ ...inPlay(state), turn: YOU }, seat, (player) => {
+  let next = withPlayer({ ...inPlay(readyFor(state, id, seat)), turn: YOU }, seat, (player) => {
     const without = (list: RitualId[]) => list.filter((other) => !parts.includes(other))
     return { rituals: without(player.rituals), ritualDeck: without(player.ritualDeck), usedRituals: without([...player.usedRituals, ...gone]), active: others }
   })

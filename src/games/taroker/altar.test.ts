@@ -16,16 +16,16 @@ const view = (state: TarokerState, seat = ME) => taroker.viewFor(state, seat)
 const place = (ritual: RitualId, partner?: RitualId) => ({ type: 'place', seat: ME, ritual, ...(partner !== undefined && { partner }) }) as const
 const roundOver = (state: TarokerState): TarokerState => ({ ...state, phase: 'roundEnd', winners: [ME] })
 
-it('has an entry for each of the 80 Rituals', () => {
-  expect(RITUAL_IDS).toHaveLength(80)
+it('has an entry for each of the 88 Rituals', () => {
+  expect(RITUAL_IDS).toHaveLength(88)
   expect(Object.keys(RITUALS).map(Number).sort()).toEqual([...RITUAL_IDS].sort())
-  expect(['potion', 'tome', 'relic', 'bounty', 'sigil', 'specialty'].map((type) => TEXTS.filter((each) => each.type === type).length)).toEqual([20, 19, 12, 10, 16, 3])
+  expect(['potion', 'tome', 'relic', 'bounty', 'sigil', 'specialty'].map((type) => TEXTS.filter((each) => each.type === type).length)).toEqual([20, 19, 13, 11, 22, 3])
 })
 
 describe('the Ritual deck', () => {
-  it('deals everyone 3 of their own 80', () => {
+  it('deals everyone 3 of their own 88', () => {
     for (const { rituals, ritualDeck } of altarStart(4).players) {
-      expect([rituals.length, ritualDeck.length]).toEqual([3, 77])
+      expect([rituals.length, ritualDeck.length]).toEqual([3, 85])
       expect([...rituals, ...ritualDeck].sort()).toEqual([...RITUAL_IDS].sort())
     }
   })
@@ -39,7 +39,7 @@ describe('the Ritual deck', () => {
     const state = withPlayer(roundOver(start(2)), 1, () => ({ rituals: [85, 86], ritualDeck: [87], usedRituals: RITUAL_IDS.filter((id) => ![85, 86, 87].includes(id)) }))
     const { rituals, ritualDeck, usedRituals } = act(state, { type: 'nextRound' }).players[1]
     expect(rituals.slice(0, 3)).toEqual([85, 86, 87])
-    expect([rituals.length, ritualDeck.length, usedRituals.length]).toEqual([5, 75, 0])
+    expect([rituals.length, ritualDeck.length, usedRituals.length]).toEqual([5, 83, 0])
   })
 })
 

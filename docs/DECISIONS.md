@@ -328,6 +328,13 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Hexed Hanged Man can be put on a rival's hand, so you bet their card. A Joker counts as a right guess
 - When one card of a hand has to be picked, the hand is shown large in the middle, on every screen
 
+**The 8 Rituals about Burdens**
+- A cure takes the Burden away, not what it did to cards. Those stay on fire, infected or changed until the round is over. Only Blind lets you see everything at once
+- With Sigil of Sickness, Plagued Chariot cannot infect you, and you keep the Tarot all the same
+- Bounty of Healing also pays for Burdens that are cured at the start of the round, by whichever player. A Burden that a Sigil blocks never came, so it pays nothing
+- Relic of Purity stays in your hand when Relic of Chance finds it while you have no Burdens. Tome of Rituals does not offer it then
+- With Sigil of Swiftmend the Burden lands before the hand scores. Its player is cured after the round, also of Burdens from earlier rounds
+
 ## Open
 - Warot: should an agreed draw let both players keep the cards in their hand? Now both lose the hand and the cards in play
 - Needed before star levels are added: Taroker question 7

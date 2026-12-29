@@ -11,6 +11,7 @@ import { COLORS } from '../colors'
 import { burdenArt } from '../pieces'
 import type { TarokerScene } from '../tableData'
 import { burdenName, themeCard } from '../words'
+import { flareOf } from './items'
 import type { Entry } from './strike'
 import { portrait, sizeNow, withPlayer, type SetScene } from './table'
 
@@ -19,15 +20,18 @@ import { portrait, sizeNow, withPlayer, type SetScene } from './table'
 type Note = Entry<'burden'>
 const badge = (seat: number, id: Theme) => find(`[data-seat="${seat}"] [data-burden="${id}"]`)
 
-/** Every Burden that was there loses a stack, with a small number over its badge. Some are gone. */
+/** Every Burden that was there loses a stack, with a small number over its badge. Some are gone, and Sigil of Swiftmend takes them all. */
 export async function fade(scene: TarokerScene, set: SetScene, notes: Note[]): Promise<TarokerScene> {
   if (notes.length === 0) return scene
   if (level()) {
-    for (const { seat, burden, did } of notes) {
+    for (const [i, { seat, burden, did, by }] of notes.entries()) {
       const place = badge(seat, burden)
-      if (!place) continue
-      float(middle(place), did === 'cured' ? 'Cured' : '-1', 'fx', 0.8)
-      kick(place, 1.4, 260)
+      if (place && did !== 'cured') float(middle(place), '-1', 'fx', 0.8)
+      if (place) kick(place, 1.4, 260)
+      // Whoever is cured is rid of all of them at once, so it is said once.
+      if (did !== 'cured' || notes.findIndex((note) => note.seat === seat) !== i) continue
+      if (by) flareOf(scene, seat, by)
+      if (portrait(seat)) float(middle(portrait(seat)!), 'Cured', 'fx', 0.8)
     }
     sound.bloom()
     await nap(620)
@@ -41,8 +45,54 @@ export async function fade(scene: TarokerScene, set: SetScene, notes: Note[]): P
   return scene
 }
 
+/**
+ * What one Ritual does about Burdens in the middle of a round. It lights up, and then its player is cured, or a Burden
+ * lands on them at once, or it is blocked. All these notes are about the same Ritual and the same player.
+ */
+export async function atOnce(from: TarokerScene, set: SetScene, notes: Note[]): Promise<TarokerScene> {
+  const [{ seat, did, by }] = notes
+  if (by) flareOf(from, seat, by)
+  let scene = from
+  for (const note of notes) {
+    if (did === 'got') scene = gained(scene, note)
+    else if (did !== 'blocked') scene = withPlayer(scene, seat, ({ burdens }) => ({ burdens: burdens.filter(({ id }) => id !== note.burden) }))
+  }
+  const face = portrait(seat)
+  if (!level() || !face) {
+    set(scene)
+    return scene
+  }
+  await nap(180)
+  const at = middle(face)
+  const wide = face.offsetWidth
+  if (did === 'got') {
+    set(scene)
+    sound.slam(1)
+    shake(1.6)
+  } else if (did === 'blocked') sound.clash(0.5)
+  else sound.choir()
+  notes.forEach(({ burden }, i) =>
+    later(i * 110, () => {
+      const { color } = themeCard(burden)
+      if (did === 'blocked') {
+        ring(at, WHITE, 46, 3)
+        burst(at, { n: 18, colors: [color, WHITE], speed: 3, up: 0.4, life: 22 })
+      } else {
+        burst(at, { n: 26, colors: [color, WHITE], speed: 2.6, up: did === 'got' ? 0.6 : 1.6, g: did === 'got' ? undefined : -0.02, life: 40, spread: wide * 0.5 })
+        ring(at, color, 46, 3)
+      }
+    }),
+  )
+  float(at, did === 'blocked' ? 'Blocked' : did === 'got' ? burdenName(notes[0].burden) : 'Cured', did === 'got' ? 'bad' : 'fx', 0.8)
+  kick(face, 1.16, 280)
+  await nap(260 + notes.length * 110)
+  set(scene)
+  return scene
+}
+
 /** The scene with one more Burden, or more of one. */
-function gained(scene: TarokerScene, { seat, burden, stacks = 1, suit }: Note): TarokerScene {
+function gained(scene: TarokerScene, { seat, burden, did, stacks = 1, suit }: Note): TarokerScene {
+  if (did === 'blocked') return scene
   return withPlayer(scene, seat, ({ burdens }) => ({
     burdens: burdens.some(({ id }) => id === burden)
       ? burdens.map((each) => (each.id === burden ? { ...each, stacks: each.stacks + stacks } : each))
@@ -62,6 +112,7 @@ const STEPS = 'steps(8)'
 /**
  * The table goes dark and the portraits of everyone who gets a Burden come up. The banner of each new one rolls down
  * above its player, and the Burden crawls down out of it and closes around the portrait. Several come one after another.
+ * One that a Sigil blocks breaks on the portrait.
  */
 export async function receive(scene: TarokerScene, set: SetScene, notes: Note[]): Promise<TarokerScene> {
   const seats = [...new Set(notes.map(({ seat }) => seat))].sort((a, b) => order(scene, a) - order(scene, b))
@@ -113,6 +164,14 @@ export async function receive(scene: TarokerScene, set: SetScene, notes: Note[])
     shake(2.4)
     sound.slam(2)
     for (const { seat, face, what, note } of now) {
+      if (note.did === 'blocked') {
+        what.textContent = 'Blocked'
+        what.style.color = WHITE
+        ring(middle(face), WHITE, 50, 3)
+        sound.clash(0.5)
+        kick(what, 1.4, 260)
+        continue
+      }
       scene = gained(scene, note)
       const { id, stacks, suit } = scene.players[seat].burdens.find((burden) => burden.id === note.burden)!
       const { color } = themeCard(id)

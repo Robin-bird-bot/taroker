@@ -21,7 +21,7 @@ import { layOut } from './effects/layOut'
 import { countTo, playOnHand, suitsOf } from './effects/onHand'
 import { recount, turnHandsUp } from './effects/recount'
 import { reveal } from './effects/reveal'
-import { fade, receive } from './effects/receiving'
+import { atOnce, fade, receive } from './effects/receiving'
 import { playRitual, putBack, takePicks } from './effects/rituals'
 import { afterEach, keptCards } from './effects/steps'
 import { awake } from './effects/themed'
@@ -96,8 +96,12 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
       const answer = () => showAnswer(scene, now, set, entry, picks?.cards, isSaid)
       scene = await (entry.seat === you ? answer() : skippable(answer))
     } else if (entry.type === 'burden') {
-      // Those that come and go between two rounds have been shown by now.
-      if (!isNewRound) scene = await (entry.did === 'got' ? receive : fade)(scene, set, [entry])
+      // One Ritual can cure many at once. Those that come and go between two rounds are not here any more.
+      const together = [entry]
+      const isMore = (each: (typeof to.log)[number]) => each?.type === 'burden' && each.seat === entry.seat && each.did === entry.did && each.by === entry.by
+      while (entry.did === 'cured' && isMore(to.log[at + 1])) together.push(to.log[++at] as Entry<'burden'>)
+      const before = scene
+      scene = await skippable(() => (entry.by ? atOnce : receive)(before, set, together))
     } else if (entry.type === 'roundEnd') {
       scene = await endRound(scene, now, set)
       if (now.phase === 'gameOver') rest = scene
@@ -145,15 +149,26 @@ function isRearranged(from: TarokerScene, to: TarokerScene): boolean {
   return from.log.length === to.log.length && before.join() !== after.join() && [...before].sort().join() === [...after].sort().join()
 }
 
-/** The ending has closed. Burdens fade, and then those that were on their way arrive, before the next round is dealt. */
+/**
+ * The ending has closed. Burdens fade, Bounty of Healing pays for those that are gone, and then the ones that were on
+ * their way arrive. After that the next round is dealt.
+ */
 async function betweenRounds(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
-  const notes = to.log.slice(from.log.length).flatMap((entry) => (entry.type === 'burden' ? [entry] : []))
+  const since = to.log.slice(from.log.length, to.log.findLastIndex(({ type }) => type === 'round'))
+  const notes = since.flatMap((entry) => (entry.type === 'burden' ? [entry] : []))
   if (notes.length === 0) return from
+  const isNew = ({ did }: Entry<'burden'>) => did === 'got' || did === 'blocked'
   let scene: TarokerScene = { ...from, phase: 'playing', winners: [], pending: null, note: '' }
   set(scene)
   return skippable(async () => {
-    scene = await fade(scene, set, notes.filter(({ did }) => did !== 'got'))
-    return receive(scene, set, notes.filter(({ did }) => did === 'got'))
+    scene = await fade(scene, set, notes.filter((note) => !isNew(note)))
+    for (const entry of since) {
+      if (entry.type !== 'ritual') continue
+      // Your new Tarots come right after those you had.
+      const now = { ...to, tarots: to.tarots.slice(0, scene.tarots.length + (entry.seat === to.you ? (entry.tarots ?? 0) : 0)) }
+      scene = await playRitual(scene, now, set, entry, { cards: [], skies: new Map() })
+    }
+    return receive(scene, set, notes.filter(isNew))
   })
 }
 

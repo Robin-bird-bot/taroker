@@ -4,6 +4,7 @@ import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
 import type { HandId, Reading } from '../hands'
 import type { Pending, RitualId, Spot, TarokerState, Work } from '../state'
+import type { Theme } from '../themes'
 import type { TarokerView } from '../view'
 
 /** What a Potion can ask about the hand it is poured on. */
@@ -88,6 +89,14 @@ export interface RitualEffect {
   protects?: (card: TableCard, work: Work) => boolean
   /** Tarots its player puts on other players' hands take away what they would add. */
   reverses?: true
+
+  // ---- Burdens
+  /** Its player cannot get this Burden. */
+  blocks?: Theme
+  /** The Burdens of its player's Tarots come at once, and all of them are gone after the round. */
+  mends?: true
+  /** This many Burdens have just ended, of any player. */
+  burdensEnded?: (state: TarokerState, seat: Seat, count: number) => TarokerState
 
   // ---- moments
   /** It starts to work: when it is played, and again each round for one that is still there. It may ask something. */

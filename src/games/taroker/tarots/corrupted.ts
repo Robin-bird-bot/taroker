@@ -93,7 +93,7 @@ export const CORRUPTED: Record<(typeof THEMED_TAROTS)['corrupted'][number], Taro
     },
   },
   'corrupted-strength': { play: 'on-or-with', card: ({ rank }) => (rank === undefined || rank === 'A' ? 0 : 15 - 2 * rankPoints(rank)) },
-  // It also cures them: see `cures` in `burdens/stacks.ts`.
+  // It also cures them: see `hasTemperance` in `burdens/stacks.ts`.
   'corrupted-temperance': { play: 'on-or-with', mine: true, hand: (_, __, { burdens }) => 5 * burdens },
   'corrupted-fool': {
     play: 'on-or-with',
