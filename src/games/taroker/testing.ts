@@ -1,5 +1,6 @@
 /** Shared by the tests. Nothing in the game uses this. */
 import { everyPlayingCard, type Rank, type Suit } from '../../engine/cards'
+import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { clean, isBlind, keyOf, mark, nameOf, type Marks, type TableCard } from './cards'
 import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
@@ -8,8 +9,11 @@ import { choosers } from './altar'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
-import { isCopy, tarotOf, withPlayer, type Attached, type Burden, type HeldTarot, type RitualId, type TarokerState } from './state'
-import { setsOf22, type Theme } from './themes'
+import {
+  BURDEN_LEVELS, LIMITS, ordinaryTarots, ritualsIn, SETS, SKY_LEVELS, SKY_WAYS, STANDARD, TAROT_POINTS, TIERS, TIMES, type GameSettings,
+} from './settings'
+import { isCopy, TAROT_IDS, tarotOf, withPlayer, type Attached, type Burden, type HeldTarot, type RitualId, type TarokerState } from './state'
+import { themeOf, type Theme } from './themes'
 import { tableHands } from './view'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
@@ -28,7 +32,7 @@ export const QUIET: ConstellationId = 'canis-major'
  * It is round 3, so three Rituals can be in play.
  */
 export function altarStart(seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState {
-  const state = withThemes(createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, [sky]))
+  const state = withThemes(createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, STANDARD, [sky]))
   return { ...state, round: 3, constellationDeck: Array(40).fill(sky) }
 }
 /** Everyone chooses these themes, or none. */
@@ -52,9 +56,9 @@ export const refusal = (state: TarokerState, action: TarokerAction) => {
   return result.ok ? null : result.reason
 }
 
-const isThemed = (held: HeldTarot) => !setsOf22().includes(held)
-/** Both sets of the 22, and whichever themed Tarots are among these. */
-const wholeDeck = (those: HeldTarot[]) => [...setsOf22(), ...those.filter((held) => isThemed(held) && !isCopy(held))]
+const isThemed = (held: HeldTarot) => themeOf(tarotOf(held)) !== null
+/** The ordinary Tarots of this game, and whichever themed ones are among these. */
+const wholeDeck = ({ settings }: TarokerState, those: HeldTarot[]) => [...ordinaryTarots(settings), ...those.filter((held) => isThemed(held) && !isCopy(held))]
 /** Gives a player these cards and Tarots to hold. Their other cards go on top of their draw pile. */
 export function hold(state: TarokerState, seat: Seat, text: string, tarots: HeldTarot[] = []): TarokerState {
   const wanted = cards(text)
@@ -64,7 +68,7 @@ export function hold(state: TarokerState, seat: Seat, text: string, tarots: Held
     hand: wanted,
     draw: [...player.hand, ...player.draw].filter((card) => !keys.includes(keyOf(card))),
     tarots,
-    tarotDeck: wholeDeck([...player.tarotDeck, ...player.tarots]).filter((id) => !tarots.includes(id) && !lying.includes(id) && !player.usedTarots.includes(id)),
+    tarotDeck: wholeDeck(state, [...player.tarotDeck, ...player.tarots]).filter((id) => !tarots.includes(id) && !lying.includes(id) && !player.usedTarots.includes(id)),
   }))
 }
 /** Gives a player these Rituals to hold, with `next` on top of their Ritual deck. What they have in play stays. */
@@ -158,8 +162,6 @@ export const give = (state: TarokerState, seat: Seat, hand: TableCard[]): Taroke
 export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation).map(({ total }) => total)
 
 const DECK = new Set(everyPlayingCard().map(keyOf))
-const ALL_TAROTS = new Set<string>(setsOf22())
-const ALL_RITUALS = new Set(RITUAL_IDS)
 /** Every one of them, each once. */
 const isAll = <T>(list: T[], all: Set<T>) => list.length === all.size && new Set(list).size === all.size && list.every((each) => all.has(each))
 /** How many themed Tarots there are in the whole game. It never changes. */
@@ -167,6 +169,8 @@ export const themedCount = (state: TarokerState) =>
   state.players.flatMap(({ tarots, tarotDeck, usedTarots, played }) => [...tarots, ...tarotDeck, ...usedTarots, ...played.flatMap((hand) => hand.tarots.map(({ held }) => held))]).filter((held) => isThemed(held) && !isCopy(held)).length
 /** Says what is wrong if a card, a Tarot, a Ritual or a Constellation has been lost or copied. */
 export function missing(state: TarokerState): string | null {
+  const allTarots = new Set<string>(ordinaryTarots(state.settings))
+  const allRituals = new Set(ritualsIn(state.settings))
   const cardsOf = state.players.map((): string[] => [])
   const tarotsOf = state.players.map(({ tarots, tarotDeck, usedTarots }): string[] => [...tarots.filter((id) => !isCopy(id)), ...tarotDeck, ...usedTarots])
   const own = (list: TableCard[], holder: Seat) => {
@@ -192,17 +196,50 @@ export function missing(state: TarokerState): string | null {
   for (const [seat, list] of tarotsOf.entries()) {
     // There is no deck before the themes have been chosen.
     if (state.phase === 'themes' && list.length === 0) continue
-    if (!isAll(list.filter((held) => ALL_TAROTS.has(held)), ALL_TAROTS)) return `player ${seat} has ${list.length} Tarots`
+    if (!isAll(list.filter((held) => !isThemed(held as HeldTarot)), allTarots)) return `player ${seat} has ${list.length} Tarots`
     if (new Set(list).size !== list.length) return `player ${seat} has a Tarot twice`
   }
   for (const [seat, player] of state.players.entries()) {
     const list = [...player.rituals, ...player.ritualDeck, ...player.usedRituals, ...player.active.flatMap(partsOf)]
-    if (!isAll(list, ALL_RITUALS)) return `player ${seat} has ${list.length} Rituals`
+    if (!isAll(list, allRituals)) return `player ${seat} has ${list.length} Rituals`
     if (new Set(player.tarots).size !== player.tarots.length) return 'two Tarots in a hand share a name'
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return 'two cards in a hand share a name'
     // Whoever wins a tiebreak has one more.
-    const wonTiebreak = state.tiebreak > 0 && state.champion === seat
+    const wonTiebreak = state.tiebreak > 0 && state.champions.includes(seat)
     if (player.constellations.length !== player.wins + (wonTiebreak ? 1 : 0) || !player.constellations.every((id) => CONSTELLATION_IDS.includes(id))) return 'the Constellations kept do not match the wins'
   }
   return null
+}
+
+/** Any settings a game can have, always the same ones for a seed. `at` says whether every number is the lowest, the highest or anything. */
+export function anySettings(first: number, at: 'least' | 'most' | 'any' = 'any'): GameSettings {
+  let seed = first
+  const below = (max: number) => {
+    let n: number
+    ;[n, seed] = randomBelow(max, seed)
+    return at === 'least' ? 0 : at === 'most' ? max - 1 : n
+  }
+  const oneOf = <T>(list: readonly T[]) => list[below(list.length)]
+  const between = ([least, most]: readonly [number, number]) => least + below(most - least + 1)
+  const chance = (percent: number) => {
+    let n: number
+    ;[n, seed] = randomBelow(100, seed)
+    return n < percent
+  }
+  const tarots: GameSettings['tarots'] = {}
+  for (let points = below(TAROT_POINTS + 1), i = 0; points > 0 && i < 40; i++) {
+    const id = TAROT_IDS[(i * 7 + first) % TAROT_IDS.length]
+    const change = Math.min(points, SETS) * (chance(50) ? 1 : -1)
+    if (tarots[id]) continue
+    tarots[id] = change
+    points -= Math.abs(change)
+  }
+  const kinds = TIERS.filter(() => chance(70))
+  return {
+    wins: between(LIMITS.wins), lastRound: at === 'any' && chance(50) ? between(LIMITS.lastRound) : 0, hands: between(LIMITS.hands), discards: between(LIMITS.discards),
+    handSize: between(LIMITS.handSize), timer: oneOf(TIMES), burdens: oneOf(BURDEN_LEVELS), tarots,
+    rituals: at !== 'any' || chance(80), ritualsOff: at === 'any' ? RITUAL_IDS.filter(() => chance(below(3) * 30)) : [], picks: between(LIMITS.picks), picksAfterLoss: between(LIMITS.picksAfterLoss),
+    places: oneOf(['one-by-one', 'open'] as const), locked: between(LIMITS.locked),
+    sky: { way: oneOf(SKY_WAYS), level: oneOf(SKY_LEVELS), kinds: at === 'any' && kinds.length > 0 ? kinds : TIERS, own: at === 'any' && chance(25) ? TIERS.map(() => below(101)) : null },
+  }
 }

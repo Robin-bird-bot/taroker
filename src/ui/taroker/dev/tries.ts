@@ -6,7 +6,8 @@ import type { ConstellationId } from '../../../games/taroker/constellations'
 import { partsOf, RITUALS } from '../../../games/taroker/rituals'
 import { taroker, type TarokerAction } from '../../../games/taroker/rules'
 import { handsFrom } from '../../../games/taroker/scoring'
-import { ALTAR_PLACES, NEW_TURN, noteRitual, tarotOf, WINS_NEEDED, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
+import { ALTAR_PLACES } from '../../../games/taroker/settings'
+import { NEW_TURN, noteRitual, tarotOf, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { goOn, soon, type Task } from '../../../games/taroker/tasks'
 import { tarotDeckFor, THEMED_IDS, themeOf, THEMES, type Theme } from '../../../games/taroker/themes'
@@ -43,7 +44,7 @@ export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): Taroker
 /** Gives players a new Tarot deck with these themes in it. What they hold, have used or played stays theirs. */
 export function withThemes(state: TarokerState, seats: number[], themes: Theme[]): TarokerState {
   for (const seat of seats) {
-    const [deck, seed] = tarotDeckFor(themes, state.seed)
+    const [deck, seed] = tarotDeckFor(themes, state.seed, state.settings)
     const { tarots, usedTarots } = state.players[seat]
     const lying = state.players.flatMap(({ played }) => played.flatMap((hand) => hand.tarots)).flatMap(({ by, held }) => (by === seat ? [held] : []))
     const taken = new Set([...tarots, ...usedTarots, ...lying])
@@ -104,8 +105,8 @@ export function openAltar(state: TarokerState): TarokerState {
 export function nextUnder(state: TarokerState, sky: ConstellationId): TarokerState {
   const constellationDeck = [sky, ...state.constellationDeck.filter((id) => id !== sky)]
   // With the game decided there is no next round, so everyone starts again.
-  const players = state.champion === null ? state.players : state.players.map((player) => ({ ...player, wins: 0, constellations: [] }))
-  return act({ ...state, players, champion: null, phase: 'roundEnd', winners: [], pending: null, todo: [], constellationDeck }, { type: 'nextRound' })
+  const players = state.phase !== 'gameOver' ? state.players : state.players.map((player) => ({ ...player, wins: 0, constellations: [] }))
+  return act({ ...state, players, champions: [], phase: 'roundEnd', winners: [], pending: null, todo: [], constellationDeck }, { type: 'nextRound' })
 }
 
 /** Your best pair, or a card, goes on the table, unless you already have a hand there. */
@@ -174,9 +175,10 @@ export const yourTurn = (state: TarokerState): TarokerState => (state.phase === 
 /** Ends the round, or the whole game, with you as the winner or not. */
 export function endAs(state: TarokerState, won: boolean, isGame: boolean): TarokerState {
   const winner = won ? YOU : 1
+  const goal = state.settings.wins
   const players = state.players.map((player, seat) => {
-    const before = player.constellations.slice(0, isGame && seat === winner ? WINS_NEEDED - 1 : 1)
-    const constellations = seat === winner ? [...before, ...(isGame ? Array(WINS_NEEDED - 1 - before.length).fill(state.constellation) : []), state.constellation] : before
+    const before = player.constellations.slice(0, isGame && seat === winner ? goal - 1 : 1)
+    const constellations = seat === winner ? [...before, ...(isGame ? Array(goal - 1 - before.length).fill(state.constellation) : []), state.constellation] : before
     return { ...player, constellations, wins: constellations.length }
   })
   return {
@@ -186,7 +188,7 @@ export function endAs(state: TarokerState, won: boolean, isGame: boolean): Tarok
     tiebreak: 0,
     winners: [winner],
     phase: isGame ? 'gameOver' : 'roundEnd',
-    champion: isGame ? winner : null,
+    champions: isGame ? [winner] : [],
     log: [...state.log, { type: 'roundEnd', round: state.round, winners: [winner] }],
   }
 }

@@ -8,12 +8,10 @@ import { withAltarInPlay } from './laying'
 import { costOf } from './playing'
 import { sumOf, worksOf } from './rituals'
 import { score, type Setting, type Working } from './scoring'
+import type { GameSettings } from './settings'
 import {
-  DISCARDS_PER_ROUND,
-  HANDS_PER_ROUND,
   NEW_TURN,
   tarotOf,
-  WINS_NEEDED,
   type Active,
   type Burden,
   type HeldTarot,
@@ -142,6 +140,7 @@ export type PublicPending =
 
 /** What one player can see. */
 export interface TarokerView {
+  settings: GameSettings
   you: Seat
   /** Your cards, in the order you keep them. Without those you cannot see. */
   hand: TableCard[]
@@ -178,24 +177,24 @@ export interface TarokerView {
   handsPerRound: number
   discardsPerRound: number
   winners: Seat[]
-  champion: Seat | null
+  champions: Seat[]
   /** True when the round just finished must be followed by a tiebreak. */
   tiebreakNext: boolean
   log: PublicLogEntry[]
 }
 
 /** How many turns everyone gets this round, before their Rituals change it. */
-export function roundLimits({ constellation: sky, tiebreak }: Pick<TarokerState, 'constellation' | 'tiebreak'>) {
+export function roundLimits({ settings: { hands, discards }, constellation: sky, tiebreak }: Pick<TarokerState, 'settings' | 'constellation' | 'tiebreak'>) {
   const { extraPlays = 0 } = constellation(sky)
   return {
-    handsPerRound: (tiebreak > 0 ? 1 : HANDS_PER_ROUND) + extraPlays,
-    discardsPerRound: tiebreak > 0 ? 0 : DISCARDS_PER_ROUND,
+    handsPerRound: (tiebreak > 0 ? 1 : hands) + extraPlays,
+    discardsPerRound: tiebreak > 0 ? 0 : discards,
   }
 }
 
 /** Players who could still take the game: those with enough wins, or whoever tied the last tiebreak. */
-export const stillTied = (state: Pick<TarokerState, 'players' | 'tiebreak' | 'winners'>): Seat[] =>
-  state.tiebreak > 0 ? state.winners : state.players.flatMap((player, seat) => (player.wins >= WINS_NEEDED ? [seat] : []))
+export const stillTied = (state: Pick<TarokerState, 'settings' | 'players' | 'tiebreak' | 'winners'>): Seat[] =>
+  state.tiebreak > 0 ? state.winners : state.players.flatMap((player, seat) => (player.wins >= state.settings.wins ? [seat] : []))
 
 /** The ranks someone can see in their hand. */
 export const ranksHeld = (hand: readonly TableCard[]): Rank[] => RANKS.filter((rank) => hand.some((card) => !isBlind(card) && !isJoker(card) && card.rank === rank))
@@ -249,7 +248,7 @@ function entryFor(entry: LogEntry, seat: Seat, isRunning: boolean): PublicLogEnt
 }
 
 export function viewFor(state: TarokerState, seat: Seat): TarokerView {
-  const { dealer, round, tiebreak, inRound, phase, turn, soFar, winners, champion, pending } = state
+  const { dealer, round, tiebreak, inRound, phase, turn, soFar, winners, champions, pending, settings } = state
   const { choosing: yours } = state.players[seat]
   // Once you have begun, what you laid on your altar is in play. Only you know that until everyone is ready.
   const you: Player = yours?.isReady ? { ...state.players[seat], ...withAltarInPlay(state.players[seat], yours.altar) } : state.players[seat]
@@ -258,6 +257,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   // Hands from before were turned over when their round ended.
   const began = state.log.findLastIndex(({ type }) => type === 'round')
   return {
+    settings,
     you: seat,
     hand: you.hand.filter((card) => !isBlind(card)),
     blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),
@@ -307,10 +307,10 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     soFar: turn === seat ? soFar : { ...soFar, kings: 0, ...(soFar.chain && { chain: [] }) },
     pending: pending && pendingFor(state, pending, seat),
     constellation: state.constellation,
-    handSize: handSizeOf(you, state.constellation),
+    handSize: handSizeOf(you, state),
     ...roundLimits(state),
     winners,
-    champion,
+    champions,
     tiebreakNext: phase === 'roundEnd' && stillTied(state).length > 1,
     log: state.log.map((entry, at) => entryFor(entry, seat, at > began && !isOpen)),
   }

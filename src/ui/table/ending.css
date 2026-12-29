@@ -221,6 +221,7 @@
 }
 .ending-winners strong { font: calc(4.2 * var(--f)) / 1 EditUndo, DotGothic, monospace; color: #fff; }
 .ending-winners .star { width: calc(4.4 * var(--f)); height: calc(4.4 * var(--f)); }
+.ending-winners .star-count { font: calc(2.6 * var(--f)) / 1 EditUndo, DotGothic, monospace; color: var(--gold); }
 .ending-winners .star.lit { animation: star-glow 1.1s steps(8) infinite alternate; }
 @keyframes star-glow {
   from { filter: drop-shadow(0 0 calc(0.3 * var(--u)) #ffb42e); }

@@ -16,5 +16,20 @@ export const Star = ({ on }: { on: boolean }) => (
   </svg>
 )
 
+/** With this many rounds to win or more, a row of stars gets too long. One star and a number say it instead. */
+const TOO_MANY = 5
+/** Stars for rounds won, out of all that are needed. */
+export const Stars = ({ won, goal }: { won: number; goal: number }) =>
+  goal < TOO_MANY ? (
+    Array.from({ length: Math.max(goal, won) }, (_, i) => <Star key={i} on={i < won} />)
+  ) : (
+    <>
+      <Star on={won > 0} />
+      <i className="star-count">{`${won}/${goal}`}</i>
+    </>
+  )
+/** Which of those stars stands for the newest win, counted from 1. */
+export const newestStar = (won: number, goal: number) => (goal < TOO_MANY ? won : 1)
+
 /** How an effect makes a filled star look empty for a while. */
 export const EMPTY_STAR = { '--edge': '#0a0d1c', '--fill': '#36426f', '--shine': 'none' }

@@ -8,7 +8,8 @@ import { handsPerTurn } from '../../games/taroker/drawing'
 import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
-import { ALTAR_PLACES, placesIn, tarotOf, WINS_NEEDED, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
+import { ALTAR_PLACES, placesIn } from '../../games/taroker/settings'
+import { tarotOf, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import type { TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
@@ -92,6 +93,8 @@ export interface TablePlayer {
   score: number
   /** Rounds won, one star each. */
   wins: number
+  /** How many they need. */
+  goal: number
   /** The Constellations they won: one for each round, and one more for whoever won a tiebreak. */
   won: SkyInfo[]
   /** Their Rituals in play. */
@@ -286,6 +289,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     return {
       seat, name, score,
       wins,
+      goal: view.settings.wins,
       won: constellations.map(skyCard),
       rituals: active.map((each) => inPlay(seat, each)),
       gains: gains.map(({ ritual, points }) => ({ ritual: ritualCard(ritual), points })),
@@ -295,7 +299,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
       isTurn: !isOver && ((view.phase === 'rituals' || view.phase === 'themes') && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
-      isWinner: isOver && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
+      isWinner: isOver && (view.phase === 'gameOver' ? view.champions : view.winners).includes(seat),
       isOut: !view.inRound.includes(seat),
     }
   })
@@ -357,7 +361,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 }
 
 /** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */
-export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'tiebreak'>) => Math.max(placesIn(view), view.players[view.you].active.length)
+export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'settings'>) => Math.max(placesIn(view), view.players[view.you].active.length)
 
 const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
 /** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */
@@ -453,22 +457,24 @@ function newestHand(view: TarokerScene): string {
 }
 
 function ending(view: TarokerScene): EndingInfo | null {
-  const { phase, champion, you, players, tiebreak } = view
+  const { phase, champions, you, players, tiebreak, settings } = view
+  const goal = settings.wins
   if (phase !== 'roundEnd' && phase !== 'gameOver') return null
   const isGame = phase === 'gameOver'
   const more = view.tiebreakNext ? 'One more hand each to decide the game' : ''
   // A tiebreak that ends in another tie has no winner yet.
   if (!isGame && tiebreak > 0) return { won: null, isGame, note: more }
-  const seats = isGame ? [champion!] : view.winners
+  const seats = isGame ? champions : view.winners
+  if (seats.length === 0) return { won: null, isGame, note: more, ...(isGame && { isNobody: true as const }) }
   const nameOf = (seat: number) => players[seat].name
   const winners = seats.map((seat) => ({
-    seat, name: nameOf(seat), color: COLORS[seat], score: players[seat].score, stars: Math.min(WINS_NEEDED, players[seat].wins),
-    // A tiebreak decides the game, and gives no star.
-    isNew: tiebreak === 0,
+    seat, name: nameOf(seat), color: COLORS[seat], score: players[seat].score, stars: Math.min(goal, players[seat].wins),
+    // A tiebreak decides the game, and gives no star. After the last round, whoever is ahead may not have won it.
+    isNew: tiebreak === 0 && view.winners.includes(seat),
   }))
-  if (!seats.includes(you)) return { won: false, isGame, note: more, who: listed(seats.map(nameOf)), winners }
+  if (!seats.includes(you)) return { won: false, isGame, note: more, who: listed(seats.map(nameOf)), winners, goal }
   const shared = seats.length > 1 && `Shared with ${listed(seats.filter((seat) => seat !== you).map(nameOf))}`
-  return { won: true, isGame, note: [shared, more].filter(Boolean).join('. '), winners }
+  return { won: true, isGame, note: [shared, more].filter(Boolean).join('. '), winners, goal }
 }
 
 /** Another player's hand that lies face down: as many card backs as it has cards. */

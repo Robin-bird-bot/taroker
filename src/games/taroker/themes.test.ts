@@ -3,7 +3,8 @@ import { TAROTS as DATA, THEME_TEXTS } from '../../data'
 import { chooseThemes } from './bots'
 import { createGame, taroker } from './rules'
 import { isCopy, TAROT_IDS, tarotOf, type TarokerState } from './state'
-import { MOST_THEMED, setsOf22, tarotDeckFor, THEMED_IDS, themedCards, themeOf, THEMES, type Theme } from './themes'
+import { ordinaryTarots, THEMED_IN_DECK } from './settings'
+import { tarotDeckFor, THEMED_IDS, themedCards, themeOf, THEMES, type Theme } from './themes'
 import { act, missing, refusal } from './testing'
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 977)
@@ -14,7 +15,7 @@ const EVERY = Array.from({ length: 2 ** THEMES.length }, (_, bits) => THEMES.fil
 
 describe('Tarot decks', () => {
   it('hold two of each of the ordinary 22, and each card has its own name', () => {
-    const deck = setsOf22()
+    const deck = ordinaryTarots()
     expect(new Set(deck).size).toBe(44)
     for (const id of TAROT_IDS) expect(deck.filter((held) => tarotOf(held) === id)).toHaveLength(2)
     expect(deck.some(isCopy)).toBe(false)
@@ -23,7 +24,7 @@ describe('Tarot decks', () => {
     for (const themes of EVERY) {
       for (const seed of SEEDS.slice(0, 12)) {
         const [cards] = themedCards(themes, seed)
-        expect(cards).toHaveLength([0, 8][themes.length] ?? MOST_THEMED)
+        expect(cards).toHaveLength([0, 8][themes.length] ?? THEMED_IN_DECK.normal)
         expect(new Set(cards).size).toBe(cards.length)
         expect(cards.every((id) => themes.includes(themeOf(id)!))).toBe(true)
         // As even as it can be.
@@ -40,8 +41,8 @@ describe('Tarot decks', () => {
   it('are shuffled, the same way for the same seed', () => {
     const [deck] = tarotDeckFor([], 5)
     expect(tarotDeckFor([], 5)[0]).toEqual(deck)
-    expect(deck).not.toEqual(setsOf22())
-    expect([...deck].sort()).toEqual(setsOf22().sort())
+    expect(deck).not.toEqual(ordinaryTarots())
+    expect([...deck].sort()).toEqual(ordinaryTarots().sort())
   })
   it('know the theme of all 40', () => {
     expect(THEMED_IDS).toHaveLength(40)

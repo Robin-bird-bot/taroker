@@ -1,16 +1,13 @@
 import { asset } from '../assets'
-import { WINS_NEEDED } from '../../games/taroker/state'
-import { Star } from '../table/Star'
+import { Stars } from '../table/Star'
 import { lookedAt, type OnLook } from './looking'
 import { listed, type SkyInfo } from './words'
 
 /** A star for each round needed, which fills in once it is won. Pointing or tapping shows the Constellations of those rounds. */
-export function Wins({ name, wins, won, onLook }: { name: string; wins: number; won: SkyInfo[]; onLook: OnLook }) {
+export function Wins({ name, wins, goal, won, onLook }: { name: string; wins: number; goal: number; won: SkyInfo[]; onLook: OnLook }) {
   return (
-    <button className="wins" aria-label={`${name}: ${wins} of ${WINS_NEEDED} rounds won${won.length > 0 ? `, under ${listed(won.map((sky) => sky.name))}` : ''}`} {...lookedAt({ won }, onLook)}>
-      {Array.from({ length: Math.max(WINS_NEEDED, wins) }, (_, i) => (
-        <Star key={i} on={i < wins} />
-      ))}
+    <button className="wins" aria-label={`${name}: ${wins} of ${goal} rounds won${won.length > 0 ? `, under ${listed(won.map((sky) => sky.name))}` : ''}`} {...lookedAt({ won }, onLook)}>
+      <Stars won={wins} goal={goal} />
     </button>
   )
 }

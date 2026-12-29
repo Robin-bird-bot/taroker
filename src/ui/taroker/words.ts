@@ -59,9 +59,10 @@ export const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') 
 
 /** How the round or the game ended: "Rook wins the round". */
 export function result(view: TarokerScene): string {
-  const isOver = view.champion !== null
-  const winners = isOver ? [view.champion!] : view.winners
+  const isOver = view.phase === 'gameOver'
+  const winners = isOver ? view.champions : view.winners
+  if (winners.length === 0) return `Nobody wins ${isOver ? 'the game' : 'the round'}`
   const names = listed(winners.map((seat) => view.players[seat].name))
-  if (winners.length > 1) return `${names} tie`
+  if (winners.length > 1) return isOver ? `${names} share the game` : `${names} tie`
   return `${names} ${winners[0] === view.you ? 'win' : 'wins'} ${isOver ? 'the game' : 'the round'}`
 }

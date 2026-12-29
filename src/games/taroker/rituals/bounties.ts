@@ -21,7 +21,7 @@ export const BOUNTIES: Record<number, RitualEffect> = {
   /* Straights */ 99: forHands(99, 'straight', 'straight-flush', 'royal-flush'),
   /* Flushes */ 100: forHands(100, 'flush', 'straight-flush', 'royal-flush'),
   /* Highcard */ 101: { handPlayed: (state, seat, { by, hand }) => (by === seat && hand === 'high-card' ? payTarots(state, seat, 101) : state) },
-  /* Healing */ 102: { burdensEnded: (state, seat, count) => payTarots(state, seat, 102, count) },
+  /* Healing */ 102: { aboutBurdens: true, burdensEnded: (state, seat, count) => payTarots(state, seat, 102, count) },
   /* Tarots */ 103: { tarotPlayed: (state, seat, { nth }) => (nth === 2 ? payTarots(state, seat, 103) : state) },
   /* Vengeance */ 104: { tarotPlayed: (state, seat, { by, on }) => (on === seat && by !== seat ? payTarots(state, seat, 104) : state) },
   /* Royalty */ 105: {

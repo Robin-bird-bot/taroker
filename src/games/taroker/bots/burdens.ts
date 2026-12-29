@@ -1,6 +1,7 @@
 import { burdenOf, MOST_STACKS } from '../burdens'
 import { having, RITUALS } from '../rituals'
-import { tarotOf, WINS_NEEDED, type HeldTarot } from '../state'
+import { isLastRound } from '../rounds'
+import { tarotOf, type HeldTarot } from '../state'
 import { stacksOf, themeOf, type Theme } from '../themes'
 import type { TarokerView } from '../view'
 import { myWorks } from './judge'
@@ -17,7 +18,11 @@ const COST: Record<Theme, readonly number[]> = {
 }
 const costNow = (theme: Theme, stacks: number) => (stacks < 1 ? 0 : COST[theme][Math.min(stacks, MOST_STACKS) - 1])
 /** How likely it is that there is another round after this one. */
-const nextIsLikely = ({ players }: TarokerView) => 0.85 - 0.3 * Math.max(0, Math.max(...players.map(({ wins }) => wins)) - (WINS_NEEDED - 2))
+function nextIsLikely(view: TarokerView): number {
+  const left = view.players.map(({ wins }) => view.settings.wins - wins)
+  if (isLastRound(view) || Math.max(...left) <= 1) return 0
+  return Math.min(...left) > 1 ? 0.85 : 0.55
+}
 /** All that some stacks cost from the next round on, until the last is gone. */
 export function costOfStacks(view: TarokerView, theme: Theme, stacks: number): number {
   let sum = 0

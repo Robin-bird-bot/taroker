@@ -7,14 +7,13 @@ import { goBlind } from './burdens'
 import { turnOver } from './burdens/stacks'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import { arrange, drawRituals, drawTarots, refill, settle, worksFor } from './drawing'
-import { having, LINEN_WRAPS, partsOf, RITUAL_IDS, RITUALS, sumOf, typeOf, worksOf } from './rituals'
+import { having, LINEN_WRAPS, partsOf, RITUALS, sumOf, typeOf, worksOf } from './rituals'
+import { hasAltar, ritualsIn, settingsProblem, STANDARD, type GameSettings } from './settings'
 import {
   FIRST_TAROTS,
   isCopy,
   NEW_TURN,
   note,
-  RITUALS_AFTER_WIN,
-  RITUALS_OTHERWISE,
   tarotOf,
   TAROTS_PER_ROUND,
   withPlayer,
@@ -25,7 +24,7 @@ import {
   type TarokerState,
 } from './state'
 import { TAROTS } from './tarots'
-import { firstOf, later, turnOrder } from './tasks'
+import { firstOf, goOn, later, turnOrder } from './tasks'
 import { tarotDeckFor, THEMES, type Theme } from './themes'
 import { fullScore, roundLimits, stillTied, tableHands } from './view'
 
@@ -33,16 +32,18 @@ export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 4
 
 /**
- * A game in which everyone still has to choose their themes. `order` sets which Constellations come up first, for
- * trying things out. Left out, the deck is shuffled.
+ * A game in which everyone still has to choose their themes. Without Burdens there are none to choose, and the first
+ * round begins at once. `order` sets which Constellations come up first, for trying things out.
  */
-export function createGame(names: string[], seed: Seed, order: ConstellationId[] = []): TarokerState {
+export function createGame(names: string[], seed: Seed, settings: GameSettings = STANDARD, order: ConstellationId[] = []): TarokerState {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) throw new Error('Taroker needs 2 to 4 players')
+  const problem = settingsProblem(settings)
+  if (problem) throw new Error(problem)
   let dealer: Seat
   ;[dealer, seed] = randomBelow(names.length, seed)
   const players = names.map((name): Player => {
     let rituals: RitualId[]
-    ;[rituals, seed] = shuffle(RITUAL_IDS, seed)
+    ;[rituals, seed] = shuffle(ritualsIn(settings), seed)
     return {
       name,
       wins: 0,
@@ -55,8 +56,8 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
       tarotDeck: [],
       usedTarots: [],
       choosing: null,
-      rituals: rituals.slice(0, RITUALS_AFTER_WIN),
-      ritualDeck: rituals.slice(RITUALS_AFTER_WIN),
+      rituals: rituals.slice(0, settings.picks),
+      ritualDeck: rituals.slice(settings.picks),
       usedRituals: [],
       active: [],
       burdens: [],
@@ -66,8 +67,9 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
   })
   const [deck, next] = shuffle(CONSTELLATION_IDS, seed)
   const constellationDeck = [...order, ...deck.filter((id) => !order.includes(id))]
-  return {
+  const state: TarokerState = {
     seed: next,
+    settings,
     veiled: {},
     players,
     dealer,
@@ -83,9 +85,10 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
     constellation: CONSTELLATION_IDS[0],
     constellationDeck,
     winners: [],
-    champion: null,
+    champions: [],
     log: [],
   }
+  return settings.burdens === 'off' ? begin(state) : state
 }
 
 /** Someone chooses the themes for their own Tarot deck, any number of them. With the last player, the first round begins. */
@@ -94,13 +97,16 @@ export function chooseThemes(state: TarokerState, seat: Seat, themes: readonly T
   if (!state.players[seat] || state.players[seat].themes) return refused('You have chosen your themes already.')
   if (new Set(themes).size !== themes.length || !themes.every((theme) => THEMES.includes(theme))) return refused('There is no such theme.')
   let next = withPlayer(state, seat, () => ({ themes: THEMES.filter((theme) => themes.includes(theme)) }))
-  if (next.players.some((player) => player.themes === null)) return allowed(next)
+  return allowed(next.players.some((player) => player.themes === null) ? next : begin(next))
+}
+/** Everyone gets their Tarot deck, and the first round begins. */
+function begin(state: TarokerState): TarokerState {
   // In the order of their seats, whoever chose first.
-  next.players.forEach((player, other) => {
-    const [deck, seed] = tarotDeckFor(player.themes!, next.seed)
-    next = withPlayer({ ...next, seed }, other, () => ({ tarots: deck.slice(0, FIRST_TAROTS), tarotDeck: deck.slice(FIRST_TAROTS) }))
+  state.players.forEach(({ themes }, seat) => {
+    const [deck, seed] = tarotDeckFor(themes ?? [], state.seed, state.settings)
+    state = withPlayer({ ...state, seed }, seat, () => ({ themes: themes ?? [], tarots: deck.slice(0, FIRST_TAROTS), tarotDeck: deck.slice(FIRST_TAROTS) }))
   })
-  return allowed(deal(next))
+  return deal(state)
 }
 
 /** What a player has before a round has begun. */
@@ -202,7 +208,7 @@ function firstHand(state: TarokerState, seat: Seat): TarokerState {
   return goBlind(next, seat, () => true, true)
 }
 
-/** Reveals a Constellation, then everyone in the round draws Tarots, Rituals and a fresh hand. Then they choose their Rituals. */
+/** Reveals a Constellation, then everyone in the round draws Tarots, Rituals and a fresh hand. Then they choose their Rituals, if there are any in this game. */
 function deal(before: TarokerState): TarokerState {
   const isFirst = before.log.length === 0
   let state = reveal(cleanUp(gather(before)))
@@ -218,7 +224,7 @@ function deal(before: TarokerState): TarokerState {
     const works = worksOf(state.players[seat].active)
     state = drawTarots(state, seat, extraTarots + sumOf(works, 'extraTarots'))
     if (!isFirst) {
-      const most = before.winners.includes(seat) ? RITUALS_AFTER_WIN : RITUALS_OTHERWISE
+      const most = before.winners.includes(seat) ? state.settings.picks : state.settings.picksAfterLoss
       state = drawRituals(state, seat, Math.max(most - state.players[seat].rituals.length, 0) + sumOf(works, 'extraRituals'))
     }
     state = withPlayer(state, seat, () => ({ handsLeft: handsPerRound, discardsLeft: discardsPerRound }))
@@ -228,7 +234,9 @@ function deal(before: TarokerState): TarokerState {
     ...player,
     choosing: state.inRound.includes(seat) ? { altar: [], isReady: false, before: { active: player.active, rituals: player.rituals.length } } : null,
   }))
-  return { ...state, players, turn: firstOf(state), phase: 'rituals', soFar: NEW_TURN, pending: null, todo: [], winners: [] }
+  const dealt: TarokerState = { ...state, players, turn: firstOf(state), phase: 'rituals', soFar: NEW_TURN, pending: null, todo: [], winners: [] }
+  if (hasAltar(state.settings)) return dealt
+  return goOn(later({ ...dealt, players: players.map((player) => ({ ...player, choosing: null })) }, { do: 'firstTurn' }))
 }
 
 /** Everyone tied for the highest score wins the round and keeps its Constellation. Whoever wins a tiebreak keeps that one too, though it is no round won. */
@@ -246,7 +254,14 @@ function decide(state: TarokerState): TarokerState {
   if (state.tiebreak > 0 && left.length === 1) {
     ended = withPlayer(ended, left[0], ({ constellations }) => ({ constellations: [...constellations, state.constellation] }))
   }
-  return left.length === 1 ? { ...ended, phase: 'gameOver', champion: left[0] } : { ...ended, phase: 'roundEnd' }
+  if (left.length === 1) return { ...ended, phase: 'gameOver', champions: left }
+  return left.length === 0 && isLastRound(state) ? { ...ended, phase: 'gameOver', champions: ahead(ended) } : { ...ended, phase: 'roundEnd' }
+}
+export const isLastRound = ({ round, settings: { lastRound } }: Pick<TarokerState, 'round' | 'settings'>) => lastRound > 0 && round >= lastRound
+/** Whoever has won the most rounds. Those who are level share it. */
+function ahead({ players }: TarokerState): Seat[] {
+  const most = Math.max(...players.map(({ wins }) => wins))
+  return most > 0 ? players.flatMap(({ wins }, seat) => (wins === most ? [seat] : [])) : []
 }
 
 /** The last hand has been played. First come the Tarots that waited for that, and then whatever ends a round. */

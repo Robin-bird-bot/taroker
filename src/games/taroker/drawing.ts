@@ -2,9 +2,9 @@ import { isJoker, type SuitedCard } from '../../engine/cards'
 import { shuffle } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { keyOf, open, turnInto, type TableCard } from './cards'
-import { constellation, type ConstellationId } from './constellations'
+import { constellation } from './constellations'
 import { having, RITUALS, sumOf, worksOf } from './rituals'
-import { HAND_SIZE, noteRitual, withPlayer, type Active, type Player, type RitualId, type TarokerState, type Work } from './state'
+import { noteRitual, withPlayer, type Active, type Player, type RitualId, type TarokerState, type Work } from './state'
 
 /*
  * Moving cards and Tarots between a player's piles and their hand. Every card that is drawn comes through here,
@@ -14,8 +14,8 @@ import { HAND_SIZE, noteRitual, withPlayer, type Active, type Player, type Ritua
 export const worksFor = (state: TarokerState, seat: Seat): Work[] => worksOf(state.players[seat].active)
 
 /** How many cards a player draws back up to. */
-export const handSizeOf = ({ active }: Pick<Player, 'active'>, sky: ConstellationId) =>
-  HAND_SIZE + (constellation(sky).extraCards ?? 0) + sumOf(worksOf(active), 'holds')
+export const handSizeOf = ({ active }: Pick<Player, 'active'>, { settings, constellation: sky }: Pick<TarokerState, 'settings' | 'constellation'>) =>
+  settings.handSize + (constellation(sky).extraCards ?? 0) + sumOf(worksOf(active), 'holds')
 
 /** How many hands a player plays in one turn. */
 export const handsPerTurn = ({ active }: Pick<Player, 'active'>) => Math.max(1, ...worksOf(active).map(({ id }) => RITUALS[id].handsPerTurn ?? 1))
@@ -71,7 +71,7 @@ export const drawCards = (state: TarokerState, seat: Seat, count: number): Tarok
 /** Draws up to a full hand, with nothing to choose. */
 export function refill(state: TarokerState, seat: Seat): TarokerState {
   const player = state.players[seat]
-  return drawCards(state, seat, handSizeOf(player, state.constellation) - player.hand.length)
+  return drawCards(state, seat, handSizeOf(player, state) - player.hand.length)
 }
 /** A card comes into the hand from somewhere else. */
 export const takeIn = (state: TarokerState, seat: Seat, cards: TableCard[]): TarokerState =>

@@ -102,7 +102,7 @@ function Playing({ state, order, closed }: { state: TarokerState; order: string[
     // Whatever is still being destroyed is cut short. The rules have already put it where it goes.
     next: () => {
       stopShows()
-      if (state.phase === 'gameOver') newGame(state.players.length - 1)
+      if (state.phase === 'gameOver') newGame(state.players.length - 1, state.settings)
       else act({ type: 'nextRound' })
     },
     openPanel: (panel) => setOpen({ panel }),

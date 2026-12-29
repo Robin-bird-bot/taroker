@@ -91,6 +91,8 @@ export interface RitualEffect {
   reverses?: true
 
   // ---- Burdens
+  /** It only makes sense with Burdens, so a game without them does not have it. */
+  aboutBurdens?: true
   /** Its player cannot get this Burden. */
   blocks?: Theme
   /** The Burdens of its player's Tarots come at once, and all of them are gone after the round. */

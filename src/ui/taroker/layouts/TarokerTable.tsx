@@ -430,7 +430,7 @@ function targetBoxes(unit: number): Box[] {
 }
 
 function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: OnLook }) {
-  const { name, color, score, wins, won, rituals, burdens, trouble, isYou, isTurn, isWinner, isOut } = player
+  const { name, color, score, wins, goal, won, rituals, burdens, trouble, isYou, isTurn, isWinner, isOut } = player
   const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot'].filter(Boolean).join(' ')
   return (
     <li data-seat={player.seat} data-target={target} className={classes} style={{ '--c': color } as CSSProperties}>
@@ -438,7 +438,7 @@ function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?:
       <div className="who">
         <h2>{name}</h2>
         <b className="seat-score">{score}</b>
-        <Wins name={name} wins={wins} won={won} onLook={onLook} />
+        <Wins name={name} wins={wins} goal={goal} won={won} onLook={onLook} />
         {/* Yours are at the bottom left, where they are larger */}
         {!isYou && (
           <span className="seat-rituals">

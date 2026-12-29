@@ -174,12 +174,12 @@ describe('a round', () => {
 describe('winning', () => {
   it('takes 3 rounds', () => {
     const state = playRound(withWins(start(3), [2, 2, 0]), ['5', '9', '7'])
-    expect([state.phase, state.champion]).toEqual(['gameOver', 1])
+    expect([state.phase, state.champions]).toEqual(['gameOver', [1]])
     expect(refusal(state, { type: 'nextRound' })).toMatch(/over/)
   })
   it('is not a tie when the other tied player has fewer than 3', () => {
     const state = playRound(withWins(start(3), [2, 1, 0]), ['9', '9', '7'])
-    expect([state.phase, state.champion]).toEqual(['gameOver', 0])
+    expect([state.phase, state.champions]).toEqual(['gameOver', [0]])
     expect(state.winners).toEqual([0, 1])
   })
   it.each([2, 3, 4])('needs one more hand when %i players reach 3 together', (seats) => {
@@ -197,7 +197,7 @@ describe('winning', () => {
 
     const kept = extra.players.map(({ constellations }) => constellations.length)
     const done = playRound(extra, ['9', 'K', '9', '9'])
-    expect([done.phase, done.champion]).toEqual(['gameOver', 1])
+    expect([done.phase, done.champions]).toEqual(['gameOver', [1]])
     expect(done.players.map((player) => player.wins)).toEqual(Array(seats).fill(3))
     // Two ties gave nobody anything. The one who wins in the end keeps the Constellation it was decided under.
     expect(kept).toEqual(tied.players.map(({ constellations }) => constellations.length))
@@ -213,7 +213,7 @@ describe('winning', () => {
     expect(extra.phase).toBe('roundEnd')
     extra = act(extra, { type: 'nextRound' })
     expect(extra.inRound).toEqual([0, 3])
-    expect(playRound(extra, ['5', '2', '2', '6']).champion).toBe(3)
+    expect(playRound(extra, ['5', '2', '2', '6']).champions).toEqual([3])
   })
 })
 

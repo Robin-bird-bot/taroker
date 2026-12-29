@@ -5,6 +5,7 @@ import type { TableCard } from './cards'
 import type { ConstellationId } from './constellations'
 import type { Arrangement, HandId } from './hands'
 import type { HandScore } from './scoring'
+import type { GameSettings } from './settings'
 import type { Task } from './tasks'
 import type { Theme, ThemedId } from './themes'
 
@@ -27,19 +28,8 @@ export const isCopy = (held: HeldTarot) => held.includes('~')
 /** A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. */
 export type RitualId = number
 
-export const HAND_SIZE = 7
-export const HANDS_PER_ROUND = 3
-export const DISCARDS_PER_ROUND = 2
-export const WINS_NEEDED = 3
 export const FIRST_TAROTS = 3
 export const TAROTS_PER_ROUND = 1
-/** The most Rituals in play at once, counting Sigils from earlier rounds. */
-export const ALTAR_PLACES = 3
-/** How many may be in play in this round: 1 in the first round of a game, then 2, then 3. */
-export const placesIn = ({ round }: Pick<TarokerState, 'round'>) => Math.min(round, ALTAR_PLACES)
-/** At the start of a round everyone draws Rituals until they hold this many: fewer after a win, which includes the first round. */
-export const RITUALS_AFTER_WIN = 3
-export const RITUALS_OTHERWISE = 5
 
 /** A Tarot lying on a hand. */
 export interface Attached {
@@ -343,6 +333,8 @@ export type LogEntry =
 
 export interface TarokerState {
   seed: Seed
+  /** What was chosen before the game. It never changes. */
+  settings: GameSettings
   /** What the face-down cards of Celestial Fool really are, by the number on them. No view shows this. */
   veiled: Record<number, string>
   players: Player[]
@@ -370,7 +362,8 @@ export interface TarokerState {
   constellationDeck: ConstellationId[]
   /** Who won the round that just ended. Everyone who tied. */
   winners: Seat[]
-  champion: Seat | null
+  /** Who won the game, once it is over. Several if they are level after the last round, and nobody if no one ever won a round. */
+  champions: Seat[]
   /** Everything that has happened, in order. */
   log: LogEntry[]
 }

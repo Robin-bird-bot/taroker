@@ -30,7 +30,7 @@ function before(view: TarokerScene, from: TarokerScene, at: number): TarokerScen
   const next: TarokerScene = { ...view, log: view.log.slice(0, at), pending }
   if (entry.type === 'roundEnd') {
     return {
-      ...next, phase: 'playing', turn: from.turn, winners: [], champion: null, tiebreakNext: false,
+      ...next, phase: 'playing', turn: from.turn, winners: [], champions: [], tiebreakNext: false,
       players: next.players.map((player, seat) => ({ ...player, wins: from.players[seat].wins, constellations: from.players[seat].constellations })),
     }
   }

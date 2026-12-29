@@ -1,7 +1,8 @@
 import { isJoker } from '../../engine/cards'
 import { keyOf, type TableCard } from '../../games/taroker/cards'
 import { activeFrom } from '../../games/taroker/laying'
-import { ALTAR_PLACES, tarotOf } from '../../games/taroker/state'
+import { placesIn } from '../../games/taroker/settings'
+import { tarotOf } from '../../games/taroker/state'
 import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
 import { faceOfCard } from '../feel/cards'
@@ -136,8 +137,10 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
     await layOut(to)
   } else if (isAtAltar(to)) {
     set(to)
-    const { round, tiebreak } = to
-    await skippable(() => rise(isNewRound && tiebreak === 0 && round > 1 && round <= ALTAR_PLACES ? newPlace(round) : null))
+    const { round, tiebreak, settings } = to
+    const places = placesIn(to)
+    const isMore = places > placesIn({ round: round - 1, settings })
+    await skippable(() => rise(isNewRound && tiebreak === 0 && round > 1 && isMore ? newPlace(places) : null))
   }
   settle(stage.element)
   return rest
@@ -357,7 +360,7 @@ async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Pr
   // Time to take in the last hand.
   await nap(600)
   from = await turnHandsUp(from, to, set)
-  const lost = to.phase === 'gameOver' && to.champion !== to.you
+  const lost = to.phase === 'gameOver' && !to.champions.includes(to.you)
   const hand = lost
     ? inFan().map((element) => {
         const card = to.hand.find((held) => keyOf(held) === element.dataset.card)
@@ -372,7 +375,7 @@ async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Pr
     popTop(pile('discard'))
   }) : null
   set(scene)
-  for (const seat of to.champion === null ? to.winners : [to.champion]) celebrate(seat)
+  for (const seat of to.phase === 'gameOver' ? to.champions : to.winners) celebrate(seat)
   await burn?.()
   return scene
 }

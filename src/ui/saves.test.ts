@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chooseMove } from '../games/taroker/bots'
 import { taroker } from '../games/taroker/rules'
+import { STANDARD } from '../games/taroker/settings'
 
 /** A browser's storage, as far as the game uses it. */
 function fakeStorage(kept: Record<string, string>) {
@@ -24,7 +25,7 @@ beforeEach(() => {
 describe('saving', () => {
   it('keeps a game after every move, and goes on from there after a reload', async () => {
     const before = await reload()
-    before.taroker.newGame(2, 7)
+    before.taroker.newGame(2, { ...STANDARD, handSize: 9, burdens: 'rare' }, 7)
     for (let i = 0; i < 4; i++) {
       const { state } = JSON.parse(kept['taroker.game.taroker']).data
       const [seat] = taroker.waitingFor(state)
@@ -41,7 +42,7 @@ describe('saving', () => {
   })
   it('keeps both games apart', async () => {
     const { taroker, warot } = await reload()
-    taroker.newGame(1, 3)
+    taroker.newGame(1, STANDARD, 3)
     warot.newGame(3)
     taroker.leaveGame()
     expect(Object.keys(kept)).toEqual(['taroker.game.warot'])
@@ -64,7 +65,7 @@ describe('saving', () => {
     vi.resetModules()
     vi.stubGlobal('localStorage', undefined)
     const { newGame, act } = await import('./taroker/store')
-    newGame(1, 3)
+    newGame(1, STANDARD, 3)
     expect(act({ type: 'nextRound' })).toBe(false)
   })
 })

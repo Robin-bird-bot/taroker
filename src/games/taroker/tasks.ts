@@ -129,7 +129,7 @@ function drawUp(before: TarokerState, seat: Seat, isMidTurn?: true): TarokerStat
   // The turn is over, so they can see everything again. For the next one, other cards may go blind.
   const state = isMidTurn ? before : goBlind(openEyes(before, seat), seat, () => true, true)
   const { hand, draw, lasting } = state.players[seat]
-  const need = handSizeOf(state.players[seat], state.constellation) - hand.length
+  const need = handSizeOf(state.players[seat], state) - hand.length
   if (need <= 0) return state
   const old = helper(state, seat, 'offersDiscards') === undefined ? 0 : state.soFar.discards
   const hasSpare = helper(state, seat, 'drawsSpare') !== undefined && draw.length + old > need

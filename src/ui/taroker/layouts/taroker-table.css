@@ -115,6 +115,7 @@
 /* On a phone the stars reach up for a finger, and the Rituals under them down */
 :is(.sideways, .upright) .wins::after { inset: auto calc(-0.7 * var(--u)) calc(-0.2 * var(--u)); height: 44px; }
 .wins .star { width: calc(1.75 * var(--u)); height: calc(1.75 * var(--u)); }
+.wins .star-count { font: calc(1.5 * var(--f)) / 1 EditUndo, DotGothic, monospace; color: var(--gold); }
 .wins:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
 .wins:hover .star { filter: brightness(1.3); }
 

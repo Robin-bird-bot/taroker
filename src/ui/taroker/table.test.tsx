@@ -6,6 +6,7 @@ import { cardId, type PlayingCard, type Rank } from '../../engine/cards'
 import { chooseMove, playBotGame } from '../../games/taroker/bots'
 import { HANDS, type HandId } from '../../games/taroker/hands'
 import { createGame, discardAction, playAction, taroker } from '../../games/taroker/rules'
+import { STANDARD } from '../../games/taroker/settings'
 import { handsFrom, scoreHand, type HandScore } from '../../games/taroker/scoring'
 import type { TarokerState } from '../../games/taroker/state'
 import { act, throughAltar, withThemes } from '../../games/taroker/testing'
@@ -26,7 +27,7 @@ import { runningTotals } from './scoring'
 
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
 /** A new game in which everyone has left the altar without playing anything. */
-const dealt = (names: string[], seed: number) => throughAltar(withThemes(createGame(names, seed, ['canis-major'])))
+const dealt = (names: string[], seed: number) => throughAltar(withThemes(createGame(names, seed, STANDARD, ['canis-major'])))
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
@@ -241,7 +242,7 @@ describe('the end of a round', () => {
     const state = { ...over, players: over.players.map((player, seat) => ({ ...player, name: NAMES[seat] })) }
     expect(result(taroker.viewFor(state, 0))).toMatch(/^(You win|\w+ wins) the game$/)
     for (const champion of [0, 1]) {
-      const { ending } = dataOf({ ...state, champion })
+      const { ending } = dataOf({ ...state, champions: [champion] })
       expect(ending).toMatchObject({ won: champion === 0, isGame: true, note: '', winners: [{ seat: champion, name: champion ? 'Ash' : 'You' }] })
       expect(ending?.who).toBe(champion ? 'Ash' : undefined)
     }
@@ -437,7 +438,7 @@ describe('the log', () => {
     const rounds = headings.filter((heading) => !heading.startsWith('Tiebreak · '))
     expect(rounds.map((heading) => heading.split(' · ')[0])).toEqual(rounds.map((_, i) => `Round ${i + 1}`))
     expect(headings.length - rounds.length).toBe(over.tiebreak)
-    expect(log.at(-1)).toMatchObject({ who: { name: over.players[over.champion!].name }, text: 'won the game' })
+    expect(log.at(-1)).toMatchObject({ who: { name: over.players[over.champions[0]].name }, text: 'won the game' })
     expect(log.filter((line) => /tiebreak/.test(line.text)).length).toBe(over.tiebreak)
   })
 })

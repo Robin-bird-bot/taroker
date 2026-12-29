@@ -6,7 +6,7 @@ import { burst, confetti, paperRain, ring, rise, twinkles, WHITE } from '../feel
 import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
 import { sound } from '../feel/sound'
 import type { Screen } from './screen'
-import { EMPTY_STAR, Star } from './Star'
+import { EMPTY_STAR, newestStar, Stars } from './Star'
 import './ending.css'
 
 /** Somebody who won, with what they won it with and their stars. */
@@ -26,11 +26,15 @@ export interface EndingInfo {
   won: boolean | null
   /** The whole game, not only a round. */
   isGame: boolean
+  /** Nobody won the game, which is not the same as a draw. */
+  isNobody?: true
   /** A line under it: "Ash wins the round". */
   note: string
   /** Somebody else won: their name, or names, in the words themselves. */
   who?: string
   winners?: EndingWinner[]
+  /** How many stars take the game. */
+  goal?: number
 }
 
 interface Props extends EndingInfo {
@@ -57,7 +61,6 @@ const THEIRS = {
   sideways: { round: 7.6, game: 9.4, width: 92 },
   upright: { round: 7.4, game: 8, width: 46 },
 }
-const STARS = 3
 const GOLD = '#ffd23a'
 
 /** Buttons that do something of their own. Cards and lanes do not count: a click on those goes on, like anywhere else. */
@@ -68,7 +71,7 @@ const isOwnClick = (event: Event) => event.target instanceof Element && event.ta
  * Round won, Round lost, Victory or Defeat, across the middle of the table. It stays until the player clicks or taps
  * anywhere, once the words "Click to continue" have appeared. Turning the phone keeps it.
  */
-export function Ending({ won, isGame, note, who, winners = [], screen, y, covered, onDone }: Props) {
+export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 3, screen, y, covered, onDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const effects = level()
@@ -76,7 +79,7 @@ export function Ending({ won, isGame, note, who, winners = [], screen, y, covere
   const isTheirs = won === false && who !== undefined
   const text = isTheirs
     ? `${who} won the ${isGame ? 'game' : 'round'}`
-    : won === null ? (isGame ? 'A draw' : 'No winner') : isGame ? (won ? 'Victory' : 'Defeat') : won ? 'Round won' : 'Round lost'
+    : won === null ? (isGame && !isNobody ? 'A draw' : 'No winner') : isGame ? (won ? 'Victory' : 'Defeat') : won ? 'Round won' : 'Round lost'
   const isUpright = screen.shape === 'upright'
   const theirs = THEIRS[screen.shape]
   // An upright phone has the name on a line of its own.
@@ -181,8 +184,9 @@ export function Ending({ won, isGame, note, who, winners = [], screen, y, covere
 
   /** Light gathers, the star of this round fills in and glows, and a copy of it flies to the stars beside the winner's name. */
   const giveStar = async ({ seat, color, stars }: EndingWinner, wait: number) => {
-    const star = box.current?.querySelector<HTMLElement>(`[data-winner="${seat}"] .star:nth-of-type(${stars})`)
-    const home = find(`[data-seat="${seat}"] .star:nth-of-type(${stars})`)
+    const nth = newestStar(stars, goal)
+    const star = box.current?.querySelector<HTMLElement>(`[data-winner="${seat}"] .star:nth-of-type(${nth})`)
+    const home = find(`[data-seat="${seat}"] .star:nth-of-type(${nth})`)
     if (!star) return
     dress(star, EMPTY_STAR)
     if (home) dress(home, EMPTY_STAR)
@@ -259,9 +263,7 @@ export function Ending({ won, isGame, note, who, winners = [], screen, y, covere
                 {winners.length > 1 && <b>{name}</b>}
                 <strong>{score}</strong>
                 <span>
-                  {Array.from({ length: STARS }, (_, i) => (
-                    <Star key={i} on={i < stars} />
-                  ))}
+                  <Stars won={stars} goal={goal} />
                 </span>
               </li>
             ))}

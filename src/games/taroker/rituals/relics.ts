@@ -4,7 +4,8 @@ import { cure } from '../burdens/stacks'
 import { keyOf } from '../cards'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from '../constellations'
 import { drawCards, drawRituals, drawTarots, dropCards, handsPerTurn, payTarots, refill, takeIn } from '../drawing'
-import { noteRitual, placesIn, withPlayer, type TarokerState } from '../state'
+import { placesIn } from '../settings'
+import { noteRitual, withPlayer, type TarokerState } from '../state'
 import { soon, type Task } from '../tasks'
 import { ask } from './asking'
 import type { RitualEffect } from './effect'
@@ -118,6 +119,7 @@ export const RELICS: Record<number, RitualEffect> = {
   },
   /* Protection */ 70: { protects: () => true },
   /* Purity */ 245: {
+    aboutBurdens: true,
     isIdle: ({ players }, seat) => players[seat].burdens.length === 0,
     enters: (state, seat, isAgain) => (isAgain ? state : cure(state, seat, 245)),
   },

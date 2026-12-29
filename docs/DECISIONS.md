@@ -372,5 +372,12 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - They play cards they cannot see along with a hand that has room for them. Those can only make it better
 - Celestial Judgement with two cards for the same place, such as two 10s after a straight up to 9: the first one is added and the other is discarded
 
+### Phase 6c: small things chosen while building
+**Setting up a game**
+- When several players reach the victories to win in the very last round, they still play one more hand. Only players who are level without enough victories share the game
+- With so many places locked that a Sigil takes the last one, no other Ritual can be played until it is thrown away
+- Switching off every single Ritual is the same as Rituals off: there is no altar
+- Rituals to pick from can be more than are left in the game. Then you get what there is
+
 ## Open
 - Needed before star levels are added: Taroker question 7

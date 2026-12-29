@@ -178,7 +178,10 @@ export function logLines(view: TarokerScene): LogLine[] {
       }
     }
   }
-  if (view.champion !== null) lines.push({ who: who(view.champion), text: 'won the game' })
+  if (view.phase === 'gameOver') {
+    for (const seat of view.champions) lines.push({ who: who(seat), text: view.champions.length > 1 ? 'shares the game' : 'won the game' })
+    if (view.champions.length === 0) lines.push({ text: 'Nobody won the game' })
+  }
   return lines
 }
 

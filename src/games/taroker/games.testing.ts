@@ -3,7 +3,8 @@ import { playBotGame } from './bots'
 import { partsOf, RITUAL_IDS } from './rituals'
 import { taroker } from './rules'
 import { stepPoints } from './scoring'
-import { TAROT_IDS, tarotOf, WINS_NEEDED, type RitualId, type TarotId } from './state'
+import { STANDARD } from './settings'
+import { TAROT_IDS, tarotOf, type RitualId, type TarotId } from './state'
 import { missing } from './testing'
 import { THEMED_IDS } from './themes'
 
@@ -33,7 +34,7 @@ export function checkGames(seats: number, games: number, first = 1) {
         }
       })
       expect(game.phase).toBe('gameOver')
-      expect(game.players[game.champion!].wins).toBe(WINS_NEEDED)
+      expect(game.champions.map((seat) => game.players[seat].wins)).toEqual([STANDARD.wins])
     }
     expect([...used]).toEqual(expect.arrayContaining([...TAROT_IDS, ...THEMED_IDS.filter((id) => !SELDOM.includes(id))]))
     expect([...played].sort()).toEqual([...RITUAL_IDS].sort())

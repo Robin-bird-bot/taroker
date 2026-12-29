@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { chooseMove, chooseThemes, tidyUp } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { keyOf } from '../../games/taroker/cards'
+import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
 import { orderFor } from './handOrder'
@@ -20,7 +21,7 @@ interface Saved {
   /** Rituals you have just drawn and not turned over yet. */
   closed: RitualId[]
 }
-const SAVE_VERSION = 7
+const SAVE_VERSION = 8
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -28,6 +29,8 @@ interface Table extends Saved {
 }
 
 const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }) => {
+  const problem = settingsProblem(state.settings)
+  if (problem) throw new Error(problem)
   taroker.viewFor(state, YOU)
   taroker.waitingFor(state)
   if (!Array.isArray(order) || !Array.isArray(closed)) throw new Error('No order')
@@ -44,8 +47,8 @@ function set(next: Table | null) {
 }
 
 const anySeed = () => Math.floor(Math.random() * 2 ** 32)
-export function newGame(opponents: number, seed = anySeed()) {
-  let state = createGame(NAMES.slice(0, opponents + 1), seed)
+export function newGame(opponents: number, settings: GameSettings = STANDARD, seed = anySeed()) {
+  let state = createGame(NAMES.slice(0, opponents + 1), seed, settings)
   // The others choose their themes at once. What they chose stays theirs to know.
   for (let seat = 1; seat <= opponents; seat++) {
     const result = taroker.applyAction(state, { type: 'themes', seat, themes: chooseThemes(anySeed()) })
