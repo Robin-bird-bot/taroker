@@ -1,0 +1,22 @@
+/* A round won: a small star that fills in */
+.star {
+  --edge: #0a0d1c;
+  --fill: #36426f;
+  --shine: none;
+  display: block;
+  overflow: visible;
+}
+.star.on {
+  --edge: #4a2706;
+  --fill: #ffc42e;
+  --shine: #fff1a8;
+}
+.star .edge { fill: var(--edge); }
+.star .fill { fill: var(--fill); }
+.star .shine { fill: var(--shine); }
+/* The copy that flies from the ending to the winner's stars */
+.star-fly {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+}

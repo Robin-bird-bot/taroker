@@ -105,12 +105,6 @@
   text-align: center;
   font: calc(1.75 * var(--f)) / 1.25 DotGothic, monospace;
 }
-.wins img,
-.sky-fly img {
-  display: block;
-  width: 100%;
-  image-rendering: pixelated;
-}
 
 /* The two dots on the o in Boötes, which Alagard does not have */
 .umlaut {

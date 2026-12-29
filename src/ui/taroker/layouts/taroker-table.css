@@ -73,16 +73,12 @@
   min-height: var(--square);
 }
 .sideways .seat-rituals { --square: calc(3.6 * var(--u)); }
-/* On the portrait's lower edge */
+/* Under the stars, never over the portrait */
 .upright .seat-rituals {
   --square: calc(3.05 * var(--u));
-  position: absolute;
-  left: 50%;
-  top: calc(6.4 * var(--u));
+  justify-content: center;
   width: auto;
-  z-index: 1;
   gap: calc(0.3 * var(--u));
-  translate: -50% 0;
 }
 .seat.out { opacity: 0.35; }
 /* Whose turn it is, or who won: a bright, thicker frame around the portrait. It grows outward, so the picture keeps its size */
@@ -103,35 +99,47 @@
   background: var(--paper);
   transform: rotate(45deg);
 }
+/* A star for each round needed. The button is larger than the stars, so a finger can find it */
 .wins {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: calc(0.4 * var(--f));
+  gap: calc(0.25 * var(--u));
+  cursor: help;
 }
-/* An empty place for each round needed, and the Constellation of each round won as a tiny card */
-.wins i {
-  display: block;
-  width: calc(1.75 * var(--f));
-  height: calc(2.4 * var(--f));
-  border: calc(0.18 * var(--f)) dashed var(--line);
+.wins::after {
+  content: '';
+  position: absolute;
+  inset: min(calc(-0.7 * var(--u)), calc((100% - 44px) / 2)) calc(-0.7 * var(--u));
 }
-.wins i.on { border: 0; }
+/* On a phone the stars reach up for a finger, and the Rituals under them down */
+:is(.sideways, .upright) .wins::after { inset: auto calc(-0.7 * var(--u)) calc(-0.2 * var(--u)); height: 44px; }
+.wins .star { width: calc(1.75 * var(--u)); height: calc(1.75 * var(--u)); }
+.wins:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
+.wins:hover .star { filter: brightness(1.3); }
 
 .sideways .who { column-gap: calc(0.6 * var(--u)); }
-.sideways .wins { gap: calc(0.25 * var(--u)); zoom: 0.82; }
+.sideways .wins { gap: calc(0.2 * var(--u)); }
+.sideways .wins .star { width: calc(1.35 * var(--u)); height: calc(1.35 * var(--u)); }
 .sideways .seat h2 { font-size: calc(1.7 * var(--f)); }
 .sideways .seat .seat-score { font-size: calc(2.3 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
 
 .upright .seat {
   position: relative;
   flex-direction: column;
-  gap: calc(0.8 * var(--u));
+  justify-content: flex-start;
+  gap: calc(0.45 * var(--u));
   text-align: center;
 }
-.upright .seat .who { display: block; width: auto; }
+/* The name, then the score with the stars beside it, then their Rituals */
+.upright .seat .who { justify-content: center; gap: calc(0.35 * var(--u)) calc(1 * var(--u)); width: auto; }
+.upright .seat h2 { flex-basis: 100%; }
 .upright .seat h2 { font-size: calc(1.6 * var(--f)); }
-.upright .seat .seat-score { display: block; font-size: calc(2.6 * var(--f)); margin: calc(0.4 * var(--u)) 0; }
-.upright .wins { justify-content: center; }
+.upright .seat .seat-score { display: block; font-size: calc(2.6 * var(--f)); margin: 0; }
+.upright .seat .wins { flex-basis: auto; }
+.upright .wins .star { width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); }
+/* The ending says it larger */
+.tt:has(.ending) .message { visibility: hidden; }
 
 /* A player a Tarot can be aimed at */
 .seat[data-target] { position: relative; cursor: crosshair; }

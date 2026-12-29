@@ -1,12 +1,25 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { asset } from '../assets'
-import { middle } from '../feel/stage'
+import { find, middle, stage } from '../feel/stage'
 import { kick, redSide, shake } from '../feel/moves'
-import { burst, confetti, paperRain, ring, twinkles } from '../feel/particles'
-import { later, level, move, speed } from '../feel/run'
+import { burst, confetti, paperRain, ring, rise, twinkles, WHITE } from '../feel/particles'
+import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
 import { sound } from '../feel/sound'
 import type { Screen } from './screen'
+import { EMPTY_STAR, Star } from './Star'
 import './ending.css'
+
+/** Somebody who won, with what they won it with and their stars. */
+export interface EndingWinner {
+  /** Their `data-seat` at the table. A copy of the new star flies there. */
+  seat: number
+  name: string
+  color: string
+  score: number
+  stars: number
+  /** The last of their stars is for this round. */
+  isNew: boolean
+}
 
 export interface EndingInfo {
   /** Null when nobody won. */
@@ -15,6 +28,9 @@ export interface EndingInfo {
   isGame: boolean
   /** A line under it: "Ash wins the round". */
   note: string
+  /** Somebody else won: their name, or names, in the words themselves. */
+  who?: string
+  winners?: EndingWinner[]
 }
 
 interface Props extends EndingInfo {
@@ -35,6 +51,15 @@ const LETTERS = {
 const PARTY = ['#f2b632', '#ff4f9a', '#7fd6c2', '#fbf1de', '#6aa7ff', '#ff7f32']
 const random = (from: number, to: number) => from + Math.random() * (to - from)
 
+/** Someone else's name can be long. The most a letter can be, and how wide all the words may be, in u. */
+const THEIRS = {
+  computer: { round: 10.5, game: 13, width: 128 },
+  sideways: { round: 7.6, game: 9.4, width: 92 },
+  upright: { round: 7.4, game: 8, width: 46 },
+}
+const STARS = 3
+const GOLD = '#ffd23a'
+
 /** Buttons that do something of their own. Cards and lanes do not count: a click on those goes on, like anywhere else. */
 const OWN_CLICK = 'button:not(:disabled, .fan-card, .lane-tap, .ending-next), input, label, .veil'
 const isOwnClick = (event: Event) => event.target instanceof Element && event.target.closest(OWN_CLICK) !== null
@@ -43,20 +68,30 @@ const isOwnClick = (event: Event) => event.target instanceof Element && event.ta
  * Round won, Round lost, Victory or Defeat, across the middle of the table. It stays until the player clicks or taps
  * anywhere, once the words "Click to continue" have appeared. Turning the phone keeps it.
  */
-export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props) {
+export function Ending({ won, isGame, note, who, winners = [], screen, y, covered, onDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const effects = level()
   const sizes = LETTERS[screen.shape]
-  const size = isGame ? sizes.game : won ? sizes.won : sizes.lost
-  const text = won === null ? (isGame ? 'A draw' : 'No winner') : isGame ? (won ? 'Victory' : 'Defeat') : won ? 'Round won' : 'Round lost'
+  const isTheirs = won === false && who !== undefined
+  const text = isTheirs
+    ? `${who} won the ${isGame ? 'game' : 'round'}`
+    : won === null ? (isGame ? 'A draw' : 'No winner') : isGame ? (won ? 'Victory' : 'Defeat') : won ? 'Round won' : 'Round lost'
+  const isUpright = screen.shape === 'upright'
+  const theirs = THEIRS[screen.shape]
+  // An upright phone has the name on a line of its own.
+  const longest = isUpright ? Math.max(13, who?.length ?? 0) : text.length
+  const size = isTheirs ? Math.min(theirs[isGame ? 'game' : 'round'], (theirs.width / longest) * 2) : isGame ? sizes.game : won ? sizes.won : sizes.lost
+  /** Which spaces begin a new line. */
+  const isBreak = (i: number) => isUpright && text[i] === ' ' && (isTheirs ? i === who.length : won === true && !isGame)
   const letters = useMemo(() => [...text].map(() => ({ d: random(1.5, 2.5), w: random(0, 3) })), [text])
   /** When the crown lands, in milliseconds. */
   const crown = letters.length * 75 + 260
 
   // The words "Click to continue" come up once the show has been seen.
   useEffect(() => {
-    const wait = !effects ? 250 : isGame ? (won ? 2300 : 1900) : 1000
+    const hasStars = winners.length > 0
+    const wait = !effects ? 250 : isGame ? (won ? 2700 : 2300) : hasStars ? 1500 : 1000
     const timer = setTimeout(() => setReady(true), wait / speed())
     return () => clearTimeout(timer)
     // Only once, however the settings change meanwhile.
@@ -97,6 +132,7 @@ export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props)
     if (shown.current) return won && !isGame ? twinkles(word) : undefined
     shown.current = true
     const { innerWidth: width, innerHeight: height } = window
+    if (effects) for (const winner of winners.filter(({ isNew }) => isNew)) begin(giveStar(winner, isGame ? (won ? 1500 : 1100) : 700))
     if (won === null) later(60, () => sound.even())
     else if (won) {
       later(isGame ? letters.length * 75 + 120 : 120, () => {
@@ -132,8 +168,9 @@ export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props)
       later(isGame ? 400 : 240, () => {
         sound.defeat(isGame)
         shake(isGame ? 4.5 : 1.8)
-        if (isGame) redSide('low', 1)
-        burst(middle(word), { n: isGame ? 60 : 20, colors: ['#c51108', '#7a0b0b', '#ff4a3d'], speed: isGame ? 3.4 : 2, up: 0.4, life: isGame ? 70 : 34, size: 3, spread: size * 3 * screen.u })
+        if (isGame && !isTheirs) redSide('low', 1)
+        const colors = isTheirs ? [winners[0]?.color ?? WHITE, WHITE] : ['#c51108', '#7a0b0b', '#ff4a3d']
+        burst(middle(word), { n: isGame ? 60 : 20, colors, speed: isGame ? 3.4 : 2, up: 0.4, life: isGame ? 70 : 34, size: 3, spread: size * 3 * screen.u })
       })
     }
   })
@@ -142,11 +179,56 @@ export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props)
     if (ready) kick(box.current!.querySelector('.ending-next'), 1.08)
   }, [ready])
 
+  /** Light gathers, the star of this round fills in and glows, and a copy of it flies to the stars beside the winner's name. */
+  const giveStar = async ({ seat, color, stars }: EndingWinner, wait: number) => {
+    const star = box.current?.querySelector<HTMLElement>(`[data-winner="${seat}"] .star:nth-of-type(${stars})`)
+    const home = find(`[data-seat="${seat}"] .star:nth-of-type(${stars})`)
+    if (!star) return
+    dress(star, EMPTY_STAR)
+    if (home) dress(home, EMPTY_STAR)
+    await nap(wait)
+    sound.rise()
+    rise(middle(star), 430)
+    await nap(430)
+    undress(star)
+    star.classList.add('lit')
+    sound.star(6, 8)
+    sound.crownlet(3)
+    ring(middle(star), GOLD, 30, 3)
+    burst(middle(star), { n: 30, colors: ['#fff6d8', GOLD, '#ffb42e'], speed: 2.8, up: 0.7, life: 34, size: 3, spread: star.getBoundingClientRect().width / 2 })
+    move(star, [{ transform: 'scale(.6)', filter: 'brightness(3)' }, { transform: 'scale(1.75) rotate(14deg)', filter: 'brightness(2.2)', offset: 0.4 }, { transform: 'none', filter: 'none' }], 420)
+    await nap(470)
+    if (!home) return
+    const from = star.getBoundingClientRect()
+    const to = home.getBoundingClientRect()
+    const flying = hold(document.createElement('div'))
+    flying.className = 'star-fly'
+    flying.style.cssText = `width:${from.width}px;left:${from.left}px;top:${from.top}px`
+    flying.append(star.cloneNode(true))
+    const dx = to.left + to.width / 2 - from.left - from.width / 2
+    const dy = to.top + to.height / 2 - from.top - from.height / 2
+    sound.whoosh()
+    move(flying, frames((k) => {
+      const m = soft(k)
+      return { transform: `translate(${mix(0, dx, m)}px,${mix(0, dy, m) - Math.sin(Math.PI * k) * 6 * stage.u}px) scale(${mix(1, to.width / from.width, m)}) rotate(${mix(0, 360, m)}deg)` }
+    }), 520, { fill: 'forwards' })
+    await nap(515)
+    drop(flying)
+    undress(home)
+    sound.coin()
+    kick(home, 1.7, 300)
+    ring(middle(home), GOLD, 16, 2)
+    burst(middle(home), { n: 14, colors: [WHITE, GOLD, color], speed: 2, up: 0.6, life: 22 })
+  }
+
   const kind = won === null ? 'even' : won ? 'win' : 'loss'
-  const style = { '--s': size, '--y': y, '--rush': 1 / speed(), '--crown': `${crown}ms` } as CSSProperties
+  const style = {
+    '--s': size, '--y': y, '--rush': 1 / speed(), '--crown': `${crown}ms`,
+    ...(isTheirs && { '--c': winners[0]?.color, '--down': isUpright ? size * 0.45 : 0 }),
+  } as CSSProperties
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   return (
-    <div ref={box} className={`ending ${kind} ${isGame ? 'big' : ''} ${effects === 1 ? 'calm' : effects ? '' : 'plain'} ${ready ? 'ready' : ''}`} style={style}>
+    <div ref={box} className={`ending ${kind} ${isTheirs ? 'theirs' : ''} ${isGame ? 'big' : ''} ${effects === 1 ? 'calm' : effects ? '' : 'plain'} ${ready ? 'ready' : ''}`} style={style}>
       {won === false && (
         <div className="glare">
           <i />
@@ -158,7 +240,7 @@ export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props)
       {won && isGame && <div className="halo" />}
       <h2 className="ending-word" aria-label={text}>
         {[...text].map((letter, i) =>
-          letter === ' ' && screen.shape === 'upright' && won && !isGame ? (
+          isBreak(i) ? (
             <em key={i} />
           ) : (
             <span key={i} aria-hidden="true" style={{ '--i': i, '--d': `${letters[i].d}s`, '--w': `${-letters[i].w}s`, '--v': i % 2 ? 'reverse' : 'normal' } as CSSProperties}>
@@ -170,6 +252,21 @@ export function Ending({ won, isGame, note, screen, y, covered, onDone }: Props)
       {won && isGame && <img className="ending-crown" src={asset('art/effects/crown.png')} alt="" />}
       <div className="ending-foot">
         <p>{note}</p>
+        {winners.length > 0 && (
+          <ul className="ending-winners">
+            {winners.map(({ seat, name, color, score, stars }) => (
+              <li key={seat} data-winner={seat} style={{ '--c': color } as CSSProperties} aria-label={`${name}: ${score} points, ${stars} rounds won`}>
+                {winners.length > 1 && <b>{name}</b>}
+                <strong>{score}</strong>
+                <span>
+                  {Array.from({ length: STARS }, (_, i) => (
+                    <Star key={i} on={i < stars} />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <button className="ending-next" tabIndex={ready ? 0 : -1} onClick={goOn}>
           {isTouch ? 'Tap' : 'Click'} to continue
         </button>

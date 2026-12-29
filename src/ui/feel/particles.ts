@@ -184,6 +184,21 @@ export function shot(ms: number, draw: (cx: CanvasRenderingContext2D, k: number)
   })
 }
 
+/** Light that circles in to a point: something is about to appear there. */
+export function rise([x, y]: Spot, ms: number) {
+  if (!level()) return
+  const p = pixel()
+  shot(ms, (cx, k) => {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2 + k * 2.4
+      const far = (1 - k) * (26 + (i % 4) * 7)
+      const size = i % 3 ? 2 : 1
+      cx.fillStyle = i % 2 ? '#ffd23a' : '#fff6d8'
+      cx.fillRect(Math.round(x / p + Math.cos(angle) * far), Math.round(y / p + Math.sin(angle) * far * 0.8), size, size)
+    }
+  })
+}
+
 function drawBits(cx: CanvasRenderingContext2D, _now: number, step: number): boolean {
   rings = rings.filter((each) => (each.t += step / 22) < 1)
   for (const { x, y, color, radius, wide, t } of rings) {

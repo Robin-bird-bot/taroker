@@ -14,8 +14,8 @@ import { Portrait } from '../../table/Portrait'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { thumb, useThumb } from '../../table/thumb'
+import type { LookedAt, OnLook } from '../looking'
 import { Pips, SkyName, Wins } from '../pieces'
-import type { RitualInPlay } from '../rituals'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
 import { Altar } from './Altar'
 import { Choice } from './Choice'
@@ -61,13 +61,17 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
 
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
-  const look = (held: RitualInPlay | null, square: HTMLElement, isTap: boolean) => {
-    if (!held || (isTap && looking?.isTap && looking.held.id === held.id)) return setLooking(null)
+  const look = (at: LookedAt | null, button: HTMLElement, isTap: boolean) => {
+    const id = at && ('held' in at ? `ritual ${at.held.id}` : `won ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat}`)
+    if (!at || !id || (isTap && looking?.isTap && looking.id === id)) return setLooking(null)
     const table = whole.current!.getBoundingClientRect()
-    const { left, right, top, bottom } = square.getBoundingClientRect()
+    const { left, right, top, bottom } = button.getBoundingClientRect()
     const inUnits = (pixels: number) => pixels / screen.u
-    setLooking({ held, isTap, x: inUnits((left + right) / 2 - table.left), above: inUnits(top - table.top), below: inUnits(bottom - table.top) })
+    setLooking({ id, at, isTap, x: inUnits((left + right) / 2 - table.left), above: inUnits(top - table.top), below: inUnits(bottom - table.top) })
   }
+
+  /** A Ritual that is used up closes its window. */
+  const isThere = (at: LookedAt) => !('held' in at) || players.some(({ rituals }) => rituals.some(({ id }) => id === at.held.id))
 
   // ---- Aiming a Tarot or a card power: point at something it can go on and an arrow shows. Click it, or drag a Tarot there.
   /** What the arrow is pointing at. */
@@ -382,7 +386,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         </button>
       </div>
       {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
-      {looking && !choice && !altar && players.some(({ rituals }) => rituals.some(({ id }) => id === looking.held.id)) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
+      {looking && !choice && !altar && isThere(looking.at) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />
@@ -391,7 +395,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   )
 }
 
-function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: Parameters<typeof RitualSquare>[0]['onLook'] }) {
+function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: OnLook }) {
   const { name, color, score, won, rituals, isYou, isTurn, isWinner, isOut } = player
   const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot'].filter(Boolean).join(' ')
   return (
@@ -400,7 +404,7 @@ function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?:
       <div className="who">
         <h2>{name}</h2>
         <b className="seat-score">{score}</b>
-        <Wins won={won} />
+        <Wins name={name} won={won} onLook={onLook} />
         {/* Yours are at the bottom left, where they are larger */}
         {!isYou && (
           <span className="seat-rituals">

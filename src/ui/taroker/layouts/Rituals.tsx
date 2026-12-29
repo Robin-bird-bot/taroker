@@ -3,6 +3,7 @@ import type { RitualText } from '../../../data'
 import { asset } from '../../assets'
 import { useSettings } from '../../settings'
 import { MARKS, SUIT_COLORS } from '../../feel/particles'
+import { lookedAt, type OnLook } from '../looking'
 import type { RitualInPlay } from '../rituals'
 import '../../feel/rituals.css'
 import './rituals.css'
@@ -36,7 +37,7 @@ const SuitMark = ({ suit }: { suit: keyof typeof SUIT_COLORS }) => (
 )
 
 /** In play: a square card in the colour of its kind. What belongs to it is small in its corner. */
-export function RitualSquare({ held, onLook }: { held: RitualInPlay; onLook: (held: RitualInPlay | null, square: HTMLElement, isTap: boolean) => void }) {
+export function RitualSquare({ held, onLook }: { held: RitualInPlay; onLook: OnLook }) {
   const { id, ritual, small, ranks, suits, parts } = held
   const name = parts.map((part) => `${part.name}: ${part.text}`).join(' ')
   const picked = [...ranks, ...suits].join(', ')
@@ -46,11 +47,7 @@ export function RitualSquare({ held, onLook }: { held: RitualInPlay; onLook: (he
       data-ritual={id}
       aria-label={`${name}${picked && ` ${picked}`}`}
       style={{ backgroundImage: `url("${ritualArt(`sq-${SQUARES[ritual.type]}`)}")` }}
-      onPointerEnter={(event) => event.pointerType === 'mouse' && onLook(held, event.currentTarget, false)}
-      onPointerLeave={(event) => event.pointerType === 'mouse' && onLook(null, event.currentTarget, false)}
-      onFocus={(event) => event.currentTarget.matches(':focus-visible') && onLook(held, event.currentTarget, false)}
-      onBlur={(event) => onLook(null, event.currentTarget, false)}
-      onClick={(event) => onLook(held, event.currentTarget, true)}
+      {...lookedAt({ held }, onLook)}
     >
       <RitualItem ritual={ritual} />
       {small && <img className="ritual-small" src={asset(`art/${small.art}`)} alt="" />}

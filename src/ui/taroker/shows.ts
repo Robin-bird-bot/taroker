@@ -5,7 +5,7 @@ import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
 import { burnHand, kick, popTop, poseOf, throwTo } from '../feel/moves'
 import { burst, ring, SUIT_COLORS, WHITE } from '../feel/particles'
-import { begin, dress, drop, hold, level, move, nap, settle, skippable, undress } from '../feel/run'
+import { level, nap, settle, skippable } from '../feel/run'
 import { sound } from '../feel/sound'
 import { find, middle, stage } from '../feel/stage'
 import type { Play } from '../table/useShow'
@@ -236,7 +236,7 @@ async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   return scene
 }
 
-/** The winners' portraits burst in their colours and a marker drops in beside them. Losing the game burns your hand. */
+/** The winners' portraits burst in their colours. Their star comes with the ending. Losing the game burns your hand. */
 async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
   // Time to take in the last hand.
   await nap(600)
@@ -256,12 +256,12 @@ async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Pr
     popTop(pile('discard'))
   }) : null
   set(scene)
-  for (const seat of to.champion === null ? to.winners : [to.champion]) celebrate(seat, to.players[seat].wins > from.players[seat].wins)
+  for (const seat of to.champion === null ? to.winners : [to.champion]) celebrate(seat)
   await burn?.()
   return scene
 }
 
-function celebrate(seat: number, hasWon: boolean) {
+function celebrate(seat: number) {
   const player = find(`[data-seat="${seat}"]`)
   const portrait = player?.querySelector('.portrait')
   if (!player || !portrait || !level()) return
@@ -269,38 +269,4 @@ function celebrate(seat: number, hasWon: boolean) {
   ring(at, COLORS[seat], 60, 3)
   burst(at, { n: 46, colors: [COLORS[seat], WHITE], speed: 3.4, up: 1, life: 44, size: 3, spread: portrait.clientWidth })
   kick(portrait, 1.14, 260)
-  const marker = hasWon ? [...player.querySelectorAll<HTMLElement>('.wins .on')].at(-1) : null
-  if (marker) begin(takeSky(marker))
-}
-/** The Constellation is theirs now: it flies from the top of the table to its place beside their portrait. */
-async function takeSky(marker: HTMLElement) {
-  const start = find('.legend')
-  const picture = marker.querySelector('img')
-  if (!start || !picture) return
-  const { u } = stage
-  const [x, y] = middle(marker)
-  const [fromX, fromY] = middle(start)
-  const wide = marker.offsetWidth
-  const flying = hold(document.createElement('div'))
-  flying.className = 'sky-fly'
-  flying.style.cssText = `left:${x - wide / 2}px;top:${y - marker.offsetHeight / 2}px;width:${wide}px`
-  flying.append(picture.cloneNode(true))
-  dress(marker, { visibility: 'hidden' })
-  const big = (11 * u) / wide
-  move(
-    flying,
-    [
-      { transform: `translate(${fromX - x}px,${fromY - y + 6 * u}px) scale(${big * 0.3})`, opacity: 0 },
-      { transform: `translate(${fromX - x}px,${fromY - y + 11 * u}px) scale(${big})`, opacity: 1, offset: 0.3 },
-      { transform: `translate(${fromX - x}px,${fromY - y + 11 * u}px) scale(${big})`, opacity: 1, offset: 0.5 },
-      { transform: 'none', opacity: 1 },
-    ],
-    900,
-    { easing: 'ease-in-out' },
-  )
-  await nap(900)
-  undress(marker)
-  drop(flying)
-  sound.land(0.5)
-  kick(marker, 1.6, 260)
 }

@@ -18,6 +18,7 @@ import { TablePanel } from './Panels'
 import { Pips } from './pieces'
 import type { Selection } from './picks'
 import { scoreLines, tableData, type PanelName, type TableActions, type TableData } from './tableData'
+import { COLORS } from './colors'
 import { jokerName, result } from './words'
 import { runningTotals } from './scoring'
 
@@ -96,7 +97,7 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
     const done = finishRound(dealt(NAMES, 12))
     const html = draw(dataOf(done), shape)
     expect(html.match(/class="hand ?"/g)).toHaveLength(done.players.reduce((sum, { played }) => sum + played.length, 0))
-    expect(html).toMatch(/aria-label="Round (won|lost)"/)
+    expect(html).toMatch(/aria-label="(Round won|[\w, ]+ won the round)"/)
     expect(text(html)).toContain('Click to continue')
   })
 })
@@ -197,14 +198,30 @@ describe('what a layout is given', () => {
 describe('the end of a round', () => {
   const done = finishRound(dealt(NAMES, 12))
   it.each([
-    [[0], true, ''],
-    [[2], false, 'Vesper wins the round'],
-    [[0, 3], true, 'You and Rook tie. Every tied player wins the round'],
-    [[1, 2, 3], false, 'Ash, Vesper and Rook tie. Every tied player wins the round'],
-  ])('says whether you won, and who did: %j', (winners, won, note) => {
-    const data = dataOf({ ...done, winners })
-    expect(data.ending).toEqual({ won, isGame: false, note })
+    [[0], true, undefined, ''],
+    [[2], false, 'Vesper', ''],
+    [[0, 3], true, undefined, 'Shared with Rook'],
+    [[1, 2, 3], false, 'Ash, Vesper and Rook', ''],
+  ])('names the winner when it is somebody else, with the score and the stars: %j', (winners, won, who, note) => {
+    const data = dataOf({ ...done, winners, players: done.players.map((player, seat) => ({ ...player, wins: winners.includes(seat) ? 2 : 1 })) })
+    expect(data.ending).toMatchObject({ won, isGame: false, note })
+    expect(data.ending?.who).toBe(who)
+    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: COLORS[seat], score: data.players.find((player) => player.seat === seat)?.score, stars: 2, isNew: true })))
     expect(data.players.filter((player) => player.isWinner)).toHaveLength(winners.length)
+    const html = draw(data)
+    expect(html).toContain(`aria-label="${won ? 'Round won' : `${who} won the round`}"`)
+    const shown = html.slice(html.indexOf('ending-winners'))
+    expect(shown.match(/class="star on"/g)).toHaveLength(2 * winners.length)
+    expect(shown.match(/class="star "/g)).toHaveLength(winners.length)
+  })
+  it('has three stars beside every score, one filled for each round won, that name the Constellations', () => {
+    const players = done.players.map((player, seat) => ({ ...player, wins: seat, constellations: (['leo', 'virgo', 'libra'] as const).slice(0, seat) }))
+    const html = draw(dataOf({ ...done, phase: 'playing', players }))
+    // You are last at the table.
+    const seats = html.split('data-seat="').slice(1)
+    expect(seats.map((seat) => [seat.match(/class="star on"/g)?.length ?? 0, seat.match(/class="star /g)?.length])).toEqual([[1, 3], [2, 3], [3, 3], [0, 3]])
+    expect(html).toContain('Ash: 1 of 3 rounds won, under Leo')
+    expect(html).toContain('Rook: 3 of 3 rounds won, under Leo, Virgo and Libra')
   })
   it('waits for a click to go on, and has no Next button', () => {
     const html = text(draw(dataOf(done)))
@@ -213,7 +230,7 @@ describe('the end of a round', () => {
   })
   it('offers a tiebreak when more than one player has 3 wins', () => {
     const players = done.players.map((player, seat) => ({ ...player, wins: seat < 2 ? 3 : 1 }))
-    expect(dataOf({ ...done, players, winners: [0, 1] }).ending?.note).toBe('You and Ash tie. One more hand each to decide the game')
+    expect(dataOf({ ...done, players, winners: [0, 1] }).ending?.note).toBe('Shared with Ash. One more hand each to decide the game')
     // Tied again, so nobody has won yet.
     expect(dataOf({ ...done, players, winners: [0, 1], tiebreak: 1 }).ending?.won).toBe(null)
   })
@@ -223,7 +240,8 @@ describe('the end of a round', () => {
     expect(result(taroker.viewFor(state, 0))).toMatch(/^(You win|\w+ wins) the game$/)
     for (const champion of [0, 1]) {
       const { ending } = dataOf({ ...state, champion })
-      expect(ending).toEqual({ won: champion === 0, isGame: true, note: champion === 0 ? '' : 'Ash wins the game' })
+      expect(ending).toMatchObject({ won: champion === 0, isGame: true, note: '', winners: [{ seat: champion, name: champion ? 'Ash' : 'You' }] })
+      expect(ending?.who).toBe(champion ? 'Ash' : undefined)
     }
   })
 })

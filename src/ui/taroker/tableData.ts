@@ -7,7 +7,7 @@ import { handsPerTurn } from '../../games/taroker/drawing'
 import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
-import { ALTAR_PLACES, tarotOf, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
+import { ALTAR_PLACES, tarotOf, WINS_NEEDED, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import type { TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
@@ -22,7 +22,7 @@ import { canHide, pickedCards, planFor, possibleHands, powersFor, powerTargets, 
 import { inPlay, type RitualInPlay } from './rituals'
 import { logLines, message, roundName, spoken, thisRound } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
-import { jokerName, result, ritualCard, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
+import { jokerName, listed, ritualCard, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
 
 /*
  * Everything a table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
@@ -351,17 +351,22 @@ function newestHand(view: TarokerScene): string {
 }
 
 function ending(view: TarokerView): EndingInfo | null {
-  const { phase, winners, champion, you } = view
+  const { phase, champion, you, players, tiebreak } = view
   if (phase === 'playing' || phase === 'rituals') return null
   const isGame = phase === 'gameOver'
-  if (isGame) return { won: champion === you, isGame, note: champion === you ? '' : result(view) }
-  const isShared = winners.length > 1
-  const note = [
-    (isShared || !winners.includes(you)) && result(view),
-    view.tiebreakNext ? 'One more hand each to decide the game' : isShared && 'Every tied player wins the round',
-  ]
+  const more = view.tiebreakNext ? 'One more hand each to decide the game' : ''
   // A tiebreak that ends in another tie has no winner yet.
-  return { won: view.tiebreak > 0 ? null : winners.includes(you), isGame, note: note.filter(Boolean).join('. ') }
+  if (!isGame && tiebreak > 0) return { won: null, isGame, note: more }
+  const seats = isGame ? [champion!] : view.winners
+  const nameOf = (seat: number) => players[seat].name
+  const winners = seats.map((seat) => ({
+    seat, name: nameOf(seat), color: COLORS[seat], score: players[seat].score, stars: Math.min(WINS_NEEDED, players[seat].wins),
+    // A tiebreak decides the game, and gives no star.
+    isNew: tiebreak === 0,
+  }))
+  if (!seats.includes(you)) return { won: false, isGame, note: more, who: listed(seats.map(nameOf)), winners }
+  const shared = seats.length > 1 && `Shared with ${listed(seats.filter((seat) => seat !== you).map(nameOf))}`
+  return { won: true, isGame, note: [shared, more].filter(Boolean).join('. '), winners }
 }
 
 /** Another player's hand that lies face down: as many card backs as it has cards. */
