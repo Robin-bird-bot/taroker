@@ -12,6 +12,7 @@ import { find, middle, stage } from '../feel/stage'
 import type { Play } from '../table/useShow'
 import { COLORS } from './colors'
 import { playAlone, showAnswer } from './effects/alone'
+import { foldBanners } from './effects/banners'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
 import { burnAtCircle, closeCircle, openCircle, outOfPortal, readyUp } from './effects/circle'
 import { drawUp, glowIn } from './effects/hand'
@@ -35,6 +36,8 @@ import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scorin
 
 export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   const { you } = to
+  if (to.phase === 'themes') return
+  if (from.phase === 'themes') await foldBanners()
   const isNewRound = from.isUndealt === true || from.round !== to.round || from.tiebreak !== to.tiebreak
   // At the altar the next click works at once.
   if (!isNewRound && isAtAltar(from) && isAtAltar(to)) return altarMoved(from, to, set)

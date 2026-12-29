@@ -3,14 +3,17 @@ import type { TableCard } from '../cards'
 import { having } from '../rituals'
 import { canPlayMore, createGame, discardAction, playAction, taroker, type TarokerAction } from '../rules'
 import type { TarokerState } from '../state'
+import type { Theme } from '../themes'
 import type { TarokerView } from '../view'
 import { altarMove } from './altar'
 import { bestTotal, GOOD_ENOUGH, handsNow, myWorks, playsTwo, without, worthKeeping } from './judge'
 import { answer } from './picks'
 import { powerMove } from './powers'
 import { bestPlan, tarotForCards, tarotForTable } from './tarots'
+import { chooseThemes } from './themes'
 
 export { GOOD_ENOUGH, worthKeeping } from './judge'
+export { chooseThemes } from './themes'
 
 /** Two hands in one turn have to be worth this much more. */
 const TWICE = 1.7
@@ -19,6 +22,8 @@ const TWICE = 1.7
 export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): TarokerAction {
   const { you: seat, hand, pending, soFar, tarots } = view
   if (pending) return { type: 'choose', seat, ...answer(view, pending, handsNow(view)[0]?.cards.map(({ card }) => card) ?? []) }
+  // Which themes to take is up to chance, so that is asked elsewhere: see `chooseThemes`.
+  if (view.phase === 'themes') return { type: 'themes', seat, themes: [] }
   if (view.phase === 'rituals') return altarMove(view)
   const power = powerMove(view)
   if (power) return power
@@ -49,19 +54,20 @@ const knowsBetter = (view: TarokerView, spare: TableCard[], total: number) =>
 export const difficulty = (view: TarokerView) =>
   view.pending || view.phase === 'rituals' ? 0.6 : Math.min(1, (handsNow(view).length + view.tarots.length * 4) / 72)
 
-/** Plays a whole game with a bot in every seat. Used to check that games always finish. */
+/** Plays a whole game with a bot in every seat. Used to check that games always finish. `themes` says who has which. */
 export function playBotGame(
   seats: number,
   seed: Seed,
   choose: (view: TarokerView) => TarokerAction = chooseMove,
   watch?: (state: TarokerState, action: TarokerAction | null) => void,
+  themes: (seat: number) => Theme[] = (seat) => chooseThemes(seed + seat),
 ): TarokerState {
   let state = createGame(Array.from({ length: seats }, (_, seat) => `Bot ${seat + 1}`), seed)
   watch?.(state, null)
   for (let step = 0; step < 5000; step++) {
     if (state.phase === 'gameOver') return state
     const [seat] = taroker.waitingFor(state)
-    const action = seat === undefined ? { type: 'nextRound' as const } : choose(taroker.viewFor(state, seat))
+    const action: TarokerAction = seat === undefined ? { type: 'nextRound' } : state.phase === 'themes' ? { type: 'themes', seat, themes: themes(seat) } : choose(taroker.viewFor(state, seat))
     const result = taroker.applyAction(state, action)
     if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason} ${JSON.stringify(action)}`)
     state = result.state

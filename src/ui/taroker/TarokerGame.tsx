@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { TAROTS } from '../../data'
+import { TAROTS, THEME_TEXTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
@@ -19,6 +19,7 @@ import { SkyBehind } from './layouts/Sky'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { TarokerTable as Table } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
+import { burdenArt } from './pieces'
 import { Setup } from './Setup'
 import { playTaroker } from './shows'
 import { act, leaveGame, newGame, useTaroker, YOU } from './store'
@@ -27,6 +28,7 @@ import { isChoosingTime, useChoosingBots } from './useChoosingBots'
 import { useTable } from './useTable'
 import './taroker.css'
 import '../feel/tarots.css'
+import '../feel/burdens.css'
 
 export function TarokerGame() {
   const game = useTaroker()
@@ -36,13 +38,14 @@ export function TarokerGame() {
   useEffect(() => {
     for (const card of everyPlayingCard()) new Image().src = images.front('taroker', card)
     for (const { art } of TAROTS.taroker) new Image().src = asset(art)
+    for (const { id } of THEME_TEXTS) new Image().src = burdenArt(`figure-${id}`)
     fetchPictures()
     // Only needed once per visit.
   }, [])
 
   return game ? (
     <>
-      <Playing key={game.id} state={game.state} order={game.order} closed={game.closed} isNew={game.isNew} />
+      <Playing key={game.id} state={game.state} order={game.order} closed={game.closed} />
       <Wardrobe />
     </>
   ) : (
@@ -61,24 +64,17 @@ const Wardrobe = memo(() => (
   </div>
 ))
 
-/** The table before the first cards are dealt. */
-const beforeDeal = (view: TarokerView): TarokerScene => ({
-  ...view,
-  isUndealt: true,
-  isSkyHidden: true,
-  hand: [],
-  tarots: [],
-  players: view.players.map((player, seat) => (seat === view.you ? { ...player, cardsToDraw: player.cardsToDraw + view.hand.length } : player)),
-})
+/** While themes are chosen, nothing has been dealt and no Constellation revealed. */
+const sceneOf = (view: TarokerView): TarokerScene => (view.phase === 'themes' ? { ...view, isUndealt: true, isSkyHidden: true } : view)
 
 const NONE: RitualId[] = []
 
-function Playing({ state, order, closed, isNew }: { state: TarokerState; order: string[]; closed: RitualId[]; isNew: boolean }) {
+function Playing({ state, order, closed }: { state: TarokerState; order: string[]; closed: RitualId[] }) {
   const [box, screen] = useScreen()
   /** What is over the table: a panel, or a played hand by its id. */
   const [open, setOpen] = useState<{ panel: PanelName } | { hand: string } | null>(null)
-  const latest: TarokerScene = useMemo(() => taroker.viewFor(state, YOU), [state])
-  const { view, busy } = useShow(latest, playTaroker, isNew ? beforeDeal(latest) : undefined)
+  const latest: TarokerScene = useMemo(() => sceneOf(taroker.viewFor(state, YOU)), [state])
+  const { view, busy } = useShow(latest, playTaroker)
 
   // Bots wait until everything has been shown, and while something covers the table, so no move is missed.
   useEffect(() => {

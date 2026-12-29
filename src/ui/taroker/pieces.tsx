@@ -18,6 +18,9 @@ export function Wins({ name, won, onLook }: { name: string; won: SkyInfo[]; onLo
 /** A Constellation's picture: `` for the whole sky, `-figure` the outline, `-shadow`, or `-card`. */
 export const skyArt = (id: string, part: '' | '-figure' | '-shadow' | '-card' = '') => asset(`art/constellations/pixel/${id}${part}.png`)
 
+/** A picture of a theme or its Burden: `figure-`, `icon-`, `card-` or `face-` and its name. */
+export const burdenArt = (name: string) => asset(`art/burdens/${name}.png`)
+
 /** Alagard has no ö, so its two dots are drawn on. */
 export function SkyName({ name }: { name: string }) {
   const [start, end] = name.split('ö')

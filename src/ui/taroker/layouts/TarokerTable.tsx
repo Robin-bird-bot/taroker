@@ -20,6 +20,7 @@ import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData
 import { Altar } from './Altar'
 import type { Box } from './altarPlaces'
 import { AtWork } from './AtWork'
+import { Banners } from './Banners'
 import { Choice } from './Choice'
 import { Circle } from './Circle'
 import { AREA, columnsFor, type Columns } from './columns'
@@ -63,17 +64,18 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
   const look = (at: LookedAt | null, button: HTMLElement, isTap: boolean) => {
-    const id = at && ('held' in at ? `ritual ${at.held.id}` : `won ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat}`)
+    const id = at && ('theme' in at ? `theme ${at.theme.id}` : 'held' in at ? `ritual ${at.held.id}` : `won ${button.closest<HTMLElement>('[data-seat]')?.dataset.seat}`)
     if (!at || !id || (isTap && looking?.isTap && looking.id === id)) return setLooking(null)
     const table = whole.current!.getBoundingClientRect()
     const { left, right, top, bottom } = button.getBoundingClientRect()
     const inUnits = (pixels: number) => pixels / screen.u
-    setLooking({ id, at, isTap, x: inUnits((left + right) / 2 - table.left), above: inUnits(top - table.top), below: inUnits(bottom - table.top) })
+    const [from, to] = [inUnits(left - table.left), inUnits(right - table.left)]
+    setLooking({ id, at, isTap, x: (from + to) / 2, left: from, right: to, above: inUnits(top - table.top), below: inUnits(bottom - table.top) })
   }
 
-  // The window belongs to a button at the circle or on the table, and one of them has just gone.
-  const isCircleUp = data.circle !== null
-  useEffect(() => setLooking(null), [isCircleUp])
+  // The window belongs to a banner, or to a button at the circle or on the table, and one of them has just gone.
+  const [isCircleUp, isChoosingThemes] = [data.circle !== null, data.banners !== null]
+  useEffect(() => setLooking(null), [isCircleUp, isChoosingThemes])
 
   /** A Ritual that is used up closes its window. */
   const isThere = (at: LookedAt) => !('held' in at) || players.some(({ rituals }) => rituals.some(({ id }) => id === at.held.id))
@@ -194,7 +196,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
       style={screenStyle(screen)}
       inert={covered}
       onPointerOver={onOver}
@@ -392,6 +394,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       </div>
       {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
       {aiming?.worker && !choice && <AtWork key={aiming.worker.name} worker={aiming.worker} screen={screen} avoid={() => targetBoxes(screen.u)} />}
+      {data.banners && <Banners banners={data.banners} screen={screen} ready={!covered && !data.isBusy} actions={actions} onLook={look} />}
       {data.circle && <Circle circle={data.circle} screen={screen} onLook={look} />}
       {looking && !choice && !altar && isThere(looking.at) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} />}

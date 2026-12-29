@@ -77,6 +77,7 @@ export const rulesOf = (held: HeldTarot) => TAROTS[tarotOf(held)]
 /** A Tarot as it would lie on somebody's hand. */
 export const attached = (view: TarokerView, held: HeldTarot, seat: Seat, cards: TableCard[] = []): Attached => ({
   tarot: tarotOf(held),
+  held,
   by: view.you,
   cards,
   at: view.log.length,

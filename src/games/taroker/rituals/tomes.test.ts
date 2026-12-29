@@ -184,7 +184,7 @@ describe('83 Tome of Secrets', () => {
     let state = begin(choose(choose(asked(), '2'), 'star'))
     const copy = mine(state).tarots.find(isCopy)!
     state = act(withPlayer(hold(state, ME, 'Kp Kc'), ME, () => ({ tarots: [copy, 'star'] })), { type: 'play', seat: ME, cards: ['pentagrams-K', 'cups-K'], tarots: [copy, 'star'] })
-    expect(mine(state).played[0].tarots.map(({ tarot, isCopy }) => [tarot, isCopy])).toEqual([['star', true], ['star', undefined]])
+    expect(mine(state).played[0].tarots.map(({ tarot, held }) => [tarot, isCopy(held)])).toEqual([['star', true], ['star', false]])
     const next = newRound(state)
     expect(mine(next).tarots.every((held) => !held.includes('~'))).toBe(true)
   })
@@ -293,8 +293,9 @@ describe('239 Tome of Expense', () => {
       }
       return faces / (400 * 15)
     }
-    expect(share(239)).toBeGreaterThan(0.27)
-    expect(share(239)).toBeLessThan(0.33)
+    // The hand is always the same one, so what is left in the deck is not quite a whole deck.
+    expect(share(239)).toBeGreaterThan(Math.max(0.27, share() + 0.05))
+    expect(share(239)).toBeLessThan(0.36)
   })
 })
 

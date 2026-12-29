@@ -26,6 +26,7 @@ import {
   type TarotId,
 } from './state'
 import { TAROTS } from './tarots'
+import type { Theme } from './themes'
 
 /** The Tarots at work on one of a player's hands, oldest first. The World on another of their hands reaches it too. */
 export function worksOn(played: readonly PlayedHand[], index: number): Working[] {
@@ -89,7 +90,7 @@ export interface PublicPlayer {
   cardsToDraw: number
   tarotsInHand: number
   ritualsInHand: number
-  /** Still at the altar. What they do there is not shown until everyone is ready. */
+  /** Still choosing their themes, or still at the altar. What they do there is not shown until everyone is ready. */
   isChoosing: boolean
   /** Rituals in play, and the points they gave their player. */
   active: Active[]
@@ -110,6 +111,8 @@ export type PublicPending =
 export interface TarokerView {
   you: Seat
   hand: TableCard[]
+  /** The themes in your own Tarot deck. Null while you still have to choose them. */
+  themes: Theme[] | null
   /** Your own Tarots. Others only see how many. */
   tarots: HeldTarot[]
   /** How many you do not hold yet and could still draw this round. */
@@ -205,6 +208,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   return {
     you: seat,
     hand: you.hand,
+    themes: you.themes,
     tarots: you.tarots,
     tarotsToDraw: you.tarotDeck.length + you.usedTarots.length,
     rituals: you.rituals,
@@ -232,7 +236,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
         cardsToDraw: player.draw.length,
         tarotsInHand: player.tarots.length,
         ritualsInHand: rituals,
-        isChoosing: choosing !== null && !choosing.isReady,
+        isChoosing: phase === 'themes' ? player.themes === null : choosing !== null && !choosing.isReady,
         active,
         gains: player.gains,
       }
@@ -264,7 +268,7 @@ export interface Aim {
 
 /** Why no Tarot at all can be played right now, or null when they can. */
 export function noTarotsNow(view: TarokerView): string | null {
-  if (view.phase === 'rituals') return 'Everyone is still at the altar.'
+  if (view.phase === 'themes' || view.phase === 'rituals') return 'The round has not begun yet.'
   if (view.phase !== 'playing') return 'The round is over.'
   if (view.turn !== view.you) return 'It is not your turn.'
   if (view.pending) return 'Finish your choice first.'

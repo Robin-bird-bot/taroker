@@ -6,19 +6,22 @@ import type { ConstellationId } from './constellations'
 import type { Arrangement, HandId } from './hands'
 import type { HandScore } from './scoring'
 import type { Task } from './tasks'
+import type { Theme, ThemedId } from './themes'
 
-/** The 22, in number order. What each does is in `tarots.ts`. */
+/** The ordinary 22, in number order. What each Tarot does is in `tarots/`. */
 export const TAROT_IDS = [
   'fool', 'magician', 'high-priestess', 'empress', 'emperor', 'hierophant', 'lovers', 'chariot', 'strength', 'hermit', 'wheel-of-fortune',
   'justice', 'hanged-man', 'death', 'temperance', 'devil', 'tower', 'star', 'moon', 'sun', 'judgement', 'world',
 ] as const
-export type TarotId = (typeof TAROT_IDS)[number]
+export type MajorId = (typeof TAROT_IDS)[number]
+/** Which Tarot it is, wherever it is and whoever has it. */
+export type TarotId = MajorId | ThemedId
 /**
- * A Tarot in someone's hand. Tome of Secrets makes copies, and you can hold a copy of one you have yourself.
- * A copy has a number behind its name, as in "sun~41".
+ * One Tarot card. A deck has two of each of the ordinary ones, and a player can hold both, so the second is called
+ * "sun#2". Tome of Secrets makes copies, which are called "sun~41" and belong to no deck.
  */
-export type HeldTarot = TarotId | `${TarotId}~${number}`
-export const tarotOf = (held: HeldTarot) => held.split('~')[0] as TarotId
+export type HeldTarot = TarotId | `${TarotId}#${number}` | `${TarotId}~${number}`
+export const tarotOf = (held: HeldTarot) => held.split(/[#~]/)[0] as TarotId
 export const isCopy = (held: HeldTarot) => held.includes('~')
 
 /** A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. */
@@ -41,6 +44,8 @@ export const RITUALS_OTHERWISE = 5
 /** A Tarot lying on a hand. */
 export interface Attached {
   tarot: TarotId
+  /** Which card it is, so that this very one goes back to its deck. */
+  held: HeldTarot
   /** Who played it. */
   by: Seat
   /** The Devil's burning face cards. They are not part of the poker hand. */
@@ -49,8 +54,6 @@ export interface Attached {
   at: number
   /** Sigil of War: what it would add is taken away instead. */
   war?: true
-  /** Made by Tome of Secrets. It goes to nobody's deck. */
-  isCopy?: true
 }
 /** A hand on the table. Its score is always worked out fresh, because later cards can change it. */
 export interface PlayedHand extends Arrangement {
@@ -120,9 +123,11 @@ export interface Player {
   extraDraws: number
   /** The Tarots they hold. */
   tarots: HeldTarot[]
-  tarotDeck: TarotId[]
+  /** The themes in their Tarot deck. Null until they have chosen, at the start of the game. */
+  themes: Theme[] | null
+  tarotDeck: HeldTarot[]
   /** Tarots used this round. They go back in the deck when it ends. */
-  usedTarots: TarotId[]
+  usedTarots: HeldTarot[]
 
   /** From the start of a round until everyone is ready. Null for someone who is not in the round. */
   choosing: Choosing | null
@@ -237,8 +242,11 @@ export interface TarokerState {
   tiebreak: number
   /** Who is in this round: everyone, or just the tied players in a tiebreak. */
   inRound: Seat[]
-  /** Each round starts with everyone choosing Rituals at their own altar, at the same time. Then those take effect. */
-  phase: 'rituals' | 'playing' | 'roundEnd' | 'gameOver'
+  /**
+   * A game starts with everyone choosing the themes for their Tarot deck. Each round starts with everyone choosing
+   * Rituals at their own altar, at the same time. Then those take effect.
+   */
+  phase: 'themes' | 'rituals' | 'playing' | 'roundEnd' | 'gameOver'
   /** Whose turn it is. Until the first turn, whoever will have it. */
   turn: Seat
   /** What has happened so far in this turn. */

@@ -1,0 +1,42 @@
+[
+ {
+  "id": "fiery",
+  "name": "Fiery",
+  "color": "#ff8a1e",
+  "about": "Fiery cards are focused on scoring, heating up your cards to increase your scored points.",
+  "burden": "Burned",
+  "does": "Cards in your hand catch fire. They are worth 2 more, but burn up if you don't play them that turn."
+ },
+ {
+  "id": "celestial",
+  "name": "Celestial",
+  "color": "#f6cf78",
+  "about": "Celestial cards grant premonition, letting you look into your deck and plan your hands ahead.",
+  "burden": "Blind",
+  "does": "Cards in your hand go blind until the turn is over."
+ },
+ {
+  "id": "corrupted",
+  "name": "Corrupted",
+  "color": "#ff3a3a",
+  "about": "Corrupted cards bend the rules, twisting your hands into things they should not be.",
+  "burden": "Sanguine",
+  "does": "A suit becomes bloodthirsty, increasing its own value at the cost of cards with other suits next to it."
+ },
+ {
+  "id": "plagued",
+  "name": "Plagued",
+  "color": "#a8cc3a",
+  "about": "Plagued cards are offensive, rotting your rivals' hands and digging through discards.",
+  "burden": "Infected",
+  "does": "Cards may become sick, losing 1 value every turn, and infecting their neighbors."
+ },
+ {
+  "id": "hexed",
+  "name": "Hexed",
+  "color": "#c98aff",
+  "about": "Hexed cards are risky, creating the potential for big plays, or big failures.",
+  "burden": "Cursed",
+  "does": "Cards may randomly change into others, losing value when they do."
+ }
+]

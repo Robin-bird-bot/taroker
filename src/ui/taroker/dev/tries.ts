@@ -3,7 +3,7 @@ import type { ConstellationId } from '../../../games/taroker/constellations'
 import { partsOf, RITUALS } from '../../../games/taroker/rituals'
 import { taroker, type TarokerAction } from '../../../games/taroker/rules'
 import { handsFrom } from '../../../games/taroker/scoring'
-import { ALTAR_PLACES, noteRitual, WINS_NEEDED, withPlayer, type Active, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
+import { ALTAR_PLACES, noteRitual, WINS_NEEDED, withPlayer, type Active, type HeldTarot, type RitualId, type TarokerState, type TarotId } from '../../../games/taroker/state'
 import { TAROTS } from '../../../games/taroker/tarots'
 import { goOn, soon, type Task } from '../../../games/taroker/tasks'
 import { YOU } from '../store'
@@ -29,7 +29,7 @@ const inPlay = (state: TarokerState): TarokerState => ({
 export function giveTarot(state: TarokerState, id: TarotId, seat = YOU): TarokerState {
   const { tarots, tarotDeck, usedTarots } = state.players[seat]
   if (tarots.includes(id) || ![...tarotDeck, ...usedTarots].includes(id)) return state
-  const others = (list: TarotId[]) => list.filter((other) => other !== id)
+  const others = (list: HeldTarot[]) => list.filter((other) => other !== id)
   return withPlayer(state, seat, () => ({ tarots: [...tarots, id], tarotDeck: others(tarotDeck), usedTarots: others(usedTarots) }))
 }
 

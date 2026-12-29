@@ -1,0 +1,21 @@
+/* The moving pictures of the Burdens and their themes. Each is a strip of pictures side by side. */
+
+.banner-figure {
+  background-size: 3200% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: banner-figure 3.6s steps(32) infinite;
+}
+@keyframes banner-figure {
+  to { background-position-x: 103.2258%; }
+}
+.banner:not([aria-pressed='true']) .banner-figure { animation-play-state: paused; }
+.burden-icon {
+  display: block;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.still .banner-figure { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .banner-figure { animation: none; }
+}

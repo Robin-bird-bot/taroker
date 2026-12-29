@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { chooseMove } from '../../games/taroker/bots'
+import { chooseMove, chooseThemes } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { clearSave, readSave, writeSave } from '../saves'
@@ -18,13 +18,11 @@ interface Saved {
   /** Rituals you have just drawn and not turned over yet. */
   closed: RitualId[]
 }
-const SAVE_VERSION = 4
+const SAVE_VERSION = 5
 
 interface Table extends Saved {
   /** Another game gets another number. */
   id: number
-  /** Just begun, so the first deal is still to be seen. */
-  isNew: boolean
 }
 
 const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }) => {
@@ -32,7 +30,7 @@ const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }
   taroker.waitingFor(state)
   if (!Array.isArray(order) || !Array.isArray(closed)) throw new Error('No order')
 })
-let table: Table | null = saved && { ...saved, id: 0, isNew: false }
+let table: Table | null = saved && { ...saved, id: 0 }
 let games = 0
 
 const listeners = new Set<() => void>()
@@ -43,9 +41,15 @@ function set(next: Table | null) {
   listeners.forEach((listener) => listener())
 }
 
-export function newGame(opponents: number, seed = Math.floor(Math.random() * 2 ** 32)) {
-  const state = createGame(NAMES.slice(0, opponents + 1), seed)
-  set({ state, order: [], closed: state.players[YOU].rituals, id: ++games, isNew: true })
+const anySeed = () => Math.floor(Math.random() * 2 ** 32)
+export function newGame(opponents: number, seed = anySeed()) {
+  let state = createGame(NAMES.slice(0, opponents + 1), seed)
+  // The others choose their themes at once. What they chose stays theirs to know.
+  for (let seat = 1; seat <= opponents; seat++) {
+    const result = taroker.applyAction(state, { type: 'themes', seat, themes: chooseThemes(anySeed()) })
+    if (result.ok) state = result.state
+  }
+  set({ state, order: [], closed: state.players[YOU].rituals, id: ++games })
 }
 
 export const leaveGame = () => set(null)
@@ -75,7 +79,6 @@ export function act(action: TarokerAction): boolean {
     state: result.state,
     order: isSame ? table.order : table.order.filter(isTarot),
     closed: closedIn(result.state, table),
-    isNew: false,
   })
   return true
 }
@@ -96,7 +99,7 @@ export function chooseRituals(seat: number) {
 export function tryOut(change: (state: TarokerState) => TarokerState) {
   if (!table) return
   const state = change(table.state)
-  set({ ...table, state, closed: closedIn(state, table), isNew: false })
+  set({ ...table, state, closed: closedIn(state, table) })
 }
 
 const subscribe = (listener: () => void) => {

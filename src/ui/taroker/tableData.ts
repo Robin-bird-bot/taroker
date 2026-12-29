@@ -1,4 +1,4 @@
-import type { RitualText } from '../../data'
+import { THEME_TEXTS, type RitualText, type ThemeText } from '../../data'
 import type { PlayingCard } from '../../engine/cards'
 import { keyOf } from '../../games/taroker/cards'
 import { constellation } from '../../games/taroker/constellations'
@@ -137,6 +137,13 @@ export interface CircleData {
   seats: { seat: number; name: string; color: string; isYou: boolean; isReady: boolean; rituals: RitualInPlay[] }[]
 }
 
+/** The five themes, while you choose which of them go in your Tarot deck. */
+export interface BannerData {
+  themes: ThemeText[]
+  /** The ones that are lit to begin with: those you chose last time. */
+  chosen: string[]
+}
+
 export interface TableData {
   /** In turn order after you, with you last. */
   players: TablePlayer[]
@@ -180,6 +187,8 @@ export interface TableData {
   rituals: RitualText[]
   /** How many of your Rituals can be in play in this round. */
   places: number
+  /** The themes to choose from, before the first round of a game. */
+  banners: BannerData | null
   /** The altar, while you choose your Rituals. */
   altar: AltarData | null
   /** The ritual circle, while you wait for others who are still choosing. */
@@ -217,6 +226,8 @@ export interface TableActions {
   hold: (tarot: string | null) => void
   /** Answers what a Tarot or a Ritual asked: what was taken, picked or crossed out, or everything in its new order. */
   answer: (picks: string[]) => void
+  /** Before the first round: these themes go in your Tarot deck. */
+  chooseThemes: (themes: string[]) => void
   /** At the altar: puts a Ritual on it, with what it is attached to, wraps or finds. */
   place: (ritual: number, partner?: number) => void
   takeBack: (at: number) => void
@@ -242,8 +253,11 @@ export interface TableProps {
   screen: Screen
 }
 
-/** `order` is how you keep your hand, and `closed` the Rituals you have not turned over yet. While the table is `busy` showing something, nothing on it can be used. */
-export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean, closed: RitualId[] = []): TableData {
+/**
+ * `order` is how you keep your hand, `closed` the Rituals you have not turned over yet, and `themes` the ones you chose
+ * for your last game. While the table is `busy` showing something, nothing on it can be used.
+ */
+export function tableData(view: TarokerScene, selection: Selection, order: string[], busy: boolean, closed: RitualId[] = [], themes: string[] = []): TableData {
   const count = view.players.length
   const playing = view.phase === 'playing'
   const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
@@ -258,7 +272,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       color: COLORS[seat],
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
-      isTurn: !isOver && (view.phase === 'rituals' && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
+      isTurn: !isOver && ((view.phase === 'rituals' || view.phase === 'themes') && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
       isWinner: isOver && (view.champion === null ? view.winners.includes(seat) : view.champion === seat),
       isOut: !view.inRound.includes(seat),
     }
@@ -302,6 +316,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     faceDown: ready && canHide(view) && playingHand && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
+    banners: view.phase === 'themes' && view.themes === null ? { themes: THEME_TEXTS, chosen: themes } : null,
     altar: altar(view, closed),
     places: placesFor(view),
     circle: circle(view),
@@ -408,7 +423,7 @@ function newestHand(view: TarokerScene): string {
 
 function ending(view: TarokerView): EndingInfo | null {
   const { phase, champion, you, players, tiebreak } = view
-  if (phase === 'playing' || phase === 'rituals') return null
+  if (phase !== 'roundEnd' && phase !== 'gameOver') return null
   const isGame = phase === 'gameOver'
   const more = view.tiebreakNext ? 'One more hand each to decide the game' : ''
   // A tiebreak that ends in another tie has no winner yet.

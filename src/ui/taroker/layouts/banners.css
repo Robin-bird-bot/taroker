@@ -1,0 +1,84 @@
+/* The five banners at the start of a game. Their sizes come from bannerPlaces.ts. */
+
+.banners {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+}
+/* The dark reaches past the table on every side */
+.banners::before {
+  content: '';
+  position: absolute;
+  inset: -20vh -50vw;
+  background: rgb(8 6 12 / 95%);
+}
+.with-banners .menu-button { z-index: 31; }
+.tt.upright.with-banners .menu-button { --y: 1.8; }
+.banner, .banners-begin { position: absolute; }
+.banner {
+  color: var(--paper);
+  text-align: center;
+}
+/* Its names belong to it */
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(-7.4 * var(--u));
+}
+.banner-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: grayscale(1) brightness(0.42);
+  transition: translate 0.16s steps(4);
+}
+.banner :is(b, span) {
+  display: block;
+  opacity: 0.5;
+}
+.banner b {
+  margin-top: calc(1.9 * var(--u));
+  font: calc(2.9 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.banner span {
+  margin-top: calc(0.7 * var(--u));
+  font: calc(1.6 * var(--f)) / 1 DotGothic, monospace;
+}
+:is(.sideways, .upright) .banner b { font-size: calc(2.2 * var(--f)); }
+:is(.sideways, .upright) .banner span { font-size: calc(1.35 * var(--f)); }
+.sideways .banner b { margin-top: calc(1.7 * var(--u)); }
+@media (hover: hover) {
+  .banner:not([aria-pressed='true']):hover .banner-figure { filter: grayscale(0.5) brightness(0.75); }
+}
+.banner[aria-pressed='true'] .banner-figure {
+  filter: drop-shadow(0 0 0 var(--c)) drop-shadow(0 calc(0.25 * var(--u)) 0 color-mix(in srgb, var(--c) 45%, transparent));
+  translate: 0 calc(1.2 * var(--u));
+}
+.banner[aria-pressed='true'] :is(b, span) { opacity: 1; }
+.banner[aria-pressed='true'] b { color: var(--c); }
+.banner:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); outline-offset: calc(0.8 * var(--u)); }
+
+/* What a theme is about, and its Burden */
+.about-theme {
+  display: grid;
+  gap: calc(1 * var(--u));
+  padding: calc(0.4 * var(--u)) 0;
+  text-align: left;
+  font: calc(1.7 * var(--f)) / 1.32 DotGothic, monospace;
+}
+.about-theme b {
+  display: block;
+  margin-bottom: calc(0.5 * var(--u));
+  color: color-mix(in srgb, var(--c) 72%, #fff);
+  font: calc(2.9 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.look .about-theme p { text-align: left; }
+.about-theme .burden-line {
+  display: flex;
+  align-items: center;
+  gap: calc(1.1 * var(--u));
+  padding-top: calc(1.1 * var(--u));
+  border-top: calc(0.2 * var(--u)) solid var(--c);
+}
+.about-theme .burden-line b { font-size: calc(2.3 * var(--f)); }
+.burden-line > .burden-icon { flex: none; width: calc(5.4 * var(--u)); }

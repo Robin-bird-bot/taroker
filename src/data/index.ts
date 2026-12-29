@@ -3,6 +3,7 @@ import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerRituals from './taroker-rituals.json'
 import tarokerTarots from './taroker-tarots.json'
+import themes from './themes.json'
 import warotPerks from './warot-perks.json'
 import warotTarots from './warot-tarots.json'
 
@@ -75,6 +76,18 @@ export const TAROTS: Record<Game, Tarot[]> = {
     }
   }),
 }
+
+/** One of Taroker's five themes, and the Burden that its Tarots give. */
+export interface ThemeText {
+  id: string
+  name: string
+  color: string
+  about: string
+  burden: string
+  /** What the Burden does. */
+  does: string
+}
+export const THEME_TEXTS: ThemeText[] = themes
 
 /** The Warot perks that are in the game so far. */
 export const PERKS = warotPerks as PerkText[]

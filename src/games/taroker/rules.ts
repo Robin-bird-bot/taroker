@@ -9,16 +9,19 @@ import type { HandId } from './hands'
 import { having, RITUALS, worksOf } from './rituals'
 import type { PowerUse } from './rituals/effect'
 import { throwOff } from './rituals/onTheTable'
-import { nextRound } from './rounds'
+import { chooseThemes, nextRound } from './rounds'
 import { handsFrom } from './scoring'
 import { isCopy, note, tarotOf, withPlayer, type Attached, type HeldTarot, type Player, type RitualId, type TarokerState } from './state'
 import { TAROTS, type Answer } from './tarots'
 import { closeTurn, endTurn, goOn, later } from './tasks'
+import type { Theme } from './themes'
 import { noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
 
 export { createGame, MAX_PLAYERS, MIN_PLAYERS } from './rounds'
 
 export type TarokerAction =
+  /** At the start of a game: the themes for your own Tarot deck. */
+  | { type: 'themes'; seat: Seat; themes: Theme[] }
   /**
    * `as` is the hand to make of them, when Jokers allow more than one. Left out, it is the best.
    * `tarots` are played as part of the hand and work in the order given.
@@ -45,7 +48,7 @@ function attach(state: TarokerState, on: { seat: Seat; hand: number }, added: At
   const tarot: Attached = isWar ? { ...added, war: true } : added
   return withPlayer(next, on.seat, ({ played }) => ({ played: played.map((hand, i) => (i === on.hand ? { ...hand, tarots: [...hand.tarots, tarot] } : hand)) }))
 }
-const attached = (held: HeldTarot, by: Seat, cards: TableCard[], at: number): Attached => ({ tarot: tarotOf(held), by, cards, at, ...(isCopy(held) && { isCopy: true }) })
+const attached = (held: HeldTarot, by: Seat, cards: TableCard[], at: number): Attached => ({ tarot: tarotOf(held), held, by, cards, at })
 
 const handsOf = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation)
 
@@ -142,7 +145,7 @@ function playTarot(state: TarokerState, { seat, tarot: held, on, at, cards }: Mo
   const spent = withPlayer(state, seat, ({ tarots }) => ({ tarots: tarots.filter((id) => id !== held) }))
 
   if (way === 'alone' || way === 'player') {
-    const used = isCopy(held) ? spent : withPlayer(spent, seat, ({ usedTarots }) => ({ usedTarots: [...usedTarots, tarot] }))
+    const used = isCopy(held) ? spent : withPlayer(spent, seat, ({ usedTarots }) => ({ usedTarots: [...usedTarots, held] }))
     const next = tarotPlayed(note(use!(used, seat, at ?? seat), { ...entry, ...(way === 'player' && { at }) }), seat)
     return allowed(goOn(endsTurn ? endTurn(next, seat) : next))
   }
@@ -192,6 +195,8 @@ function choose(state: TarokerState, { cards, rank, picks = [] }: Move<'choose'>
 const isAltarAction = (action: TarokerAction): action is AltarAction => ['place', 'takeBack', 'throwAway', 'begin'].includes(action.type)
 
 function applyAction(state: TarokerState, action: TarokerAction): Outcome<TarokerState> {
+  if (action.type === 'themes') return chooseThemes(state, action.seat, action.themes)
+  if (state.phase === 'themes') return refused('Everyone chooses their themes first.')
   if (action.type === 'nextRound') return nextRound(state)
   if (state.phase !== 'playing' && state.phase !== 'rituals') return refused('The round is over.')
   // Everyone chooses their Rituals at the same time.
@@ -219,6 +224,7 @@ export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> = {
   viewFor,
   waitingFor(state) {
     if (state.pending) return [state.pending.seat]
+    if (state.phase === 'themes') return state.players.flatMap(({ themes }, seat) => (themes ? [] : [seat]))
     if (state.phase === 'rituals') return choosers(state)
     return state.phase === 'playing' ? [state.turn] : []
   },

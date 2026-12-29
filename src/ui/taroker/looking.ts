@@ -1,9 +1,10 @@
 import type { FocusEvent, MouseEvent, PointerEvent } from 'react'
+import type { ThemeText } from '../../data'
 import type { RitualInPlay } from './rituals'
 import type { SkyInfo } from './words'
 
-/** What a small thing on the table opens a window for: a Ritual in play, or the rounds somebody won. */
-export type LookedAt = { held: RitualInPlay } | { won: SkyInfo[] }
+/** What a small thing on the table opens a window for: a Ritual in play, the rounds somebody won, or one of the themes. */
+export type LookedAt = { held: RitualInPlay } | { won: SkyInfo[] } | { theme: ThemeText }
 export type OnLook = (at: LookedAt | null, element: HTMLElement, isTap: boolean) => void
 
 /** Shows the window while a mouse or the keyboard is on something, or after a tap. */

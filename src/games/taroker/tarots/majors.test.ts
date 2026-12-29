@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { TAROTS as DATA } from '../../data'
-import { isJoker } from '../../engine/cards'
-import { cardId } from '../../engine/cards'
-import { keyOf } from './cards'
-import { HANDS, type HandId } from './hands'
-import { discardAction, playAction, taroker, type TarokerAction } from './rules'
-import { TAROT_IDS, tarotOf, withPlayer, type TarokerState, type TarotId } from './state'
-import { TAROTS } from './tarots'
-import { act, cards, hold, missing, refusal, stack, start, table, totals } from './testing'
+import { TAROTS as DATA } from '../../../data'
+import { isJoker } from '../../../engine/cards'
+import { cardId } from '../../../engine/cards'
+import { keyOf } from '../cards'
+import { HANDS, type HandId } from '../hands'
+import { discardAction, playAction, taroker, type TarokerAction } from '../rules'
+import { TAROT_IDS, withPlayer, type TarokerState, type TarotId } from '../state'
+import { TAROTS } from '.'
+import { act, cards, hold, missing, refusal, stack, start, table, totals } from '../testing'
 
 /** One of each kind of hand. */
 const SAMPLE: Record<HandId, string> = {
@@ -396,11 +396,11 @@ describe('choices', () => {
 })
 
 describe('the Tarot deck', () => {
-  it('deals 3 to start, and 1 more after each round from the 22 less the ones still held', () => {
+  it('deals 3 to start, and 1 more after each round from the 44 less the ones still held', () => {
     let state = start(2)
-    for (const player of state.players) expect([player.tarots.length, player.tarotDeck.length]).toEqual([3, 19])
+    for (const player of state.players) expect([player.tarots.length, player.tarotDeck.length]).toEqual([3, 41])
     const used = state.players[state.turn].tarots[0]
-    state = withPlayer(state, state.turn, ({ tarots }) => ({ tarots: tarots.slice(1), usedTarots: [tarotOf(used)] }))
+    state = withPlayer(state, state.turn, ({ tarots }) => ({ tarots: tarots.slice(1), usedTarots: [used] }))
     const next = act({ ...state, phase: 'roundEnd' }, { type: 'nextRound' })
     expect(next.players.map(({ tarots }) => tarots.length).sort()).toEqual([3, 4])
     expect(missing(next)).toBeNull()

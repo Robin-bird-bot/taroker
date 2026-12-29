@@ -106,12 +106,12 @@ See `docs/phases/phase-6a.md`.
 ## Phase 6b: Burdens and the themed Tarots
 See `docs/phases/phase-6b.md`.
 - [x] Two Warot fixes: Subterfuge is secret, and cards never ignore a click
-- [ ] Themes: five banners at the start of a game, and Tarot decks built from them
+- [x] Themes: five banners at the start of a game, and Tarot decks built from them
 - [ ] 40 themed Tarots
 - [ ] Five Burdens: Burned, Blind, Sanguine, Infected and Cursed
 - [ ] 8 more Rituals that deal with Burdens (88 in all). Sigils 44, 45 and 46 keep waiting for Burdens that are not in the game
 - [x] Choosing Rituals at the same time, 1 then 2 then 3 of them, and the ritual circle
-- [ ] New relics and wax seal bounties, the new Ritual draw, and the window that shows which item is at work
+- [x] New relics and wax seal bounties, the new Ritual draw, and the window that shows which item is at work
 - [x] Phone controls for both games
 - [x] Rounds won as stars, and endings when someone else wins
 - [ ] Bots that use all of it

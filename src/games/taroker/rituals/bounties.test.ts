@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { discardAction, playAction, powersNow, taroker } from '../rules'
-import { tarotOf, withPlayer, type RitualId, type TarokerState, type TarotId } from '../state'
+import { withPlayer, type RitualId, type TarokerState, type TarotId } from '../state'
 import { act, backToMe, cards, hold, missing, playNow, refusal, table, withRituals } from '../testing'
 
 const ME = 0
@@ -115,13 +115,13 @@ describe('107 Bounty of Defeat', () => {
 })
 
 describe('drawing a Tarot', () => {
-  it('shuffles the used ones back in when the deck is empty, and stops at all 22', () => {
-    const state = withPlayer(withRituals([101]), ME, ({ tarotDeck, tarots }) => ({ tarotDeck: [], usedTarots: [...tarotDeck, ...tarots.map(tarotOf)], tarots: [] }))
+  it('shuffles the used ones back in when the deck is empty, and stops at all 44', () => {
+    const state = withPlayer(withRituals([101]), ME, ({ tarotDeck, tarots }) => ({ tarotDeck: [], usedTarots: [...tarotDeck, ...tarots], tarots: [] }))
     const next = playNow(withPlayer(state, ME, () => ({})), 'Ap')
     expect(tarotsOf(next)).toBe(1)
     const all = withPlayer(state, ME, ({ usedTarots }) => ({ tarots: usedTarots, usedTarots: [] }))
     const after = act(all, playAction(ME, mine(all).hand.slice(0, 1)))
-    expect(tarotsOf(after)).toBe(22)
+    expect(tarotsOf(after)).toBe(44)
     expect(after.log.filter((entry) => entry.type === 'ritual' && entry.did === 'gave')).toEqual([])
     expect(missing(backToMe(after))).toBeNull()
   })

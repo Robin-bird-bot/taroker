@@ -8,7 +8,8 @@ import { choosers } from './altar'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
-import { isCopy, TAROT_IDS, withPlayer, type Attached, type RitualId, type TarokerState, type TarotId } from './state'
+import { isCopy, tarotOf, withPlayer, type Attached, type HeldTarot, type RitualId, type TarokerState } from './state'
+import { setsOf22, type Theme } from './themes'
 import { tableHands } from './view'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
@@ -27,9 +28,12 @@ export const QUIET: ConstellationId = 'canis-major'
  * It is round 3, so three Rituals can be in play.
  */
 export function altarStart(seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState {
-  const state = createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, [sky])
+  const state = withThemes(createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, [sky]))
   return { ...state, round: 3, constellationDeck: Array(40).fill(sky) }
 }
+/** Everyone chooses these themes, or none. */
+export const withThemes = (state: TarokerState, ...themes: Theme[]): TarokerState =>
+  state.players.reduce((next, _, seat) => act(next, { type: 'themes', seat, themes }), state)
 /** The same, with nobody playing any Rituals. */
 export const start = (seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState => throughAltar(altarStart(seats, seed, sky))
 /** Everyone who is still at the altar begins with what is on it. */
@@ -48,16 +52,19 @@ export const refusal = (state: TarokerState, action: TarokerAction) => {
   return result.ok ? null : result.reason
 }
 
+const isThemed = (held: HeldTarot) => !setsOf22().includes(held)
+/** Both sets of the 22, and whichever themed Tarots are among these. */
+const wholeDeck = (those: HeldTarot[]) => [...setsOf22(), ...those.filter((held) => isThemed(held) && !isCopy(held))]
 /** Gives a player these cards and Tarots to hold. Their other cards go on top of their draw pile. */
-export function hold(state: TarokerState, seat: Seat, text: string, tarots: TarotId[] = []): TarokerState {
+export function hold(state: TarokerState, seat: Seat, text: string, tarots: HeldTarot[] = []): TarokerState {
   const wanted = cards(text)
   const keys = wanted.map(keyOf)
-  const lying = state.players.flatMap(({ played }) => played.flatMap((hand) => hand.tarots.flatMap(({ by, tarot }) => (by === seat ? [tarot] : []))))
+  const lying = state.players.flatMap(({ played }) => played.flatMap((hand) => hand.tarots.flatMap(({ by, held }) => (by === seat ? [held] : []))))
   return withPlayer(state, seat, (player) => ({
     hand: wanted,
     draw: [...player.hand, ...player.draw].filter((card) => !keys.includes(keyOf(card))),
     tarots,
-    tarotDeck: TAROT_IDS.filter((id) => !tarots.includes(id) && !lying.includes(id) && !player.usedTarots.includes(id)),
+    tarotDeck: wholeDeck([...player.tarotDeck, ...player.tarots]).filter((id) => !tarots.includes(id) && !lying.includes(id) && !player.usedTarots.includes(id)),
   }))
 }
 /** Gives a player these Rituals to hold, with `next` on top of their Ritual deck. What they have in play stays. */
@@ -68,7 +75,7 @@ export const holdRituals = (state: TarokerState, seat: Seat, rituals: RitualId[]
     return { choosing: choosing && { ...choosing, before: { active, rituals: rituals.length } }, rituals, ritualDeck: [...next, ...RITUAL_IDS.filter((id) => ![...wanted, ...used, ...active.flatMap(partsOf)].includes(id))], usedRituals: used }
   })
 /** Player 0 goes first at the altar, holding these Rituals and, if you name them, these cards. */
-export function altarWith(rituals: RitualId[], { seats = 3, hand, tarots, sky }: { seats?: number; hand?: string; tarots?: TarotId[]; sky?: ConstellationId } = {}): TarokerState {
+export function altarWith(rituals: RitualId[], { seats = 3, hand, tarots, sky }: { seats?: number; hand?: string; tarots?: HeldTarot[]; sky?: ConstellationId } = {}): TarokerState {
   const state = holdRituals({ ...altarStart(seats, 5, sky), dealer: 0, turn: 0 }, 0, rituals)
   return hand === undefined && tarots === undefined ? state : hold(state, 0, hand ?? '', tarots)
 }
@@ -90,7 +97,7 @@ export const choose = (state: TarokerState, ...picks: string[]): TarokerState =>
 export const withRituals = (laid: Laid[], options: Parameters<typeof altarWith>[1] = {}): TarokerState => playRituals(altarWith(laid.flat(), options), ...laid)
 
 /** Plays exactly these cards, whatever was in the player's hand. */
-export const playNow = (state: TarokerState, text: string, as?: HandId, tarots: TarotId[] = [], faceDown = false): TarokerState =>
+export const playNow = (state: TarokerState, text: string, as?: HandId, tarots: HeldTarot[] = [], faceDown = false): TarokerState =>
   act(hold(state, state.turn, text, tarots), playAction(state.turn, cards(text), as, tarots, faceDown))
 /** Everyone else plays their first card until it is player 0's turn, or something is asked. */
 export function backToMe(state: TarokerState): TarokerState {
@@ -108,17 +115,17 @@ export const stack = (state: TarokerState, seat: Seat, text: string): TarokerSta
   return withPlayer(state, seat, ({ draw }) => ({ draw: [...top, ...draw.filter((card) => !keys.includes(keyOf(card)))] }))
 }
 /** Puts a hand on the table for a player, as if they had played it, with these Tarots of theirs on it. */
-export function table(state: TarokerState, seat: Seat, text: string, tarots: TarotId[] = []): TarokerState {
+export function table(state: TarokerState, seat: Seat, text: string, tarots: HeldTarot[] = []): TarokerState {
   const wanted = cards(text)
   const keys = wanted.map(keyOf)
   const made = handsFrom(wanted, state.constellation)[0]
-  const attached = tarots.map((tarot): Attached => ({ tarot, by: seat, cards: [], at: state.log.length }))
+  const attached = tarots.map((held): Attached => ({ tarot: tarotOf(held), held, by: seat, cards: [], at: state.log.length }))
   return withPlayer(state, seat, (player) => ({
     hand: player.hand.filter((card) => !keys.includes(keyOf(card))),
     draw: player.draw.filter((card) => !keys.includes(keyOf(card))),
     handsLeft: player.handsLeft - 1,
     played: [...player.played, { hand: made.hand, cards: made.cards, tarots: attached, size: wanted.length }],
-    tarots: player.tarots.filter((id) => isCopy(id) || !tarots.includes(id as TarotId)),
+    tarots: player.tarots.filter((id) => !tarots.includes(id)),
     tarotDeck: player.tarotDeck.filter((id) => !tarots.includes(id)),
   }))
 }
@@ -127,10 +134,13 @@ export function table(state: TarokerState, seat: Seat, text: string, tarots: Tar
 export const totals = (state: TarokerState, seat: Seat) => tableHands(state.players[seat], state.constellation).map(({ total }) => total)
 
 const DECK = new Set(everyPlayingCard().map(keyOf))
-const ALL_TAROTS = new Set<string>(TAROT_IDS)
+const ALL_TAROTS = new Set<string>(setsOf22())
 const ALL_RITUALS = new Set(RITUAL_IDS)
 /** Every one of them, each once. */
 const isAll = <T>(list: T[], all: Set<T>) => list.length === all.size && new Set(list).size === all.size && list.every((each) => all.has(each))
+/** How many themed Tarots there are in the whole game. It never changes. */
+export const themedCount = (state: TarokerState) =>
+  state.players.flatMap(({ tarots, tarotDeck, usedTarots, played }) => [...tarots, ...tarotDeck, ...usedTarots, ...played.flatMap((hand) => hand.tarots.map(({ held }) => held))]).filter((held) => isThemed(held) && !isCopy(held)).length
 /** Says what is wrong if a card, a Tarot, a Ritual or a Constellation has been lost or copied. */
 export function missing(state: TarokerState): string | null {
   const cardsOf = state.players.map((): string[] => [])
@@ -142,14 +152,19 @@ export function missing(state: TarokerState): string | null {
   state.players.forEach((player, seat) => {
     own([...player.hand, ...player.draw, ...player.discards, ...player.away, ...player.played.flatMap((hand) => hand.cards.map(({ card }) => card))], seat)
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return
-    for (const { tarot, by, cards: burning, isCopy } of player.played.flatMap((hand) => hand.tarots)) {
-      if (!isCopy) tarotsOf[by].push(tarot)
+    for (const { held, by, cards: burning } of player.played.flatMap((hand) => hand.tarots)) {
+      if (!isCopy(held)) tarotsOf[by].push(held)
       own(burning, by)
     }
   })
   if (everywhere.some((card) => card.from !== undefined && !state.players[card.from])) return 'a card has no owner'
   for (const [seat, list] of cardsOf.entries()) if (!isAll(list, DECK)) return `player ${seat} has ${list.length} cards`
-  for (const [seat, list] of tarotsOf.entries()) if (!isAll(list, ALL_TAROTS)) return `player ${seat} has ${list.length} Tarots`
+  for (const [seat, list] of tarotsOf.entries()) {
+    // There is no deck before the themes have been chosen.
+    if (state.phase === 'themes' && list.length === 0) continue
+    if (!isAll(list.filter((held) => ALL_TAROTS.has(held)), ALL_TAROTS)) return `player ${seat} has ${list.length} Tarots`
+    if (new Set(list).size !== list.length) return `player ${seat} has a Tarot twice`
+  }
   for (const [seat, player] of state.players.entries()) {
     const list = [...player.rituals, ...player.ritualDeck, ...player.usedRituals, ...player.active.flatMap(partsOf)]
     if (!isAll(list, ALL_RITUALS)) return `player ${seat} has ${list.length} Rituals`

@@ -522,7 +522,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   return (
     <div
       ref={box}
-      className={`fan-area ${isUp || visible.length === 0 ? 'raised' : ''} ${held?.at ? 'hauling' : ''}`}
+      className={`fan-area ${isUp || (visible.length === 0 && cards.length > 0) ? 'raised' : ''} ${held?.at ? 'hauling' : ''}`}
       style={{ '--fan-card': usual.card } as CSSProperties}
       onBlur={(event) => {
         if (byKeyboard.current && !event.currentTarget.contains(event.relatedTarget)) change(LOW)

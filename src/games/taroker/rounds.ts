@@ -8,34 +8,36 @@ import { arrange, drawRituals, drawTarots, refill, settle, worksFor } from './dr
 import { having, LINEN_WRAPS, partsOf, RITUAL_IDS, RITUALS, sumOf, typeOf, worksOf } from './rituals'
 import {
   FIRST_TAROTS,
+  isCopy,
   NEW_TURN,
   note,
   RITUALS_AFTER_WIN,
   RITUALS_OTHERWISE,
-  TAROT_IDS,
   TAROTS_PER_ROUND,
   withPlayer,
   type Active,
+  type HeldTarot,
   type Player,
   type RitualId,
   type TarokerState,
-  type TarotId,
 } from './state'
 import { firstOf, later } from './tasks'
+import { tarotDeckFor, THEMES, type Theme } from './themes'
 import { fullScore, roundLimits, stillTied, tableHands } from './view'
 
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 4
 
-/** `order` sets which Constellations come up first, for trying things out. Left out, the deck is shuffled. */
+/**
+ * A game in which everyone still has to choose their themes. `order` sets which Constellations come up first, for
+ * trying things out. Left out, the deck is shuffled.
+ */
 export function createGame(names: string[], seed: Seed, order: ConstellationId[] = []): TarokerState {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) throw new Error('Taroker needs 2 to 4 players')
   let dealer: Seat
   ;[dealer, seed] = randomBelow(names.length, seed)
   const players = names.map((name): Player => {
-    let tarots: TarotId[]
     let rituals: RitualId[]
-    ;[tarots, seed] = shuffle(TAROT_IDS, seed)
     ;[rituals, seed] = shuffle(RITUAL_IDS, seed)
     return {
       name,
@@ -44,8 +46,9 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
       hand: [],
       draw: everyPlayingCard(),
       ...EMPTY_ROUND,
-      tarots: tarots.slice(0, FIRST_TAROTS),
-      tarotDeck: tarots.slice(FIRST_TAROTS),
+      tarots: [],
+      themes: null,
+      tarotDeck: [],
       usedTarots: [],
       choosing: null,
       rituals: rituals.slice(0, RITUALS_AFTER_WIN),
@@ -57,24 +60,40 @@ export function createGame(names: string[], seed: Seed, order: ConstellationId[]
   })
   const [deck, next] = shuffle(CONSTELLATION_IDS, seed)
   const constellationDeck = [...order, ...deck.filter((id) => !order.includes(id))]
-  return deal({
+  return {
     seed: next,
     players,
     dealer,
     round: 1,
     tiebreak: 0,
     inRound: names.map((_, seat) => seat),
-    phase: 'rituals',
+    phase: 'themes',
     turn: dealer,
     soFar: NEW_TURN,
     pending: null,
     todo: [],
-    constellation: constellationDeck[0],
+    // Only to have one. The first is not revealed before everyone has chosen.
+    constellation: CONSTELLATION_IDS[0],
     constellationDeck,
     winners: [],
     champion: null,
     log: [],
+  }
+}
+
+/** Someone chooses the themes for their own Tarot deck, any number of them. With the last player, the first round begins. */
+export function chooseThemes(state: TarokerState, seat: Seat, themes: readonly Theme[]): Outcome<TarokerState> {
+  if (state.phase !== 'themes') return refused('Themes are only chosen at the start of a game.')
+  if (!state.players[seat] || state.players[seat].themes) return refused('You have chosen your themes already.')
+  if (new Set(themes).size !== themes.length || !themes.every((theme) => THEMES.includes(theme))) return refused('There is no such theme.')
+  let next = withPlayer(state, seat, () => ({ themes: THEMES.filter((theme) => themes.includes(theme)) }))
+  if (next.players.some((player) => player.themes === null)) return allowed(next)
+  // In the order of their seats, whoever chose first.
+  next.players.forEach((player, other) => {
+    const [deck, seed] = tarotDeckFor(player.themes!, next.seed)
+    next = withPlayer({ ...next, seed }, other, () => ({ tarots: deck.slice(0, FIRST_TAROTS), tarotDeck: deck.slice(FIRST_TAROTS) }))
   })
+  return allowed(deal(next))
 }
 
 /** What a player has before a round has begun. */
@@ -97,7 +116,7 @@ const EMPTY_ROUND = {
  */
 function gather(state: TarokerState): TarokerState {
   const draws: TableCard[][] = state.players.map(({ draw }) => draw)
-  const decks = state.players.map(({ tarotDeck, usedTarots }) => [...tarotDeck, ...usedTarots])
+  const decks = state.players.map(({ tarotDeck, usedTarots }): HeldTarot[] => [...tarotDeck, ...usedTarots])
   const home = (cards: TableCard[], holder: Seat) => {
     for (const card of cards) {
       const owner = card.from ?? holder
@@ -108,8 +127,8 @@ function gather(state: TarokerState): TarokerState {
   state.players.forEach((player, seat) => {
     const stays = isKept(player)
     home([...player.hand.filter((card) => !stays(card)), ...player.discards, ...player.away, ...player.played.flatMap(({ cards }) => cards.map(({ card }) => card))], seat)
-    for (const { tarot, by, cards, isCopy } of player.played.flatMap(({ tarots }) => tarots)) {
-      if (!isCopy) decks[by].push(tarot)
+    for (const { held, by, cards } of player.played.flatMap(({ tarots }) => tarots)) {
+      if (!isCopy(held)) decks[by].push(held)
       home(cards, by)
     }
   })

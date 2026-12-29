@@ -2,7 +2,7 @@ import { isJoker, type Rank, type SuitedCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import { handOver, keyOf, type TableCard } from '../cards'
 import { rankPoints, type ScoredCard } from '../hands'
-import { withPlayer, type Attached, type PlayedHand, type Spot, type TarokerState } from '../state'
+import { isCopy, withPlayer, type Attached, type PlayedHand, type Spot, type TarokerState } from '../state'
 import type { TarokerView } from '../view'
 import type { PowerUse } from './effect'
 
@@ -77,8 +77,8 @@ export function offerings(view: TarokerView): PowerUse[] {
 export function throwOff(state: TarokerState, on: Spot, goes: (tarot: Attached, index: number) => boolean): TarokerState {
   const gone = state.players[on.seat].played[on.hand].tarots.filter(goes)
   let next = changeHand(state, on, ({ tarots }) => ({ tarots: tarots.filter((tarot) => !gone.includes(tarot)) }))
-  for (const { tarot, by, cards, isCopy } of gone) {
-    next = withPlayer(next, by, (player) => ({ usedTarots: isCopy ? player.usedTarots : [...player.usedTarots, tarot], discards: [...player.discards, ...cards] }))
+  for (const { held, by, cards } of gone) {
+    next = withPlayer(next, by, (player) => ({ usedTarots: isCopy(held) ? player.usedTarots : [...player.usedTarots, held], discards: [...player.discards, ...cards] }))
   }
   return next
 }

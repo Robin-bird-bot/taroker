@@ -482,5 +482,24 @@ export const sound = {
     tone(note(total, base), 0.16, { type: soft, v: 0.12 })
     tone(note(total, base) * 2, 0.1, { type: soft, v: 0.06, at: 0.03 })
   },
+  ooze: () => {
+    hiss(0.3, { f: 420, to: 160, v: 0.26 })
+    ;[150, 118, 170].forEach((f, i) => tone(f, 0.12, { type: soft, v: 0.2, at: i * 0.07, to: f * 0.6 }))
+  },
+  whip: (i = 0) => {
+    hiss(0.13, { f: 900, to: 3600, v: 0.2, kind: band, at: i * 0.05 })
+    tone(92, 0.2, { type: soft, v: 0.26, at: 0.06 + i * 0.05, to: 46 })
+  },
+  hexing: () => {
+    ;[0, 3, 6, 9].forEach((n, i) => tone(note(n, 311), 0.16, { type: soft, v: 0.1, at: i * 0.035, to: note(n, 311) * 1.4 }))
+    hiss(0.3, { f: 1200, to: 5200, v: 0.14, kind: band })
+    tone(70, 0.3, { type: soft, v: 0.26, at: 0.12, to: 40 })
+  },
+  /** An eye closes. */
+  shut: () => {
+    tone(196, 0.3, { type: soft, v: 0.16, to: 98 })
+    hiss(0.16, { f: 900, to: 200, v: 0.16 })
+    ;[1568, 2093].forEach((f, i) => tone(f, 0.24, { type: soft, v: 0.03, at: 0.06 + i * 0.05 }))
+  },
   comet: () => hiss(0.25, { f: 5200, to: 900, v: 0.15, kind: band }),
 }

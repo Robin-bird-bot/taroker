@@ -4,12 +4,14 @@ import type { HandId } from '../../games/taroker/hands'
 import { canPlayMore, discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
 import { tarotOf, type RitualId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
+import { THEMES } from '../../games/taroker/themes'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
 import { find } from '../feel/stage'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { canHide, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type Selection } from './picks'
 import { tierOf } from './scoring'
+import { keepThemes, lastThemes } from './themeChoice'
 import { act, arrangeHand, turnOver } from './store'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
 
@@ -22,6 +24,7 @@ export function useTable(
   others: Pick<TableActions, 'next' | 'openPanel' | 'openHand'>,
 ): { data: TableData; actions: TableActions } {
   const [selection, setSelection] = useState(NOTHING)
+  const [themes] = useState(lastThemes)
   // Several cards can be put back in one go, before the screen is redrawn. So the newest selection is also kept here.
   const newest = useRef(selection)
   const select = (next: Selection) => {
@@ -107,7 +110,7 @@ export function useTable(
     else sound.drop()
   }
   return {
-    data: tableData(view, selection, order, busy, closed),
+    data: tableData(view, selection, order, busy, closed, themes),
     actions: {
       ...others,
       pick,
@@ -135,6 +138,12 @@ export function useTable(
           const card = view.hand.find((held) => 'rank' in held && keys[0] === keyOf(held))
           if (card && 'rank' in card) act({ type: 'choose', seat: view.you, rank: card.rank })
         }
+      },
+      chooseThemes: (chosen) => {
+        const themes = THEMES.filter((theme) => chosen.includes(theme))
+        if (busy || !act({ type: 'themes', seat: view.you, themes })) return
+        sound.pick(5)
+        keepThemes(themes)
       },
       place: (ritual, partner) => {
         if (busy) return
