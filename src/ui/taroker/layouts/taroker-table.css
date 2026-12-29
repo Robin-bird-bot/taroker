@@ -180,7 +180,7 @@
   text-align: center;
   touch-action: inherit;
 }
-/* A little see-through, so played hands do not distract. The shadows have no blur: they are an outline that follows
+/* Solid, unless the player wants to see the sky behind them: then --solid is lower. The shadows have no blur: they are an outline that follows
    the stepped corners of the cards exactly */
 .hand-cards {
   --edge: color-mix(in srgb, var(--c) 80%, var(--felt));
@@ -189,7 +189,7 @@
   justify-content: center;
   width: max-content;
   margin: 0 auto;
-  opacity: 0.8;
+  opacity: var(--solid, 1);
   transition: opacity 0.15s;
   filter:
     drop-shadow(var(--o) 0 0 var(--edge)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--edge))
@@ -243,6 +243,14 @@
 }
 .hand-cards:has(.no-cards) { filter: none; }
 
+/* Names and points on the table have a hard dark edge, so that they read on any sky */
+.columns {
+  --q: calc(0.28 * var(--u));
+  --letter-edge:
+    var(--q) 0 0 #07050c, calc(-1 * var(--q)) 0 0 #07050c, 0 var(--q) 0 #07050c, 0 calc(-1 * var(--q)) 0 #07050c,
+    var(--q) var(--q) 0 #07050c, calc(-1 * var(--q)) var(--q) 0 #07050c, var(--q) calc(-1 * var(--q)) 0 #07050c, calc(-1 * var(--q)) calc(-1 * var(--q)) 0 #07050c;
+}
+
 /* Points that belong to a player and not to one of their hands */
 .gains {
   display: flex;
@@ -250,6 +258,7 @@
   justify-content: center;
   gap: calc(0.9 * var(--u));
   font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-shadow: var(--letter-edge);
 }
 .gains span {
   display: flex;
@@ -274,6 +283,7 @@
   font: calc(1.6 * var(--f)) / 1.1 Alagard, DotGothic, serif;
   color: var(--c);
   white-space: nowrap;
+  text-shadow: var(--letter-edge);
 }
 .hand-name b {
   margin-left: calc(0.2 * var(--f));

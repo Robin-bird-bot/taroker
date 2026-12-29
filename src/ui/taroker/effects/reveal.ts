@@ -1,13 +1,21 @@
 import type { ConstellationId } from '../../../games/taroker/constellations'
+import { isCue, loadCues, type Cue } from '../../feel/cues'
 import { shake } from '../../feel/moves'
 import { burst, ring } from '../../feel/particles'
 import { alive, dress, drop, frames, isSkipping, level, mix, move, nap, prop, skippable, speed, undress } from '../../feel/run'
 import { drawStars } from '../../feel/sky'
+import { isRare, loadSky } from '../../feel/skies'
 import { sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
 import { skyPlace } from '../layouts/columns'
 import { skyArt } from '../pieces'
-import { skyCard } from '../words'
+import { skyCard, type SkyInfo } from '../words'
+import { auroraReveal } from './reveals/aurora'
+import { blackHoleReveal } from './reveals/blackHole'
+import { invasionReveal } from './reveals/invasion'
+import { arrive, type Reveal } from './reveals/parts'
+import { ascendedReveal, risingReveal } from './reveals/risen'
+import { sceneReveal } from './reveals/space'
 import { sizeNow } from './table'
 
 /** The size of a Constellation's canvas, in its own pixels. */
@@ -16,21 +24,43 @@ const [WIDE, HIGH] = [137, 187]
 const fade = (element: Element, from: number, to: number, ms: number) =>
   move(element, frames((k) => ({ opacity: Math.round(mix(from, to, k) * 8) / 8 }), 8), ms, { fill: 'forwards' })
 
+/** The rare ones that arrive in a way of their own. */
+const OWN: Record<string, Reveal> = { 'black-hole': blackHoleReveal, invasion: invasionReveal, aurora: auroraReveal }
+const revealOf = ({ id, tier }: SkyInfo): Reveal => OWN[id] ?? (tier === 'rising' ? risingReveal : tier === 'ascended' ? ascendedReveal : sceneReveal)
+/** The music each of them needs. */
+const CUES: Record<string, Cue[]> = {
+  rising: ['calm', 'star', 'lines', 'swell', 'rising', 'settle'],
+  ascended: ['dread', 'fullmoon', 'star', 'lines', 'rise', 'ascended', 'settle'],
+  'black-hole': ['devour', 'ignite', 'release'],
+  invasion: ['calm', 'star', 'lines', 'swell', 'flicker', 'saucer', 'beam', 'gone', 'invasion', 'settle'],
+}
+const cuesOf = ({ id, tier }: SkyInfo): Cue[] => CUES[id] ?? CUES[tier] ?? (isCue(id) ? [id, 'settle'] : [])
+/** How long a reveal waits for its music, in milliseconds. After that it begins, and the music joins in. */
+const PATIENCE = 900
+
 /**
- * A round's Constellation: its stars come out one by one, lines join them, the figure glows into view and its name
- * lands. Then it shrinks into the table. `show` puts it on the table, just before it gets there. A press skips to the end.
+ * A round's Constellation arrives. `show` puts it on the table, just before it gets there. `roll` is the number of
+ * Uranus. A press skips to the end.
  */
-export async function reveal(id: ConstellationId, show: () => void) {
+export async function reveal(id: ConstellationId, show: () => void, roll = 0) {
   const table = stage.element
   if (!table || !level()) {
     show()
     return nap(300)
   }
-  await skippable(() => perform(id, table, show))
+  const sky = skyCard(id)
+  if (!isRare(sky)) return skippable(() => perform(sky, table, show))
+  void loadSky(sky)
+  await loadCues(cuesOf(sky), PATIENCE)
+  await skippable(async () => {
+    const arrival = arrive(sky, roll, table, show)
+    await revealOf(sky)(arrival)
+    drop(arrival.layer)
+  })
 }
 
-async function perform(id: ConstellationId, table: HTMLElement, show: () => void) {
-  const sky = skyCard(id)
+/** A basic one: its stars come out one by one, lines join them, the figure glows into view and its name lands. Then it shrinks into the table. */
+async function perform(sky: SkyInfo, table: HTMLElement, show: () => void) {
   const { u, shape } = stage
   const size = sizeNow()
   const isUpright = shape === 'upright'
@@ -53,8 +83,8 @@ async function perform(id: ConstellationId, table: HTMLElement, show: () => void
   box.style.cssText = `left:${(size.width / 2 - w / 2) * u}px;top:${top * u}px;width:${w * u}px;height:${h * u}px`
   const whole = add<HTMLImageElement>('img', 'whole', box)
   const figure = add<HTMLImageElement>('img', 'figure', box)
-  Object.assign(whole, { src: sky.figure ? skyArt(sky.figure) : skyArt(id, '-base'), alt: '' })
-  Object.assign(figure, { src: sky.figure ? skyArt(sky.figure, '-figure') : skyArt(id, '-card'), alt: '' })
+  Object.assign(whole, { src: skyArt(sky.figure!), alt: '' })
+  Object.assign(figure, { src: skyArt(sky.figure!, '-figure'), alt: '' })
   const canvas = add<HTMLCanvasElement>('canvas', '', box)
   const name = add('div', 'reveal-name')
   name.style.cssText = `top:${nameAt * u}px;--s:${{ computer: 11, sideways: 8, upright: 9 }[shape]}`
@@ -147,7 +177,7 @@ export function writeName(element: HTMLElement, name: string) {
 
 /** The Constellation in the table lights up for a moment, when it changes a hand. */
 export function flashSky() {
-  const inTable = find('.table-sky')
+  const inTable = find('.table-sky, .rare-sky')
   if (inTable && !isSkipping()) move(inTable, [{ opacity: 1, filter: 'brightness(3)' }, { opacity: 1, filter: 'none' }], 620)
 }
 export const skyLight = (hue: number) => `hsl(${hue} 85% 75%)`

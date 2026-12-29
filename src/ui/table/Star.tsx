@@ -16,6 +16,9 @@ export const Star = ({ on }: { on: boolean }) => (
   </svg>
 )
 
+/** The same star for an effect, which is not drawn by React. */
+export const starMarkup = `<svg class="star on" viewBox="-1 -1 11 11" shape-rendering="crispEdges"><path class="edge" d="${edge}"/><path class="fill" d="${fill}"/><path class="shine" d="${shine}"/></svg>`
+
 /** With this many rounds to win or more, a row of stars gets too long. One star and a number say it instead. */
 const TOO_MANY = 5
 /** Stars for rounds won, out of all that are needed. */

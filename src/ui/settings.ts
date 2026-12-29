@@ -6,6 +6,7 @@ export const CHOICES = {
   effects: ['full', 'calm', 'off'],
   speed: ['slow', 'normal', 'fast'],
   logView: ['all', 'fights'],
+  planets: ['turning', 'still'],
 } as const
 
 export interface Settings {
@@ -21,13 +22,15 @@ export interface Settings {
   /** How Warot's log was last read: everything or only the fights, and in pictures or in simple words. */
   logView: (typeof CHOICES.logView)[number]
   simpleLog: boolean
+  /** The planets on the table: balls that turn, or Wyatt's flat pictures. */
+  planets: (typeof CHOICES.planets)[number]
   /** Which look is used. Only one of each exists so far, so there is no screen for these yet. */
   tarotStyle: string
   deckTheme: string
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = 'taroker.settings'
 

@@ -29,6 +29,7 @@ import { Circle } from './Circle'
 import { AREA, columnsFor, type Columns } from './columns'
 import { Look, type Looking } from './Look'
 import { ritualArt, RitualItem, RitualSquare } from './Rituals'
+import { TableBorder } from './RareSky'
 import { TableSky } from './Sky'
 import { useCardWindow } from './useCardWindow'
 import './taroker-table.css'
@@ -209,15 +210,18 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${effects === 'off' ? 'still' : ''}`}
-      style={screenStyle(screen)}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${effects === 'off' ? 'still' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
+      data-tier={data.sky?.tier}
+      data-sky={data.sky?.id}
+      style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80 } as CSSProperties}
       inert={covered}
       onPointerOver={onOver}
       onPointerLeave={() => !isDragging.current && stopAiming()}
       onClickCapture={onAimClick}
     >
       <TableTop />
-      {data.sky && <TableSky key={data.sky.id} sky={data.sky} screen={screen} />}
+      {data.sky && <TableSky key={data.sky.id} sky={data.sky} number={data.skyNumber} screen={screen} />}
+      {data.sky && data.sky.border !== 'plain' && <TableBorder key={`border-${data.sky.id}`} sky={data.sky} screen={screen} />}
       <ul className="seats" style={place}>
         {players.map((player) => {
           const key = `seat-${player.seat}`

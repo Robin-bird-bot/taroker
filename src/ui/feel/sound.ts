@@ -2,7 +2,8 @@ import { settings } from '../settings'
 import { isSkipping, later } from './run'
 
 /*
- * Every sound, made on the spot from simple waves and noise. There are no sound files.
+ * Every sound but one kind, made on the spot from simple waves and noise. The music of the rare Constellations is
+ * recorded: see cues.ts.
  * `v` is loudness, `at` is when it starts, in seconds, and `to` is the pitch it slides to.
  */
 
@@ -37,6 +38,12 @@ export function listenForSound() {
     if (document.hidden) context?.suspend().catch(() => {})
     else context?.resume().catch(() => {})
   })
+}
+
+/** Where recorded music goes, at the chosen loudness. Null while there may be no sound. */
+export function speakers(): { context: AudioContext; volume: number } | null {
+  const volume = VOLUME[settings().sound]
+  return context && context.state === 'running' && volume > 0 ? { context, volume } : null
 }
 
 function ready(): { context: AudioContext; out: GainNode } | null {

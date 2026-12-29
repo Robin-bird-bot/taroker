@@ -9,6 +9,7 @@ import { Card } from '../cards/Card'
 import { useDeckImages } from '../cards/looks'
 import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
+import { vividness } from '../feel/sky'
 import { fetchThemePictures } from './effects/themeShow'
 import { go, goBack, type SetupPage } from '../router'
 import { useScreen } from '../table/screen'
@@ -114,7 +115,7 @@ function Playing({ state, order, closed }: { state: TarokerState; order: string[
   const hand = owner?.hands.find(({ id }) => open && 'hand' in open && id === open.hand)
 
   return (
-    <main className="taroker-table" style={data.sky ? ({ '--bg': `hsl(${data.sky.hue} 48% 7%)` } as CSSProperties) : undefined}>
+    <main className="taroker-table" style={data.sky ? ({ '--bg': `hsl(${data.sky.hue} ${48 * vividness(data.sky.saturation)}% 7%)` } as CSSProperties) : undefined}>
       <h1 className="sr-only">Taroker</h1>
       {screen && <SkyBehind sky={data.sky} screen={screen} />}
       <div ref={box} className="table-room">

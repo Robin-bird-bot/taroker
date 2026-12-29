@@ -79,8 +79,11 @@ function cloud(x: number, y: number) {
 /** Saturation and lightness of each step, darkest first. */
 const STEPS = [[48, 7], [56, 11], [60, 16], [62, 22], [64, 29]]
 
+/** How much of the usual colour the sky around the table keeps: a grey Constellation such as Mercury makes it grey. */
+export const vividness = (saturation = 80) => Math.min(1, saturation / 70)
+
 /** Soft clouds of one colour in five flat steps, brightest along the table's edge. */
-export function drawGlow(width: number, height: number, hue: number, table: { left: number; top: number; right: number; bottom: number }): HTMLCanvasElement {
+export function drawGlow(width: number, height: number, { hue, saturation: full }: { hue: number; saturation?: number }, table: { left: number; top: number; right: number; bottom: number }): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -98,7 +101,7 @@ export function drawGlow(width: number, height: number, hue: number, table: { le
   }
   steps.forEach((spots, i) => {
     const [saturation, light] = STEPS[i]
-    cx.fillStyle = `hsl(${hue + (i - 2) * 5} ${saturation}% ${light}%)`
+    cx.fillStyle = `hsl(${hue + (i - 2) * 5} ${saturation * vividness(full)}% ${light}%)`
     for (let j = 0; j < spots.length; j += 2) cx.fillRect(spots[j], spots[j + 1], 1, 1)
   })
   return canvas

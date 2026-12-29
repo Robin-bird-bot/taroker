@@ -93,7 +93,15 @@
   width: 100%;
   image-rendering: pixelated;
 }
+.sky-card canvas {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 137 / 187;
+  image-rendering: pixelated;
+}
 .sky-card p {
+  --e: calc(0.18 * var(--u));
   position: absolute;
   left: 11%;
   right: 11%;
@@ -104,7 +112,23 @@
   justify-content: center;
   text-align: center;
   font: calc(1.75 * var(--f)) / 1.25 DotGothic, monospace;
+  text-shadow: 0 var(--e) 0 #05020a, var(--e) 0 0 #05020a, calc(-1 * var(--e)) 0 0 #05020a, 0 calc(-1 * var(--e)) 0 #05020a;
 }
+.sky-card .long {
+  top: 74%;
+  height: 19%;
+  font-size: calc(1.62 * var(--f));
+}
+.sky-card .longest {
+  left: 9%;
+  right: 9%;
+  top: 73%;
+  height: 21%;
+  font-size: calc(1.52 * var(--f));
+}
+.sideways .sky-card p { font-size: calc(1.42 * var(--f)); }
+.sideways .sky-card .long,
+.sideways .sky-card .longest { font-size: calc(1.16 * var(--f)); }
 
 /* The two dots on the o in Boötes, which Alagard does not have */
 .umlaut {

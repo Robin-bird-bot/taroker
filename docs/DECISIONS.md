@@ -420,5 +420,13 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Blood Moon takes a victory and your newest Constellation from everyone under 100, the winner too. In a tiebreak it takes nothing
 - Invasion takes up to 3 random Tarots from each winner, back to their deck
 
+**Looks and music of the rare ones**
+- When a Constellation does something during a round, it lights up in the table and a few words appear on the portrait: "+1 play turn", "-1 victory"
+- What it takes or gives at the end of a round is shown before the winner is
+- In the small window with the Constellations somebody won, the text goes below the cards as soon as one of them is rare. On cards that small, long texts do not fit
+- Hands on the table are solid, so that the sky does not show through them. The eye button changes that
+- The music keeps its own speed. With Speed on fast it starts further on, so that its big moment still lands together with the picture
+- Uranus carries its number with it while it rolls in. In the prototype the number waits in the middle
+
 ## Open
 - Needed before star levels are added: Taroker question 7

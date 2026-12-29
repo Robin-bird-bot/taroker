@@ -119,8 +119,8 @@ See `docs/phases/phase-6b.md`.
 ## Phase 6c: rare Constellations and setting up a game
 See `docs/phases/phase-6c.md`.
 - [x] Blurry item art fixed
-- [ ] 25 Rising and 25 Ascended Constellations: rules, cards, reveals, tables, borders, music
-- [ ] 12 Planets and 6 Anomalies, and Cloudy Sky as a basic one
+- [x] 25 Rising and 25 Ascended Constellations: rules, cards, reveals, tables, borders, music
+- [x] 12 Planets and 6 Anomalies, and Cloudy Sky as a basic one
 - [x] Four ways the chances move, four levels, own odds
 - [x] The setup screen: Players, Game Rules, Tarots, Rituals, Constellations, Ready
 - [x] Turn timer

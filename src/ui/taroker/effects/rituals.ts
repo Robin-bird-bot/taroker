@@ -268,7 +268,7 @@ const newSky: Show = async ({ scene: from, to, set, entry, picks }) => {
     const { handSize, handsPerRound, discardsPerRound } = to
     scene = { ...scene, constellation: constellation!, handSize, handsPerRound, discardsPerRound, players: scene.players.map((player, i) => ({ ...player, handsLeft: to.players[i].handsLeft })) }
     set(scene)
-  })
+  }, to.roll)
   const fresh = to.tarots.filter((id) => !scene.tarots.includes(id))
   if (fresh.length > 0) {
     scene = { ...scene, tarots: to.tarots }

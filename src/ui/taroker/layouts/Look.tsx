@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, type CSSProperties } from 'react'
+import { isRare } from '../../feel/skies'
 import type { Screen, Shape } from '../../table/screen'
 import type { LookedAt } from '../looking'
 import { burdenArt, SkyCard } from '../pieces'
@@ -87,7 +88,7 @@ export function Look({ at, isTap, x, left, right, above, below, screen, onClose 
       ) : 'held' in at ? (
         <RitualList rituals={at.held.parts} />
       ) : won ? (
-        <div className="look-won" style={{ gap: u(GAP), gridTemplateColumns: `repeat(${across}, 1fr)` }}>
+        <div className={`look-won ${at.won.some(isRare) ? 'told-below' : ''}`} style={{ gap: u(GAP), gridTemplateColumns: `repeat(${across}, 1fr)` }}>
           {at.won.map((sky, i) => (
             <SkyCard key={i} sky={sky} />
           ))}

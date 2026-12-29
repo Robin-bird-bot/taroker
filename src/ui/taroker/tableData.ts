@@ -169,6 +169,8 @@ export interface TableData {
   round: string
   /** This round's Constellation. Null until it has been revealed. */
   sky: SkyInfo | null
+  /** The number it rolled for the round: only Uranus has one. */
+  skyNumber: number | null
   /** Who discarded how many cards. Empty when there is nothing to say. */
   message: string
   /** Set once the round or the game is over. */
@@ -334,6 +336,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     players,
     round: roundName(view),
     sky: view.isSkyHidden ? null : skyCard(view.constellation),
+    skyNumber: constellation(view.constellation).rolls ? view.roll : null,
     message: view.note ?? (stillChoosing(view).length > 0 ? waitingFor(view, stillChoosing(view)) : message(view)),
     ending: ending(view),
     spoken: spoken(view),

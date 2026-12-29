@@ -17,10 +17,11 @@ import { playAlone, showAnswer } from './effects/alone'
 import { foldBanners } from './effects/banners'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
 import { burnAtCircle, closeCircle, openCircle, outOfPortal, readyUp } from './effects/circle'
-import { drawUp, glowIn } from './effects/hand'
+import { drawUp, glowIn, holdsCard } from './effects/hand'
 import { layOut } from './effects/layOut'
 import { countTo, playOnHand, suitsOf } from './effects/onHand'
 import { recount, turnHandsUp } from './effects/recount'
+import { skyDoes } from './effects/skyDoes'
 import { reveal } from './effects/reveal'
 import { atOnce, fade, receive } from './effects/receiving'
 import { playRitual, putBack, takePicks } from './effects/rituals'
@@ -103,8 +104,21 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
       while (entry.did === 'cured' && isMore(to.log[at + 1])) together.push(to.log[++at] as Entry<'burden'>)
       const before = scene
       scene = await skippable(() => (entry.by ? atOnce : receive)(before, set, together))
+    } else if (entry.type === 'sky') {
+      // It often does the same to everyone at once.
+      const together = [entry]
+      const isSame = (each: (typeof to.log)[number]) => each?.type === 'sky' && each.did === entry.did && each.seat !== entry.seat
+      while (isSame(to.log[at + 1])) together.push(to.log[++at] as Entry<'sky'>)
+      const before = scene
+      scene = await skippable(() => underSky(before, set, together))
     } else if (entry.type === 'roundEnd') {
-      scene = await endRound(scene, now, set)
+      // What the Constellation takes or gives at the end of a round is shown before the winner is.
+      const dues: Entry<'sky'>[] = []
+      for (let next = to.log[at + 1]; next?.type === 'sky'; next = to.log[at + 1]) {
+        dues.push(next)
+        at++
+      }
+      scene = await endRound(scene, now, set, dues)
       if (now.phase === 'gameOver') rest = scene
     } else if (entry.type === 'ritual') {
       if (entry.seat === you && (entry.did === 'away' || (entry.did === 'placed' && known > 0))) {
@@ -225,7 +239,7 @@ async function dealRound(from: TarokerScene, to: TarokerScene, set: SetScene): P
   await reveal(to.constellation, () => {
     scene = { ...scene, isSkyHidden: false }
     set(scene)
-  })
+  }, to.roll)
   scene = await drawUp(scene, to, set)
   scene = { ...scene, tarots: to.tarots }
   set(scene)
@@ -340,6 +354,24 @@ async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   set(scene)
   return toDiscards(scene, set, flights)
 }
+/** The Constellation did something. What you lose or get back by it moves at once, new cards come with the next ones you draw. */
+async function underSky(from: TarokerScene, set: SetScene, entries: Entry<'sky'>[]): Promise<TarokerScene> {
+  let scene = entries.reduce((next, { seat, plays = 0 }) => (plays ? withPlayer(next, seat, ({ handsLeft }) => ({ handsLeft: handsLeft + plays })) : next), from)
+  const yours = entries.find(({ seat }) => seat === from.you)
+  const { did, own = {} } = yours ?? {}
+  const cards = did === 'threw' || did === 'took' ? (own.cards ?? []) : []
+  const flights = cards.filter((card) => holdsCard(scene.hand, card)).map((card) => {
+    const element = fanCard(keyOf(card))
+    return { card, face: element && faceOfCard(card), pose: element && poseOf(element) }
+  })
+  const back = did === 'back' ? (own.tarots ?? []).filter((held) => !scene.tarots.includes(held)) : []
+  const lost = did === 'took' ? (own.tarots ?? []) : []
+  scene = { ...scene, hand: without(scene.hand, flights.map(({ card }) => card)), tarots: [...scene.tarots.filter((held) => !lost.includes(held)), ...back] }
+  set(scene)
+  const [, thrown] = await Promise.all([skyDoes(entries, from.you), flights.length > 0 ? toDiscards(scene, set, flights) : scene, back.length > 0 && glowIn(back)])
+  return thrown
+}
+
 async function toDiscards(scene: TarokerScene, set: SetScene, flights: { card: TableCard; face: HTMLElement | null; pose: Pose | null }[]): Promise<TarokerScene> {
   await Promise.all(
     flights.map(async ({ card, face, pose }, i) => {
@@ -356,10 +388,15 @@ async function toDiscards(scene: TarokerScene, set: SetScene, flights: { card: T
 }
 
 /** The winners' portraits burst in their colours. Their star comes with the ending. Losing the game burns your hand. */
-async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
+async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene, dues: Entry<'sky'>[]): Promise<TarokerScene> {
   // Time to take in the last hand.
   await nap(600)
   from = await turnHandsUp(from, to, set)
+  if (dues.length > 0) {
+    const before = from
+    from = await skippable(() => underSky(before, set, dues))
+    await nap(500)
+  }
   const lost = to.phase === 'gameOver' && !to.champions.includes(to.you)
   const hand = lost
     ? inFan().map((element) => {

@@ -53,10 +53,10 @@ export function columnsFor({ shape, height }: Screen, players: number, mostHands
 type Size = Pick<Screen, 'shape' | 'width' | 'height'>
 
 /** The table's own edge, from the top and bottom of the screen. The same numbers are in taroker-table.css. */
-const EDGE: Record<Shape, { top: number; bottom: number }> = {
-  computer: { top: 16.8, bottom: 20 },
-  sideways: { top: 10, bottom: 11.2 },
-  upright: { top: 19.4, bottom: 35.3 },
+const EDGE: Record<Shape, { side: number; top: number; bottom: number }> = {
+  computer: { side: 2, top: 16.8, bottom: 20 },
+  sideways: { side: 0.6, top: 10, bottom: 11.2 },
+  upright: { side: 0.4, top: 19.4, bottom: 35.3 },
 }
 const ROW: Record<Shape, { card: number; across: number; up: number }> = {
   computer: { card: 13, across: 92, up: 1 },
@@ -151,6 +151,12 @@ export function windowPlace({ shape, width, height }: Size, high: number, avoid:
 
 /** The canvas every Constellation is drawn on. */
 const SKY = { width: 137, height: 187 }
+/** Where the table itself is on the screen, in units. */
+export function feltPlace({ shape, width, height }: Size) {
+  const { side, top, bottom } = EDGE[shape]
+  return { left: side, top, width: width - side * 2, height: height - top - bottom }
+}
+
 /** Where a Constellation lies in the table. Each figure is as large as fits, by its height or its width. `box` is where the figure is on its canvas. */
 export function skyPlace({ shape, width, height }: Size, [left, top, right, bottom]: number[]) {
   const edge = EDGE[shape]

@@ -167,5 +167,15 @@ button.ritual-row:focus-visible { outline: calc(0.35 * var(--u)) solid var(--pap
 .look .ritual-row > .ritual-item { --item: calc(6.5 * var(--u)); }
 .look-won { display: grid; }
 .look-won .sky-card p { left: 7%; right: 7%; font-size: calc(1.35 * var(--f)); line-height: 1.1; }
+/* What a rare one does takes more words than fit on so small a card, so they go below it */
+/* The same size for all of them, however long they are */
+.look .told-below .sky-card p {
+  font-size: calc(1.32 * var(--f));
+  position: static;
+  height: auto;
+  margin: calc(0.7 * var(--u)) 0 calc(0.3 * var(--u));
+  line-height: 1.2;
+  text-shadow: none;
+}
 .look p { text-align: center; }
 .look .ritual-list { gap: calc(0.6 * var(--u)); }

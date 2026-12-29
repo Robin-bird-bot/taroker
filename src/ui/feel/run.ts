@@ -110,6 +110,10 @@ export function settle(root: Element | null) {
 /** Runs when everything is stopped. For the drawing code to clear its own lists. */
 export const onStop = (cleanup: () => void) => void cleanups.add(cleanup)
 
+/** Runs when the player skips to the end. For what cannot jump there by itself. */
+const skips = new Set<() => void>()
+export const onSkip = (cleanup: () => void) => void skips.add(cleanup)
+
 /** Ends every effect: leaving, turning the phone, a new game. */
 export function stopShows() {
   run++
@@ -123,6 +127,7 @@ export function stopShows() {
 export function skipShow() {
   if (skipping) return
   skipping = true
+  for (const cleanup of skips) cleanup()
   for (const end of [...waiting]) end()
   for (const element of props) {
     for (const animation of element.getAnimations({ subtree: true })) {
