@@ -7,6 +7,11 @@ Two card games that share one deck of tarot art, playable on a computer or a pho
 
 The plan is in `docs/ROADMAP.md`. Open `design/card-lab.html` to see every card.
 
+## On the web
+https://robin-bird-bot.github.io/taroker/
+
+Every push to `main` builds the game and puts it there, after a minute or two. `.github/workflows/publish.yml` does that. On GitHub, Settings, Pages, Source has to be "GitHub Actions": with "Deploy from a branch" the page stays blank, because a browser cannot run the source files.
+
 ## Running it
 Needs [Node.js](https://nodejs.org). In a terminal, inside this folder:
 
