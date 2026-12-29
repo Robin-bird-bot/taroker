@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
@@ -10,6 +10,7 @@ import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
 import { Pile } from '../../table/Pile'
 import { Portrait } from '../../table/Portrait'
+import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { LivePicture } from '../../feel/LivePicture'
@@ -85,16 +86,16 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     return () => setFan(LOW)
   }, [picksCard])
 
-  // Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
-  const press = useRef<(Pointer & { lane: number; isDrag: boolean }) | null>(null)
+  // A press on the table. Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
+  const press = useRef<(Pointer & Press & { lane: number | null }) | null>(null)
   const [isDragging, setDragging] = useState(false)
   const reading = useWindow(table, data, covered || isDragging)
-  /** The click a browser sends after a drag is not a click on a card. */
-  const swallow = useRef(false)
+  const under = (spot: Pointer) => topLayer(layersAt(spot, 'data-key'))
+  const laneOf = (key: string) => lanes.find(({ side, lane }) => `${side}-${lane}` === key)
   const onMove = useEffectEvent((event: PointerEvent) => {
     const from = press.current
-    if (!from) return
-    if (!data.canAttack) return letGo()
+    if (!from || from.lane === null) return
+    if (!data.canAttack) return from.isDrag ? letGo() : undefined
     if (!from.isDrag) {
       if (Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < WOBBLE) return
       from.isDrag = true
@@ -115,36 +116,50 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   }
   const onUp = useEffectEvent((event: PointerEvent) => {
     const from = press.current
-    if (!from?.isDrag) return letGo()
-    const target = event.type === 'pointerup' ? targetAt(event) : null
+    if (!from || !event.isPrimary) return
+    const isOver = event.type === 'pointerup' && !covered
+    const end = letGoOf(from, isOver ? under(event) : null, isOver && from.isDrag ? (targetAt(event)?.dataset.lane ?? null) : null)
     letGo()
-    swallow.current = true
-    if (target) actions.attack(from.lane, Number(target.dataset.lane))
-    else actions.lift(null)
+    if (end.do === 'use') actions.use(end.use)
+    else if (end.do === 'tap') tap(end.place)
+    else if (end.do === 'hit') actions.attack(from.lane!, Number(end.target))
+    else if (end.do === 'putBack') actions.lift(null)
+    // `pick`: it already was, when the drag began.
+  })
+  const tap = (key: string) => {
+    const at = laneOf(key)
+    if (!at) return
+    setFan(LOW)
+    actions.tapLane(at.side, at.lane)
+  }
+  const onDown = useEffectEvent((event: PointerEvent) => {
+    if (!event.isPrimary) return
+    letGo()
+    if (covered || event.button !== 0 || taken.has(event)) return
+    const on = under(event)
+    const at = on?.place && laneOf(on.place)
+    if (!on || !at) return
+    const canDrag = at.side === 'you' && typeof at.lane === 'number' && at.card && data.canAttack && !on.use
+    press.current = { clientX: event.clientX, clientY: event.clientY, on, lane: canDrag ? (at.lane as number) : null, isDrag: false }
+    // Lets the arrow find the card under a finger that began on this one.
+    if (event.target instanceof Element && event.target.hasPointerCapture(event.pointerId)) event.target.releasePointerCapture(event.pointerId)
   })
   useEffect(() => {
     const move = (event: PointerEvent) => onMove(event)
     const up = (event: PointerEvent) => onUp(event)
-    const down = () => void (swallow.current = false)
-    window.addEventListener('pointerdown', down, true)
+    const down = (event: PointerEvent) => onDown(event)
+    window.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     return () => {
-      window.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       aimOff()
     }
   }, [])
-  const onDown = (event: ReactPointerEvent, { side, lane, card }: TableLane) => {
-    if (side !== 'you' || typeof lane !== 'number' || !card || !data.canAttack || event.button !== 0) return
-    if (event.target instanceof Element && event.target.closest('.use')) return
-    press.current = { clientX: event.clientX, clientY: event.clientY, lane, isDrag: false }
-    // Lets the arrow find the card under a finger that began on this one.
-    if (event.target instanceof Element && event.target.hasPointerCapture(event.pointerId)) event.target.releasePointerCapture(event.pointerId)
-  }
 
   // Pointing at a target with a mouse shows the arrow before the click.
   const picked = lanes.find((lane) => lane.isPicked)
@@ -215,12 +230,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             style={at(typeof lane.lane === 'number' ? places.lane(lane.side, lane.lane) : data.extraSpot ? places.around(data.extraSpot) : places.extra(lane.side))}
             isAimed={aimed === `${lane.side}-${lane.lane}`}
             actions={actions}
-            onDown={(event) => onDown(event, lane)}
-            onTap={(event) => {
-              if (swallow.current && event.detail !== 0) return
-              setFan(LOW)
-              actions.tapLane(lane.side, lane.lane)
-            }}
+            onTap={() => tap(`${lane.side}-${lane.lane}`)}
           />
         ))}
       </div>
@@ -387,11 +397,11 @@ interface LaneProps {
   style: CSSProperties
   isAimed: boolean
   actions: TableActions
-  onDown: (event: ReactPointerEvent) => void
-  onTap: (event: ReactMouseEvent) => void
+  onTap: () => void
 }
 
-function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, uses }, style, isAimed, actions, onDown, onTap }: LaneProps) {
+/** Presses on it are worked out by the table. Only the keyboard uses the buttons' own clicks, which have no `detail`. */
+function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, uses }, style, isAimed, actions, onTap }: LaneProps) {
   const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, sent: typeof lane !== 'number' }
   return (
     <div
@@ -401,10 +411,9 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
       data-side={side}
       data-lane={lane}
       data-target={isTarget || undefined}
-      onPointerDown={onDown}
     >
       <div className="lane-face">
-        <button className="lane-tap" aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={onTap}>
+        <button className="lane-tap" aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={(event) => event.detail === 0 && onTap()}>
           {card ? (
             <>
               <Card item={card.item} game="warot" decorative />
@@ -417,7 +426,7 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
         {uses.length > 0 && (
           <div className="uses">
             {uses.map(({ id, name, text, cost, orAny, reason }) => (
-              <button key={id} className="tb go named gems use" aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={() => actions.use(id)}>
+              <button key={id} className="tb go named gems use" data-use={id} aria-label={`${name}: ${text}`} disabled={reason !== null} onClick={(event) => event.detail === 0 && actions.use(id)}>
                 {name}
                 {cost.length > 0 && (
                   <span className="use-cost">

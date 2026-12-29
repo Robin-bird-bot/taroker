@@ -186,7 +186,7 @@ function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: Perk
     mighty: `${capital(your)} ${the(first)} has +${amount} attack this turn`,
     taunt: `${capital(your)} ${the(first)} is taunting. Attacks can only go for it`,
     'time-bomb': `${capital(your)} ${the(first)} is a Time Bomb`,
-    subterfuge: first && second ? `${capital(theCard(first))} came in${place} and ${theCard(second)} went to ${your} hand` : `${who} swapped the card${place} for an Ace`,
+    subterfuge: `${capital(theCard(first ?? null))} came in${place} and ${theCard(second ?? null)} went to ${your} hand`,
     'shield-pack': `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
     commander: first ? `${capital(your)} ${bare(first)} attacks as well` : `${who} sent another card to attack`,
     organize: `All of ${your} cards attack`,

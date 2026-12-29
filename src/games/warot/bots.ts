@@ -258,7 +258,8 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   const scoreHandUse = (key: string, lane: Lane): number => {
     const { card, numbers: now, use } = inHand(key)
     if (use!.id === 'ranged') return attackWith(card, Math.max(0, (now?.attack ?? 0) - 2), lane, 0) + 0.1
-    if (use!.id === 'subterfuge') return 0.55 + worthInHand(key) - worthAt(lane)
+    // It is meant to go unnoticed, so rather not where the other player can see the card, or a shield draws the eye.
+    if (use!.id === 'subterfuge') return 0.55 + worthInHand(key) - worthAt(lane) - (me.lanes[lane]!.open || me.lanes[lane]!.shield > 0 ? 0.35 : 0)
     return me.lanes[lane]!.shield >= 10 ? -1 : 0.1 + 0.3 * worthAt(lane)
   }
 

@@ -8,6 +8,7 @@ import {
   type FanButton, type Fanned, type FanSize, type FanState, type Point,
 } from './fanLayout'
 import { moveTo, moveToGap } from './order'
+import { taken } from './press'
 import type { Screen } from './screen'
 import './table.css'
 
@@ -273,6 +274,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     if (onTwice && last && performance.now() - last.at < TWICE.time && Math.hypot(event.clientX - last.clientX, event.clientY - last.clientY) < TWICE.far) {
       // It belongs to the card of the first tap, whatever has come under the finger since: its neighbour, or a lane.
       swallow.current = true
+      taken.add(event)
       press.current = { id: last.id, clientX: event.clientX, clientY: event.clientY, canPick: true, isTwice: true }
       return
     }
@@ -280,14 +282,19 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const card = track(event)
     if (card === null) return
     swallow.current = true
+    taken.add(event)
     press.current = { id: visible[card].id, clientX: event.clientX, clientY: event.clientY, canPick }
     if (touch) holding.current = window.setTimeout(() => grab(), HOLD)
   })
   const onUp = useEffectEvent((event: PointerEvent) => {
     const from = press.current
     if (!from || !event.isPrimary) return
+    const { isOut = false, slot = null } = dragging.current ?? {}
     drop(event)
-    const isTap = !letGo() && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) <= WOBBLE
+    const wasDrag = letGo()
+    // A drag that ends on the card it began on was a click with an unsteady hand.
+    if (wasDrag && event.pointerType !== 'touch' && !isOut && slot === null && inRaised[reached(event).card ?? -1]?.id === from.id) return pick(from.id)
+    const isTap = !wasDrag && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) <= WOBBLE
     tapped.current = isTap && !from.isTwice ? { id: from.id, at: performance.now(), clientX: event.clientX, clientY: event.clientY } : null
     if (isTap && from.isTwice) {
       // The first tap may have put it down already. Then there is nothing left to do.

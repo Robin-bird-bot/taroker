@@ -2,7 +2,7 @@ import { isJoker } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { arrive } from './entering'
 import { attack, originOf } from './fights'
-import { giveShield, leaveTable, type Held } from './cards'
+import { giveShield, leaveTable, standIn, type Held } from './cards'
 import { namedOf, perkEntry } from './log'
 import { canPay, pay } from './mana'
 import { perkWith } from './numbers'
@@ -50,7 +50,7 @@ export const HAND_USES: Record<NonNullable<PerkEffect['handUse']>, HandUse> = {
     resolve(state, seat, held, lane, perk) {
       const { hand, lanes } = state.players[seat]
       const back = lanes[lane]!
-      const next = withLane(withPlayer(state, seat, { hand: [...hand.filter((other) => other !== held), leaveTable(back)] }), seat, lane, held)
+      const next = withLane(withPlayer(state, seat, { hand: [...hand.filter((other) => other !== held), leaveTable(back)] }), seat, lane, standIn(held, back))
       return arrive(note(next, perkEntry(seat, perk, null, { lane, cards: [namedOf(held), namedOf(back)] })), seat, lane)
     },
   },

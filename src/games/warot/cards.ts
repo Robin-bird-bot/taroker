@@ -79,6 +79,14 @@ export const turnBack = (held: Held): Held => ({ ...mark(held, { was: undefined,
 /** What stays on a card when it leaves the table. */
 export const leaveTable = (held: Held): Held =>
   held.marks ? mark(plain(held), { glowing: held.marks.glowing, hidden: held.marks.hidden, deaths: held.marks.deaths }) : held
+/**
+ * This card takes the other one's place in a lane, and the other player may not notice. So whatever they could see
+ * there stays in the lane: what stands in front of it, what it does to others, and whether it lies face up.
+ */
+export function standIn(held: Held, back: Held): Held {
+  const { shield, shieldFrom, taunting, bomb } = back.marks ?? {}
+  return mark(held, { ...held.marks, shield, shieldFrom, taunting, bomb, ...(isOpen(back) && { revealed: true }) })
+}
 export const addEffect = (held: Held, effect: Effect): Held => mark(held, { effects: [...(held.marks?.effects ?? []), effect] })
 /** A shield in front of a card. A lower one never replaces a higher one. */
 export const giveShield = (held: Held, shield: number, shieldFrom?: Origin): Held =>

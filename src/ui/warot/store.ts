@@ -72,12 +72,13 @@ export function act(action: WarotAction): boolean {
   return true
 }
 
-/** The bot makes one move. */
+/** The bot makes one move. If you cannot see any of it, it goes straight on: a pause would tell you that something happened. */
 export function botMove() {
   if (!table || !warot.waitingFor(table.state).includes(RIVAL)) return
+  const before = JSON.stringify(warot.viewFor(table.state, YOU))
   const { action, memory } = chooseMove(warot.viewFor(table.state, RIVAL), table.memory)
   table = { ...table, memory }
-  act(action)
+  if (act(action) && JSON.stringify(warot.viewFor(table.state, YOU)) === before) botMove()
 }
 
 /** For the Test panel only: puts the game into another position without a move. */

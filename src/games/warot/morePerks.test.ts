@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isJoker } from '../../engine/cards'
 import { warot } from './rules'
-import { act, asked, attack, card, choose, lanesOf, lastFight, names, pair, pass, playCard, refuse, seen, table, use, useHand, useTarot, type Side } from './testing'
+import { act, asked, attack, card, choose, lanesOf, lastFight, names, pair, pass, perk, playCard, refuse, seen, table, use, useHand, useTarot, type Side } from './testing'
 
 const mana = (state: ReturnType<typeof table>, seat = 0) => state.players[seat].mana
 const lost = (state: ReturnType<typeof table>) => state.players.map((player) => names(player.lost))
@@ -351,6 +351,35 @@ describe('Aces', () => {
     expect(state.players[0].hand[0].marks).toBeUndefined()
     expect(refuse(start, useHand('0-3', 1))).toBe('It cannot be used on that.')
     expect(view(state)).not.toContain('"rank":"A"')
+  })
+  it.each<[string, Side['marks']]>([
+    ['nothing on it', [{}]],
+    ['a shield', [{ shield: 3 }]],
+    ['a shield from a Hidden card', [{ shield: 5, shieldFrom: { perk: perk('bodyguard 8'), unseenBy: 1 } }]],
+    ['a Taunt and a bomb', [{ taunting: true, bomb: perk('time-bomb 3') }]],
+    ['a lamb', [{ lamb: true }]],
+  ])('Subterfuge is a complete secret: the other player sees exactly the same before and after, with %s', (_, marks) => {
+    const start = table({ lanes: ['3S', '7S'], marks, hand: ['AW', 'KS'], perks: ['subterfuge A'] }, { lanes: ['KC', '4C'], hand: ['5C'] })
+    const state = act(start, useHand('0-2', 0))
+    expect(lanesOf(state, 0)[0]).toBe('wands-A')
+    expect(warot.viewFor(state, 1)).toEqual(warot.viewFor(start, 1))
+    // Whoever did it still reads about it.
+    expect(warot.viewFor(state, 0).log.at(-1)).toMatchObject({ type: 'perk', perk: { id: 'subterfuge' }, cards: [{ card: card('AW') }, { card: card('3S') }] })
+  })
+  it('Subterfuge on a card that lies face up leaves the Ace face up, and says nothing about it', () => {
+    for (const marks of [{ revealed: true }, { glowing: true }] as const) {
+      const start = table({ lanes: ['5C', '7S'], marks: [marks], hand: ['AW'], perks: ['subterfuge A'] }, { lanes: ['KC'] })
+      const state = act(start, useHand('0-2', 0))
+      const [before, after] = [start, state].map((each) => warot.viewFor(each, 1))
+      expect(before.players[0].lanes[0]?.card).toEqual(card('5C'))
+      expect(after.players[0].lanes[0]).toMatchObject({ card: card('AW'), open: true, glowing: false })
+      expect({ ...after, players: null }).toEqual({ ...before, players: null })
+      expect(after.players[0].cardsInHand).toBe(1)
+    }
+  })
+  it('a perk nobody hears about stays a secret when the card is Hidden as well', () => {
+    const start = table({ lanes: ['KS'], marks: [{ hidden: true }], hand: ['4S'], perks: ['mighty K'], mana: { white: 4 } }, { lanes: ['3C'] })
+    expect(warot.viewFor(act(start, use(0, 'mighty')), 1).log).toEqual(warot.viewFor(start, 1).log)
   })
   it('Poisoner takes 6 defense from the card that kills it, for the round', () => {
     const state = seen(act({ ...table({ lanes: ['AP', '3S'], perks: ['poisoner A'] }, { lanes: ['9C'] }), turn: 1 }, attack(0, 0, 1)))

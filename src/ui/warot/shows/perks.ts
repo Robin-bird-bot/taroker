@@ -64,16 +64,17 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
     shieldUp(t, seat, lane!)
     await nap(360)
   },
-  async subterfuge(t, { seat, lane }, isYou) {
-    const pose = isYou ? handPose(t) : theirHand()
-    const element = laneOf(t.sideOf(seat), lane!)
+  // Only ever seen by whoever did it.
+  async subterfuge(t, { lane }) {
+    const pose = handPose(t)
+    const element = laneOf('you', lane!)
     t.show(t.outcome())
-    begin(putDown(element, pose, LINES[t.sideOf(seat)]))
+    begin(putDown(element, pose, LINES.you))
     sound.whoosh()
     await nap(260)
     flare(element, 'subterfuge')
     await nap(200)
-    if (isYou) await entrance(t, [lane!])
+    await entrance(t, [lane!])
   },
   async backup(t, { seat, lane }, isYou) {
     const pose = isYou ? handPose(t) : theirHand()

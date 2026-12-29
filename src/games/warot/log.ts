@@ -162,13 +162,14 @@ function fightFor(entry: FightEntry, you: Seat): FightEntry {
 const TOLD: Partial<Record<PerkId, 'nothing' | 'used' | 'cards' | 'lane'>> = {
   // Like a Mine: only the mana goes down.
   mighty: 'nothing',
+  // Not even that it happened.
+  subterfuge: 'nothing',
   lamb: 'used',
   taunt: 'cards',
   'time-bomb': 'cards',
   devouring: 'cards',
   // Where the card is shows on the table.
   shapeshifter: 'lane',
-  subterfuge: 'lane',
   bodyguard: 'lane',
   'shield-pack': 'lane',
   backup: 'lane',
@@ -202,8 +203,8 @@ function readBy(entry: LogEntry, you: Seat): LogEntry | null {
       return isMine || entry.became === undefined ? entry : { ...entry, became: null }
     case 'perk': {
       if (isMine || !entry.perk) return entry
+      if (TOLD[entry.perk.id] === 'nothing') return null
       const told = entry.secret ? 'used' : TOLD[entry.perk.id]
-      if (told === 'nothing') return null
       if (told === 'used') return { type: 'perk', seat: entry.seat, perk: null, lane: null, cards: [] }
       if (told === 'cards') return { ...entry, lane: entry.perk.id === 'devouring' ? null : entry.lane, cards: entry.cards.map((named) => namedFor(named, entry.seat, you)) }
       return { ...entry, lane: told === 'lane' ? entry.lane : null, cards: entry.cards.map(() => ({ card: null })) }
