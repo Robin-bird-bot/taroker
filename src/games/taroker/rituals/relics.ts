@@ -1,10 +1,10 @@
-import { shuffle } from '../../../engine/random'
 import { canPlayAlone, playAlone } from '../altar'
 import { cure } from '../burdens/stacks'
 import { keyOf } from '../cards'
-import { constellation, CONSTELLATION_IDS, type ConstellationId } from '../constellations'
+import { constellation, type ConstellationId } from '../constellations'
 import { drawCards, drawRituals, drawTarots, dropCards, handsPerTurn, payTarots, refill, takeIn } from '../drawing'
 import { placesIn } from '../settings'
+import { lookAhead, putBack } from '../skies'
 import { noteRitual, withPlayer, type TarokerState } from '../state'
 import { soon, type Task } from '../tasks'
 import { ask } from './asking'
@@ -22,13 +22,6 @@ function changeSky(state: TarokerState, sky: ConstellationId): TarokerState {
     next = drawTarots(next, seat, now.extraTarots ?? 0)
   }
   return next
-}
-/** Makes sure there are enough Constellations left to look at. */
-function enoughSkies(state: TarokerState, count: number): TarokerState {
-  if (state.constellationDeck.length >= count) return state
-  const won = state.players.flatMap((player) => player.constellations)
-  const [more, seed] = shuffle(CONSTELLATION_IDS.filter((id) => id !== state.constellation && !won.includes(id) && !state.constellationDeck.includes(id)), state.seed)
-  return { ...state, seed, constellationDeck: [...state.constellationDeck, ...more] }
 }
 
 export const RELICS: Record<number, RitualEffect> = {
@@ -107,14 +100,14 @@ export const RELICS: Record<number, RitualEffect> = {
   /* Expansion */ 68: { holds: 2, enters: refill },
   /* Stars */ 69: {
     enters(state, seat) {
-      const next = enoughSkies(state, 3)
-      return ask(next, seat, 69, 'constellations', next.constellationDeck.slice(0, 3))
+      const [skies, next] = lookAhead(state, 3)
+      return ask(next, seat, 69, 'constellations', skies)
     },
     chosen(state, { seat, options }, [picked]) {
       const sky = picked as ConstellationId
       const others = options.filter((id) => id !== picked) as ConstellationId[]
-      const constellationDeck = [...state.constellationDeck.slice(options.length), ...others]
-      return changeSky(noteRitual({ ...state, constellationDeck }, seat, 69, 'chose', { constellation: sky }), sky)
+      const skies = { ...others.reduce(putBack, state.skies), last: sky }
+      return changeSky(noteRitual({ ...state, skies }, seat, 69, 'chose', { constellation: sky }), sky)
     },
   },
   /* Protection */ 70: { protects: () => true },

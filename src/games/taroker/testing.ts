@@ -6,6 +6,7 @@ import { clean, isBlind, keyOf, mark, nameOf, type Marks, type TableCard } from 
 import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import type { HandId } from './hands'
 import { choosers } from './altar'
+import { newSkies } from './skies'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
 import { RITUAL_IDS, partsOf } from './rituals'
@@ -33,7 +34,7 @@ export const QUIET: ConstellationId = 'canis-major'
  */
 export function altarStart(seats = 3, seed = 5, sky: ConstellationId = QUIET): TarokerState {
   const state = withThemes(createGame(['You', 'Ash', 'Vesper', 'Rook'].slice(0, seats), seed, STANDARD, [sky]))
-  return { ...state, round: 3, constellationDeck: Array(40).fill(sky) }
+  return { ...state, round: 3, skies: newSkies(Array(40).fill(sky)) }
 }
 /** Everyone chooses these themes, or none. */
 export const withThemes = (state: TarokerState, ...themes: Theme[]): TarokerState =>

@@ -56,7 +56,7 @@ describe('the window for an item at work', () => {
     const questions: Pending[] = [
       ...[58, 79, 80].map((ritual) => pick(ritual, 'ranks', [...RANKS], ritual === 58 ? 3 : 4)), pick(235, 'ranks', ['4', '5']), pick(237, 'ranks', ['4', '9', 'K']),
       pick(57, 'suits', [...SUITS]), pick(217, 'suits', [...SUITS], 2), pick(61, 'hand', hand.map(keyOf)), pick(67, 'hand', hand.slice(0, 2).map(keyOf)), pick(243, 'hand', hand.map(keyOf)),
-      pick(62, 'deck', [...draw.slice(0, 4), ...draw.slice(-4)].map(keyOf), 8), pick(69, 'constellations', state.constellationDeck.slice(0, 3)),
+      pick(62, 'deck', [...draw.slice(0, 4), ...draw.slice(-4)].map(keyOf), 8), pick(69, 'constellations', ['leo', 'virgo', 'libra']),
       ...[72, 73, 81, 236].map((ritual) => pick(ritual, 'rituals', ['85', '75'])),
     ]
     for (const question of questions) {

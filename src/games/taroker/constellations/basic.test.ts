@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import data from '../../data/constellations.json'
-import { CONSTELLATION_IDS, type ConstellationId } from './constellations'
-import { discardAction, playAction, taroker } from './rules'
-import { handsFrom, scoreHand } from './scoring'
-import { act, cards, hold, refusal, start, table, totals } from './testing'
+import data from '../../../data/constellations.json'
+import { BY_TIER, type ConstellationId } from '.'
+import { discardAction, playAction, taroker } from '../rules'
+import { handsFrom, scoreHand } from '../scoring'
+import { act, cards, hold, refusal, start, table, totals } from '../testing'
 
 const worth = (sky: ConstellationId, text: string) => scoreHand(cards(text), sky)!.total
 
-it('has an effect for each of the 25 cards, and no others', () => {
-  expect([...CONSTELLATION_IDS].sort()).toEqual(data.map(({ id }) => id).sort())
+it('has an effect for each of the 25 cards and Cloudy Sky, and no others', () => {
+  expect([...BY_TIER.basic].sort()).toEqual([...data.map(({ id }) => id), 'cloudy-sky'].sort())
 })
 
 describe('what each does to a score', () => {
@@ -132,37 +132,5 @@ describe('what each does to a round', () => {
     const state = { ...start(2, 5, 'taurus') }
     const one = { ...state, players: state.players.map((player) => ({ ...player, handsLeft: 1 })) }
     expect(totals(table(one, 0, 'Kp Kc'), 0)).toEqual([30])
-  })
-})
-
-describe('the deck', () => {
-  const finish = (state: ReturnType<typeof start>, best: number) => {
-    const ranks = ['5', '7', '8'].map((rank, seat) => (seat === best ? 'K' : rank))
-    while (state.phase === 'playing') {
-      const seat = state.turn
-      const text = `${ranks[seat]}${'pcs'[state.players[seat].played.length]}`
-      state = act(hold(state, seat, text), playAction(seat, cards(text)))
-    }
-    return state
-  }
-  it('reveals a new one each round, and the winner keeps it', () => {
-    let state = start(3)
-    state = { ...state, constellationDeck: ['leo', 'taurus'] }
-    state = finish(state, 1)
-    expect(state.players.map(({ constellations }) => constellations)).toEqual([[], ['canis-major'], []])
-    state = act(state, { type: 'nextRound' })
-    expect(state.constellation).toBe('leo')
-    expect(state.log.at(-1)).toEqual({ type: 'round', round: 4, constellation: 'leo' })
-  })
-  it('is shuffled again when it runs out, without the ones that were won', () => {
-    let state = finish({ ...start(3), constellationDeck: [] }, 1)
-    state = act(state, { type: 'nextRound' })
-    expect(state.constellationDeck).toHaveLength(23)
-    expect([state.constellation, ...state.constellationDeck]).not.toContain('canis-major')
-  })
-  it('goes through all 25 before one comes back', () => {
-    const state = start(2)
-    const fresh = taroker.applyAction({ ...state, phase: 'roundEnd', constellationDeck: [] }, { type: 'nextRound' })
-    expect(fresh.ok && new Set([fresh.state.constellation, ...fresh.state.constellationDeck]).size).toBe(25)
   })
 })

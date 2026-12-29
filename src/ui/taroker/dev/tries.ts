@@ -98,15 +98,15 @@ export const clearRituals = (state: TarokerState): TarokerState =>
 /** Starts another round, with 5 Rituals to choose from. */
 export function openAltar(state: TarokerState): TarokerState {
   const before = { ...state, tiebreak: 0, dealer: (YOU + state.players.length - 1) % state.players.length }
-  return nextUnder(before, state.constellationDeck[0] ?? state.constellation)
+  return nextUnder(before)
 }
 
-/** Ends this round without a winner and starts the next one under a Constellation. */
-export function nextUnder(state: TarokerState, sky: ConstellationId): TarokerState {
-  const constellationDeck = [sky, ...state.constellationDeck.filter((id) => id !== sky)]
+/** Ends this round without a winner and starts the next one, under this Constellation if one is given. */
+export function nextUnder(state: TarokerState, sky?: ConstellationId): TarokerState {
+  const skies = sky ? { ...state.skies, next: [sky] } : state.skies
   // With the game decided there is no next round, so everyone starts again.
   const players = state.phase !== 'gameOver' ? state.players : state.players.map((player) => ({ ...player, wins: 0, constellations: [] }))
-  return act({ ...state, players, champions: [], phase: 'roundEnd', winners: [], pending: null, todo: [], constellationDeck }, { type: 'nextRound' })
+  return act({ ...state, players, champions: [], phase: 'roundEnd', winners: [], pending: null, todo: [], skies }, { type: 'nextRound' })
 }
 
 /** Your best pair, or a card, goes on the table, unless you already have a hand there. */
@@ -204,7 +204,7 @@ export function receiveBurdens(state: TarokerState): TarokerState {
   state.players.forEach((_, seat) => {
     for (let i = 0; i < (seat === YOU ? 2 : (seat + state.round) % 3); i++) state = owe(state, seat, THEMES[(seat + i + state.round) % THEMES.length], 1 + ((seat + i) % 3))
   })
-  return nextUnder(state, state.constellationDeck[0] ?? state.constellation)
+  return nextUnder(state)
 }
 /** A Burden does something to your cards right now. As often as it takes, so that there is something to see. */
 export function strikeNow(state: TarokerState, id: Theme): TarokerState {

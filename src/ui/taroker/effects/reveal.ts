@@ -53,8 +53,8 @@ async function perform(id: ConstellationId, table: HTMLElement, show: () => void
   box.style.cssText = `left:${(size.width / 2 - w / 2) * u}px;top:${top * u}px;width:${w * u}px;height:${h * u}px`
   const whole = add<HTMLImageElement>('img', 'whole', box)
   const figure = add<HTMLImageElement>('img', 'figure', box)
-  Object.assign(whole, { src: skyArt(id), alt: '' })
-  Object.assign(figure, { src: skyArt(id, '-figure'), alt: '' })
+  Object.assign(whole, { src: sky.figure ? skyArt(sky.figure) : skyArt(id, '-base'), alt: '' })
+  Object.assign(figure, { src: sky.figure ? skyArt(sky.figure, '-figure') : skyArt(id, '-card'), alt: '' })
   const canvas = add<HTMLCanvasElement>('canvas', '', box)
   const name = add('div', 'reveal-name')
   name.style.cssText = `top:${nameAt * u}px;--s:${{ computer: 11, sideways: 8, upright: 9 }[shape]}`

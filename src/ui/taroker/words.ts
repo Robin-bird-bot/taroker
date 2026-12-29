@@ -1,6 +1,6 @@
 import { RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import type { Rank } from '../../engine/cards'
-import constellations from '../../data/constellations.json'
+import { SKIES, type SkyText } from '../../data/skies'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import type { HandScore, ScoreSource } from '../../games/taroker/scoring'
 import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
@@ -32,11 +32,12 @@ const rituals = new Map(RITUALS.map((ritual) => [ritual.id, ritual]))
 export const ritualCard = (id: RitualId) => rituals.get(id)!
 export const ritualName = (id: RitualId) => ritualCard(id).name
 /** A Constellation's name, text, colour and stars. */
-export const skyCard = (id: ConstellationId) => constellations.find((sky) => sky.id === id)!
-export type SkyInfo = (typeof constellations)[number]
+const skies = new Map(SKIES.map((sky) => [sky.id, sky]))
+export const skyCard = (id: ConstellationId) => skies.get(id)!
+export type SkyInfo = SkyText
 const ZODIAC = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpius', 'sagittarius', 'capricornus', 'aquarius', 'pisces']
 /** The older figures are drawn with thinner lines, which need to be a little brighter to be seen. */
-export const isThin = ({ id }: SkyInfo) => !ZODIAC.includes(id)
+export const isThin = ({ figure }: SkyInfo) => figure !== null && !ZODIAC.includes(figure)
 const themes = new Map(THEME_TEXTS.map((theme) => [theme.id, theme]))
 /** A theme's name, colour and text, and those of its Burden. */
 export const themeCard = (id: Theme) => themes.get(id)!

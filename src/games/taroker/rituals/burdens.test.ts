@@ -207,7 +207,7 @@ describe('102 Bounty of Healing', () => {
   })
   it('pays nothing in a round that ends the game, like Relic of Fortune, and a new game starts without Burdens', () => {
     const before = burden(withRituals([HEALING, FORTUNE], { seats: 2 }), 0, { id: 'fiery', stacks: 1 })
-    const last = { ...before, players: before.players.map((player, seat) => ({ ...player, wins: seat === 0 ? 2 : 0, constellations: seat === 0 ? before.constellationDeck.slice(0, 2) : [], handsLeft: seat === 0 ? 1 : 0 })) }
+    const last = { ...before, players: before.players.map((player, seat) => ({ ...player, wins: seat === 0 ? 2 : 0, constellations: seat === 0 ? (['leo', 'virgo'] as const).slice() : [], handsLeft: seat === 0 ? 1 : 0 })) }
     const over = act(hold(last, 0, 'Kp Kc'), { type: 'play', seat: 0, cards: cards('Kp Kc').map((card) => ('suit' in card ? `${card.suit}-${card.rank}` : '')) })
     expect(over.phase).toBe('gameOver')
     expect(over.log.some((entry) => entry.type === 'burden' || (entry.type === 'ritual' && entry.did === 'gave'))).toBe(false)

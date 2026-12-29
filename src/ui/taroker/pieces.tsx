@@ -13,7 +13,7 @@ export function Wins({ name, wins, goal, won, onLook }: { name: string; wins: nu
 }
 
 /** A Constellation's picture: `` for the whole sky, `-figure` the outline, `-shadow`, or `-card`. */
-export const skyArt = (id: string, part: '' | '-figure' | '-shadow' | '-card' = '') => asset(`art/constellations/pixel/${id}${part}.png`)
+export const skyArt = (id: string, part: '' | '-figure' | '-shadow' | '-card' | '-base' = '') => asset(`art/constellations/pixel/${id}${part}.png`)
 
 /** A picture of a theme or its Burden: `figure-`, `icon-`, `card-` or `face-` and its name. */
 export const burdenArt = (name: string) => asset(`art/burdens/${name}.png`)

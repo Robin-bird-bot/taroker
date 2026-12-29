@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { newSkies } from './skies'
 import { RITUALS as TEXTS } from '../../data'
 import { freePlaces, partnersOf } from './altar'
 import { chooseMove } from './bots'
@@ -233,7 +234,7 @@ describe('choosing at the same time', () => {
   })
   it('counts nothing of a player whose Rituals have not started, when another changes the round', () => {
     // Relic of Stars gives everyone a play more. Relic of Swiftness, which starts after it, then makes 2 hands of each turn.
-    let state: TarokerState = { ...altarWith([69]), constellationDeck: ['taurus', 'leo', 'virgo'] }
+    let state: TarokerState = { ...altarWith([69]), skies: newSkies(['taurus', 'leo', 'virgo']) }
     const plays = constellation('taurus').extraPlays ?? 0
     state = holdRituals(state, 1, [63])
     state = choose(throughAltar(lay(lay(state, 0, 69), 1, 63)), 'taurus')

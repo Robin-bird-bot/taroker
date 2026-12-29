@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { newSkies } from '../skies'
 import { keyOf, type TableCard } from '../cards'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from '../constellations'
 import { discardAction, playAction, taroker } from '../rules'
@@ -227,15 +228,15 @@ describe('68 Relic of Expansion', () => {
 describe('69 Relic of Stars', () => {
   const real = (sky: ConstellationId, ...next: ConstellationId[]): TarokerState => ({
     ...altarWith([69], { sky }),
-    constellationDeck: [...next, ...CONSTELLATION_IDS.filter((id) => id !== sky && !next.includes(id))],
+    skies: { ...newSkies(next), bags: { basic: CONSTELLATION_IDS.filter((id) => id !== sky && !next.includes(id)) } },
   })
   it('offers the next three, and puts the other two at the bottom', () => {
     const asked = playRituals(real('aries', 'leo', 'virgo', 'libra'), 69)
     expect(asked.pending).toMatchObject({ of: 'constellations', options: ['leo', 'virgo', 'libra'] })
     const state = choose(asked, 'virgo')
     expect(state.constellation).toBe('virgo')
-    expect(state.constellationDeck.slice(-2)).toEqual(['leo', 'libra'])
-    expect(state.constellationDeck).not.toContain('virgo')
+    expect(state.skies.bags.basic!.slice(-2)).toEqual(['leo', 'libra'])
+    expect(state.skies.bags.basic).not.toContain('virgo')
   })
   it('changes what the old one gave the whole table', () => {
     const plays = constellation('centaurus').extraPlays!

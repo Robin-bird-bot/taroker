@@ -6,6 +6,7 @@ import type { ConstellationId } from './constellations'
 import type { Arrangement, HandId } from './hands'
 import type { HandScore } from './scoring'
 import type { GameSettings } from './settings'
+import type { Skies } from './skies'
 import type { Task } from './tasks'
 import type { Theme, ThemedId } from './themes'
 
@@ -359,7 +360,7 @@ export interface TarokerState {
   todo: Task[]
   /** The one that affects everyone this round. */
   constellation: ConstellationId
-  constellationDeck: ConstellationId[]
+  skies: Skies
   /** Who won the round that just ended. Everyone who tied. */
   winners: Seat[]
   /** Who won the game, once it is over. Several if they are level after the last round, and nobody if no one ever won a round. */

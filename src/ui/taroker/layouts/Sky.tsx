@@ -17,8 +17,8 @@ export function TableSky({ sky, screen }: { sky: SkyInfo; screen: Screen }) {
   const { left, top, width, height } = skyPlace(screen, sky.box)
   return (
     <div className="table-sky" style={{ left: u(left), top: u(top), width: u(width), height: u(height) } as CSSProperties} aria-hidden="true">
-      <img src={skyArt(sky.id, '-shadow')} alt="" />
-      <img className={`figure ${isThin(sky) ? 'thin' : ''}`} src={skyArt(sky.id, '-figure')} alt="" />
+      {sky.figure && <img src={skyArt(sky.figure, '-shadow')} alt="" />}
+      {sky.figure && <img className={`figure ${isThin(sky) ? 'thin' : ''}`} src={skyArt(sky.figure, '-figure')} alt="" />}
       <canvas ref={canvas} />
     </div>
   )

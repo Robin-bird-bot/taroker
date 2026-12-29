@@ -1,29 +1,14 @@
-import type { Rank, Suit } from '../../engine/cards'
-import { isFace, isNumber, type CardFacts } from './cards'
-import type { HandId } from './hands'
-
-/** What a Constellation does while its round lasts. Each uses only the parts it needs. */
-export interface ConstellationEffect {
-  /** What a card is worth instead of its own value. Undefined leaves it alone. */
-  worth?: (card: CardFacts, hand: CardFacts[]) => number | undefined
-  /** What a card gains or loses. */
-  add?: (card: CardFacts) => number
-  /** What a whole hand gains. */
-  hand?: (hand: HandId) => number
-  /** What each card gains in the last hand a player plays in the round. */
-  lastHand?: number
-  extraPlays?: number
-  extraCards?: number
-  /** Tarots everyone draws at the start of the round. */
-  extraTarots?: number
-  noTarots?: true
-}
+import type { Rank, Suit } from '../../../engine/cards'
+import { isFace, isNumber, type CardFacts } from '../cards'
+import type { HandId } from '../hands'
+import type { ConstellationEffect } from './effect'
 
 const ranks = (points: number, ...list: Rank[]) => ({ add: ({ rank }: CardFacts) => (rank && list.includes(rank) ? points : 0) })
 const suit = (points: number, wanted: Suit) => ({ add: (card: CardFacts) => (card.suit === wanted ? points : 0) })
 const hands = (points: number, ...list: HandId[]) => ({ hand: (hand: HandId) => (list.includes(hand) ? points : 0) })
 
-export const CONSTELLATIONS = {
+/** The 25 basic ones, and the Cloudy Sky, which comes most often. */
+export const BASIC = {
   'ursa-major': ranks(-2, '2', '3', '4', '5', '6', '7'),
   'ursa-minor': ranks(-5, 'J', 'Q', 'K'),
   orion: ranks(6, 'J', 'A'),
@@ -49,8 +34,5 @@ export const CONSTELLATIONS = {
   cancer: suit(-4, 'cups'),
   gemini: suit(-4, 'swords'),
   taurus: { lastHand: 2 },
+  'cloudy-sky': {},
 } satisfies Record<string, ConstellationEffect>
-
-export type ConstellationId = keyof typeof CONSTELLATIONS
-export const CONSTELLATION_IDS = Object.keys(CONSTELLATIONS) as ConstellationId[]
-export const constellation = (id: ConstellationId): ConstellationEffect => CONSTELLATIONS[id]

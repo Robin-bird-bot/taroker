@@ -23,6 +23,7 @@ import {
   type RitualId,
   type TarokerState,
 } from './state'
+import { drawSky, newSkies } from './skies'
 import { TAROTS } from './tarots'
 import { firstOf, goOn, later, turnOrder } from './tasks'
 import { tarotDeckFor, THEMES, type Theme } from './themes'
@@ -65,10 +66,8 @@ export function createGame(names: string[], seed: Seed, settings: GameSettings =
       gone: { suits: [], ranks: [] },
     }
   })
-  const [deck, next] = shuffle(CONSTELLATION_IDS, seed)
-  const constellationDeck = [...order, ...deck.filter((id) => !order.includes(id))]
   const state: TarokerState = {
-    seed: next,
+    seed,
     settings,
     veiled: {},
     players,
@@ -83,7 +82,7 @@ export function createGame(names: string[], seed: Seed, settings: GameSettings =
     todo: [],
     // Only to have one. The first is not revealed before everyone has chosen.
     constellation: CONSTELLATION_IDS[0],
-    constellationDeck,
+    skies: newSkies(order),
     winners: [],
     champions: [],
     log: [],
@@ -179,15 +178,9 @@ function cleanUp(state: TarokerState): TarokerState {
   return { ...state, players }
 }
 
-/** Takes the top Constellation. If the deck has run out, those nobody has won are shuffled again. */
 function reveal(state: TarokerState): TarokerState {
-  let { seed, constellationDeck: deck } = state
-  if (deck.length === 0) {
-    const won = state.players.flatMap((player) => player.constellations)
-    const free = CONSTELLATION_IDS.filter((id) => !won.includes(id))
-    ;[deck, seed] = shuffle(free.length > 0 ? free : CONSTELLATION_IDS, seed)
-  }
-  return { ...state, seed, constellation: deck[0], constellationDeck: deck.slice(1) }
+  const [sky, skies, seed] = drawSky(state, state.round)
+  return { ...state, seed, skies, constellation: sky }
 }
 
 /** Shuffles a player's cards, without those they cannot draw this round, and gives them their first hand. */
