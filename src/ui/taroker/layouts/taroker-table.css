@@ -393,6 +393,10 @@
 .computer .powers { left: calc(112 * var(--u)); width: calc(30 * var(--u)); bottom: calc(16.6 * var(--u)); }
 .sideways .powers { left: calc(76 * var(--u)); width: calc(31 * var(--u)); bottom: calc(11.8 * var(--u)); }
 .upright .powers { left: calc(1 * var(--u)); width: calc(50 * var(--u)); bottom: calc(35.9 * var(--u)); }
+/* The raised hand and its round buttons take this place */
+.upright:has(.fan-area.raised) .rituals-button { visibility: hidden; }
+/* Above the row of cards that a finger has picked */
+.upright.has-row .powers { bottom: calc(49.5 * var(--u)); }
 /* They take the message's place on an upright phone */
 .upright:has(.powers) .message { visibility: hidden; }
 .power {

@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { level } from '../../feel/run'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
-import { useSettings } from '../../settings'
+import { Confirm } from '../../table/Confirm'
 import { Ending } from '../../table/Ending'
-import { BIGGEST, FAN, LOW } from '../../table/fanLayout'
+import { LOW } from '../../table/fanLayout'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { Pile } from '../../table/Pile'
 import { Portrait } from '../../table/Portrait'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
+import { thumb, useThumb } from '../../table/thumb'
 import { Pips, SkyName, Wins } from '../pieces'
 import type { RitualInPlay } from '../rituals'
 import type { PanelName, TableHand, TablePlayer, TableProps } from '../tableData'
@@ -38,7 +39,8 @@ const PLACES = 3
 /** Players along the top, their hands in columns on the table, your fan and buttons below. See docs/TABLES.md. */
 export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   const [fan, setFan] = useState(LOW)
-  const { fanSize } = useSettings()
+  /** How much higher the hand reaches than usual. */
+  const [reach, setReach] = useState(0)
   const { players, choices, prompt, aiming, choice, altar } = data
   const { shape } = screen
   const columns = columnsFor(screen, players.length, Math.max(...players.map(({ hands }) => hands.length)), players.some(({ gains }) => gains.length > 0))
@@ -51,8 +53,11 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
 
   const whole = useRef<HTMLDivElement>(null)
   useStage(whole, screen)
-  // Upright, a big fan reaches past the buttons, so they make way for it.
-  const lift = shape === 'upright' && fan.raised ? FAN[shape].raised * (Math.min(fanSize, BIGGEST[shape]) - 1) : 0
+  // Upright, a big hand reaches past the buttons, so they make way for it.
+  const lift = shape === 'upright' ? reach : 0
+  const isThumb = useThumb()
+  /** Cards that a finger has picked stand in a row above the hand. */
+  const hasRow = isThumb && data.hand.some(({ picked }) => picked)
 
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
@@ -106,6 +111,35 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     if (key && key !== hot) sound.riffle(7)
     setHot(key)
   }
+  // With a finger, a Tarot aimed at a hand or a player waits until you confirm it.
+  const [asked, setAsked] = useState<{ tarot: string; target: string } | null>(null)
+  const isStillAsked = asked !== null && isThumb && !data.isBusy && data.aimable.includes(asked.tarot) && data.hand.some(({ id, picked }) => id === asked.tarot && picked)
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
+  const ask = (tarot: string, target: string) => {
+    if (!data.hand.find(({ id }) => id === tarot)?.picked) actions.pick(tarot)
+    sound.pick(3)
+    setAsked({ tarot, target })
+  }
+  /** Finds the target again: the table may have scrolled, or been drawn in another shape. */
+  const showAsked = useEffectEvent(() => {
+    const target = isStillAsked ? inTable(`[data-hand="${asked.target}"] .hand-cards, [data-seat="${asked.target.replace('seat-', '')}"] .portrait`) : null
+    if (!target || !isStillAsked) return setSpot(null)
+    const table = whole.current!.getBoundingClientRect()
+    const { left, width, bottom } = (target.closest('.hand') ?? target).getBoundingClientRect()
+    setSpot({ x: (left + width / 2 - table.left) / screen.u, y: (bottom - table.top) / screen.u + 1 })
+    // The arrow ends below the button, which could not be read under it.
+    aimTo(tipOf(asked.tarot), [left + width / 2, bottom + 7.5 * screen.u], AIM)
+  })
+  useLayoutEffect(() => {
+    if (!isStillAsked) return setSpot(null)
+    showAsked()
+    // Once more when the Tarot has come to rest in the row above the hand.
+    const timer = window.setTimeout(() => showAsked(), 200)
+    return () => {
+      window.clearTimeout(timer)
+      aimOff()
+    }
+  }, [isStillAsked, asked, screen, fan.raised, lift])
   const isDragging = useRef(false)
   const stopAiming = () => {
     aimOff()
@@ -116,10 +150,11 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     pointAt(aiming.from, targetFrom(event.target as Element) ?? onlyOneIn(event.target as Element), null)
   }
   const onAimClick = (event: MouseEvent) => {
-    if (!aiming || !(event.target instanceof Element)) return
+    if (!aiming || !(event.target instanceof Element) || event.target.closest('.confirm')) return
     const target = targetFrom(event.target) ?? onlyOneIn(event.target) ?? (event.detail === 0 || event.target.closest('button:not(.hand)') ? null : targetNear(event))
     // A click anywhere else calls a card power off.
     if (!target && aiming.by === 'ritual' && !event.target.closest('.powers, .fan-card')) actions.power(null)
+    if (asked) setAsked(null)
     if (!target && !event.target.closest('.hand')) return
     // A click on a hand it cannot go on must not open that hand.
     event.preventDefault()
@@ -127,13 +162,15 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
     if (!target) return sound.drop()
     setFan(LOW)
     stopAiming()
-    actions.aim(target.dataset.target!)
+    if (thumb() && aiming.by === 'tarot') ask(aiming.from, target.dataset.target!)
+    else actions.aim(target.dataset.target!)
   }
   const isAiming = aiming !== null
   // The arrow goes as soon as the Tarot is put back or played.
   useEffect(() => {
     if (!isAiming) stopAiming()
   }, [isAiming])
+  const isHot = (key: string) => key === (hot ?? (isStillAsked ? asked.target : null))
   const goesOnHands = aiming !== null && !aiming.targets.some((id) => id.startsWith('seat-'))
 
   const table = useRef<HTMLDivElement>(null)
@@ -148,7 +185,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''}`}
       style={screenStyle(screen)}
       inert={covered}
       onPointerOver={onOver}
@@ -160,10 +197,10 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       <ul className="seats" style={place}>
         {players.map((player) => {
           const key = `seat-${player.seat}`
-          return <Seat key={player.seat} player={player} target={aiming?.targets.includes(key) ? key : undefined} isHot={hot === key} onLook={look} />
+          return <Seat key={player.seat} player={player} target={aiming?.targets.includes(key) ? key : undefined} isHot={isHot(key)} onLook={look} />
         })}
       </ul>
-      <div ref={table} className={`columns ${goesOnHands ? 'aiming' : ''}`} style={{ ...place, top: u(AREA[screen.shape].top), bottom: u(AREA[screen.shape].bottom) }}>
+      <div ref={table} onScroll={() => showAsked()} className={`columns ${goesOnHands ? 'aiming' : ''}`} style={{ ...place, top: u(AREA[screen.shape].top), bottom: u(AREA[screen.shape].bottom) }}>
         {players.map((player) => (
           <ul key={player.seat} aria-label={`Hands played: ${player.name}`} style={{ '--c': player.color } as CSSProperties}>
             {player.hands.map((hand) => (
@@ -172,7 +209,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
                   hand={hand}
                   columns={columns}
                   targets={aiming?.targets ?? []}
-                  hot={hot}
+                  hot={hot ?? (isStillAsked ? asked.target : null)}
                   onOpen={() => {
                     if (hand.faceDown === 'theirs') return sound.drop()
                     setFan(LOW)
@@ -249,11 +286,15 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         cards={data.hand}
         state={fan}
         onState={setFan}
-        onPick={actions.pick}
+        onPick={(id) => {
+          setAsked(null)
+          actions.pick(id)
+        }}
         onArrange={actions.arrange}
         covered={covered || choice !== null}
         specialName="Tarots"
-        scale={fanSize}
+        takesOut
+        onLift={setReach}
         aim={{
           can: (id) => data.aimable.includes(id),
           over: (id, at) => {
@@ -264,11 +305,25 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
           },
           drop: (id, at) => {
             const target = targetAt(at)
-            if (target) actions.aim(target.dataset.target!, id)
+            if (thumb()) {
+              if (target) ask(id, target.dataset.target!)
+              else if (!data.hand.find((card) => card.id === id)?.picked) actions.pick(id)
+            } else if (target) actions.aim(target.dataset.target!, id)
             else sound.drop()
           },
         }}
       />
+      {spot && isStillAsked && !covered && (
+        <Confirm
+          {...spot}
+          screen={screen}
+          onClick={() => {
+            setAsked(null)
+            stopAiming()
+            actions.aim(asked.target, asked.tarot)
+          }}
+        />
+      )}
       {shape === 'computer' && <FanSize shape={shape} style={{ left: u(119), top: u(screen.height - 2.4), width: u(21.4), height: u(1.8) }} />}
 
       {data.powers.length > 0 && (

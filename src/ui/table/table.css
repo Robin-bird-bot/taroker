@@ -169,6 +169,8 @@
   z-index: 20;
   pointer-events: none;
 }
+/* Upright, a card being looked at is so large that it reaches over your buttons */
+.upright .fan-area.raised { z-index: 22; }
 .fan-card {
   --card-w: calc(var(--fan-card) * var(--u));
   position: absolute;
@@ -183,6 +185,25 @@
 }
 .fan-card.held {
   filter: brightness(0.62);
+}
+/* Taken along by a finger, over everything on the table */
+.table .fan-area.hauling { z-index: 60; }
+.fan-card.free {
+  transition: none;
+  filter: drop-shadow(0 calc(0.8 * var(--u)) 0 #00000088);
+}
+/* Settles where a card goes that a finger put there */
+.confirm {
+  position: absolute;
+  z-index: 61;
+  padding: 0;
+  font-size: calc(2.4 * var(--f));
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #0a0810;
+}
+.confirm::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .fan-card.muted {
   filter: brightness(0.42) saturate(0.3);
@@ -294,6 +315,11 @@
 .round .card {
   width: auto;
   height: 56%;
+}
+.round > .hand-icon {
+  width: 52%;
+  height: 52%;
+  fill: var(--paper);
 }
 .round[aria-pressed='false'] .disc-edge { fill: var(--line); }
 .round[aria-pressed='false'] .card { opacity: 0.35; }

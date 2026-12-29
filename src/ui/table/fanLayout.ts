@@ -40,7 +40,7 @@ export const FAN: Record<Shape, FanSize> = {
   },
   upright: {
     card: 12, raised: 18, rest: 8.6, widest: 47, gap: 6.1, closest: 3.6, radius: 78, grow: 1.2, growTall: 1.75, out: 6,
-    button: { size: 6.2, gap: 0, top: 27 },
+    button: { size: 6.2, gap: 0, top: 27.7 },
   },
 }
 
@@ -65,7 +65,7 @@ export function raisedSize(shape: Shape, scale: number): FanSize {
     grow: 1 + (size.grow - 1) / k,
     growTall: 1 + (size.growTall - 1) / k,
     // Upright, the round buttons sit above the fan and move up with it.
-    button: shape === 'upright' ? { ...size.button, top: size.button.top + size.raised * (k - 1) } : size.button,
+    button: shape === 'upright' ? { ...size.button, top: size.button.top + (size.raised + 4.5) * (k - 1) } : size.button,
   }
 }
 
@@ -102,7 +102,9 @@ export interface Shown {
   /** A Tarot or item. Playing cards are shorter. */
   tall: boolean
 }
-const heightOf = (size: FanSize, { tall }: Shown) => size.card * (tall ? 1.65 : 1.4)
+/** How high a card is for its width. */
+export const tallness = ({ tall }: Shown) => (tall ? 1.65 : 1.4)
+const heightOf = (size: FanSize, card: Shown) => size.card * tallness(card)
 /** How high a card's top edge sits when nothing is pointing at it. */
 const topOf = (size: FanSize, cards: Spread, index: number, card: Shown, raised: boolean) =>
   (raised ? size.raised : size.rest) + lift(size, card.picked) - drop(size, lean(size, cards, index))
@@ -177,6 +179,10 @@ export interface FanState {
   raised: boolean
   /** The card being looked at, counted from the first one showing. */
   hot: number | null
+  /** The card a finger is on, or was last on. It stays in focus after the finger has gone. */
+  focus?: string | null
+  /** The hand has sunk back down, and only the card in focus stays up. */
+  sunk?: boolean
 }
 export const LOW: FanState = { raised: false, hot: null }
 
@@ -207,7 +213,7 @@ function nearestCard(fan: Fanned, raised: boolean, point: Point): number {
 }
 
 /** Whether a point is between the outer edges of the first and last card, which lean outward. */
-function betweenEnds(fan: Fanned, raised: boolean, point: Point): boolean {
+export function betweenEnds(fan: Fanned, raised: boolean, point: Point): boolean {
   const edge = fan.size.card / 2 + 0.6
   return onCard(fan, 0, raised, point).across >= -edge && onCard(fan, fan.cards.count - 1, raised, point).across <= edge
 }
@@ -241,7 +247,8 @@ export interface FanButton {
 /** How high a round button's top edge is, and how far from the middle its inner edge. */
 function buttonSpot(size: FanSize, shape: Shape, reach: number, { side, row }: FanButton, screenWidth: number) {
   const { button, card } = size
-  if (shape === 'upright') return { top: row > 0 ? 7 : button.top, out: screenWidth / 2 - button.size - 0.8 }
+  // Upright the first and third stand over the corner of the hand, and the arrows lie low beside it.
+  if (shape === 'upright') return { top: row === 1 ? 7 : button.top - row * 3.15, out: screenWidth / 2 - button.size - 0.8 }
   const top = button.top + row * (button.size + 0.8)
   // The first card leans out over the higher buttons, and its number is in that corner.
   const angle = (reach - card / 2) / size.radius

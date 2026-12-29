@@ -93,12 +93,28 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
     const target = event.target instanceof Element ? event.target : null
     if (event.pointerType !== 'touch' || target?.closest('.window')) return
     if (!target?.closest('[data-shelf]')) pinned.current = null
-    const at = isOff ? null : under(event.clientX, event.clientY)
+    rest(event, press)
+  })
+  /** Begins to wait for a finger to rest on a card. */
+  const rest = (event: PointerEvent, press: { timer: number; x: number; y: number }) => {
+    const { clientX: x, clientY: y } = event
+    const at = isOff ? null : under(x, y)
     if (!at || 'tarot' in at) return
-    Object.assign(press, { x: event.clientX, y: event.clientY })
+    Object.assign(press, { x, y })
     press.timer = window.setTimeout(() => {
-      if (describe(at)) pinned.current = at
+      // Looked up again: sliding through the hand, another card may have come into focus here.
+      const now = under(x, y)
+      if (now && describe(now)) pinned.current = now
     }, HOLD)
+  }
+  const onSlide = useEffectEvent((event: PointerEvent, press: { timer: number; x: number; y: number }) => {
+    window.clearTimeout(press.timer)
+    if (event.pointerType !== 'touch') return
+    if (find('.fan-card.held')) return pin(null)
+    if (event.target instanceof Element && event.target.closest('.fan-card')) {
+      pin(null)
+      rest(event, press)
+    }
   })
   useEffect(() => {
     const press = { timer: 0, x: 0, y: 0 }
@@ -111,9 +127,7 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
     const up = () => window.clearTimeout(press.timer)
     const move = (event: PointerEvent) => {
       follow(event)
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= WOBBLE) return
-      up()
-      if (event.pointerType === 'touch' && find('.fan-card.held')) pin(null)
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > WOBBLE) onSlide(event, press)
     }
     const leave = () => void (mouse.current = null)
     window.addEventListener('pointerdown', down, true)

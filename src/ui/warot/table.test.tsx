@@ -19,7 +19,7 @@ const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331),
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
-  pick: nothing, quickPlace: () => false, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, attack: nothing, use: nothing,
+  pick: nothing, quickPlace: () => false, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
   useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
@@ -37,6 +37,30 @@ const targets = (data: TableData) => data.lanes.filter((lane) => lane.isTarget).
 const lines = (state: WarotState) => warLog(warot.viewFor(state, 0)).flatMap(({ items }) => items)
 const said = (state: WarotState) => lines(state).flatMap((item) => (item.kind === 'line' ? [(item as LogLine).text] : []))
 const fights = (state: WarotState) => lines(state).filter((item): item is LogFight => item.kind === 'fight')
+
+describe('a card that a finger put in a lane', () => {
+  const state = () => table({ lanes: ['9C', null, null], hand: ['3C', '7S'] }, { lanes: ['4C', '8S', null] })
+  const wait = { card: '0-1', side: 'you', lane: 1 } as const
+  it('waits there with a Confirm button beside it, out of the hand, and the other open lanes stay lit', () => {
+    const data = dataOf(state(), { wait })
+    expect(data.lanes.find(({ waits }) => waits)).toMatchObject({ side: 'you', lane: 1, waits: '0-1', card: { name: '3 of Cups' }, isTarget: false })
+    expect(data.hand.map(({ id }) => id)).toEqual(['0-2'])
+    expect(targets(data)).toEqual(['you 2'])
+    expect(data.confirm).toEqual({ side: 'you', lane: 1 })
+    for (const shape of EVERY_SHAPE) expect(draw(data, shape)).toContain('>Confirm</button>')
+    // Nothing has happened in the game yet.
+    expect(draw(dataOf(state()))).not.toContain('Confirm')
+  })
+  it('lights every open lane for a card in focus, and shows nothing to confirm while something is played out', () => {
+    expect(targets(dataOf(state(), { held: '0-2' }))).toEqual(['you 1', 'you 2'])
+    expect(dataOf(state(), { wait }, true).confirm).toBeNull()
+  })
+  it('stays in the hand when only its perk is used on the lane', () => {
+    const data = dataOf(table({ lanes: ['9C', '5W'], hand: ['AW'], perks: ['subterfuge A'] }, { lanes: ['4C'] }), { wait: { card: '0-2', side: 'you', lane: 1 } })
+    expect(data.hand.map(({ id, picked }) => [id, picked])).toEqual([['0-2', true]])
+    expect(data.lanes.find(({ waits }) => waits)?.card?.name).toContain('5 of Wands')
+  })
+})
 
 describe.each(EVERY_SHAPE)('the Warot table on a %s screen', (shape) => {
   it('begins a round with empty lanes, seven cards, and the next lane outlined', () => {

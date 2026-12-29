@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { WarotAction } from '../../games/warot/rules'
 import type { TarotId } from '../../games/warot/state'
 import { sound } from '../feel/sound'
+import { thumb } from '../table/thumb'
 import { act, arrangeHand } from './store'
 import {
   aimAction, chooseAction, handAction, nextLane, NOTHING, tableData, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
@@ -16,11 +17,18 @@ export function useTable(
 ): { data: TableData; actions: TableActions } {
   const turn = [view.round, view.phase, view.turns, view.pending?.type].join()
   const [chosen, choose] = useState({ turn, selection: NOTHING })
-  const setSelection = (next: Selection) => choose({ turn, selection: next })
+  // A drop puts a card down and then lets go of it, before the screen is drawn again. So the newest one is also kept here.
+  const newest = useRef(NOTHING)
+  const setSelection = (next: Selection) => {
+    newest.current = next
+    choose({ turn, selection: next })
+  }
   // Whatever was picked is put back when the turn ends. The other player's opening cards change nothing.
   const isHeld = (key: string | null) => key === null || view.hand.some((held) => held.key === key)
   const { selection: last } = chosen
-  const selection = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) ? last : NOTHING
+  const isWaiting = last.wait === null || (isHeld(last.wait.card) && handAction(view, last.wait.card, last.wait.side, last.wait.lane) !== undefined)
+  const selection = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) && isWaiting ? last : NOTHING
+  useLayoutEffect(() => void (newest.current = selection), [selection])
   const pickOnly = (change: Partial<Selection>) => {
     const isPicked = Object.values(change).some((value) => value !== null)
     if (isPicked) sound.pick(change.lane === undefined ? 2 : 3)
@@ -35,7 +43,15 @@ export function useTable(
   }
   const { you } = view
   const { asksDraw } = view.players[you]
-  const place = (card: string, side: Side, lane: number) => move(handAction(view, card, side, lane))
+  /** With a finger the card first waits in its lane. */
+  const place = (card: string, side: Side, lane: number) => {
+    const action = handAction(view, card, side, lane)
+    if (!thumb()) return move(action)
+    if (busy || !action) return false
+    sound.flick()
+    setSelection({ ...NOTHING, wait: { card, side, lane } })
+    return true
+  }
   /** Answers a Tarot or a perk that asks for a lane or a card. Anything else that is clicked meanwhile does nothing. */
   const answers = view.pending?.type === 'aim' ? aimAction : view.pending?.type === 'choice' ? chooseAction : null
   const answer = (action: WarotAction | undefined) => {
@@ -52,7 +68,8 @@ export function useTable(
       pick: (id) => {
         if (busy) return
         if (answers) return answer(answers(view, { card: id }))
-        if (view.phase !== 'placing') return pickOnly({ hand: selection.hand === id ? null : id })
+        // Put back with a finger, a card is still in focus.
+        if (view.phase !== 'placing') return pickOnly(selection.hand !== id ? { hand: id } : thumb() ? { held: id } : {})
         const lane = nextLane(view, selection)
         if (lane !== null) place(id, 'you', lane)
       },
@@ -60,12 +77,18 @@ export function useTable(
         const lane = view.players[you].lanes.indexOf(null)
         return lane >= 0 && place(id, 'you', lane)
       },
-      hold: (id) => id !== selection.held && setSelection({ ...NOTHING, held: id }),
+      hold: (id) => {
+        const { held, next, wait } = newest.current
+        if (id !== held) setSelection({ ...NOTHING, held: id, next, wait })
+      },
       lift: (lane) => pickOnly({ lane }),
-      tapLane: (side: Side, lane: Spot) => {
+      tapLane: (side: Side, lane: Spot, focus = null) => {
         if (busy || typeof lane !== 'number') return
         if (answers) return answer(answers(view, { side, lane }))
-        if (selection.hand && place(selection.hand, side, lane)) return
+        const { wait } = selection
+        if (wait?.side === side && wait.lane === lane) return pickOnly({})
+        const card = selection.hand ?? focus ?? wait?.card
+        if (card && place(card, side, lane)) return
         if (side === 'them') {
           if (selection.lane !== null) move({ type: 'attack', seat: you, lane: selection.lane, target: lane })
         } else if (view.players[you].lanes[lane] === null) {
@@ -73,6 +96,7 @@ export function useTable(
         } else if (view.phase === 'playing' && view.turn === you && !view.pending) pickOnly({ lane: selection.lane === lane ? null : lane })
       },
       place,
+      confirm: () => selection.wait && move(handAction(view, selection.wait.card, selection.wait.side, selection.wait.lane)),
       attack: (lane, target) => move({ type: 'attack', seat: you, lane, target }),
       use: (ability) => selection.lane !== null && move({ type: 'useAbility', seat: you, lane: selection.lane, ability }),
       useTarot: (id) => {

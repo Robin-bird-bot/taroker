@@ -3,7 +3,7 @@ import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
-import { useSettings } from '../../settings'
+import { Confirm } from '../../table/Confirm'
 import { Ending } from '../../table/Ending'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
@@ -34,6 +34,8 @@ const WOBBLE = 9
 const u = (size: number) => `calc(${size.toFixed(3)} * var(--u))`
 const at = ({ left, top, width, height }: Box): CSSProperties => ({ left: u(left), top: u(top), width: u(width), ...(height !== undefined && { height: u(height) }) })
 
+const beneath = ({ left, top, width, height = 0 }: Box, gap: number) => ({ x: left + width / 2, y: top + height + gap })
+
 /** The battlefield in the middle, everything else around it. See docs/TABLES.md. */
 export function WarotTable({ data, actions, covered, screen }: TableProps) {
   const [fan, setFan] = useState(LOW)
@@ -44,7 +46,6 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   const { lanes, players, message, extra } = data
   const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes))
   const upright = screen.shape === 'upright'
-  const { fanSize } = useSettings()
   const { them, you } = players
 
   const open = (panel: PanelName) => {
@@ -85,6 +86,16 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     setFan({ raised: true, hot: null })
     return () => setFan(LOW)
   }, [picksCard])
+
+  // The card in the hand that a finger was last on can go in a lane at once, so the lanes light up for it.
+  const focus = (fan.raised && fan.focus) || null
+  const isAiming = useRef(false)
+  const lightUp = useEffectEvent(() => {
+    if (!isAiming.current) actions.hold(focus)
+  })
+  useEffect(() => lightUp(), [focus])
+  /** What was in focus as the press began. A tap beside the hand lowers it before the finger lets go. */
+  const focusAtPress = useRef<string | null>(null)
 
   // A press on the table. Dragging from one of your cards in play: the card stays put, and an arrow follows the pointer.
   const press = useRef<(Pointer & Press & { lane: number | null }) | null>(null)
@@ -130,8 +141,10 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     const at = laneOf(key)
     if (!at) return
     setFan(LOW)
-    actions.tapLane(at.side, at.lane)
+    actions.tapLane(at.side, at.lane, focusAtPress.current)
+    focusAtPress.current = null
   }
+  const beforeDown = useEffectEvent((event: PointerEvent) => void (focusAtPress.current = event.pointerType === 'touch' ? focus : null))
   const onDown = useEffectEvent((event: PointerEvent) => {
     if (!event.isPrimary) return
     letGo()
@@ -148,11 +161,14 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
     const move = (event: PointerEvent) => onMove(event)
     const up = (event: PointerEvent) => onUp(event)
     const down = (event: PointerEvent) => onDown(event)
+    const before = (event: PointerEvent) => beforeDown(event)
+    window.addEventListener('pointerdown', before, true)
     window.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
     return () => {
+      window.removeEventListener('pointerdown', before, true)
       window.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -314,12 +330,13 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         }}
         onArrange={actions.arrange}
         covered={covered}
-        scale={fanSize}
+        sinks={screen.shape === 'sideways'}
         // On a phone held sideways it covers the lanes. While opening cards are placed it is needed again at once.
         lowersOnPick={screen.shape === 'sideways' && !lanes.some(({ isNext }) => isNext) ? 'always' : 'big'}
         aim={{
           can: (id) => data.hand.find((card) => card.id === id)?.canPlace ?? false,
           over: (id, pointer) => {
+            isAiming.current = pointer !== null
             if (!pointer) {
               stopAiming()
               return actions.hold(null)
@@ -333,6 +350,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
           },
         }}
       />
+      {data.confirm && !covered && <Confirm {...beneath(places.lane(data.confirm.side, data.confirm.lane), upright ? 0.9 : 0.4)} screen={screen} onClick={actions.confirm} />}
       {screen.shape === 'computer' && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
       {reading.told && !covered && (
         <Window
@@ -401,8 +419,8 @@ interface LaneProps {
 }
 
 /** Presses on it are worked out by the table. Only the keyboard uses the buttons' own clicks, which have no `detail`. */
-function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, uses }, style, isAimed, actions, onTap }: LaneProps) {
-  const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, sent: typeof lane !== 'number' }
+function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, waits, uses }, style, isAimed, actions, onTap }: LaneProps) {
+  const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, waiting: waits !== null, sent: typeof lane !== 'number' }
   return (
     <div
       className={`lane ${side} ${Object.entries(states).flatMap(([name, on]) => (on ? [name] : [])).join(' ')}`}
@@ -413,7 +431,7 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
       data-target={isTarget || undefined}
     >
       <div className="lane-face">
-        <button className="lane-tap" aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={(event) => event.detail === 0 && onTap()}>
+        <button className="lane-tap" data-card={(card && waits) ?? undefined} aria-label={`${place}: ${card?.name ?? 'empty'}`} aria-pressed={side === 'you' && card ? isPicked : undefined} onClick={(event) => event.detail === 0 && onTap()}>
           {card ? (
             <>
               <Card item={card.item} game="warot" decorative />

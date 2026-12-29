@@ -111,6 +111,18 @@
   .lane[data-target]:hover .lane-face { outline-style: solid; }
 }
 .lane.aimed .lane-face { outline: calc(0.4 * var(--u)) solid var(--paper); }
+/* The round button beside the raised hand takes this place */
+.upright:has(.fan-area.raised) .menu-button { visibility: hidden; }
+/* A card that a finger put here, until it is confirmed */
+.lane.waiting { z-index: 8; }
+.lane.waiting .lane-face {
+  outline: calc(0.4 * var(--u)) solid var(--hot);
+  outline-offset: calc(0.2 * var(--u));
+  animation: lane-waits 1s steps(4) infinite alternate;
+}
+@keyframes lane-waits {
+  to { filter: brightness(1.25); }
+}
 /* Use, on the card itself */
 .uses {
   position: absolute;
