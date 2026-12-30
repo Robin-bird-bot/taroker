@@ -190,6 +190,7 @@ See `docs/phases/phase-10d.md`. The brief of phase 10c has not arrived in the pr
 
 ## Phase 10e: the Reaper, watching, and a fuller tournament board
 See `docs/phases/phase-10e.md`.
+Online since 30 December 2026.
 - [x] 1. With an odd number of players nobody rests: the one left over plays the Reaper
 - [x] 2. The board: wins, losses, cards left, and every Tarot with its perks
 - [x] 3. A sign for what everybody is doing: fighting, choosing, ready
