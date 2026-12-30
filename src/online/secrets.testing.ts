@@ -5,10 +5,11 @@
  */
 import type { TableCard } from '../games/taroker/cards'
 import type { LogEntry as TarokerEntry, Player, TarokerState } from '../games/taroker/state'
+import { WATCHER } from '../engine/turns'
 import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
 import type { LogEntry as WarotEntry } from '../games/warot/log'
 import type { Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
-import type { TournamentState } from '../games/warot/tournament'
+import { roundId, watchedBy, type TournamentState } from '../games/warot/tournament'
 
 const MARK = '§secret'
 let count = 0
@@ -75,16 +76,16 @@ const chosen = (player: WarotPlayer): Pick<WarotPlayer, 'spare' | 'tarots'> => {
 /** In a tournament there is one more moment between rounds: before the next one begins, when nothing is chosen any more. */
 const isChoosing = ({ phase, inTournament, log }: WarotState) => phase === 'between' && !(inTournament && log.length === 0)
 
-/** Everything in a game of Warot that `seat` may not know. */
+/** Everything in a game of Warot that `seat` may not know. Whoever only watches may not know what either of them does not. */
 export function markWarot(state: WarotState, seat: number): WarotState {
   const { pending, phase } = state
   const held = (where: string, list: readonly Held[]) => list.map((each) => ({ ...each, card: marked(where, each.card) }))
   const ended = state.log.findLastIndex(({ type }) => type === 'roundEnd')
   const players = state.players.map((player, whose) => {
-    const judges = phase === 'between' && state.players[seat].todo[0]?.type === 'judge' && whose !== seat
+    const judges = phase === 'between' && state.players[seat]?.todo[0]?.type === 'judge' && whose !== seat
     const deck = player.deck.map((each, i) => (judges && i < 5 ? each : { ...each, card: marked('deck', each.card) }))
     if (whose === seat) return { ...player, deck }
-    return { ...player, ...(isChoosing(state) && chosen(player)), deck, hand: held('hand', player.hand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
+    return { ...player, ...(seat === WATCHER && { spare: all('perk not in use', player.spare) }), ...(isChoosing(state) && chosen(player)), deck, hand: held('hand', player.hand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
   })
   const line = (entry: WarotEntry, at: number): WarotEntry => {
     if (!('seat' in entry) || entry.seat === seat) return entry
@@ -99,8 +100,8 @@ export function markWarot(state: WarotState, seat: number): WarotState {
   return { ...state, players, log: state.log.map(line), pending: quiet }
 }
 
-/** Everything in a tournament that `seat` may not know. Of a round they are not in, that is everything. */
-export function markTournament(state: TournamentState, seat: number): TournamentState {
+/** Everything in a tournament that `seat` may not know. Of a round they are not in, that is everything, unless they look into it. */
+export function markTournament(state: TournamentState, seat: number, watched: number | null = null): TournamentState {
   const held = (list: readonly Held[], where: string) => list.map((each) => ({ ...each, card: marked(where, each.card) }))
   const perks = (list: readonly Perk[]): Perk[] => list.map((perk) => ({ ...perk, key: `${MARK} perk` }))
   const hidden = (player: WarotPlayer): WarotPlayer => ({
@@ -111,8 +112,11 @@ export function markTournament(state: TournamentState, seat: number): Tournament
   return {
     ...state,
     entrants: state.entrants.map((entrant, whose) => ({ ...entrant, player: { ...hidden(entrant.player), ...(state.phase === 'tarots' && whose !== seat && chosen(entrant.player)) }, options: whose === seat ? entrant.options : entrant.options && [`${MARK} option` as never] })),
-    duels: state.duels.map((duel) => {
+    duels: state.duels.map((duel, at) => {
       const me = duel.seats.indexOf(seat)
+      if (watched !== null && roundId(state.round, at) === watched && me < 0 && watchedBy(state, seat, watched)) {
+        return { ...duel, game: duel.end ? strange(duel.game) : markWarot(duel.game, WATCHER), end: duel.end && { ...duel.end, game: markWarot(duel.end.game, WATCHER) } }
+      }
       const mark = (game: WarotState) => (me < 0 ? strange(game) : markWarot(game, me))
       const isLooking = me >= 0 && duel.end?.looking[me] === true
       // While they look at how the round ended, they are not told what the other one does already.

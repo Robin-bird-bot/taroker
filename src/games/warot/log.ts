@@ -1,8 +1,8 @@
 import type { PlayingCard } from '../../engine/cards'
-import type { Seat } from '../../engine/turns'
+import { WATCHER, type Seat } from '../../engine/turns'
 import { isOpen, type Held, type Why, type Winner } from './cards'
 import { alone, type Numbers } from './numbers'
-import { WATCHER, type Color, type From, type Lane, type Offer, type Perk, type PerkId, type TarotId } from './state'
+import type { Color, From, Lane, Offer, Perk, PerkId, TarotId } from './state'
 
 /** A card shown to someone for a moment, and what became of it. */
 export interface Shown {

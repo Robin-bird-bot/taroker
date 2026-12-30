@@ -4,7 +4,7 @@ import type { TournamentView } from '../../../games/warot/tournament'
 import type { WarotView } from '../../../games/warot/view'
 import { useMusic } from '../../feel/music'
 import { lasting, level } from '../../feel/run'
-import { goOnFromResult, sendMove, type OnTable } from '../../online'
+import { goOnFromResult, say, sendMove, type OnTable } from '../../online'
 import { useEveryone } from '../../table/people'
 import { PerkScreen } from '../between/PerkScreen'
 import { offerInfo } from '../info'
@@ -12,6 +12,7 @@ import type { Other } from '../pieces/Doing'
 import { Playing } from '../Playing'
 import { Shown } from '../Shown'
 import type { WarotSource } from '../source'
+import type { WarotScene } from '../tableData'
 import { Board } from './Board'
 import { boardOf, type LastSeen } from './boardData'
 import { Space } from './Space'
@@ -19,6 +20,8 @@ import { Space } from './Space'
 /** How long the board stays behind the halves of the head to head while they slide in. */
 const SLIDING = 520
 const NOBODY = { tarots: [], spare: [] }
+
+const watch = (round: number | null) => void say({ type: 'watch', round })
 
 /**
  * A tournament for three or four players: your first Tarot, and then the board and an ordinary round for two by turns.
@@ -46,13 +49,17 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
   const people = useEveryone()
   const { rows } = boardOf(view)
   const others = view.rows.flatMap(({ doing }, seat): Other[] => (seat === view.you || rows[seat].isOut || !people[seat] ? [] : [{ person: people[seat], name: nameOf(people[seat]), what: doing }]))
-  const isPlaying = duel !== null && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd))
+  /** The round of two others that you look into while you wait. */
+  const watched = duel?.watching ? duel : null
+  const records = useMemo(() => view.seats?.map((seat) => view.rows[seat] ?? null), [view.seats, view.rows])
+  const isPlaying = duel !== null && !watched && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd))
 
   const goOn = () => {
     if (stage === 'over') return goOnFromResult()
     setMet(round)
     setSliding(level() > 0)
   }
+  if (watched) return <Watched key={`${round} ${view.seats}`} view={{ ...watched, records }} sight={sight} />
   return (
     <>
       {isPlaying && <Round key={round} view={duel} ready={ready} sight={sight} others={others} onEnd={() => (stage === 'over' ? setSeenEnd(true) : sendMove({ type: 'nextRound' }))} onLeave={onLeave} />}
@@ -73,13 +80,20 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
                 <Shown sight={sight} isBusy={false} />
               </>
             ) : (
-              <Board view={view} sight={sight} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onMenu={onMenu} />
+              <Board view={view} sight={sight} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onWatch={watch} onMenu={onMenu} />
             )
           }
         </Space>
       )}
     </>
   )
+}
+
+/** A round between two others, on the same table, but with nobody's hand. The board comes back by itself when it is over. */
+function Watched({ view, sight }: { view: WarotScene; sight: OnTable['sight'] }) {
+  const back = () => watch(null)
+  const source: WarotSource = { view, order: [], act: () => false, arrange: () => {}, waits: false, next: back, isTournament: true, ready: null, goOn: () => {}, newGame: null, wayOut: 'Back', leave: back }
+  return <Playing source={source} others={({ isBusy }) => <Shown sight={sight} isBusy={isBusy} />} />
 }
 
 /** One round against one of the others, on the table for two. */

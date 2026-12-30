@@ -18,7 +18,7 @@ import { flip, fly } from './clash'
 import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
 import { perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
-import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
+import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
 
 /*
  * What happened in Warot, played out on the table. Each show gets the view from before a move and the one after it,
@@ -146,7 +146,7 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
     case 'swap':
       t.pay(entry.seat, ABILITIES.necromancer.cost)
       await raise(t, entry)
-      if (entry.seat === to.you) await entrance(t, [entry.lane])
+      if (t.isMine(entry.seat)) await entrance(t, [entry.lane])
       return true
     case 'sacrifice':
       await sacrifice(t, entry)
@@ -158,11 +158,12 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       await draw(t, entry.seat, entry.cards.length)
       return true
     case 'play': {
-      const pose = entry.seat === to.you ? handPose(t) : theirHand()
+      const side = sideOf(entry.seat)
+      const pose = t.isMine(entry.seat) ? handPose(t) : theirHand(side)
       t.show(t.outcome())
-      if (entry.seat !== to.you) leanIn(find('.rival .portrait'), sideColor('them'))
-      await putDown(laneOf(sideOf(entry.seat), entry.lane), pose, sideColor(sideOf(entry.seat)))
-      if (entry.seat === to.you) await entrance(t, [entry.lane])
+      if (!t.isMine(entry.seat)) leanIn(find(`.rival.${side} .portrait`), sideColor(side))
+      await putDown(laneOf(side, entry.lane), pose, sideColor(side))
+      if (t.isMine(entry.seat)) await entrance(t, [entry.lane])
       return true
     }
     default:
@@ -230,10 +231,14 @@ async function dealRound(t: Telling, news: LogEntry[]) {
     }),
   )
   const leave = (seat: number) => () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
-  const theirs = theirCards().slice(from.players[1 - to.you].cardsInHand)
+  /** Cards that nobody here may see, on their way into a hand. */
+  const unseen = (side: Side, seat: number) => {
+    const cards = theirCards(side).slice(from.players[seat].cardsInHand)
+    return cards.length > 0 && drawIn(cards.map((element) => ({ element, isBack: true })), pileOf(side, 'deck'), backOf(side), leave(seat))
+  }
   await Promise.all([
-    drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf('you'), leave(to.you)),
-    theirs.length > 0 && drawIn(theirs.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf('them'), leave(1 - to.you)),
+    to.watching ? unseen('you', to.you) : drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf('you'), leave(to.you)),
+    unseen('them', 1 - to.you),
   ])
 
   // The Tarots that do something as a round begins: the other player's first.
@@ -249,8 +254,8 @@ async function dealRound(t: Telling, news: LogEntry[]) {
 
 /** The Sun or the Moon marks a card. For the other player only the Tarot lights up. */
 async function mark(t: Telling, side: Side, tarot: 'sun' | 'moon') {
-  if (side === 'them') {
-    light('them', tarot)
+  if (side === 'them' || t.to.watching) {
+    light(side, tarot)
     return nap(260)
   }
   const isIt = (held: HeldCard) => (tarot === 'sun' ? held.open : held.hidden)
@@ -268,13 +273,13 @@ async function draw(t: Telling, seat: number, count: number) {
   t.show(t.outcome())
   t.player(seat, () => ({ cardsInDeck: from.players[seat].cardsInDeck }))
   const leave = () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
-  if (side === 'you') {
+  if (t.isMine(seat)) {
     const had = new Set(from.hand.map(({ key }) => key))
     const cards = inFan().filter((element) => !had.has(element.dataset.card!))
     return drawIn(cards.map((element) => ({ element })), pileOf('you', 'deck'), backOf('you'), leave)
   }
-  const cards = theirCards().slice(from.players[seat].cardsInHand - to.players[seat].cardsInHand)
-  if (cards.length > 0) return drawIn(cards.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf('them'), leave)
+  const cards = theirCards(side).slice(from.players[seat].cardsInHand - to.players[seat].cardsInHand)
+  if (cards.length > 0) return drawIn(cards.map((element) => ({ element, isBack: true })), pileOf(side, 'deck'), backOf(side), leave)
   sound.draw(0)
   await nap(200)
 }
@@ -288,7 +293,7 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
   for (const [side, seat] of both) {
     const lane = to.players[seat].lanes.findIndex((held, i) => held && !from.players[seat].lanes[i])
     if (lane < 0) continue
-    const pose = side === 'you' ? handPose(t) : theirHand()
+    const pose = t.isMine(seat) ? handPose(t) : theirHand(side)
     t.show(to.phase === 'playing' ? t.outcome() : to)
     begin(putDown(laneOf(side, lane), pose, sideColor(side)))
   }
@@ -311,7 +316,7 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
   }
   ring(tableMiddle(), sideColor('you'), 90, 2)
   await nap(200)
-  await entrance(t, lanes)
+  if (!to.watching) await entrance(t, lanes)
   const turn = news.findIndex(({ type }) => type === 'turn')
   for (const entry of turn < 0 ? news : news.slice(0, turn)) if (entry.type === 'perk') await perform(t, entry)
   if (turn >= 0) await startOfTurn(t, news.slice(turn))
@@ -362,16 +367,17 @@ async function useJoker(t: Telling, seat: number, lane: Lane, card: PlayingCard)
   t.player(seat, () => ({ lost: from.players[seat].lost }))
   settle(element)
   const turned = to.pending?.type === 'look' ? to.pending.shown : []
-  for (const up of turned) if (typeof up.lane === 'number' && !(up.seat !== to.you && from.players[up.seat].lanes[up.lane]?.card)) flip(laneOf(other, up.lane), true)
+  for (const up of turned) if (typeof up.lane === 'number' && !(!t.isMine(up.seat) && from.players[up.seat].lanes[up.lane]?.card)) flip(laneOf(other, up.lane), true)
   await nap(level() ? 330 : 0)
-  await mend(piece, pileOf(side, 'lost'), find('.rival-portrait'))
+  await mend(piece, pileOf(side, 'lost'), portraitOf(side))
   t.show(t.outcome({ pending: to.pending }))
   popTop(pileOf(side, 'lost'))
 }
 
 /** The cards a Joker showed turn back over. Your own stay face up to you, and so does one that is open. */
-async function turnDown({ pending, players, you }: WarotScene) {
-  if (!level() || pending?.type !== 'look') return
+async function turnDown({ pending, players, you, watching }: WarotScene) {
+  // They were only up for whoever used it.
+  if (watching || !level() || pending?.type !== 'look') return
   for (const { seat, lane } of pending.shown) if (seat !== you && typeof lane === 'number' && !players[seat].lanes[lane]?.card) flip(laneOf('them', lane), false)
   await nap(130)
 }

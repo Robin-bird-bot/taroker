@@ -203,12 +203,6 @@ export type Pending =
   /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */
   | { type: 'aim'; seat: Seat; tarot: TarotId }
 
-/**
- * Whoever only looks on, wherever a function asks for whose eyes something is. They have no seat, so everything hidden is
- * somebody else's to them, and they only ever see what lies open to both players.
- */
-export const WATCHER: Seat = 2
-
 /** What somebody is doing, for everyone to see. Never what they choose, or how much is left to choose. */
 export type Doing = 'fighting' | 'choosing' | 'ready'
 

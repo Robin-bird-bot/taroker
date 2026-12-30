@@ -170,15 +170,16 @@ export const useEveryone = () => useSyncExternalStore(subscribe, everyone, every
 const atTable = () => facing ?? everyone()
 export const useAtTable = () => useSyncExternalStore(subscribe, atTable, atTable)
 
-export const mySeat = () => (pair ? pair.indexOf(seatOfMine) : seatOfMine)
+/** The side of the table that is seen from here. Whoever only watches sees it from the first player's. */
+export const mySeat = () => Math.max(0, pair ? pair.indexOf(seatOfMine) : seatOfMine)
 export const personAt = (seat: number): Person => atTable()[seat] ?? NEWCOMER
 /** Whether the computer plays there, also for somebody who has been gone for too long. */
 export const isComputerAt = (seat: number): boolean => (guests ? (facing ?? guests)[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)
 export const awayAt = (seat: number): Guest['away'] => atTable()[seat]?.away ?? null
 export const colorOf = (seat: number) => COLORS[personAt(seat).color]
 
-/** What a player sees, with everyone's name as they read it: their own is "You". */
-export const withNames = <View extends { you: number; players: { name: string }[] }>(view: View): View => ({
+/** What a player sees, with everyone's name as they read it: their own is "You". To whoever only watches, nobody is. */
+export const withNames = <View extends { you: number; watching?: true; players: { name: string }[] }>(view: View): View => ({
   ...view,
-  players: view.players.map((player, seat) => ({ ...player, name: seat === view.you ? 'You' : nameOf(personAt(seat)) })),
+  players: view.players.map((player, seat) => ({ ...player, name: seat === view.you && !view.watching ? 'You' : nameOf(personAt(seat)) })),
 })

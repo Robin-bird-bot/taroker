@@ -77,7 +77,7 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
     await entrance(t, [lane!])
   },
   async backup(t, { seat, lane }, isYou) {
-    const pose = isYou ? handPose(t) : theirHand()
+    const pose = isYou ? handPose(t) : theirHand(t.sideOf(seat))
     const element = laneOf(t.sideOf(seat), lane!)
     t.show(t.outcome())
     begin(putDown(element, pose, sideColor(t.sideOf(seat))))
@@ -204,7 +204,7 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
 /** A perk that was used, or did something on its own. */
 export async function perk(t: Telling, entry: PerkEntry) {
   const { seat, perk: used } = entry
-  const isYou = seat === t.to.you
+  const isYou = t.isMine(seat)
   if (used) t.pay(seat, costOf(used.id))
   else t.paySecret(seat, entry)
   t.change({ say: '', actions: [], pending: null })
@@ -238,8 +238,9 @@ const SHOWN_COLORS = ['#b98aff', WHITE, '#f2b632']
 /** A 2, or a Shapeshifter: it turns over and over, a different card each time, slower and slower. Theirs only ever shows its back. */
 export async function spin(t: Telling, seat: number, lane: Lane) {
   const { from, to } = t
-  const isYou = seat === to.you
-  const element = laneOf(isYou ? 'you' : 'them', lane)
+  const isYou = t.isMine(seat)
+  const side = t.sideOf(seat)
+  const element = laneOf(side, lane)
   const card = to.players[seat].lanes[lane]?.card ?? null
   t.change({ say: '', actions: [] })
   if (!level()) {
@@ -249,7 +250,7 @@ export async function spin(t: Telling, seat: number, lane: Lane) {
   const wide = element.offsetWidth
   dress(element, { 'z-index': '30' })
   sound.swing(0.25)
-  fly(element, (k) => ({ y: (isYou ? -3.4 : 3.4) * stage.u * soft(k), grow: 1 + 0.3 * soft(k), tip: 12 * Math.sin(Math.PI * k) }), 230)
+  fly(element, (k) => ({ y: (side === 'you' ? -3.4 : 3.4) * stage.u * soft(k), grow: 1 + 0.3 * soft(k), tip: 12 * Math.sin(Math.PI * k) }), 230)
   await nap(230)
   const at = middle(element)
   const TURNS = 7

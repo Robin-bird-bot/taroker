@@ -2,7 +2,7 @@ import { everyPlayingCard } from '../../engine/cards'
 import { allowed, refused, type GameRules, type Outcome, type Watchable } from '../../engine/game'
 import { drawTo, takeCards } from '../../engine/piles'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
-import type { Seat } from '../../engine/turns'
+import { WATCHER, type Seat } from '../../engine/turns'
 import { abilitiesOf, abilityProblem, resolveAbility } from './abilities'
 import { isOpen, plain } from './cards'
 import { arrivals, arrive } from './entering'
@@ -14,7 +14,7 @@ import { attach, deletePerk, deleteTarot, fits, isDecided, JUDGED, mustConfirm, 
 import { PERKS } from './perks'
 import { beforeTheGame, betweenRounds, busyBetween, endRound, isSettled, stepDone } from './rounds'
 import {
-  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, WATCHER, withLane, withPlayer,
+  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
 } from './state'
 import { TAROTS } from './tarots'

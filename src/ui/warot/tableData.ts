@@ -32,8 +32,16 @@ export type WarotScene = WarotView & {
   shields?: Record<string, number>
   /** Where a card that attacks from the hand leaps up from, in u. */
   handSpot?: { x: number; y: number }
+  /** While watching a tournament: rounds each of the two has won and lost in all of it. Null for the Reaper. */
+  records?: (Tally | null)[]
 }
 
+interface Tally {
+  wins: number
+  losses: number
+}
+
+/** `you` is the side that is nearer. Whoever only watches has somebody sitting there too. */
 export type Side = 'you' | 'them'
 /** A lane's place, counted from the left. */
 export type Lane = number
@@ -96,6 +104,9 @@ export interface TablePlayer {
   isChoosing: boolean
   cardsInHand: number
   cardsInDeck: number
+  /** For whoever watches: all the cards they have left, and "2 wins, 1 loss". */
+  cardsLeft: number
+  record: string
   /** Lost for good, newest last. Everyone can see them, apart from one that was Hidden. */
   lost: { item: AnyCard; name: string }[]
   lanes: number
@@ -151,6 +162,8 @@ export interface DrawInfo {
 }
 
 export interface TableData {
+  /** You only look on: there is no hand, and nothing here can be used. */
+  isWatching: boolean
   lanes: TableLane[]
   /** The card Justice sends, or one that attacks from the hand. */
   extra: TableLane | null
@@ -164,6 +177,8 @@ export interface TableData {
   step: StepInfo | null
   /** Set once a round or the game is over. */
   ending: EndingInfo | null
+  /** The same for whoever watches: "Sam won the round", in Sam's colour. */
+  result: { text: string; color: string | null } | null
   /** The last thing that happened, for screen readers. */
   spoken: string
   /** Something is being shown, so nothing can be done yet. */
@@ -211,6 +226,8 @@ export interface TableActions {
   openPanel: (panel: PanelName) => void
   /** Opens all of a player's Tarots and perks. */
   openTarots: (side: Side) => void
+  /** Away from a round you only watch. */
+  leave: () => void
 }
 
 export interface TableProps {
@@ -219,6 +236,8 @@ export interface TableProps {
   /** Something is on top of the table, so nothing on it can be used. */
   covered: boolean
   screen: Screen
+  /** What the only button says for whoever watches. */
+  wayOut?: 'Back' | 'Leave'
 }
 
 /** What you have done at the table that is not a move yet. */
@@ -326,6 +345,8 @@ function inLane(seat: number, player: SeenPlayer, held: SeenCard | null, up: Sho
 export function tableData(view: WarotScene, selection: Selection, order: string[], busy: boolean): TableData {
   const { you, pending } = view
   const them = 1 - you
+  /** The seat whose cards are your own. */
+  const mine = view.watching ? null : you
   const now = busy ? { ...view, actions: [] } : view
   const shown = pending && 'shown' in pending ? pending.shown : []
   const next = nextLane(now, selection)
@@ -333,6 +354,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
   /** You have to pick a card in your hand, for a perk or for the Devil. */
   const picksCard = !busy && (asked?.on === 'hand' || (pending?.type === 'aim' && pending.seat === you && pending.tarot === 'devil'))
 
+  const whoseIs = (seat: number, own: string) => (seat === mine ? own : ownerOf(view.players[seat].name))
   const { wait } = selection
   /** The card on its way into a lane, unless its perk is only used there. */
   const waiting = wait && wait.side === 'you' && view.players[you].lanes[wait.lane] === null ? view.hand.find(({ key }) => key === wait.card) : undefined
@@ -348,9 +370,9 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       return {
         side,
         lane,
-        place: `${side === 'you' ? 'Your' : 'Their'} ${laneName(lane, player.lanes.length)}`,
+        place: `${view.watching ? whoseIs(seat, 'Your') : side === 'you' ? 'Your' : 'Their'} ${laneName(lane, player.lanes.length)}`,
         // A destroyed card stays in sight until everyone has seen the fight.
-        card: isWaiting && waiting ? yours(waiting) : inLane(seat, player, held, up, view.shields?.[`${seat}-${lane}`], side === 'you'),
+        card: isWaiting && waiting ? yours(waiting) : inLane(seat, player, held, up, view.shields?.[`${seat}-${lane}`], seat === mine),
         isUp: !!up,
         isPicked: isChosen || (isAbout && held !== null),
         isTarget: isTarget(now, selection, side, lane),
@@ -368,7 +390,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     const lost = extra?.lane === 'lost' && extra.side === (seat === you ? 'you' : 'them') ? view.players[seat].lost.slice(0, -1) : view.players[seat].lost
     return {
       name,
-      whose: seat === you ? 'Your' : ownerOf(name),
+      whose: whoseIs(seat, 'Your'),
       color: colorOf(seat),
       person: personAt(seat),
       back: backOf(seat),
@@ -377,6 +399,8 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       isChoosing: isChoosing(view, seat),
       cardsInHand,
       cardsInDeck,
+      cardsLeft: cardsInDeck + cardsInHand + own.filter(Boolean).length,
+      record: recordOf(view, seat),
       lost: lost.map((card) => (card ? { item: asItem(card), name: cardName(asItem(card)) } : { item: backOf(seat), name: 'Hidden card' })),
       lanes: own.length,
       tarots: tarots.map(tarotInfo),
@@ -391,6 +415,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
   const out = sent && view.hand.find((held) => isOut(held, sent))
 
   return {
+    isWatching: view.watching === true,
     lanes,
     extra,
     extraSpot: view.handSpot ?? null,
@@ -419,12 +444,13 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     })),
     message: message(view, selection, busy),
     step: view.step && stepInfo(view, view.step),
-    ending: ending(view),
+    ending: view.watching ? null : ending(view),
+    result: view.watching ? result(view) : null,
     spoken: spoken(view),
     isBusy: busy,
     canDraw: now.actions.some(({ type }) => type === 'draw'),
     picksCard,
-    draw: view.phase === 'playing' ? { isMine: view.players[you].asksDraw, isTheirs: view.players[them].asksDraw } : null,
+    draw: view.phase === 'playing' && !view.watching ? { isMine: view.players[you].asksDraw, isTheirs: view.players[them].asksDraw } : null,
     canAttack: now.actions.some(({ type }) => type === 'attack'),
     confirm: wait && !busy ? { side: wait.side, lane: wait.lane } : null,
   }
@@ -490,6 +516,21 @@ function judgement({ log, you, players }: WarotView): string | null {
 }
 const ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 
+const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`
+/** Rounds won and lost. In a game for two, one has lost what the other has won. */
+function recordOf({ records, wins }: WarotScene, seat: number): string {
+  const record = records ? records[seat] : { wins: wins[seat], losses: wins[1 - seat] }
+  return record ? `${count(record.wins, 'win', 'wins')}, ${count(record.losses, 'loss', 'losses')}` : ''
+}
+/** How a round or a game that you watched has ended. */
+function result({ phase, winner, champion, players, records }: WarotScene): TableData['result'] {
+  if (phase !== 'roundEnd' && phase !== 'gameOver') return null
+  // In a tournament it is only a round. The board says who won it all.
+  const isGame = phase === 'gameOver' && !records
+  const best = isGame ? champion : winner
+  return { text: `${best === null ? 'Nobody' : players[best].name} won the ${isGame ? 'game' : 'round'}`, color: best === null ? null : colorOf(best) }
+}
+
 function ending(view: WarotView): EndingInfo | null {
   const { phase, winner, champion, you } = view
   if (phase !== 'roundEnd' && phase !== 'gameOver') return null
@@ -505,6 +546,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   const say = (text: string, more: Partial<Message> = {}): Message => ({ text, answers: [], timer: null, ...more })
   const rival = players[1 - you].name
   if (view.say !== undefined) return say(view.say)
+  if (view.watching) return say(watched(view))
   if (phase === 'between') {
     if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }] })
     return say(!step && isChoosing(view, 1 - you) ? `${rival} is choosing` : '')
@@ -542,6 +584,24 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   const left = QUIET_TURNS - view.quiet
   return say(view.quiet >= QUIET_TURNS / 2 ? `Your turn. A draw in ${left} ${left === 1 ? 'turn' : 'turns'}` : 'Your turn')
 }
+/** What stands in the middle of a round that you only watch. */
+function watched(view: WarotScene): string {
+  const { pending, phase, players, turn } = view
+  const nameAt = (seat: number) => players[seat].name
+  if (phase === 'between') {
+    const busy = [0, 1].filter((seat) => isChoosing(view, seat)).map(nameAt)
+    return busy.length > 0 ? `${busy.join(' and ')} ${busy.length > 1 ? 'are' : 'is'} choosing` : ''
+  }
+  if (pending?.type === 'look') {
+    if (pending.why !== 'fight') return `${nameAt(pending.seats[0])} is looking at ${ownerOf(nameAt(1 - pending.seats[0]))} cards`
+    const last = lastShown(view)
+    return last?.type === 'fight' ? fightText(last, pending) : ''
+  }
+  if (pending?.type === 'tie') return 'A tie'
+  if (pending) return `${nameAt(pending.seat)} is thinking`
+  if (phase === 'placing') return `Round ${view.round}`
+  return phase === 'playing' ? `${nameAt(turn)} is thinking` : ''
+}
 const canUse = ({ actions }: WarotView, { key }: HeldCard) => actions.some((action) => action.type === 'useHand' && action.card === key)
 /** Nothing has been paid for these yet when they ask for a card. */
 const FREE: string[] = ['shapeshifter', 'devouring']
@@ -549,5 +609,5 @@ const FREE: string[] = ['shapeshifter', 'devouring']
 function spoken(view: WarotView): string {
   const said = newest(view)
   if (view.phase !== 'playing' || view.pending) return said
-  return `${said}. ${view.turn === view.you ? 'Your turn' : `${view.players[view.turn].name} is thinking`}`
+  return `${said}. ${view.turn === view.you && !view.watching ? 'Your turn' : `${view.players[view.turn].name} is thinking`}`
 }

@@ -16,7 +16,7 @@ import { fightText } from '../words'
 import { breakUp, clearShades, driveOn, flip, fly, strike, toBase, unflip, weight } from './clash'
 import { flash } from './drawing'
 import { hang, rollDice, scales } from './tarots'
-import { cardIn, flare, laneOf, light, sideColor, pictureOf, pileOf, tableMiddle, theirHand, type Telling } from './telling'
+import { cardIn, flare, laneOf, light, sideColor, pictureOf, pileOf, portraitOf, tableMiddle, theirCards, theirHand, type Telling } from './telling'
 
 /* Fights, from the arrow to the last piece on the pile. */
 
@@ -40,8 +40,8 @@ export async function sendJustice(t: Telling, seat: number) {
   const side = t.sideOf(seat)
   scales(side)
   const top = topOf(pileOf(side, 'lost'))
-  t.change({ ...t.to, say: seat === t.to.you ? undefined : '' })
-  const from = top ? { x: top.middle[0], y: top.middle[1], wide: top.wide, lean: 0, tall: 1.4 } : theirHand()
+  t.change({ ...t.to, say: t.isMine(seat) ? undefined : '' })
+  const from = top ? { x: top.middle[0], y: top.middle[1], wide: top.wide, lean: 0, tall: 1.4 } : theirHand(side)
   await putDown(laneOf(side, 'lost'), from, sideColor(side))
 }
 
@@ -65,9 +65,10 @@ export async function meet(t: Telling, move: Meeting, cards: Shown[], isMissed =
 }
 
 async function clash(t: Telling, { seat, lane, target }: Meeting & { lane: LanePlace }, shown: Shown[], isMissed: boolean): Promise<number> {
-  const { from, to } = t
-  const isYou = seat === to.you
-  const [side, other]: Side[] = isYou ? ['you', 'them'] : ['them', 'you']
+  const { from } = t
+  const side = t.sideOf(seat)
+  const other = t.sideOf(1 - seat)
+  const isYou = t.isMine(seat)
   // Justice's card was put out while its target was picked, and one from the hand is out already.
   t.change({ say: '', actions: [], pending: typeof lane === 'number' ? null : look([lane === 'hand' ? unturned(t, shown[0]) : shown[0]]) })
   const mover = laneOf(side, lane)
@@ -78,14 +79,14 @@ async function clash(t: Telling, { seat, lane, target }: Meeting & { lane: LaneP
   }
 
   const wasAimed = isYou && aimedFor() > 120
-  if (!wasAimed) aimAt(mover, hit, isYou ? sideColor('you') : '#ff5a4a')
+  if (!wasAimed) aimAt(mover, hit, isYou || t.to.watching ? sideColor(side) : '#ff5a4a')
   await nap(!isYou ? 650 : wasAimed ? 60 : window.matchMedia('(hover: none)').matches ? 460 : 150)
   aimOff()
   sound.flick()
   t.change({ pending: look(shown.map(unrolled)) })
   // Only a card that was face down turns over.
   shown.forEach((up, i) => {
-    if (up.lane !== 'lost' && up.seat !== to.you && !(typeof up.lane === 'number' && from.players[up.seat].lanes[up.lane]?.card)) flip(i ? hit : mover, true)
+    if (up.lane !== 'lost' && !t.isMine(up.seat) && !(typeof up.lane === 'number' && from.players[up.seat].lanes[up.lane]?.card)) flip(i ? hit : mover, true)
   })
   await nap(210)
   const roll = shown[0] && rollOf(shown[0])
@@ -114,16 +115,16 @@ function isAgain({ from }: Telling, seat: number, lane: From) {
 }
 
 /** A card before it is turned up: only its owner can see it. */
-const unturned = ({ to }: Telling, { seat, lane, card, lost }: Shown): Shown => ({ seat, lane, card: seat === to.you ? card : null, lost })
+const unturned = ({ isMine }: Telling, { seat, lane, card, lost }: Shown): Shown => ({ seat, lane, card: isMine(seat) ? card : null, lost })
 /** Ranged: the card leaps up from the hand, and fights from there. */
 async function leapOut(t: Telling, seat: number, shown: Shown[]) {
   const side = t.sideOf(seat)
   t.change({ say: '', actions: [], pending: null })
   // The hand goes down first.
-  await nap(side === 'you' ? 200 : 60)
+  await nap(t.isMine(seat) ? 200 : 60)
   const mine = t.from.hand.find((held) => held.use?.id === 'ranged' && JSON.stringify(held.card) === JSON.stringify(shown[0].card))
-  const from = side === 'you' ? mine && find(`[data-card="${CSS.escape(mine.key)}"]`) : null
-  const [x, y] = from ? middle(from) : [theirHand().x, theirHand().y]
+  const from = t.isMine(seat) ? mine && find(`[data-card="${CSS.escape(mine.key)}"]`) : null
+  const [x, y] = from ? middle(from) : [theirHand(side).x, theirHand(side).y]
   const { left, top } = stage.element!.getBoundingClientRect()
   t.change({ handSpot: { x: (x - left) / stage.u, y: (y - top) / stage.u }, pending: look([unturned(t, shown[0])]) })
   sound.whoosh()
@@ -140,9 +141,10 @@ function placeOfDead({ from, sideOf }: Telling, seat: number, card: PlayingCard 
 }
 /** Counter: a ghost of the dead card draws back and charges at one more. */
 async function strikeBack(t: Telling, { seat, target }: Meeting, shown: Shown[], isMissed: boolean): Promise<number> {
-  const { from, to } = t
-  const isYou = seat === to.you
-  const hit = laneOf(isYou ? 'them' : 'you', target)
+  const { from } = t
+  /** From the nearer side to the other. */
+  const isUp = t.sideOf(seat) === 'you'
+  const hit = laneOf(isUp ? 'them' : 'you', target)
   const [{ card, numbers }] = shown
   const grave = placeOfDead(t, seat, card)
   const [x, y] = grave ? middle(grave) : tableMiddle()
@@ -163,7 +165,7 @@ async function strikeBack(t: Telling, { seat, target }: Meeting, shown: Shown[],
       frames((k) => {
         const gone = k < 0.35 ? -0.12 * soft(k / 0.35) : -0.12 + 1.12 * soft((k - 0.35) / 0.65) ** 1.6
         return {
-          transform: `translate(${(bx - x) * gone}px,${(by - y) * gone - Math.sin(Math.PI * k) * 5 * stage.u}px) scale(${1 + 0.3 * k}) rotate(${k * (isYou ? 14 : -14)}deg)`,
+          transform: `translate(${(bx - x) * gone}px,${(by - y) * gone - Math.sin(Math.PI * k) * 5 * stage.u}px) scale(${1 + 0.3 * k}) rotate(${k * (isUp ? 14 : -14)}deg)`,
           opacity: k > 0.94 ? 0.25 : 0.85,
         }
       }),
@@ -186,7 +188,7 @@ async function strikeBack(t: Telling, { seat, target }: Meeting, shown: Shown[],
   const other = shown[1]
   if (!other) return 0.6
   t.change({ pending: look(shown) })
-  if (other.seat !== to.you && !from.players[other.seat].lanes[target]?.card) flip(hit, true)
+  if (!t.isMine(other.seat) && !from.players[other.seat].lanes[target]?.card) flip(hit, true)
   await nap(230)
   if (!isMissed && numbers && other.numbers) {
     if (grave) number(grave, 'attack', numbers.attack)
@@ -252,8 +254,9 @@ function hide(t: Telling, seat: number, lane: From) {
 /** Its pieces come together on the pile, or in its owner's hand. */
 async function gatherUp(t: Telling, { seat, lane, card, back, element }: Dead, piece: number) {
   const side = t.sideOf(seat)
-  const hand = side === 'you' ? find('.fan-area') : (find('.rival-card') ?? find('.rival-portrait'))
-  await mend(piece, back ? null : pileOf(side, 'lost'), back ? hand : find('.rival-portrait'))
+  const portrait = portraitOf(side)
+  const hand = t.isMine(seat) ? find('.fan-area') : (theirCards(side)[0] ?? portrait)
+  await mend(piece, back ? null : pileOf(side, 'lost'), back ? hand : portrait)
   hide(t, seat, lane)
   t.lane(seat, lane, null)
   if (back) t.change({ hand: side === 'you' ? t.to.hand : t.scene().hand })
@@ -267,7 +270,7 @@ const WOOL = ['#fbf4e8', '#d6cace', '#fff']
 /** A Lamb leaps in front of a card, and dies in its place. */
 async function sacrificeLamb(t: Telling, { seat, lane, element, instead }: Dead) {
   const saved = laneOf(t.sideOf(seat), instead!)
-  const isTheirs = seat !== t.to.you
+  const isTheirs = !t.isMine(seat)
   if (isTheirs && !t.from.players[seat].lanes[lane]?.card) flip(element, true)
   const held = t.scene().players[seat].lanes[lane]
   if (held?.lamb) t.lane(seat, lane, { ...held, lamb: false })
@@ -406,7 +409,7 @@ async function turnBack(t: Telling, seat: number, lane: From, element: HTMLEleme
     t.change({ handSpot: undefined })
     return
   }
-  if (typeof lane !== 'number' || seat === to.you || to.players[seat].lanes[lane]?.card) return
+  if (typeof lane !== 'number' || t.isMine(seat) || to.players[seat].lanes[lane]?.card) return
   flip(element, false)
   await nap(120)
   hide(t, seat, lane)
@@ -446,7 +449,7 @@ export async function hitShield(t: Telling, seat: number, lane: Lane, { broke }:
 function reveal(t: Telling, shown: Shown[]) {
   t.change({ pending: look(shown) })
   for (const { seat, lane, instead } of shown) {
-    if (instead === undefined && seat !== t.to.you && typeof lane === 'number' && !t.from.players[seat].lanes[lane]?.card) flip(laneOf(t.sideOf(seat), lane), true)
+    if (instead === undefined && !t.isMine(seat) && typeof lane === 'number' && !t.from.players[seat].lanes[lane]?.card) flip(laneOf(t.sideOf(seat), lane), true)
   }
 }
 

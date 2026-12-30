@@ -233,25 +233,42 @@ export interface TournamentView {
   seats: Pair | null
   /** Who of those two is ready to begin. Null when nobody is asked. */
   ready: boolean[] | null
-  /** Your own round, as in a game for two. Its log is in `log`. */
+  /** Your own round, as in a game for two, or the one you look into, with `watching`. Its log is in `log`. */
   duel: Omit<WarotView, 'log'> | null
   log: LogEntry[]
 }
 
 const NOTHING_YET = { tarots: [] }
 
-export function viewFor(state: TournamentState, you: Seat): TournamentView {
+/** What the round of a pair is called for whoever wants to watch it: another one each time. */
+export const roundId = (round: number, at: number) => round * MOST + at
+/** The round with this name, if somebody may look into it: it is not their own, and they have nothing to do themselves. */
+export function watchedBy(state: TournamentState, you: Seat, id: number | null): Duel | null {
+  const duel = state.duels.find((_, at) => roundId(state.round, at) === id)
+  return duel && !duel.seats.includes(you) && isIdle(state, you) ? duel : null
+}
+/** Whether somebody only waits: they are done with their round, or never had one. */
+function isIdle(state: TournamentState, seat: Seat): boolean {
+  if (state.entrants[seat]?.options) return false
+  const mine = duelOf(state, seat)
+  if (!mine) return true
+  const { end, game } = mine.duel
+  return end !== null && !end.looking[mine.me] && game.players[mine.me].todo.length === 0
+}
+
+/** Everything somebody can see. `WATCHER` has no seat. `watched` is the round they want to look into, by its `roundId`. */
+export function viewFor(state: TournamentState, you: Seat, watched: number | null = null): TournamentView {
   const { phase, round, entrants, duels, champion } = state
   const busy = waitingFor(state)
   const inProgress = duels.flatMap((duel) => (duel.end ? [] : duel.seats))
   const mine = duelOf(state, you)
   const isLooking = mine?.duel.end?.looking[mine.me] === true
   const isMeeting = mine !== null && !hasBegun(mine.duel)
-  const isDone = !mine || (mine.duel.end !== null && !isLooking && mine.duel.game.players[mine.me].todo.length === 0)
-  const stage = phase === 'over' ? 'over' : phase === 'tarots' ? (entrants[you]?.options ? 'tarot' : 'waiting') : isMeeting ? 'meeting' : isDone ? 'waiting' : 'round'
+  const stage = phase === 'over' ? 'over' : phase === 'tarots' ? (entrants[you]?.options ? 'tarot' : 'waiting') : isMeeting ? 'meeting' : isIdle(state, you) ? 'waiting' : 'round'
   // How the last round ended can still be looked at when everything is over.
   const game = isLooking ? mine.duel.end!.game : stage === 'meeting' || stage === 'round' ? mine!.duel.game : null
-  const { log, ...duel } = game ? warot.viewFor(game, mine!.me) : { log: [] }
+  const other = watchedBy(state, you, watched)
+  const { log, ...duel } = game ? warot.viewFor(game, mine!.me) : other ? warot.watch(other.end?.game ?? other.game) : { log: [] }
   return {
     you,
     phase: phase === 'over' ? 'gameOver' : 'tournament',
@@ -266,11 +283,11 @@ export function viewFor(state: TournamentState, you: Seat): TournamentView {
     pairs: duels.map(({ seats }) => seats),
     champion,
     options: entrants[you]?.options ?? null,
-    seats: game ? mine!.duel.seats : null,
+    seats: game ? mine!.duel.seats : (other?.seats ?? null),
     ready: isMeeting ? mine.duel.ready : null,
-    duel: game ? (duel as Omit<WarotView, 'log'>) : null,
+    duel: game || other ? (duel as Omit<WarotView, 'log'>) : null,
     log,
   }
 }
 
-export const tournament: GameRules<TournamentState, TournamentAction, TournamentView> = { applyAction, waitingFor, viewFor }
+export const tournament: GameRules<TournamentState, TournamentAction, TournamentView> & { viewFor: typeof viewFor } = { applyAction, waitingFor, viewFor }

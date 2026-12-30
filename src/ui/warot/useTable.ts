@@ -13,7 +13,7 @@ export function useTable(
   view: WarotScene,
   busy: boolean,
   { order, act, arrange }: Pick<WarotSource, 'order' | 'act' | 'arrange'>,
-  others: Pick<TableActions, 'openPanel' | 'openTarots' | 'next'>,
+  others: Pick<TableActions, 'openPanel' | 'openTarots' | 'next' | 'leave'>,
 ): { data: TableData; actions: TableActions } {
   const turn = [view.round, view.phase, view.turns, view.pending?.type].join()
   const [chosen, choose] = useState({ turn, selection: NOTHING })

@@ -1,5 +1,10 @@
 /** Seats are numbered from 0. Going up by one is one place to the left. */
 export type Seat = number
+/**
+ * Whoever only looks on, wherever something asks for whose eyes it is. They have no seat, so everything hidden is
+ * somebody else's to them, and they only ever see what lies open to everyone who plays.
+ */
+export const WATCHER: Seat = -1
 
 export const leftOf = (seat: Seat, seats: number): Seat => (seat + 1) % seats
 

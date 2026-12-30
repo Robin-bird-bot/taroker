@@ -40,6 +40,8 @@ export type ToRoom =
    * part of the game: the room only passes it on, and drops it when it comes too late.
    */
   | { type: 'raised'; number: number; places: number[] }
+  /** In a tournament: the round somebody who waits wants to look into, by its name, or null for the board. */
+  | { type: 'watch'; round: number | null }
   /** Everything up to this view has been shown. */
   | { type: 'shown'; number: number }
   /** The game is over: back to the room. */

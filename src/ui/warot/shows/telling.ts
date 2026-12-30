@@ -26,13 +26,15 @@ export const laneOf = (side: Side, lane: LanePlace) => find(`[data-key="${side}-
 export const pileOf = (side: Side, kind: 'deck' | 'lost') => find(`[data-pile="${side}-${kind}"]`)
 /** The part of a lane that holds the card, which turns over and shakes on its own. */
 export const cardIn = (lane: HTMLElement) => lane.querySelector<HTMLElement>('.lane-tap')!
-/** What the other player's cards come from: the last card in their hand, or their portrait where no hand shows. */
-export const theirHand = (): Pose => {
-  const from = theirCards().at(-1) ?? find('.rival-portrait')!
+/** What the cards of somebody else come from: the last card in their hand, or their portrait where no hand shows. If you only watch, both are somebody else. */
+export const theirHand = (side: Side = 'them'): Pose => {
+  const from = theirCards(side).at(-1) ?? portraitOf(side)!
   const pose = poseOf(from)
-  return { ...pose, y: Math.max(pose.y, 0) }
+  return { ...pose, y: Math.min(Math.max(pose.y, 0), window.innerHeight) }
 }
-export const theirCards = () => [...(stage.element?.querySelectorAll<HTMLElement>('.rival-card') ?? [])]
+export const theirCards = (side: Side = 'them') => [...(stage.element?.querySelectorAll<HTMLElement>(`.rival.${side} .rival-card`) ?? [])]
+/** Null for your own side, where there is none. */
+export const portraitOf = (side: Side) => find(`.rival.${side} .rival-portrait`)
 export const inFan = () =>
   [...(stage.element?.querySelectorAll<HTMLElement>('.fan-area:not(.burn) .fan-card') ?? [])].sort((a, b) => Number(a.dataset.place) - Number(b.dataset.place))
 /** Halfway between the two rows. */
@@ -70,6 +72,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
   /** Everyone's mana, up to what has been shown. */
   let purses: Mana[] = from.players.map(({ mana }) => mana)
   const sideOf = (seat: number): Side => (seat === to.you ? 'you' : 'them')
+  const isMine = (seat: number) => seat === to.you && !to.watching
   const show = (next: WarotScene) => {
     // The table has moved on: mana that is still in the air changes nothing any more.
     if (isOver) return
@@ -86,15 +89,15 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
 
   /** A card that was in a lane at some moment between the two views, as it could be seen there. */
   const inBetween = (seat: number, lane: Lane, card: PlayingCard | null, numbers: Numbers | null = null): SeenCard => {
-    const old = from.players[seat].lanes[lane] ?? (seat === to.you ? from.hand.find((held) => JSON.stringify(held.card) === JSON.stringify(card)) : null) ?? FACE_DOWN
-    return seat === to.you || old.card ? { ...old, card, numbers: numbers ?? old.numbers } : old
+    const old = from.players[seat].lanes[lane] ?? (isMine(seat) ? from.hand.find((held) => JSON.stringify(held.card) === JSON.stringify(card)) : null) ?? FACE_DOWN
+    return isMine(seat) || old.card ? { ...old, card, numbers: numbers ?? old.numbers } : old
   }
   /** Once a round is over the lanes are empty. Until that is shown, they are as they were. */
   const last = !isEnded(to)
     ? to
     : news.reduce(
         (view, entry) => {
-          if (entry.type === 'play') return withLane({ ...view, hand: view.hand.filter(({ key }) => to.hand.some((held) => held.key === key) || entry.seat !== to.you) }, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.card))
+          if (entry.type === 'play') return withLane({ ...view, hand: view.hand.filter(({ key }) => to.hand.some((held) => held.key === key) || !isMine(entry.seat)) }, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.card))
           if (entry.type === 'perk' && entry.perk?.id === 'backup' && entry.lane !== null) return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.cards[0].card))
           if (entry.type === 'ability' && entry.ability === 'two') return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.became ?? null))
           return view
@@ -114,7 +117,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
         if (!back) next = withPlayer(next, seat, ({ lost }) => ({ lost: lost.slice(0, -1) }))
         else {
           next = withPlayer(next, seat, ({ cardsInHand }) => ({ cardsInHand: cardsInHand - 1 }))
-          if (seat === to.you) next = { ...next, hand: next.hand.slice(0, -1) }
+          if (isMine(seat)) next = { ...next, hand: next.hand.slice(0, -1) }
         }
       }
     }
@@ -142,6 +145,8 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     to,
     news,
     sideOf,
+    /** The cards on that side are your own, so you see them all the time. Never, if you only watch. */
+    isMine,
     scene: () => scene,
     end: () => void (isOver = true),
     /** Puts something else on the table. */

@@ -39,6 +39,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   const people = useAtTable()
   useMusic('table-warot')
   const { view: given } = source
+  const { wayOut, leave } = source
   const newest: WarotScene = useMemo(() => withNames(given), [given, people])
   /** Before the game, and after every round but the last. The table stays as it is behind it, even if the game has gone on. */
   const [meeting, setMeeting] = useState(() => (source.ready && (given.phase === 'between' || source.ready[given.you]) ? meetingOf(newest) : null))
@@ -46,7 +47,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   const { view, busy } = useShow(latest, playWarot)
 
   // The show already gave time to read both cards. If it was cut short they stay up for a moment.
-  const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(latest.you)
+  const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(latest.you) && !latest.watching
   const wasShown = view.pending === null
   const hasRead = useEffectEvent(() => source.act({ type: 'seen', seat: latest.you }))
   const isStopped = open !== null && source.waits
@@ -62,20 +63,32 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   const { data, actions } = useTable(view, busy, source, {
     openPanel: (panel) => setOpen({ panel }),
     openTarots: (tarots) => setOpen({ tarots }),
+    leave,
     // Whatever is still being destroyed is cut short. The rules have already put it where it goes.
     next: () => {
       stopShows()
-      if (latest.phase === 'roundEnd' && !source.isTournament) setMeeting(meetingOf(latest))
+      if (latest.phase === 'roundEnd' && !source.isTournament && !latest.watching) setMeeting(meetingOf(latest))
       else source.next()
     },
   })
+
+  const goBack = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.repeat || !wayOut || open) return
+    event.preventDefault()
+    leave()
+  })
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => goBack(event)
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [])
 
   return (
     <main className="warot-table">
       <h1 className="sr-only">Warot</h1>
       <EmberSpace />
       <div ref={box} className="table-room">
-        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} />}
+        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} wayOut={wayOut} />}
       </div>
       {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} others={source.others ?? theOther(data.players.them)} onMenu={() => setOpen({ panel: 'menu' })} />}
       {meeting && (
@@ -136,5 +149,5 @@ function Owned({ side, data, actions, screen, onClose }: { side: Side; data: Tab
     onClose()
     actions.useTarot(tarot)
   }
-  return <PerkScreen title={side === 'you' ? 'Your Tarots' : player.name} player={player} screen={screen} uses={side === 'you' ? data.uses : []} onUse={use} onClose={onClose} />
+  return <PerkScreen title={side === 'you' && !data.isWatching ? 'Your Tarots' : player.name} player={player} screen={screen} uses={side === 'you' ? data.uses : []} onUse={use} onClose={onClose} />
 }

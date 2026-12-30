@@ -1,13 +1,13 @@
 import type { WarotAction } from '../../games/warot/rules'
-import type { WarotView } from '../../games/warot/view'
 import type { Other } from './pieces/Doing'
+import type { WarotScene } from './tableData'
 
 /**
  * Where a table gets its game from: this device, or a room. The table does not know which. It draws what it is given,
  * and hands back what its player does.
  */
 export interface WarotSource {
-  view: WarotView
+  view: WarotScene
   /** How you keep your hand, as card keys. Only how it is shown. */
   order: string[]
   /** False if it is not allowed, or cannot be done right now. */
@@ -26,5 +26,7 @@ export interface WarotSource {
   goOn: () => void
   /** Null where only the whole room can begin another one. */
   newGame: (() => void) | null
+  /** For whoever only watches: what the one button they have says. It does `leave`, and `next` comes by itself once a round is over. */
+  wayOut?: 'Back' | 'Leave'
   leave: () => void
 }

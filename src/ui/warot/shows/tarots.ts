@@ -161,6 +161,8 @@ export async function entrance({ to }: Telling, entered: Lane[]) {
 
 /** The Hermit's lantern, when a card of yours is the last one standing. */
 export async function lantern({ from, to }: Telling) {
+  // Nobody sees it on cards that lie face down.
+  if (to.watching) return
   const before = from.players[from.you].lanes.some((held) => changeBy(held, 'hermit'))
   const lane = to.players[to.you].lanes.findIndex((held) => changeBy(held, 'hermit'))
   if (before || lane < 0 || !level()) return
@@ -307,7 +309,7 @@ export async function raise(t: Telling, { seat, lane, out }: Extract<LogEntry, {
   burst(at, { n: 40, colors: ['#ff5a4a', '#5c080c', WHITE], speed: 2.4, up: 1.8, g: -0.01, life: 42, size: 3, spread: element.offsetWidth })
   ring(at, '#ff5a4a', 46, 3)
   await nap(420)
-  const from: Pose = pile ? { x: pile.middle[0], y: pile.middle[1], wide: pile.wide, lean: 0, tall: 1.4 } : theirHand()
+  const from: Pose = pile ? { x: pile.middle[0], y: pile.middle[1], wide: pile.wide, lean: 0, tall: 1.4 } : theirHand(side)
   if (pile && level()) {
     const gone = takeOut(pictureOf(out.card, side), { x: at[0], y: at[1], wide: element.offsetWidth })
     begin(go(gone, pile.middle, { wide: pile.wide, ms: 300, arc: 5 }).then(() => (drop(gone.box), popTop(pileOf(side, 'lost')))))
@@ -334,8 +336,8 @@ export async function sacrifice(t: Telling, { seat, card, mana }: Extract<LogEnt
   const side = t.sideOf(seat)
   light(side, 'devil')
   const now = new Set(t.to.hand.map(({ key }) => key))
-  const gone = side === 'you' ? inFan().find((element) => !now.has(element.dataset.card!)) : undefined
-  const pose = gone ? poseOf(gone) : theirHand()
+  const gone = t.isMine(seat) ? inFan().find((element) => !now.has(element.dataset.card!)) : undefined
+  const pose = gone ? poseOf(gone) : theirHand(side)
   const from: Spot = [pose.x, pose.y]
   t.change({ say: '', actions: [], pending: null })
   if (level()) {

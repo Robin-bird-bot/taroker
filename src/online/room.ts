@@ -27,6 +27,8 @@ interface Sitting {
   joined: number
   /** They walked out of a game. A computer player goes on under their name. */
   hasLeft?: true
+  /** In a tournament, the round they look into while they wait. The game says whether they may. */
+  watches?: number | null
 }
 interface Thinking {
   about: string
@@ -108,7 +110,7 @@ export const LONGEST_SHOW = 8_000
 /** A room is forgotten this long after anybody last did something, and asks nobody for signs of life after a while without. */
 export const FORGOTTEN = 24 * 60 * 60_000
 const AWAKE = 30 * 60_000
-/** How long a computer player thinks at most in a round without a person in it. The others only see on the board how it goes. */
+/** How long a computer player thinks at most in a round without a person in it, as long as nobody watches. The others only see on the board how it goes. */
 const UNSEEN = 250
 /** A device reports by itself that the time ran out, with what was picked. So the room waits a little longer than that. */
 const GRACE = 1_500
@@ -218,11 +220,16 @@ function newLines(before: unknown[], after: unknown[]): number {
  * What someone sees of a state. It is asked for again and again, and a state never changes, so it is remembered for as long
  * as anybody holds on to that state. After a sleep it is simply worked out again.
  */
-const seen = new WeakMap<object, { log: unknown[] }[]>()
-function viewOf(game: Game, state: unknown, seat: number) {
+const seen = new WeakMap<object, Map<string, { log: unknown[] }>>()
+function viewOf(game: Game, state: unknown, seat: number, watched: number | null = null) {
   let views = seen.get(state as object)
-  if (!views) seen.set(state as object, (views = []))
-  return (views[seat] ??= ONLINE[game].viewFor(state, seat))
+  if (!views) seen.set(state as object, (views = new Map()))
+  const key = `${seat} ${watched}`
+  const known = views.get(key)
+  if (known) return known
+  const view = ONLINE[game].viewFor(state, seat, watched)
+  views.set(key, view)
+  return view
 }
 
 /** The same list with something else in one place, which can be the next one behind it. */
@@ -316,6 +323,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const state = rules.create(seats.map(({ person }) => nameOf(person)), chance.seed, settings)
     const each = <T,>(value: T) => seats.map(() => value)
     room!.games++
+    for (const seat of seats) delete seat.watches
     room!.play = {
       state, number: 1, since: each(1), sent: each(1), shown: each(0), movedAt: each(now), memories: each(null), thinking: each(null), clocks: each(null), meeting: null,
       // Not the seed of the game: what a computer player does must say nothing about the cards.
@@ -331,6 +339,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     play.luck = next
     return luck
   }
+
+  /** Everybody who looks into the round of these players, and whether their device has shown everything. */
+  const watching = (play: Play, near: number[]): boolean[] =>
+    room!.seats.flatMap(({ link, watches = null }, seat) => (link && rules.watches(play.state, seat, watches).some((each) => near.includes(each)) ? [play.shown[seat] >= play.sent[seat]] : []))
 
   /** Lets the computer players and the turn timer do everything that is due, and finds out when the next thing is. */
   function carryOn(play: Play): number | null {
@@ -357,19 +369,22 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         const near = rules.together(play.state, seat)
         const isAlone = near.every(isComputer)
         const thought = played ? rules.thought(play.state, seat, 0, isAlone) : null
-        const notShown = thought ? near.filter((each) => !isShown(each)) : []
+        // Without a person in the round, the computer players leave time to look for whoever watches them. People never wait for that.
+        const eyes = thought && isAlone ? watching(play, near) : []
+        const looksUntil = Math.max(...near.map((each) => play.movedAt[each] ?? 0)) + LONGEST_SHOW
+        const notShown = thought ? [...near.filter((each) => !isShown(each)).map(lateAt), ...eyes.filter((hasSeen) => !hasSeen && now < looksUntil).map(() => looksUntil)] : []
         let thinking = play.thinking[seat] ?? null
         if (thinking?.about !== thought?.about) {
-          thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
+          thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone && eyes.length === 0 ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
           isChanged = true
         }
-        if (thinking && thinking.from === null && (notShown.length === 0 || thinking.time === 0)) {
+        if (thinking && thinking.from === null && (notShown.length === 0 || (thinking.time === 0 && eyes.length === 0))) {
           thinking = { ...thinking, from: now }
           isChanged = true
         }
         if (thinking !== play.thinking[seat]) play.thinking = put(play.thinking, seat, thinking)
         if (thinking) {
-          if (thinking.from === null) at(Math.max(...notShown.map(lateAt)))
+          if (thinking.from === null) at(Math.max(...notShown))
           else if (now >= thinking.from + thinking.time) acts ??= seat
           else at(thinking.from + thinking.time)
         }
@@ -393,7 +408,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
 
       if (acts !== null) {
         const seat: number = acts
-        const wasSeen = seats.map(({ link }, i) => (link ? JSON.stringify(viewOf(room!.game, play.state, i)) : ''))
+        const wasSeen = seats.map(({ link, watches }, i) => (link ? JSON.stringify(viewOf(room!.game, play.state, i, watches)) : ''))
         const { state, memory } = rules.play(play.state, seat, play.memories[seat]!.memory, play.luck)
         luckFrom(play)
         play.memories = put(play.memories, seat, { memory })
@@ -401,7 +416,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         change(play, state, { by: seat })
         notice(play)
         // If nobody can see any of it, it goes straight on: a pause would tell them that something happened.
-        const isSecret = seats.every(({ link }, i) => !link || JSON.stringify(viewOf(room!.game, play.state, i)) === wasSeen[i])
+        const isSecret = seats.every(({ link, watches }, i) => !link || JSON.stringify(viewOf(room!.game, play.state, i, watches)) === wasSeen[i])
         const thought = isSecret && rules.waitingFor(play.state).includes(seat) ? rules.thought(play.state, seat, 0, false) : null
         if (thought) play.thinking = put(play.thinking, seat, { about: thought.about, time: 0, from: now })
         continue
@@ -580,6 +595,13 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         isChanged = true
         return
       }
+      case 'watch': {
+        const { round } = message
+        if (!room!.play || (round !== null && !Number.isInteger(round))) return
+        seats[seat].watches = round as number | null
+        isChanged = true
+        return
+      }
       case 'again':
         return endGame()
       case 'leave':
@@ -647,12 +669,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   })
   const { play } = room
   const old = before.play && before.games === room.games ? before.play : null
-  if (play && (play.state !== old?.state || fresh.size > 0)) {
+  if (play) {
     play.sent = play.sent.map((sent, seat) => {
-      const { link } = room!.seats[seat]
-      if (!link) return sent
-      const view = viewOf(room!.game, play.state, seat)
-      const was = old && !fresh.has(link) ? viewOf(room!.game, old.state, seat) : null
+      const { link, watches } = room!.seats[seat]
+      if (!link || (play.state === old?.state && !fresh.has(link) && watches === before.seats[seat].watches)) return sent
+      const view = viewOf(room!.game, play.state, seat, watches)
+      const was = old && !fresh.has(link) ? viewOf(room!.game, old.state, seat, before.seats[seat].watches) : null
       // Nothing is different for them, and what they do next still counts.
       if (was && play.since[seat] === old!.since[seat] && JSON.stringify(was) === JSON.stringify(view)) return sent
       const from = was ? newLines(was.log, view.log) : 0

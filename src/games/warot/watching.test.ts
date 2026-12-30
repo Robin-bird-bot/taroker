@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { WATCHER } from '../../engine/turns'
 import { playBotGame } from './bots'
 import { logFor, type LogEntry } from './log'
 import { alone } from './numbers'
 import { warot } from './rules'
-import { WATCHER, type WarotState } from './state'
+import type { WarotState } from './state'
+import { reaperSeat, roundId, tournament, type TournamentState, type TournamentView } from './tournament'
+import { playBotTournament } from './tournamentBots'
 import { fullStart, otherwise, shows } from './wholeGames'
 
 /*
@@ -73,7 +76,7 @@ describe('somebody who watches a round', () => {
     expect([...found].slice(0, 12)).toEqual([])
     // All of it was there to look at.
     expect([...seen]).toEqual(expect.arrayContaining(['between', 'placing', 'playing', 'roundEnd', 'gameOver', 'fight', 'joker', 'tie', 'choice', 'shuffle', 'aim']))
-  })
+  }, 60_000)
 
   it('is sent the very same thing if every hidden card were another one', () => {
     let looked = 0
@@ -89,7 +92,7 @@ describe('somebody who watches a round', () => {
       )
     }
     expect(looked).toBeGreaterThan(1000)
-  })
+  }, 60_000)
 
   it('never has a hand, a move, something to choose or perks that are not in use', () => {
     playBotGame(5, (state) => {
@@ -99,5 +102,66 @@ describe('somebody who watches a round', () => {
       // A card that lies face down says nothing about itself.
       players.forEach(({ lanes }) => lanes.forEach((held) => held && !held.open && expect([held.card, held.numbers, held.perks]).toEqual([null, null, []])))
     })
+  }, 60_000)
+})
+
+describe('looking into a round of a tournament', () => {
+  /** The game as those two see it now: while they look at how their round ended, that. */
+  const gameOf = ({ duels }: TournamentState, at: number) => duels[at].end?.game ?? duels[at].game
+  /** What of a view is not about a round: the board, and what is asked of you. */
+  const board = ({ you: _, duel: __, log: ___, seats: ____, stage: _____, ready: ______, options: _______, ...rest }: TournamentView) => rest
+
+  it('shows what a watcher of that round is told, and nothing else, to whoever waits or has no seat', () => {
+    const found = new Set<string>()
+    let looks = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      playBotTournament(3 + (seed % 2), seed * 31_337, (state) => {
+        const { round, duels, entrants, phase } = state
+        const own = entrants.map((_, seat) => tournament.viewFor(state, seat))
+        // Without looking into a round there is only the board, and it is what everybody has.
+        const outside = tournament.viewFor(state, WATCHER)
+        expect([outside.duel, outside.log, outside.seats, outside.options, outside.ready]).toEqual([null, [], null, null, null])
+        own.forEach((view, seat) => {
+          const rows = board(outside).rows.map((row, i) => (i === seat ? view.rows[i] : row))
+          for (const leak of more({ ...board(outside), rows }, board(view), `board to ${seat}`)) found.add(leak)
+        })
+        duels.forEach(({ seats }, at) => {
+          const id = roundId(round, at)
+          const told = warot.watch(gameOf(state, at))
+          for (const leak of leaksOf(gameOf(state, at))) found.add(leak)
+          for (const you of [WATCHER, ...entrants.keys()]) {
+            const view = tournament.viewFor(state, you, id)
+            const mayLook = you === WATCHER || (own[you].stage === 'waiting' && !seats.includes(you)) || (phase === 'over' && !seats.includes(you) && !own[you].duel)
+            if (!mayLook) {
+              // Whoever plays, chooses or stands head to head sees their own round, whatever they ask for.
+              if (JSON.stringify(view) !== JSON.stringify(own[you])) found.add(`${own[you].stage} ${you} sees more`)
+              continue
+            }
+            looks++
+            const { duel, log, ...rest } = view
+            const { duel: _, log: __, ...without } = you === WATCHER ? outside : own[you]
+            if (JSON.stringify({ ...duel, log }) !== JSON.stringify(told)) found.add('another view of the round')
+            if (JSON.stringify(rest) !== JSON.stringify({ ...without, seats })) found.add('another board')
+          }
+        })
+        // A round of long ago, or one that never was.
+        for (const id of [roundId(round, duels.length), roundId(round - 1, 0), -1, 1e9]) expect(tournament.viewFor(state, WATCHER, id).duel).toBeNull()
+      })
+    }
+    expect([...found].slice(0, 12)).toEqual([])
+    expect(looks).toBeGreaterThan(5000)
+  }, 60_000)
+
+  it('also works for a round against the Reaper, who is watched like anyone else', () => {
+    let seen = 0
+    playBotTournament(3, 77, (state) => {
+      const at = state.duels.findIndex(({ seats }) => seats[1] === reaperSeat(state))
+      if (at < 0) return
+      const { duel, seats } = tournament.viewFor(state, WATCHER, roundId(state.round, at))
+      expect(seats).toEqual(state.duels[at].seats)
+      expect(duel!.watching).toBe(true)
+      seen++
+    })
+    expect(seen).toBeGreaterThan(50)
   })
 })

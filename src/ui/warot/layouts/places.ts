@@ -48,6 +48,13 @@ const SIZES: Record<Shape, Sizes> = {
   },
 }
 
+/** For whoever only watches. There is no hand below, so both sides are alike and the cards are larger. */
+const WATCHED: Record<Shape, Partial<Sizes>> = {
+  computer: { bottom: 17, above: 2.6, below: 2.6, card: 16, between: 4, lift: 0, back: 7.4 },
+  sideways: { top: 10, bottom: 10.4, above: 1.4, below: 1.4, card: 10, between: 1.6, back: 4.8 },
+  upright: { top: 17, bottom: 19.5, side: 1.2, pitch: 15.6, above: 2.4, below: 2.4, card: 13.4, between: 5 },
+}
+
 export interface Box {
   left: number
   top: number
@@ -73,14 +80,14 @@ export interface Places extends Sizes {
   middle: number
   /** Decks and lost cards, to the right of the table. Upright, only yours, below it. */
   pileAt: (side: Side, kind: 'deck' | 'lost') => Box | null
-  /** A card in the opponent's hand, behind their portrait. Null upright, where only a number shows. */
-  backAt: (index: number, count: number) => (Box & { angle: number }) | null
+  /** A card in the opponent's hand, behind their portrait. Null upright, where only a number shows. In a watched round, in front of both portraits. */
+  backAt: (index: number, count: number, side: Side) => (Box & { angle: number }) | null
   tarots: (side: Side) => Box
   mana: (side: Side) => Box
 }
 
-export function placesFor({ shape, width: across, height }: Screen, lanes = 3): Places {
-  const size = SIZES[shape]
+export function placesFor({ shape, width: across, height }: Screen, lanes = 3, isWatched = false): Places {
+  const size = { ...SIZES[shape], ...(isWatched && WATCHED[shape]) }
   const { top, bottom, above, below, card, between, lift, portrait, back, pile } = size
   const pitch = Math.min(size.pitch, size.across / lanes)
   const middleX = across / 2
@@ -99,6 +106,14 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3): 
     sideways: { you: { tarots: [89.6, height - 12.4], mana: [89.6, height - 15.1] }, them: { tarots: [89.6, 0.8], mana: [89.6, 10.7] } },
     upright: { you: { tarots: [35.6, height - 20.6], mana: [35.6, height - 24.4] }, them: { tarots: [35.6, 1.6], mana: [35.6, 11.2] } },
   }[shape]
+  if (isWatched) {
+    // As at the other side, the other way up.
+    const tall = 1.65 * size.tarot.them[0]
+    size.tarot = { ...size.tarot, you: size.tarot.them }
+    size.orb = { ...size.orb, you: size.orb.them }
+    const { tarots: [left, top], mana: [orbs, under] } = from.them
+    from.you = { tarots: [left, height - top - tall - 1.4], mana: [orbs, height - under - size.orb.them - 1.4] }
+  }
   const at = ([left, top]: number[], width: number): Box => ({ left, top, width })
   return {
     ...size,
@@ -110,11 +125,15 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3): 
     extra: (side) => (beside ? { left: center(lanes) - width / 2, top: rows[side], width, height: width * 1.4 } : { left: middleX - width / 2, top: middle - width * 0.7, width, height: width * 1.4 }),
     around: ({ x, y }) => ({ left: x - width / 2, top: y - width * 0.7, width, height: width * 1.4 }),
     tarots: (side) => at(from[side].tarots, size.tarot[side][1] * 2 + size.tarot[side][0]),
-    mana: (side) => at(from[side].mana, size.orb[side] * 4 + 1.05),
+    mana: (side) => {
+      const box = at(from[side].mana, size.orb[side] * 4 + 1.05)
+      const shelf = from[side].tarots[0] + size.tarot[side][1] * 2 + size.tarot[side][0]
+      return isWatched ? { ...box, left: shelf - box.width } : box
+    },
     column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
     middle,
     pileAt: (side, kind) => {
-      if (shape === 'upright' && side === 'them') return null
+      if (isWatched || (shape === 'upright' && side === 'them')) return null
       const left = { computer: 121.4, sideways: 91.2, upright: 19.6 }[shape]
       const from = {
         computer: side === 'them' ? 22.6 : height - 41.4,
@@ -123,9 +142,14 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3): 
       }[shape]
       return { left: left + (kind === 'lost' ? pile + 2.4 : 0), top: from, width: pile }
     },
-    backAt: (index, count) => {
-      if (shape === 'upright') return null
+    backAt: (index, count, side) => {
       const from = index - (count - 1) / 2
+      if (isWatched) {
+        const near = side === 'you'
+        const high = near ? height - back * 0.87 : top - back * 1.09
+        return { left: middleX - back / 2 + from * back * 0.46, top: high + from * from * back * 0.02, width: back, angle: (near ? 1 : -1) * from * 4 }
+      }
+      if (shape === 'upright') return null
       // They leave room for the portrait in the middle.
       const beside = (Math.sign(from) * portrait) / 2
       return { left: middleX - back / 2 + from * back * 0.74 + beside, top: -back * 0.92 - Math.abs(from) * 0.4, width: back, angle: -from * 4 }

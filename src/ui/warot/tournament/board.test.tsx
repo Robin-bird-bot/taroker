@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nameOf } from '../../../engine/people'
-import { createTournament, tournament, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
+import { createTournament, roundId, tournament, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
 import { playBotTournament } from '../../../games/warot/tournamentBots'
 import { isComputerAt, mySeat, personAt, sitDown } from '../../table/people'
 import { screenFor } from '../../table/screen'
@@ -21,7 +21,7 @@ function seen(count: number, seed: number, you = 0): TournamentView[] {
 }
 const draw = (view: TournamentView, [width, height]: readonly [number, number] = SCREENS[0]) =>
   renderToStaticMarkup(
-    <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onTarots={() => {}} onMenu={() => {}} />,
+    <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onWatch={() => {}} onTarots={() => {}} onMenu={() => {}} />,
   )
 
 beforeAll(() => sitDown(people, 0))
@@ -40,7 +40,10 @@ describe('the board of a tournament', () => {
     // Nobody is asked to click while others play.
     const waits = seen(4, 1).find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting')!
     expect(draw(waits)).not.toContain('to continue')
-    expect(boardOf(waits).pairs).toContainEqual({ seats: [2, 3], isPlaying: true })
+    // Only what still goes on is there while you wait, and can be looked into.
+    expect(boardOf(waits).pairs).toEqual([{ seats: [2, 3], isPlaying: true, watch: roundId(1, 1) }])
+    expect(draw(waits)).toContain('Watch')
+    for (const stage of ['meeting', 'over']) expect(draw(seen(4, 1).findLast((each) => each.stage === stage)!)).not.toContain('Watch')
   })
   it('has a sign for what everybody is doing, for as long as you wait', () => {
     const signs = (view: TournamentView) => [...draw(view).matchAll(/class="doing (\w+)/g)].map(([, what]) => what)
@@ -128,7 +131,7 @@ describe('the board of a tournament', () => {
   it('shows whose connection is gone, but not that somebody who is out has left', () => {
     const gone = people.map((person) => ({ ...person, away: 'played' as const }))
     const view = seen(3, 1).at(-1)!
-    const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onTarots={() => {}} onMenu={() => {}} />)
+    const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onWatch={() => {}} onTarots={() => {}} onMenu={() => {}} />)
     expect(html.match(/The computer plays for them/g)?.length).toBe(boardOf(view).rows.filter(({ isOut }) => !isOut).length)
   })
   it('knows that you are out, and not only between two hands of cards', () => {

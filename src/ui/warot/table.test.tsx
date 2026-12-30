@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PlayingCard } from '../../engine/cards'
 import { chooseMove, newMemory, playBotGame, watch } from '../../games/warot/bots'
 import { newTarot } from '../../games/warot/picks'
@@ -9,7 +9,7 @@ import type { WarotState } from '../../games/warot/state'
 import { isOpen } from '../../games/warot/cards'
 import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
 import { playingCardName } from '../cards/catalogue'
-import { sitDown, type Guest } from '../table/people'
+import { sitDown, withNames, type Guest } from '../table/people'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
@@ -21,7 +21,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, quickPlace: () => false, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
-  useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing,
+  useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
@@ -477,5 +477,46 @@ describe('the backs of the cards', () => {
       sitDown(null)
     }
     expect(Math.min(...seen)).toBeGreaterThan(200)
+  })
+})
+
+describe('a round that you only watch', () => {
+  const people = ['Ada', 'Bo'].map((name, i): Guest => ({ name, character: i + 3, color: i, away: null, inCardColors: false }))
+  beforeAll(() => sitDown(people, -1, [0, 1]))
+  afterAll(() => sitDown(null))
+  const watch = (state: WarotState, records?: { wins: number; losses: number }[]) =>
+    tableData({ ...withNames(warot.watch(state)), ...(records && { records }) }, NOTHING, [], false)
+  const scene = () => ({ ...table({ lanes: ['9C', null, null], hand: ['3C', '7S'], deck: ['2C'] }, { lanes: ['4C', '8S', null], hand: ['5D'] }), turn: 0 })
+
+  it('is the ordinary table, with both players across from somebody and nothing to press but the way out', () => {
+    for (const shape of EVERY_SHAPE) {
+      const html = renderToStaticMarkup(<WarotTable data={watch(scene())} actions={actions} covered={false} screen={SCREENS[shape]} wayOut="Back" />)
+      expect(count(html, /class="rival (you|them)/g)).toBe(2)
+      expect(count(html, /class="rival-card"/g)).toBe(3)
+      expect(html).toContain('Back')
+      for (const what of ['fan-card', 'log-button', 'menu-button', 'Ask for draw', 'your', 'Your', '>You<']) expect(html).not.toContain(what)
+    }
+  })
+  it('says whose turn it is by name, and how many cards everybody has left', () => {
+    const data = watch(scene())
+    expect(data).toMatchObject({ isWatching: true, message: { text: 'Ada is thinking', answers: [] }, hand: [], uses: [], draw: null, ending: null, result: null })
+    expect(data.players.you).toMatchObject({ name: 'Ada', cardsLeft: 4 })
+    expect(data.players.them).toMatchObject({ name: 'Bo', cardsLeft: 3 + scene().players[1].deck.length })
+    // Nobody's lane can be used.
+    expect(data.lanes.some(({ isTarget }) => isTarget)).toBe(false)
+  })
+  it('has the wins and losses of the whole tournament, or in a game for two those of the two', () => {
+    const state = { ...scene(), wins: [2, 1] }
+    expect([watch(state).players.you.record, watch(state).players.them.record]).toEqual(['2 wins, 1 loss', '1 win, 2 losses'])
+    const inAll = watch(state, [{ wins: 0, losses: 1 }, { wins: 3, losses: 0 }])
+    expect([inAll.players.you.record, inAll.players.them.record]).toEqual(['0 wins, 1 loss', '3 wins, 0 losses'])
+  })
+  it('says who won across the table, and never that you did', () => {
+    const over = { ...scene(), phase: 'roundEnd' as const, winner: 1 }
+    expect(watch(over)).toMatchObject({ ending: null, result: { text: 'Bo won the round' } })
+    expect(watch({ ...over, winner: null }).result).toEqual({ text: 'Nobody won the round', color: null })
+    expect(watch({ ...over, phase: 'gameOver', champion: 1 }).result?.text).toBe('Bo won the game')
+    // For the board, the last round is one like any other.
+    expect(watch({ ...over, phase: 'gameOver', champion: 1 }, [{ wins: 0, losses: 1 }, { wins: 1, losses: 0 }]).result?.text).toBe('Bo won the round')
   })
 })

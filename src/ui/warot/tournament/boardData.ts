@@ -1,6 +1,6 @@
 import type { Pair } from '../../../games/warot/pairs'
 import type { Doing, OwnedTarot } from '../../../games/warot/state'
-import type { TournamentView } from '../../../games/warot/tournament'
+import { roundId, type TournamentView } from '../../../games/warot/tournament'
 
 /* What the board of a tournament shows, by seat. Pure functions: what a player sees goes in, plain data comes out. */
 
@@ -14,6 +14,12 @@ export interface BoardRow {
   /** No cards left. */
   isOut: boolean
 }
+export interface BoardPair {
+  seats: Pair
+  isPlaying: boolean
+  /** The round to look into, while you wait and it goes on. */
+  watch: number | null
+}
 export interface BoardInfo {
   /** waiting: others are still playing. meeting: it is known who meets whom next. over: somebody has won. */
   stage: 'waiting' | 'meeting' | 'over'
@@ -21,8 +27,8 @@ export interface BoardInfo {
   rows: BoardRow[]
   /** Seats, from the first place to the last. */
   order: number[]
-  /** Who meets whom, yours first with you on the left. The seat behind the last row is the Reaper's. */
-  pairs: { seats: Pair; isPlaying: boolean }[]
+  /** Who meets whom, yours first with you on the left. While you wait, only those who are still playing. The seat behind the last row is the Reaper's. */
+  pairs: BoardPair[]
   champion: number | null
   /** The rows are not on screen yet. */
   isComing?: true
@@ -48,7 +54,13 @@ export function boardOf({ you, stage, round, rows: lines, pairs, champion }: Tou
     round: Math.max(1, round),
     rows,
     order: orderOf(rows),
-    pairs: now === 'over' ? [] : pairs.map(mineFirst).sort((a, b) => Number(b[0] === you) - Number(a[0] === you)).map((seats) => ({ seats, isPlaying: seats.some((seat) => rows[seat]?.doing === 'fighting') })),
+    pairs: pairs
+      .map((seats, at): BoardPair => {
+        const isPlaying = seats.some((seat) => rows[seat]?.doing === 'fighting')
+        return { seats: mineFirst(seats), isPlaying, watch: isPlaying ? roundId(round, at) : null }
+      })
+      .filter(({ isPlaying }) => now === 'meeting' || (now === 'waiting' && isPlaying))
+      .sort((a, b) => Number(b.seats[0] === you) - Number(a.seats[0] === you)),
     champion: now === 'over' ? champion : null,
   }
 }

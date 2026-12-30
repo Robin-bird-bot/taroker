@@ -12,9 +12,12 @@ import { Pile } from '../../table/Pile'
 import { PixelPicture } from '../../table/PixelPicture'
 import { Sitter } from '../../table/Portrait'
 import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
-import { screenStyle } from '../../table/screen'
+import { screenStyle, type Screen } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { LivePicture } from '../../feel/LivePicture'
+import { kick } from '../../feel/moves'
+import { burst } from '../../feel/particles'
+import { level } from '../../feel/run'
 import { Doing } from '../pieces/Doing'
 import { Icon, Look } from '../pieces/Look'
 import { ManaBar, Orb, UseButton } from '../pieces/Mana'
@@ -38,14 +41,15 @@ const at = ({ left, top, width, height }: Box): CSSProperties => ({ left: u(left
 const beneath = ({ left, top, width, height = 0 }: Box, gap: number) => ({ x: left + width / 2, y: top + height + gap })
 
 /** The battlefield in the middle, everything else around it. See docs/TABLES.md. */
-export function WarotTable({ data, actions, covered, screen }: TableProps) {
+export function WarotTable({ data, actions, covered, screen, wayOut }: TableProps) {
   const [fan, setFan] = useState(LOW)
   /** The lane an arrow snaps to while dragging. */
   const [aimed, setAimed] = useState<string | null>(null)
   const table = useRef<HTMLDivElement>(null)
   useStage(table, screen)
   const { lanes, players, message, extra } = data
-  const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes))
+  const { isWatching } = data
+  const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes), isWatching)
   const upright = screen.shape === 'upright'
   const { them, you } = players
 
@@ -196,7 +200,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   }, [ready, data.canAttack])
 
   return (
-    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''}`} style={screenStyle(screen)} inert={covered}>
+    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''}`} style={screenStyle(screen)} inert={covered}>
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
       </div>
@@ -205,31 +209,9 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       ))}
       <div className="middle-line" style={at({ left: (screen.width - places.line) / 2, top: places.middle, width: places.line })} />
 
-      <section className={`rival ${them.isTurn ? 'turn' : ''}`} style={{ '--c': them.color } as CSSProperties}>
-        {Array.from({ length: Math.min(them.cardsInHand, MOST_BACKS) }, (_, i) => {
-          const place = places.backAt(i, Math.min(them.cardsInHand, MOST_BACKS))
-          return (
-            place && (
-              <div key={i} className="rival-card" style={{ ...at(place), rotate: `${place.angle}deg` }}>
-                <Card item={them.back} game="warot" decorative />
-              </div>
-            )
-          )
-        })}
-        <div className={`rival-portrait ${them.isTurn || (data.ending?.champions && data.ending.won === false) ? 'outlined' : ''} ${them.away === 'lost' ? 'away' : ''}`} style={{ top: u(places.top) }}>
-          <Sitter person={them.person} tall={places.portrait} u={screen.u} />
-          {them.isChoosing && !data.step && <Doing what="choosing" />}
-        </div>
-        <div className="rival-name">
-          <h2>
-            {them.name}
-            {them.away && <PixelPicture name={them.away === 'lost' ? 'plug' : 'chip'} label={them.away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
-          </h2>
-          <p className={upright ? 'dim' : 'sr-only'}>
-            {them.cardsInDeck} left, {them.cardsInHand} in hand
-          </p>
-        </div>
-      </section>
+      {(isWatching ? SIDES : (['them'] as const)).map((side) => (
+        <Rival key={side} side={side} player={players[side]} places={places} screen={screen} isWatched={isWatching} isChoosing={players[side].isChoosing && !data.step} hasWon={data.ending?.champions !== undefined && data.ending.won === false} />
+      ))}
 
       {lanes.map(
         ({ side, lane, isStruck }) =>
@@ -278,12 +260,23 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         {data.spoken}
       </p>
 
-      <button className="tb quiet log-button" onClick={() => open('log')}>
-        Log
-      </button>
-      <button className="tb quiet menu-button" onClick={() => open('menu')}>
-        Menu
-      </button>
+      {data.result && <Result {...data.result} top={places.middle} onDone={actions.next} />}
+      {wayOut && (
+        <button className="tb quiet way-out" onClick={actions.leave}>
+          <PixelPicture name="eye" />
+          {wayOut}
+        </button>
+      )}
+      {!isWatching && (
+        <>
+          <button className="tb quiet log-button" onClick={() => open('log')}>
+            Log
+          </button>
+          <button className="tb quiet menu-button" onClick={() => open('menu')}>
+            Menu
+          </button>
+        </>
+      )}
       {data.draw && (
         <button className={`tb quiet draw-button ${data.draw.isTheirs ? 'offered' : ''}`} aria-pressed={data.draw.isMine} onClick={actions.askDraw}>
           {data.draw.isMine ? 'Asked for draw' : data.draw.isTheirs ? 'Accept draw' : 'Ask for draw'}
@@ -320,7 +313,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
         ]
       })}
 
-      <Fan
+      {!isWatching && <Fan
         game="warot"
         screen={screen}
         cards={data.hand}
@@ -353,9 +346,9 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             if (target) actions.place(id, target.dataset.side as Side, Number(target.dataset.lane))
           },
         }}
-      />
+      />}
       {data.confirm && !covered && <Confirm {...beneath(places.lane(data.confirm.side, data.confirm.lane), upright ? 0.9 : 0.4)} screen={screen} onClick={actions.confirm} />}
-      {screen.shape === 'computer' && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
+      {screen.shape === 'computer' && !isWatching && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
       {reading.told && !covered && (
         <Window
           told={reading.told}
@@ -368,6 +361,90 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       )}
       {data.ending && <Ending {...data.ending} screen={screen} y={places.middle} covered={covered} onDone={actions.next} />}
     </div>
+  )
+}
+
+interface RivalProps {
+  side: Side
+  player: TablePlayer
+  places: Places
+  screen: Screen
+  isWatched: boolean
+  isChoosing: boolean
+  /** They have won the whole game. */
+  hasWon: boolean
+}
+
+/** The opponent: portrait, the backs of their hand, and their name. In a round that you only watch, both players look like this. */
+function Rival({ side, player, places, screen, isWatched, isChoosing, hasWon }: RivalProps) {
+  const { name, color, person, away, back, isTurn, cardsInHand, cardsInDeck, cardsLeft, record } = player
+  const count = Math.min(cardsInHand, MOST_BACKS)
+  const backs = Array.from({ length: count }, (_, i) => {
+    const place = places.backAt(i, count, side)
+    return (
+      place && (
+        <div key={i} className="rival-card" style={{ ...at(place), rotate: `${place.angle}deg` }}>
+          <Card item={back} game="warot" decorative />
+        </div>
+      )
+    )
+  })
+  return (
+    <section className={`rival ${side} ${isTurn ? 'turn' : ''}`} style={{ '--c': color } as CSSProperties}>
+      {!isWatched && backs}
+      <div className={`rival-portrait ${isTurn || hasWon ? 'outlined' : ''} ${away === 'lost' ? 'away' : ''}`} style={{ top: u(side === 'you' ? screen.height : places.top) }}>
+        <Sitter person={person} tall={places.portrait} u={screen.u} />
+        {isChoosing && <Doing what="choosing" />}
+      </div>
+      {isWatched && backs}
+      <div className="rival-name">
+        <h2>
+          {name}
+          {away && <PixelPicture name={away === 'lost' ? 'plug' : 'chip'} label={away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
+        </h2>
+        {isWatched ? (
+          <>
+            <p className="rival-left" aria-label={`${cardsLeft} cards left`}>
+              {/* Their cards come from here: there is no pile. */}
+              <i data-pile={`${side}-deck`}>
+                <Card item={back} game="warot" decorative />
+                {[0, 1, 2, 3].map((corner) => (
+                  <i key={corner} className="pile-corner" />
+                ))}
+              </i>
+              {cardsLeft}
+            </p>
+            <p className="rival-record">{record}</p>
+          </>
+        ) : (
+          <p className={screen.shape === 'upright' ? 'dim' : 'sr-only'}>
+            {cardsInDeck} left, {cardsInHand} in hand
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** How long it says who won a round that you watched, before the board comes back. */
+const RESULT = 2300
+/** "Sam won the round", across the middle, with a small burst in their colour. */
+function Result({ text, color, top, onDone }: { text: string; color: string | null; top: number; onDone: () => void }) {
+  const strip = useRef<HTMLParagraphElement>(null)
+  const done = useEffectEvent(onDone)
+  useEffect(() => {
+    kick(strip.current, 1.25, 240)
+    if (color && strip.current) {
+      sound.win(1)
+      if (level()) burst(middle(strip.current), { n: 40, colors: [color, '#fbf1de', '#f2b632'], speed: 3, up: 1, life: 44, spread: 32 * stage.u })
+    } else sound.even()
+    const timer = window.setTimeout(() => done(), RESULT)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return (
+    <p ref={strip} className="watched-result" role="status" style={{ top: u(top), '--c': color ?? '#fff6e6' } as CSSProperties}>
+      {text}
+    </p>
   )
 }
 

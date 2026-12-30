@@ -5,7 +5,7 @@ import { random, type Seed } from '../engine/random'
 import * as tarokerBots from '../games/taroker/bots'
 import type { TarokerView } from '../games/taroker/view'
 import * as warotBots from '../games/warot/bots'
-import type { TournamentView } from '../games/warot/tournament'
+import { roundId, type TournamentView } from '../games/warot/tournament'
 import * as tournamentBots from '../games/warot/tournamentBots'
 import type { WarotView } from '../games/warot/view'
 import { ONLINE } from './games'
@@ -212,8 +212,10 @@ export class Hub {
     return true
   }
 
+  /** The round this device looks into, in a tournament. */
+  watchedBy = ({ you }: Device): number | null => this.room?.seats[you]?.watches ?? null
   /** What the room thinks this device should see. */
-  truth = (device: Device) => JSON.parse(JSON.stringify(ONLINE[this.room!.game].viewFor(this.room!.play!.state, device.you))) as { log: unknown[] }
+  truth = (device: Device) => JSON.parse(JSON.stringify(ONLINE[this.room!.game].viewFor(this.room!.play!.state, device.you, this.watchedBy(device)))) as { log: unknown[] }
 
   /** A device looks at what it has, shows it, thinks, and makes its move. Things go wrong on the way. */
   private live(device: Device) {
@@ -244,6 +246,11 @@ export class Hub {
       this.say(device, message)
       if (isBad(weather.double)) this.say(device, message)
       if (isBad(weather.late)) this.in(this.luck() * 6_000, () => this.say(device, message))
+    }
+    // Whoever waits in a tournament looks into another round now and then, or into one that they may not see.
+    const seen = device.view as unknown as Partial<TournamentView> | null
+    if (seen?.pairs && isBad(seen.stage === 'waiting' ? 0.4 : 0.05)) {
+      this.say(device, { type: 'watch', round: isBad(0.2) ? null : roundId(seen.round!, Math.floor(this.luck() * seen.pairs.length)) })
     }
     const others = this.devices.filter((other) => other !== device && !other.hasLeft)
     if (isBad(weather.leaves) && others.length > 0) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { duelOf, tournament, type TournamentState, type TournamentView } from '../games/warot/tournament'
+import { warot } from '../games/warot/rules'
+import { duelOf, roundId, tournament, type TournamentState, type TournamentView } from '../games/warot/tournament'
 import { Hub, warotBrain, type Device } from './hub.testing'
 import { PATIENCE } from './room'
 
@@ -69,6 +70,79 @@ describe('a tournament at a table', () => {
     // Whoever is done sees who still plays.
     expect(viewOf(one)).toMatchObject({ stage: 'waiting', duel: null, log: [] })
     expect(viewOf(one).rows.map(({ doing }) => doing)).toEqual(['ready', viewOf(two).stage === 'waiting' ? 'ready' : 'choosing', 'fighting', 'fighting'])
+  })
+
+  /** The first two have finished their round and picked what they wanted. The other two still play. */
+  function waiting(people = 4) {
+    const hub = begun(people)
+    const [one, two] = hub.devices
+    for (let i = 0; i < 400 && (viewOf(one).stage !== 'waiting' || viewOf(two).stage !== 'waiting'); i++) if (!moves(hub, one)) moves(hub, two)
+    return hub
+  }
+  const SECOND = roundId(1, 1)
+
+  it('whoever waits can look into the other round, and sees what both of those see', () => {
+    const hub = waiting()
+    const [one, two, three, four] = hub.devices
+    hub.say(one, { type: 'watch', round: SECOND })
+    expect(viewOf(one)).toMatchObject({ stage: 'waiting', seats: [2, 3], duel: { watching: true, hand: [], actions: [] } })
+    expect(viewOf(two).duel).toBeNull()
+    // It goes on in front of them.
+    const { number } = one
+    for (let i = 0; i < 12; i++) if (!moves(hub, three)) moves(hub, four)
+    expect(one.number).toBeGreaterThan(number)
+    expect(viewOf(one).duel!.turns).toBe(gameOf(hub, 2).turns)
+    expect(viewOf(one).log).toEqual(JSON.parse(JSON.stringify(warot.watch(gameOf(hub, 2)).log)))
+    // Nobody is told, and nobody waits for them.
+    expect(JSON.stringify([three.view, three.room])).not.toContain('watch')
+    hub.say(one, { type: 'watch', round: null })
+    expect(viewOf(one)).toMatchObject({ stage: 'waiting', duel: null, log: [] })
+  })
+
+  it('whoever plays cannot look into another round', () => {
+    const hub = begun()
+    const [one] = hub.devices
+    const before = JSON.stringify(viewOf(one))
+    hub.say(one, { type: 'watch', round: SECOND })
+    expect(JSON.stringify(viewOf(one))).toBe(before)
+    for (const round of ['1', 1.5, {}, undefined]) hub.say(one, { type: 'watch', round })
+    expect(one.refusals).toEqual([])
+  })
+
+  it('the next head to head comes by itself, also out of a round that is watched', () => {
+    const hub = waiting()
+    const [one, , three, four] = hub.devices
+    hub.say(one, { type: 'watch', round: SECOND })
+    for (let i = 0; i < 400 && viewOf(three).stage === 'round' && viewOf(three).duel!.phase !== 'roundEnd'; i++) if (!moves(hub, three)) moves(hub, four)
+    // How it ended stays there while those two choose, and what they choose is not there.
+    expect(viewOf(one)).toMatchObject({ stage: 'waiting', round: 1, duel: { watching: true, phase: 'roundEnd' } })
+    for (let i = 0; i < 60 && viewOf(one).round === 1; i++) [three, four].forEach((device) => moves(hub, device))
+    expect(viewOf(one)).toMatchObject({ stage: 'meeting', round: 2 })
+    expect(viewOf(one).duel!.watching).toBeUndefined()
+  })
+
+  it('two computer players go at normal speed while somebody watches, and wait until that has been shown', () => {
+    /** How far two computer players get in so long. The only person has finished their own round. */
+    function progress(time: number, isWatched: boolean, isShown: boolean) {
+      const hub = begun(1)
+      const [device] = hub.devices
+      const [mine, theirs] = stateOf(hub).duels
+      hub.room!.play!.state = { ...stateOf(hub), duels: [{ ...mine, end: { game: mine.game, looking: [false, false] } }, theirs] }
+      const before = theirs.game.log.length
+      if (isWatched) hub.say(device, { type: 'watch', round: SECOND })
+      for (let passed = 0; passed < time; passed += 100) {
+        if (isShown) shown(hub, device)
+        hub.wait(100)
+      }
+      if (isWatched) expect(viewOf(device).duel!.watching).toBe(true)
+      const { duels } = stateOf(hub)
+      return duels[1].end ? Infinity : duels[1].game.log.length - before
+    }
+    const [unseen, quick, slow] = [progress(15_000, false, false), progress(15_000, true, true), progress(15_000, true, false)]
+    expect(unseen).toBeGreaterThan(3 * quick)
+    expect(quick).toBeGreaterThan(slow)
+    // A device that never says that it has shown anything does not stop them for good.
+    expect(slow).toBeGreaterThan(0)
   })
 
   it('a round without a person in it goes fast, and one with a person as always', () => {

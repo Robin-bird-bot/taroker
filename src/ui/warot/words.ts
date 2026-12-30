@@ -33,12 +33,16 @@ export function fightText({ winner, sides, shield, tie, how }: FightEntry, { sho
   return capital(winner === 'attacker' ? `${attacker} beats ${defender}` : `${defender} beats ${attacker}`)
 }
 
+/** Whether this is your own seat. Whoever only watches has none. */
+export const isYours = ({ you, watching }: WarotView, seat: number) => seat === you && !watching
+
 /** Why a round ended that nobody lost. */
 export const DRAWS = { asked: 'A draw. You both keep your hands', quiet: 'Nobody could win it' }
 
 /** Why the round or the game is over. */
-export function endReason({ winner, champion, phase, players, you, log }: WarotView): string {
-  const has = (seat: number, what: string) => `${players[seat].name} ${seat === you ? 'have' : 'has'} ${what}`
+export function endReason(view: WarotView): string {
+  const { winner, champion, phase, players, log } = view
+  const has = (seat: number, what: string) => `${players[seat].name} ${isYours(view, seat) ? 'have' : 'has'} ${what}`
   if (phase === 'gameOver') return champion === null ? 'Both sides are out of cards' : has(1 - champion, 'no cards left')
   const last = log.findLast((entry) => entry.type === 'roundEnd')
   if (last?.draw) return DRAWS[last.draw]

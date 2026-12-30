@@ -1,5 +1,4 @@
 import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type RefObject } from 'react'
-import type { Pair } from '../../../games/warot/pairs'
 import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 import { isReaper, nameOf } from '../../../engine/people'
@@ -18,7 +17,7 @@ import { Doing } from '../pieces/Doing'
 import { SlotPicture } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
 import { Shown } from '../Shown'
-import { boardBefore, boardOf, type BoardInfo, type LastSeen } from './boardData'
+import { boardBefore, boardOf, type BoardInfo, type BoardPair, type LastSeen } from './boardData'
 import { playBoard } from './playBoard'
 import './board.css'
 
@@ -59,6 +58,8 @@ interface Props {
   isLeft: boolean
   /** On to the head to head, or back to the room. */
   onGoOn: () => void
+  /** Into a round that is still going on. */
+  onWatch: (round: number) => void
   onMenu: () => void
 }
 
@@ -67,7 +68,7 @@ interface Props {
  * Below them is who meets whom.
  * It comes before every head to head, and while others are still playing it shows how they are doing.
  */
-export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, onMenu }: Props) {
+export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, onWatch, onMenu }: Props) {
   const people = useEveryone()
   const { you } = view
   // Before your own round it stands still, even if the others have begun theirs already.
@@ -103,7 +104,7 @@ export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, on
 
   return (
     <>
-      <Picture board={board} you={you} people={people} screen={screen} isArmed={isArmed && !isLeft} onGoOn={() => goOn()} onTarots={setOpened} onMenu={onMenu} />
+      <Picture board={board} you={you} people={people} screen={screen} isArmed={isArmed && !isLeft} onGoOn={() => goOn()} onWatch={onWatch} onTarots={setOpened} onMenu={onMenu} />
       {opened !== null && (
         <PerkScreen
           title={opened === you ? 'Your Tarots' : nameOf(people[opened])}
@@ -125,12 +126,13 @@ interface PictureProps {
   /** Everything has been seen, so a click counts. */
   isArmed: boolean
   onGoOn: () => void
+  onWatch: (round: number) => void
   /** Somebody's Tarots are to be shown large. */
   onTarots: (seat: number) => void
   onMenu: () => void
 }
 /** The board itself, at one moment. `people` are those at the table, by seat. */
-export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, onTarots, onMenu }: PictureProps) {
+export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, onWatch, onTarots, onMenu }: PictureProps) {
   const { shape } = screen
   // He has no row, but somebody may have to face him.
   const people = [...atTable.slice(0, board.rows.length), THE_REAPER]
@@ -189,9 +191,9 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
       </ol>
       <div className="board-foot">
         {board.pairs.length > 0 && (
-          <div className="meets" style={{ '--fits': fitting(board.pairs.flatMap(({ seats }) => seats.map(name)).join('').length, shape) } as CSSProperties}>
-            {board.pairs.map(({ seats, isPlaying }) => (
-              <Meets key={seats.join()} seats={seats} isMine={seats[0] === you} isPlaying={isPlaying} people={people} name={name} />
+          <div className={`meets ${board.pairs.length > 1 ? 'two' : ''}`} style={{ '--fits': fitting(board.pairs, name, shape) } as CSSProperties}>
+            {board.pairs.map((pair) => (
+              <Meets key={pair.seats.join()} pair={pair} isMine={pair.seats[0] === you} onWatch={onWatch} people={people} name={name} />
             ))}
           </div>
         )}
@@ -253,8 +255,13 @@ const Tarots = memo(
   (before, after) => before.text === after.text && before.name === after.name,
 )
 
-/** With two pairs next to each other, long names are smaller, so that both stay clear of the Menu button. */
-const fitting = (letters: number, shape: Shape) => (shape === 'upright' ? 1 : Math.min(1, (shape === 'sideways' ? 27 : 44) / letters).toFixed(2))
+/** Long names are smaller. Two pairs next to each other have to stay clear of the Menu button, and one of them has a line of its own on an upright phone. */
+function fitting(pairs: BoardPair[], name: (seat: number) => string, shape: Shape) {
+  const letters = pairs.map(({ seats }) => seats.map(name).join('').length)
+  const isButton = pairs.some(({ watch }) => watch !== null)
+  if (shape === 'upright') return Math.min(1, (isButton ? 14 : 17) / Math.max(...letters)).toFixed(2)
+  return Math.min(1, (shape === 'sideways' ? 27 : isButton ? 34 : 44) / letters.reduce((sum, one) => sum + one, 0)).toFixed(2)
+}
 
 type Everyone = ReturnType<typeof useEveryone>
 function Someone({ seat, people, name }: { seat: number; people: Everyone; name: (seat: number) => string }) {
@@ -268,12 +275,31 @@ function Someone({ seat, people, name }: { seat: number; people: Everyone; name:
     )
   )
 }
-function Meets({ seats: [one, two], isMine, isPlaying, ...shared }: { seats: Pair; isMine: boolean; isPlaying: boolean; people: Everyone; name: (seat: number) => string }) {
-  return (
-    <span className={`meet ${isMine ? 'mine' : ''} ${isPlaying ? 'plays' : ''}`}>
+/** Two who meet each other. If their round can be watched, it is a button. */
+function Meets({ pair: { seats: [one, two], isPlaying, watch }, isMine, onWatch, ...shared }: { pair: BoardPair; isMine: boolean; onWatch: (round: number) => void; people: Everyone; name: (seat: number) => string }) {
+  const both = (
+    <>
       <Someone seat={one} {...shared} />
       <i>vs</i>
       <Someone seat={two} {...shared} />
-    </span>
+    </>
+  )
+  const looks = `meet ${isMine ? 'mine' : ''} ${isPlaying ? 'plays' : ''}`
+  if (watch === null) return <span className={looks}>{both}</span>
+  return (
+    <button
+      className={looks}
+      onClick={(event) => {
+        event.stopPropagation()
+        sound.pick(3)
+        onWatch(watch)
+      }}
+    >
+      {both}
+      <u>
+        <PixelPicture name="eye" />
+        <em>Watch</em>
+      </u>
+    </button>
   )
 }

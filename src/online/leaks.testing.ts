@@ -14,6 +14,8 @@ import { markHands, marksIn, markTaroker, markTournament, markWarot } from './se
 function leaks(game: Game, first: number, last: number, size: number) {
   const found = new Set<string>()
   let looked = 0
+  /** How often somebody was sent a round they only watch. */
+  let watched = 0
   for (let seed = first; seed <= last; seed++) {
     const hub = new Hub(game, seed * 104_729, game === 'taroker' ? { ...anySettings(seed), wins: 1, lastRound: 4, timer: 0 } : null)
     for (let i = 0; i < size; i++) {
@@ -38,15 +40,17 @@ function leaks(game: Game, first: number, last: number, size: number) {
       }
       if (message.type !== 'view' || !hub.room?.play) return
       looked++
+      if ((message.view as { duel?: { watching?: true } }).duel?.watching) watched++
       const { state } = hub.room.play
-      const versions = 'entrants' in (state as object) ? [markTournament(state as TournamentState, device.you)] : game === 'warot' ? [markWarot(state as WarotState, device.you)] : [markTaroker(state as TarokerState, device.you), markHands(state as TarokerState, device.you)]
-      for (const version of versions) for (const mark of marksIn(JSON.stringify(ONLINE[game].viewFor(version, device.you)))) found.add(`${mark}, ${(state as { phase: string }).phase}, ${(state as TarokerState).pending?.type}`)
+      const versions = 'entrants' in (state as object) ? [markTournament(state as TournamentState, device.you, hub.watchedBy(device))] : game === 'warot' ? [markWarot(state as WarotState, device.you)] : [markTaroker(state as TarokerState, device.you), markHands(state as TarokerState, device.you)]
+      for (const version of versions) for (const mark of marksIn(JSON.stringify(ONLINE[game].viewFor(version, device.you, hub.watchedBy(device))))) found.add(`${mark}, ${(state as { phase: string }).phase}, ${(state as TarokerState).pending?.type}`)
     }
     hub.devices.forEach((device) => (device.acted = 0))
     hub.say(hub.devices[0], { type: 'start' })
     hub.play()
   }
   expect(looked).toBeGreaterThan(100)
+  if (game === 'warot' && size > 2) expect(watched).toBeGreaterThan(50)
   return [...found]
 }
 
