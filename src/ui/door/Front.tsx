@@ -301,7 +301,7 @@ function Side({ game, screen, isOver, isOther, isLeaving, onChoose }: { game: Ga
   const middle = (isUpright ? (isWarot ? 0.54 : 0.46) : isWarot ? 0.748 : 0.235) * width
   const title = isUpright ? { left: width / 2, top: height * (isWarot ? 0.575 : 0.05) } : { left: width * (isWarot ? 0.765 : 0.262), top: height * (shape === 'sideways' ? 0.07 : 0.085) }
   const apart = (side: number) => side * (isWarot && side > 0 ? (isUpright ? 46 : 53) : isUpright ? 50 : shape === 'sideways' ? 66 : 58)
-  const above = (side: number) => (isWarot || !isUpright ? 0 : side < 0 ? -1 : side ? 17 : 10)
+  const above = (side: number) => (isWarot || !isUpright ? 0 : side < 0 ? -2 : side ? 16 : 4)
   return (
     <button data-game={game} className={`side ${isOver ? 'over' : ''} ${isOther ? 'other' : ''} ${isLeaving ? 'leaving' : ''}`} aria-label={GAME_INFO[game].name} onClick={onChoose}>
       <span className="logo-place" style={title}>

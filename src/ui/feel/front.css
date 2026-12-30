@@ -58,12 +58,14 @@
 }
 .actor { position: absolute; display: block; }
 .side :is(.actor, .logo) { transition: translate 0.22s steps(4), scale 0.22s steps(4); }
+/* They stand a little lower until their side wakes up, so that nothing shows below them when they come up */
+.side .actor { translate: 0 calc(1.1 * var(--u)); }
 .side .folk { filter: brightness(0.92); }
 .side .far .folk { filter: brightness(0.52) saturate(1.1); }
 /* The one under the mouse wakes up: its characters are in the colours of their cards */
 .side.over .folk { --row: 0; filter: none; }
 .side.over .far .folk { filter: brightness(0.86); }
-.side.over .actor { translate: 0 calc(-1.1 * var(--u)); }
+.side.over .actor { translate: 0 0; }
 .side.over .logo { scale: 1.07; }
 .side.other .folk { filter: brightness(0.45); }
 .side.other .far .folk { filter: brightness(0.28); }

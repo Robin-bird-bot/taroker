@@ -75,7 +75,7 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - The player starts as the Magician in red. Texts about others say "their"
 - `PL`, `FOE`, `rollBots`, `newFoe` in `design/feel/portraits.js`
 
-**Icon in the browser tab:** the Magician. `public/favicon.ico`, `icon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`. Replace whatever `index.html` points to now:
+**Icon in the browser tab:** the Magician. `public/favicon.ico`, `icon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`. The first two have nothing behind the Magician (30 December). The larger ones keep the cream, because a phone's home screen turns see-through black. Replace whatever `index.html` points to now:
 ```html
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
