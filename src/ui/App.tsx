@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Backdrop } from './door/Backdrop'
 import { Front } from './door/Front'
+import { Gallery } from './door/Gallery'
 import { Room } from './door/Room'
+import { Settings } from './door/Settings'
+import { Shop } from './door/Shop'
 import { Tables } from './door/Tables'
 import { You } from './door/You'
-import { Gallery } from './Gallery'
 import { enter, leaveRoom } from './online'
 import { useRoute } from './router'
-import { SettingsScreen } from './SettingsScreen'
 import { TarokerGame } from './taroker/TarokerGame'
 import { WarotGame } from './warot/WarotGame'
 
@@ -46,7 +47,9 @@ function Screen() {
     case 'cards':
       return <Gallery game={route.game} set={route.set} cardId={route.card} />
     case 'settings':
-      return <SettingsScreen />
+      return <Settings game={route.game} />
+    case 'shop':
+      return <Shop game={route.game} />
     case 'room':
       return <Room id={route.id} page={route.page} />
   }

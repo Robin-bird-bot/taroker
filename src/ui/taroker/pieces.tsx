@@ -57,11 +57,11 @@ function Living({ sky }: { sky: SkyInfo }) {
 
 /** Longer texts are written smaller, so that they fit the card. */
 const sizeOf = (text: string) => (text.length > 90 ? 'longest' : text.length > 62 ? 'long' : '')
-/** The card of a Constellation, with what it does. */
-export const SkyCard = ({ sky }: { sky: SkyInfo }) => (
+/** The card of a Constellation, with what it does. With `isStill` nothing on it moves. */
+export const SkyCard = ({ sky, isStill = false }: { sky: SkyInfo; isStill?: boolean }) => (
   <div className="sky-card">
     <img src={skyArt(sky.id, '-card')} alt={sky.name} />
-    {isRare(sky) && <Living sky={sky} />}
+    {isRare(sky) && !isStill && <Living sky={sky} />}
     <p className={sizeOf(sky.short)}>{sky.short}</p>
   </div>
 )

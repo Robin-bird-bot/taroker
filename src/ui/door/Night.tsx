@@ -9,6 +9,9 @@ import { behindWindow, useBackdrop } from './Backdrop'
 import '../taroker/setup/setup.css'
 import './door.css'
 
+/** The colour of a game in its windows. */
+export const TINTS: Record<Game, string> = { taroker: '#9a6cf0', warot: '#e2642e' }
+
 interface Props {
   title: string
   /** Whose sky is behind it, and whose colours it has. Null while nobody knows. */
@@ -76,7 +79,7 @@ export function useRollOpen<Element extends HTMLElement>() {
 export function PageBox({ name, color, className, onBack, right, children }: { name: string; color: string; className: string; onBack: () => void; right?: ReactNode; children: ReactNode }) {
   const box = useRollOpen<HTMLElement>()
   return (
-    <section ref={box} className={`box setup-box ${className}`} style={{ '--c': color } as CSSProperties} aria-label={name}>
+    <section ref={box} className={`box setup-box ${className}`} style={{ '--c': color } as CSSProperties} aria-label={name} data-inside>
       <header>
         <BackButton onBack={onBack} />
         <h2>{name}</h2>

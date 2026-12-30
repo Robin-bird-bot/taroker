@@ -71,7 +71,7 @@
 .side.leaving { pointer-events: none; }
 
 /* It covers the line as well */
-.front:has(.waker) { z-index: 5; }
+.front:has(.waker, .veil) { z-index: 5; }
 .waker {
   position: absolute;
   inset: 0;
@@ -219,12 +219,65 @@
   z-index: 5;
   left: 0;
   right: 0;
-  bottom: calc(1.2 * var(--u));
+  bottom: calc(10.4 * var(--u));
   padding: 0 calc(3 * var(--u));
   color: #fff6e6;
   font: calc(1.65 * var(--f)) / 1.35 DotGothic, monospace;
   text-align: center;
 }
+/* Gallery, Shop and Settings: under the table, on the right on a sideways phone, along the bottom on an upright one */
+.menu-more {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: calc(3.4 * var(--u));
+  translate: -50% 0;
+  display: flex;
+  gap: calc(1.4 * var(--u));
+}
+.menu-more button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.1 * var(--u));
+  padding: calc(1.5 * var(--f)) calc(2.1 * var(--f));
+  background: var(--fl2);
+  box-shadow: inset 0 0 0 calc(0.22 * var(--u)) var(--kd);
+  font: calc(1.75 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* They can be tapped anywhere in 44 pixels */
+.menu-more button::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2)) 0;
+}
+.menu-more .pixel-picture { height: calc(2.2 * var(--f)); color: var(--k); }
+.menu-more button:focus-visible { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--k); outline: 0; }
+.sideways .menu-more {
+  left: auto;
+  right: var(--u);
+  bottom: auto;
+  top: calc(2 * var(--u));
+  translate: none;
+  flex-direction: column;
+  gap: var(--u);
+}
+.sideways .menu-more button { justify-content: flex-start; padding: calc(0.95 * var(--f)) var(--f); font-size: calc(1.4 * var(--f)); }
+.sideways .menu-more .pixel-picture { width: calc(2.3 * var(--f)); height: calc(1.7 * var(--f)); }
+.upright .menu-more {
+  left: calc(2 * var(--u));
+  right: calc(2 * var(--u));
+  bottom: calc(2 * var(--u));
+  translate: none;
+  gap: calc(1.2 * var(--u));
+}
+.upright .menu-more button { flex: 1; padding: calc(1.35 * var(--f)) 0; font-size: calc(1.5 * var(--f)); }
+.upright .menu-more .pixel-picture { height: calc(1.9 * var(--f)); }
+.sideways .menu-note { bottom: calc(1.2 * var(--u)); }
+.upright .menu-note { bottom: calc(8 * var(--u)); }
 .menu-card:focus-visible { animation: none; translate: 0 calc(-1.6 * var(--u)); }
 .menu-card:focus-visible b { color: var(--k); }
 @media (hover: hover) {
@@ -236,6 +289,7 @@
   .menu-card:hover b { color: var(--k); filter: brightness(1.35); }
   .plate:hover { background: color-mix(in srgb, var(--c) 26%, #0d0a18); }
   .menu .setup-back:hover { filter: brightness(1.18); }
+  .menu-more button:hover { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--k); }
 }
 .sideways .menu-card b { padding: calc(0.8 * var(--u)) 0 calc(0.9 * var(--u)); font-size: calc(2.4 * var(--f)); }
 .sideways .plate { padding: calc(0.8 * var(--u)) calc(2 * var(--u)); }

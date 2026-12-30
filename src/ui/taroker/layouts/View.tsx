@@ -12,12 +12,12 @@ import type { Shape } from '../../table/screen'
 /** How strongly the Constellation shows. */
 const SHOWS: Record<Settings['skyShows'], number> = { normal: 1, low: 0.5, 'super low': 0.2, none: 0 }
 /** Hands can never be made invisible. */
-const LEAST = 15
+export const LEAST_SOLID = 0.15
 
 /** For the table: its hands and its Constellation follow these. */
 export function useLook(): CSSProperties {
   const { solidHands, skyShows } = useSettings()
-  return { '--solid': Math.min(1, Math.max(LEAST / 100, solidHands)), '--sky-shows': SHOWS[skyShows] } as CSSProperties
+  return { '--solid': Math.min(1, Math.max(LEAST_SOLID, solidHands)), '--sky-shows': SHOWS[skyShows] } as CSSProperties
 }
 
 const EYE = ['..#####..', '.#.....#.', '#...#...#', '#..###..#', '#...#...#', '.#.....#.', '..#####..']
@@ -71,7 +71,7 @@ export function ViewWindow({ shape, onClose }: { shape: Shape; onClose: () => vo
     <div className="box view-window" role="group" aria-label="How the table looks">
       <label className="fan-size">
         <span>Hands</span>
-        <input type="range" min={LEAST} max={100} step={5} value={percent} aria-valuetext={`${percent}% solid`} onChange={(event) => updateSettings({ solidHands: Number(event.target.value) / 100 })} />
+        <input type="range" min={LEAST_SOLID * 100} max={100} step={5} value={percent} aria-valuetext={`${percent}% solid`} onChange={(event) => updateSettings({ solidHands: Number(event.target.value) / 100 })} />
       </label>
       <Row label="Sky" name="skyShows" />
       <Row label="Planets" name="planets" />

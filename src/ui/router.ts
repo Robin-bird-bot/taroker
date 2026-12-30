@@ -3,7 +3,12 @@ import { GAMES, type Game } from '../data'
 import { isRoomId } from '../online/messages'
 
 /** Every screen has its own address after the #, so the phone's back gesture works. */
-export type CardSet = 'tarots' | 'playing'
+/** The tabs of each game's gallery. */
+export const CARD_SETS = {
+  taroker: ['tarots', 'burdens', 'rituals', 'constellations', 'playing'],
+  warot: ['tarots', 'perks', 'playing'],
+} as const
+export type CardSet = (typeof CARD_SETS)[Game][number]
 const SETUP_PAGES = ['players', 'rules', 'tarots', 'rituals', 'sky'] as const
 export type SetupPage = (typeof SETUP_PAGES)[number]
 export type Route =
@@ -15,7 +20,8 @@ export type Route =
   | { screen: 'you'; game: Game }
   /** The open tables of a game. With `door`, the password of one of them is asked for. */
   | { screen: 'tables'; game: Game; door?: string }
-  | { screen: 'settings' }
+  /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
+  | { screen: 'settings' | 'shop'; game: Game }
   /** With `setup`, Taroker's settings for a new game: all windows, or the page of one of them. */
   | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
@@ -29,18 +35,10 @@ const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 type Screen = Exclude<Route, { screen: 'room' }>
 export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'settings') return { screen }
-  if ((screen === 'game' || screen === 'you') && isGame(game)) return { screen, game }
+  if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop') && isGame(game)) return { screen, game }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
   if (screen === 'play' && isGame(game)) return game === 'taroker' && set === 'setup' ? { screen, game, setup: SETUP_PAGES.find((page) => page === card) ?? 'all' } : { screen, game }
-  if (screen === 'cards') {
-    return {
-      screen,
-      game: isGame(game) ? game : 'taroker',
-      set: set === 'playing' ? set : 'tarots',
-      ...(card ? { card } : {}),
-    }
-  }
+  if (screen === 'cards' && isGame(game)) return { screen, game, set: CARD_SETS[game].find((each) => each === set) ?? 'tarots', ...(card ? { card } : {}) }
   return { screen: 'menu' }
 }
 
@@ -66,11 +64,11 @@ export const addressOf = (route: Route) =>
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'
-  if (route.screen === 'settings') return '#/settings'
-  if (route.screen === 'game' || route.screen === 'you') return `#/${route.screen}/${route.game}`
   if (route.screen === 'tables') return ['#/tables', route.game, route.door].filter(Boolean).join('/')
   if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')
-  return ['#/cards', route.game, route.set, route.card].filter(Boolean).join('/')
+  if (route.screen !== 'cards') return `#/${route.screen}/${route.game}`
+  const { game, set, card } = route
+  return ['#/cards', game, set, card].filter(Boolean).join('/')
 }
 
 const listeners = new Set<() => void>()

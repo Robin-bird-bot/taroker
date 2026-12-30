@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COLOR_NAMES } from '../engine/people'
 import { cardId, everyPlayingCard, SUITS } from '../engine/cards'
-import { catalogue, nameLettering } from '../ui/cards/catalogue'
 import { GAMES, LETTERING_ROWS, LETTERING_WIDTHS, PERKS, TAROTS } from './index'
 
 const file = (path: string) => `public/${path.replace(/^\//, '')}`
@@ -72,9 +71,7 @@ describe('playing cards', () => {
 })
 
 describe('Most Wave lettering', () => {
-  const used = GAMES.flatMap((game) =>
-    (['tarots', 'playing'] as const).flatMap((set) => catalogue(game, set).flatMap((item) => nameLettering(item, game))),
-  )
+  const used = GAMES.flatMap((game) => TAROTS[game].map(({ id }) => `${game}/${id}`))
   const pieces = new Set([...used, ...Object.keys(LETTERING_WIDTHS).filter((key) => key !== '_rows')])
 
   it('has a file for every name, as wide as lettering.json says', () => {

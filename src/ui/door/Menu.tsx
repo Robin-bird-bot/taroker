@@ -5,7 +5,7 @@ import { asset } from '../assets'
 import { sound } from '../feel/sound'
 import { openTables } from '../lobby'
 import { makeRoom, NO_SERVER } from '../online'
-import { go } from '../router'
+import { go, type Route } from '../router'
 import { forgetDropped, useDroppedSaves } from '../saves'
 import { Panel } from '../table/Panel'
 import { COLORS, rollComputers, useMyPeople } from '../table/people'
@@ -20,6 +20,12 @@ import { BackButton } from './Night'
 
 /** Moon and Sun, Death and Chariot. */
 const CARDS: Record<Game, [alone: number, together: number]> = { taroker: [18, 19], warot: [13, 7] }
+
+const MORE: { name: string; picture: 'gallery' | 'bag' | 'gear'; to: (game: Game) => Route }[] = [
+  { name: 'Gallery', picture: 'gallery', to: (game) => ({ screen: 'cards', game, set: 'tarots' }) },
+  { name: 'Shop', picture: 'bag', to: (game) => ({ screen: 'shop', game }) },
+  { name: 'Settings', picture: 'gear', to: (game) => ({ screen: 'settings', game }) },
+]
 
 /** Where everything is, in u. */
 function placesIn({ shape, u, full: width, height }: Screen) {
@@ -128,6 +134,20 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
           <b>{name}</b>
         </button>
       ))}
+      <nav className="menu-more">
+        {MORE.map(({ name, picture, to }) => (
+          <button
+            key={name}
+            onClick={() => {
+              sound.pick(3)
+              go(to(game))
+            }}
+          >
+            <PixelPicture name={picture} />
+            <span>{name}</span>
+          </button>
+        ))}
+      </nav>
       {(note || dropped) && (
         <p className="menu-note" role="status">
           {note || 'Your saved game was from an older version and could not be kept.'}

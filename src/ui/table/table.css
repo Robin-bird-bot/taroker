@@ -431,22 +431,10 @@
 
 .menu-panel {
   display: grid;
-  gap: calc(2 * var(--u)) 24px;
-  width: min(100vw - 24px, max(42 * var(--f), 330px));
-  max-width: none;
-}
-.menu-panel > div {
-  display: grid;
   align-content: start;
-  gap: calc(1 * var(--u));
+  gap: var(--u);
+  width: min(100vw - 24px, max(34 * var(--f), 300px));
 }
-.sideways .menu-panel {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-  width: min(100vw - 24px, 640px);
-}
-.menu-panel .switch-label,
-.menu-panel .setting .fan-size { font-size: 20px; }
-.menu-panel .setting-choices button { padding-inline: 9px; }
 .menu-panel .lettering {
   --h: calc(4 * var(--f));
 }

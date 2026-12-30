@@ -14,6 +14,9 @@ export const ritualArt = (name: string | number) => asset(`art/rituals/${name}.p
 const picture = (path: string) => `url("${asset(`art/${path}`)}")`
 const SQUARES = { potion: 'potion', tome: 'tome', relic: 'relic', bounty: 'bounty', sigil: 'sigil', specialty: 'spec' } as const
 
+/** What is behind it on the square card, which goes by its kind. */
+export const squareArt = (type: RitualText['type']) => `url("${ritualArt(`sq-${SQUARES[type]}`)}")`
+
 /** The item itself. As large as the box it is in, or standing on the floor of it. Smoke rises from a Sigil. */
 export function RitualItem({ ritual, glows = false, stands = false, children }: { ritual: RitualText; glows?: boolean; stands?: boolean; children?: ReactNode }) {
   const isStill = useSettings().effects === 'off'
@@ -46,7 +49,7 @@ export function RitualSquare({ held, onLook }: { held: RitualInPlay; onLook: OnL
       className="ritual-square"
       data-ritual={id}
       aria-label={`${name}${picked && ` ${picked}`}`}
-      style={{ backgroundImage: `url("${ritualArt(`sq-${SQUARES[ritual.type]}`)}")` }}
+      style={{ backgroundImage: squareArt(ritual.type) }}
       {...lookedAt({ held }, onLook)}
     >
       <RitualItem ritual={ritual} />

@@ -177,7 +177,7 @@ See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, 
 - [x] 3. Warot's head to head
 - [x] 4. Endings
 - [x] 5. Music
-- [ ] 6. Gallery, settings, shop
+- [x] 6. Gallery, settings, shop
 
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign

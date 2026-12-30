@@ -492,5 +492,33 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - The browser's Back asks first during a game. Somebody who opened the link and has done nothing else yet leaves the page with it, which counts as a lost connection: the link brings them back
 - Pictures and fonts are kept on the device for an hour (`public/_headers`), so nothing is missing while the connection is gone. A changed picture shows an hour later, the second time the page is loaded
 
+### Phase 10b: small things chosen while building
+Where these differ from the notes of phase 10 above, these count: the first screen, the main menus and open tables are new.
+
+**Menus and open tables**
+- If a game is still going on, Singleplayer asks "Continue" or "New Game"
+- Whoever has the link of a table with a password gets in without the password
+- Two people may have the same character
+- A page that is still open from an older version loads itself again
+
+**Head to head and endings**
+- While it waits there is a small Menu button in the head to head
+- On short upright phones "Tap to continue" stands above the edge of the table
+- With Effects on Calm, the winner of a game is simply there, without the glare and the rain of pictures
+- A Warot game saved before the head to head existed is not kept. The menu says so
+
+**Music**
+- When the Constellation changes, the music takes about three seconds to follow
+
+**Gallery**
+- Up close, the exact rule stands below a Tarot, a perk or an Ace whenever it says more than the card. The sketch shows only the card
+- The Tarot back is in Warot's gallery too
+
+**Settings**
+- "Text on Tarots" is an extra line that the table in `MENUS.md` does not have. It was in the old settings
+- Card size goes from 70% to 130% here. The slider on the table itself still goes further
+- Reset only sets back what that window shows
+- During a game, Menu has a Settings button that opens the same window
+
 ## Open
 - Needed before star levels are added: Taroker question 7

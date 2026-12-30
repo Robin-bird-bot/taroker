@@ -404,7 +404,7 @@ describe('what opens over the table', () => {
     expect(dataOf(result.state).discards.at(-1)?.name).toBe(playingCardName(spare))
   })
   it('the menu has a way back, a new game and a way out', () => {
-    expect(text(panel('menu', dataOf(start)))).toMatch(/Keep playing New game Main menu/)
+    expect(text(panel('menu', dataOf(start)))).toMatch(/Keep playing Settings New game Main menu/)
   })
 })
 

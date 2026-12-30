@@ -1,0 +1,187 @@
+/* The gallery, as in design/feel/gallery-settings-shop.css. Its window and buttons are those of the setup screen. */
+
+.behind { display: contents; }
+.setup .setup-box.gallery {
+  width: min(96vw, calc(130 * var(--u)));
+  height: 94%;
+}
+.setup.sideways .setup-box.gallery { height: 97%; }
+.gallery-tabs {
+  flex: none;
+  display: flex;
+  gap: calc(0.6 * var(--u));
+}
+.setup .gallery-tabs button {
+  flex: 1 1 auto;
+  padding: calc(1.25 * var(--f)) calc(0.8 * var(--f));
+}
+.setup .gallery-tabs button[aria-selected='true'] {
+  background: var(--c);
+  box-shadow: none;
+}
+.setup.sideways .gallery-tabs button { padding: calc(0.9 * var(--f)) calc(0.6 * var(--f)); font-size: calc(1.3 * var(--f)); }
+.upright .gallery-tabs { flex-wrap: wrap; }
+.setup.upright .gallery-tabs button { padding: calc(1.2 * var(--f)) calc(0.9 * var(--f)); }
+
+.setup-page.gallery-page {
+  flex: 1;
+  gap: calc(2.6 * var(--u));
+}
+.setup .gallery-page h3 {
+  display: block;
+  margin: 0 0 calc(1.3 * var(--u));
+  padding-bottom: calc(0.9 * var(--u));
+  border-bottom: calc(0.3 * var(--u)) solid var(--edge);
+  font-size: calc(2.7 * var(--f));
+  color: #fff6e6;
+}
+.gallery-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 7), minmax(0, 1fr));
+  gap: calc(1.6 * var(--u)) calc(1.5 * var(--u));
+}
+.of-rituals .gallery-cards { --across: 10; }
+.of-playing .gallery-cards { --across: 13; gap: calc(1.1 * var(--u)) calc(0.8 * var(--u)); }
+.sideways .gallery-cards { --across: 6; }
+.sideways .of-rituals .gallery-cards { --across: 9; }
+.sideways .of-playing .gallery-cards { --across: 10; }
+.sideways .of-perks .gallery-cards { --across: 7; }
+.upright .gallery-cards { --across: 3; }
+.upright .of-rituals .gallery-cards { --across: 4; }
+.upright .of-playing .gallery-cards { --across: 5; }
+
+/* One card. Those outside the window are not drawn */
+.setup .gallery-card {
+  display: block;
+  min-width: 0;
+  background: none;
+  box-shadow: none;
+  text-transform: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+.setup .gallery-card:focus-visible { outline: calc(0.4 * var(--u)) solid #f2b632; outline-offset: calc(0.15 * var(--u)); }
+@media (hover: hover) {
+  .setup .gallery-card:enabled:hover { filter: none; outline: calc(0.4 * var(--u)) solid #f2b632; outline-offset: calc(0.15 * var(--u)); }
+}
+.gallery-card * { animation-play-state: paused; }
+.gallery-card:hover * { animation-play-state: running; }
+.gallery-look {
+  --card-w: 100%;
+  --item: 100%;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / var(--tall);
+  pointer-events: none;
+}
+.gallery-card > b {
+  display: block;
+  padding-top: calc(0.8 * var(--u));
+  font: calc(1.55 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sideways .gallery-card > b { font-size: calc(1.25 * var(--f)); }
+
+/* Everything on a card is as large as the card says */
+.gallery-look .pt-band { font-family: DotGothic, monospace; font-size: 7cqw; }
+.gallery-look .sky-card { container-type: inline-size; }
+.gallery-look .sky-card p { --e: 0.8cqw; font: 6.9cqw / 1.15 DotGothic, monospace; text-wrap: balance; }
+.gallery-look .sky-card .long { font-size: 6.2cqw; }
+.gallery-look .sky-card .longest { font-size: 5.5cqw; }
+/* The slots of a Warot Tarot lie below it here, so that they cover nothing */
+.gallery-look .tarot-slots { transform: translateY(106%); }
+.gallery-square {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background-size: 100% 100%;
+}
+.gallery-square > .ritual-item { position: absolute; inset: 9%; --item: 82%; scale: 1.18; }
+.gallery-square .ritual-smoke { display: none; }
+.gallery-burden {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: #0b0812;
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--c);
+}
+.gallery-burden > .banner-figure {
+  position: absolute;
+  left: 12%;
+  top: 5%;
+  width: 76%;
+  height: 78%;
+  filter: none;
+}
+.gallery-burden > b {
+  position: absolute;
+  inset: auto 0 5%;
+  color: var(--c);
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+}
+
+/* ---------- Up close ---------- */
+.up-close {
+  --share: 84;
+  --wide: 60vw;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+  outline: 0;
+  background: #07040fe8;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.up-close.with-text { --share: 66; }
+.up-close-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  min-width: 0;
+}
+.up-close .gallery-look { width: min(var(--share) * 1dvh / var(--tall), var(--wide)); }
+.up-close.square .gallery-look { width: min(44dvh, var(--wide)); }
+.up-close-card > b {
+  color: #fff6e6;
+  font: calc(4.4 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+}
+.up-close-card > p {
+  max-width: calc(62 * var(--u));
+  min-height: 2.8em;
+  font: calc(2.05 * var(--f)) / 1.4 DotGothic, monospace;
+  text-align: center;
+  text-wrap: balance;
+}
+.up-close .gallery-burden > .banner-figure { height: 90%; }
+.setup .gallery-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(7.4 * var(--u));
+  height: calc(11 * var(--u));
+}
+.gallery-arrow svg { height: calc(4.4 * var(--u)); }
+.sideways .up-close.with-text { --share: 58; }
+.upright .up-close { --share: 74; --wide: 80vw; gap: 0; }
+.upright .up-close.with-text { --share: 56; }
+.setup.upright .gallery-arrow {
+  position: absolute;
+  bottom: calc(3 * var(--u));
+  width: calc(12 * var(--u));
+  height: calc(8 * var(--u));
+}
+.upright .gallery-arrow.left { left: calc(3 * var(--u)); }
+.upright .gallery-arrow.right { right: calc(3 * var(--u)); }
+.upright .up-close-card { margin-bottom: calc(8 * var(--u)); }
+.upright .up-close-card > p { max-width: 86vw; }

@@ -184,13 +184,14 @@ export function TarotsPage() {
 
 // ---------- Rituals ----------
 
-const KINDS = [
+export const RITUAL_KINDS: { name: string; types: string[] }[] = [
   { name: 'Sigils', types: ['sigil'] },
   { name: 'Relics', types: ['relic', 'specialty'] },
   { name: 'Tomes', types: ['tome'] },
   { name: 'Potions', types: ['potion'] },
   { name: 'Bounties', types: ['bounty'] },
-].map(({ name, types }) => ({ name, rituals: RITUAL_TEXTS.filter(({ type }) => types.includes(type)) }))
+]
+const KINDS = RITUAL_KINDS.map(({ name, types }) => ({ name, rituals: RITUAL_TEXTS.filter(({ type }) => types.includes(type)) }))
 const PLACES: [GameSettings['places'], string][] = [['one-by-one', 'One by one'], ['open', 'All open']]
 
 export function RitualsPage() {

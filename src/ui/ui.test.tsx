@@ -6,18 +6,14 @@ import { Card } from './cards/Card'
 import { catalogue, playingCardName } from './cards/catalogue'
 import { deckImages } from './cards/looks'
 import { plainText } from './cards/PixelTarot'
-import { CardDetails } from './CardDetails'
 import { parseRoute, routePath } from './router'
+import { SettingsBox } from './door/Settings'
 import { DEFAULTS, parseSettings } from './settings'
-import { SettingsScreen } from './SettingsScreen'
 
 const find = (game: 'taroker' | 'warot', set: 'tarots' | 'playing', id: string) =>
   catalogue(game, set).find((item) => item.id === id)!
 const card = (game: 'taroker' | 'warot', id: string, showText: boolean) =>
   renderToStaticMarkup(<Card item={find(game, 'tarots', id)} game={game} showText={showText} />)
-const details = (game: 'taroker' | 'warot', set: 'tarots' | 'playing', id: string) =>
-  renderToStaticMarkup(<CardDetails item={find(game, set, id)} game={game} />)
-
 describe('tarot card', () => {
   it('shows the short text, unless it is turned off', () => {
     expect(card('taroker', 'fool', true)).toContain('pt-band')
@@ -31,25 +27,6 @@ describe('tarot card', () => {
   it('swaps characters Alagard does not have, and keeps numbers with the word before', () => {
     expect(plainText('Kings +3, cards \u22123. Don\u2019t')).toBe("Kings\u00a0+3, cards\u00a0-3. Don't")
     for (const game of GAMES) for (const { short } of TAROTS[game]) expect(plainText(short)).not.toMatch(/[\u2212\u2019]/)
-  })
-})
-
-describe('preview', () => {
-  it.each(GAMES)('%s shows the full text of every tarot', (game) => {
-    for (const tarot of TAROTS[game]) {
-      const escaped = renderToStaticMarkup(<p>{tarot.full}</p>)
-      expect(details(game, 'tarots', tarot.id)).toContain(escaped)
-    }
-  })
-  it('names the suit of each Warot perk slot', () => {
-    const html = details('warot', 'tarots', 'death')
-    expect(html).toMatch(/Pentagrams.*Swords/)
-    expect(details('warot', 'tarots', 'fool')).toContain('Any suit')
-  })
-  it('explains Aces differently in each game, and says nothing extra on other cards', () => {
-    expect(details('taroker', 'playing', 'cups-A')).toContain('Worth 11. Plays before a 2 or after a King.')
-    expect(details('warot', 'playing', 'cups-A')).toContain('Beats Jacks, Queens and Kings. Loses to every number card.')
-    expect(details('taroker', 'playing', 'cups-7')).not.toContain('<p>')
   })
 })
 
@@ -80,20 +57,24 @@ describe('settings', () => {
   it('ignore a choice that does not exist, and keep the rest', () => {
     expect(parseSettings('{"sound":"deafening","speed":"slow","fanSize":"big"}')).toEqual({ ...DEFAULTS, speed: 'slow' })
   })
-  it('offer sound, effects, speed, fan size and card text', () => {
-    const html = renderToStaticMarkup(<SettingsScreen />)
-    for (const label of ['Sound', 'Effects', 'Speed', 'Fan size', 'Show card text']) expect(html).toContain(label)
-    for (const [group, count] of [['Effects', 3], ['Speed', 3]] as const) {
-      const choices = html.slice(html.indexOf(`aria-label="${group}"`)).split('</div>')[0]
-      expect(choices.match(/<button/g)).toHaveLength(count)
-      expect(choices.match(/aria-pressed="true"/g)).toHaveLength(1)
+  it('take over what was chosen when sounds had four steps', () => {
+    for (const [word, now] of [['off', 0], ['low', 25], ['normal', 60], ['loud', 100]] as const) expect(parseSettings(`{"sound":"${word}"}`)).toEqual({ ...DEFAULTS, sound: now })
+    for (const bad of ['-4', '400', '"x"', 'null']) expect(parseSettings(`{"sound":${bad},"music":${bad}}`)).toEqual(DEFAULTS)
+  })
+  it.each(GAMES)('all have a place in the window of %s, with their usual value', (game) => {
+    const html = renderToStaticMarkup(<SettingsBox game={game} onBack={() => {}} />)
+    const its = ['Played hands', 'Sky', 'Planets']
+    for (const label of ['Music', 'Sounds', 'Effects', 'Speed', 'Your cards', 'Card size', 'Text on Tarots', ...its]) {
+      expect(html.includes(`<span>${label}</span>`), label).toBe(game === 'taroker' || !its.includes(label))
     }
+    expect([...html.matchAll(/aria-pressed="true">([^<]*)/g)].map(([, name]) => name)).toEqual(['Full', 'Normal', 'Fan', 'On', ...(game === 'taroker' ? ['Normal', 'Turning'] : [])])
+    expect([...html.matchAll(/aria-valuetext="([^"]*)"/g)].map(([, text]) => text)).toEqual(['50%', '60%', '100%', ...(game === 'taroker' ? ['100%'] : [])])
   })
 })
 
 describe('addresses', () => {
   it('lead back to the same screen', () => {
-    for (const path of ['#/', '#/settings', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/cards/warot/playing', '#/cards/taroker/tarots/moon']) {
+    for (const path of ['#/', '#/settings/taroker', '#/settings/warot', '#/shop/warot', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/cards/warot/playing', '#/cards/warot/perks/lamb', '#/cards/taroker/tarots/moon', '#/cards/taroker/constellations/orion-rising']) {
       expect(routePath(parseRoute(path))).toBe(path)
     }
   })

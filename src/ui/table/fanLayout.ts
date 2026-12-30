@@ -44,14 +44,15 @@ export const FAN: Record<Shape, FanSize> = {
   },
 }
 
-/** How big the player can make the raised fan, and the widest it then gets. At rest it keeps its normal size. */
+/** How small and how big the player can make the raised fan, and the widest it then gets. At rest it keeps its normal size. */
+export const SMALLEST = 0.7
 export const BIGGEST: Record<Shape, number> = { computer: 1.8, sideways: 1.5, upright: 1.45 }
 const WIDEST: Record<Shape, number> = { computer: 78, sideways: 55, upright: 49 }
 
 /** The fan's sizes while raised, with the player's own fan size. 1 is normal. */
 export function raisedSize(shape: Shape, scale: number): FanSize {
   const size = FAN[shape]
-  const k = Math.max(1, Math.min(BIGGEST[shape], scale))
+  const k = Math.max(SMALLEST, Math.min(BIGGEST[shape], scale))
   if (k === 1) return size
   return {
     ...size,
