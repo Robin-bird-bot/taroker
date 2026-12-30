@@ -168,8 +168,11 @@ describe('coming back', () => {
   it('notices a connection that has gone quiet', () => {
     const hub = playing()
     hub.cut(hub.devices[1], true)
-    hub.wait(40_000)
+    hub.wait(22_000)
     expect(awake(hub.devices[0])[1]).toBe('lost')
+    // The half minute counts from their last sign of life.
+    hub.wait(10_000)
+    expect(awake(hub.devices[0])[1]).toBe('played')
   })
   it('lets a second window in as another person, but not into a game', () => {
     const hub = new Hub('taroker', 1)
@@ -308,11 +311,14 @@ describe('the turn timer', () => {
     expect(turn()).toBe(before)
     // Coming back in the middle does not give anyone more time.
     hub.cut(host)
-    hub.wait(3_000)
-    expect(turn()).toBe(before)
+    hub.wait(500)
+    const lefts: unknown[] = []
+    hub.onSent = (device, message) => device === host && message.type === 'view' && lefts.push(message.left)
     hub.connect(host)
+    expect(lefts).toEqual([500])
     hub.say(host, { type: 'shown', number: host.number })
-    hub.wait(17_000)
+    expect(turn()).toBe(before)
+    hub.wait(2_500)
     expect(turn()).not.toBe(before)
   })
   it('never waits longer than eight seconds for a device to finish', () => {

@@ -117,7 +117,8 @@ export class Room extends DurableObject<Env> {
     this.wakeAt = null
     const now = Date.now()
     const heardAt = (socket: ServerSocket) => Math.max(tagOf(socket).heardAt, this.ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? 0)
-    await this.happens({ type: 'time', quiet: this.ctx.getWebSockets().filter((socket) => now - heardAt(socket) > QUIET).map((socket) => tagOf(socket).link) })
+    const quiet = this.ctx.getWebSockets().map((socket) => ({ link: tagOf(socket).link, heardAt: heardAt(socket) })).filter((each) => now - each.heardAt > QUIET)
+    await this.happens({ type: 'time', quiet })
   }
 
   /** Hands something that happened to the room, and does what it says. */

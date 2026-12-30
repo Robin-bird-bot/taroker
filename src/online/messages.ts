@@ -77,9 +77,9 @@ export type FromRoom =
 export const LARGEST = 16 * 1024
 export const MOST_A_SECOND = 20
 
-/** The room asks every connection for a sign of life this often. One that has been quiet for so long is gone. */
+/** The room asks every connection for a sign of life this often. One that has not answered twice in a row is gone. */
 export const PING_EVERY = 10_000
-export const QUIET = 25_000
+export const QUIET = 19_000
 
 /** What a connection is closed with when it should not come back by itself. */
 export const CLOSED_FOR_GOOD = 4001

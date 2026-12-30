@@ -43,6 +43,8 @@ const LONGEST_LOOK = 8_000
 let goesOn = false
 /** A move is on its way. One at a time. */
 let isWaiting = false
+/** The connection went while a move was on its way, so nobody here knows what became of it. */
+let isUnsure = false
 let gaps = 0
 
 let current: Online | null = null
@@ -70,10 +72,12 @@ function lay(next: OnTable | null) {
 }
 function onSight(sight: Sight) {
   isWaiting = false
+  const wasUnsure = isUnsure
+  isUnsure = false
   const news = connection!.news!
   const isSameGame = table?.sight.game === sight.game
   // What came while there was no connection has not been seen. Then it is shown as it is now.
-  const isGap = !table || (sight.isFresh && !sameView(table.sight, sight))
+  const isGap = !table || (sight.isFresh && (wasUnsure || !sameView(table.sight, sight)))
   const next: OnTable = {
     id: isGap || !isSameGame ? `${sight.game} ${++gaps}` : table!.id,
     isNew: !sight.isFresh && !isSameGame,
@@ -145,7 +149,10 @@ export function enter(code: string) {
       onChange: () => {
         if (!connection) return
         const { status, news } = connection
-        if (status !== 'here') isWaiting = false
+        if (status !== 'here') {
+          isUnsure ||= isWaiting
+          isWaiting = false
+        }
         if (status === 'refused' && connection.why === 'version' && renew()) return
         // Everyone is back in the room. Only whoever is still looking at how the game ended stays a little longer.
         if (news && news.table === null && table && !isResult(table.sight)) lay(null)
@@ -174,7 +181,7 @@ export function leaveRoom() {
   const old = connection
   connection = null
   lay(null)
-  isWaiting = false
+  isWaiting = isUnsure = false
   old.leave()
   tell()
 }
@@ -193,7 +200,10 @@ export const say = (message: ToRoom) => connection?.say(message) ?? false
 /** Sends a move. Whether it is allowed is known a moment later, but a second one before that does not count. */
 export function sendMove<Action extends { type: string }>(action: Action, { isQuiet = false, isOut = false } = {}): boolean {
   if (!table || held || (isWaiting && !isQuiet)) return false
-  if (!say({ type: 'action', number: table.sight.number, action, ...(isOut && { out: true as const }) })) return false
+  if (!say({ type: 'action', number: table.sight.number, action, ...(isOut && { out: true as const }) })) {
+    isUnsure = true
+    return false
+  }
   if (!isQuiet) isWaiting = true
   return true
 }
@@ -271,5 +281,6 @@ export function listenForReturn() {
   const wake = () => document.visibilityState === 'visible' && connection?.wake()
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('online', wake)
+  window.addEventListener('pagehide', () => connection?.rest())
   window.addEventListener('pageshow', wake)
 }

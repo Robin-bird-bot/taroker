@@ -99,6 +99,13 @@ export class Connection {
     this.timer = setTimeout(() => this.heardAt < asked && this.lose(), AT_ONCE)
   }
 
+  /** The page goes out of sight, perhaps for good. The room should know at once. */
+  rest() {
+    if (this.status !== 'here' && this.status !== 'joining' && this.status !== 'lost') return
+    this.hangUp()
+    if (this.status === 'here') this.become('lost')
+  }
+
   private dial() {
     this.hangUp()
     const { device, code } = this

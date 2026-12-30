@@ -132,6 +132,17 @@ describe('a connection to a room', () => {
     vi.advanceTimersByTime(2_600)
     expect([connection.status, far.dialled]).toEqual(['here', 3])
   })
+  it('hangs up when the page is put away, and is back when it is shown again', () => {
+    const far = new Far()
+    const { connection } = connect(far)
+    vi.advanceTimersByTime(50)
+    connection.rest()
+    vi.advanceTimersByTime(20_000)
+    expect([connection.status, far.dialled, far.room!.seats[0].link]).toEqual(['lost', 1, null])
+    connection.wake()
+    vi.advanceTimersByTime(50)
+    expect([connection.status, far.dialled]).toEqual(['here', 2])
+  })
   it('does not give up a line on which nobody says anything', () => {
     const far = new Far()
     const { connection } = connect(far)

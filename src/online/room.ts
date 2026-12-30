@@ -71,8 +71,8 @@ export interface Room {
 export type Input =
   | { type: 'message'; link: string; message: unknown }
   | { type: 'closed'; link: string }
-  /** Time has passed. `quiet` are the connections that have not said anything for too long. */
-  | { type: 'time'; quiet: string[] }
+  /** Time has passed. `quiet` are the connections that have not said anything for too long, and when they last did. */
+  | { type: 'time'; quiet: { link: string; heardAt: number }[] }
   /** The room was asleep or has been started anew. These are the connections that are still there. */
   | { type: 'awake'; links: string[] }
 /** What cannot be guessed. It comes from outside, new every time. */
@@ -205,8 +205,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     if (why !== 'move') close.push({ link, code: CLOSED_FOR_GOOD })
   }
   const seatOn = (link: string) => room!.seats.findIndex((seat) => seat.link === link)
-  const lose = (seat: Sitting) => {
-    Object.assign(seat, { link: null, lostAt: now })
+  const lose = (seat: Sitting, lostAt = now) => {
+    Object.assign(seat, { link: null, lostAt })
     isChanged = true
   }
   const isPlaying = () => room!.play !== null && !rules.isOver(room!.play.state)
@@ -293,7 +293,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         }
 
         const seconds = rules.timer(room!.settings)
-        const about = isWaitedFor && !played && seconds > 0 && sitting.link ? rules.timeFor(play.state, seat) : null
+        // It goes on while their connection is gone, or a new one would give them more time.
+        const about = isWaitedFor && !played && seconds > 0 ? rules.timeFor(play.state, seat) : null
         let clock = play.clocks[seat]
         if ((clock?.about ?? null) !== about) clock = about === null ? null : { about, from: null }
         if (clock && clock.from === null && isShown(seat)) clock = { ...clock, from: now }
@@ -493,10 +494,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   } else if (input.type === 'awake') {
     for (const seat of room.seats) if (seat.link && !input.links.includes(seat.link)) lose(seat)
   } else {
-    for (const link of input.quiet) {
+    for (const { link, heardAt } of input.quiet) {
       close.push({ link, code: CLOSED_FOR_NOW })
       const seat = seatOn(link)
-      if (seat >= 0) lose(room.seats[seat])
+      // Their half minute began with the last sign of life.
+      if (seat >= 0) lose(room.seats[seat], heardAt)
     }
     if (now >= room.usedAt + FORGOTTEN) {
       for (const { link } of room.seats) if (link) refuse(link, 'no-room')

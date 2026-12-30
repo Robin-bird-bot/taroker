@@ -182,8 +182,8 @@ export class Hub {
       plan.run()
       return true
     }
-    const quiet = [...this.heardAt].filter(([, heard]) => this.now - heard > QUIET).map(([link]) => link)
-    quiet.forEach((link) => this.heardAt.delete(link))
+    const quiet = [...this.heardAt].filter(([, heard]) => this.now - heard > QUIET).map(([link, heard]) => ({ link, heardAt: heard }))
+    quiet.forEach(({ link }) => this.heardAt.delete(link))
     this.wakeAt = null
     this.step({ type: 'time', quiet })
     return true
