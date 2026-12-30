@@ -3,6 +3,7 @@ import type { Game } from '../src/data'
 import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
 import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
 import { isGame, isInGame, lettersFrom, newRoom, step, type Input, type Listing, type Room as RoomState } from '../src/online/room'
+import { upToDate } from '../src/online/upToDate'
 
 /*
  * The thin part that belongs to Cloudflare. The Worker makes rooms and passes connections on. Each room is a Durable Object: it
@@ -83,7 +84,8 @@ export class Room extends DurableObject<Env> {
     // A device can ask whether the line is alive without waking the room.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     void ctx.blockConcurrencyWhile(async () => {
-      this.room = (await ctx.storage.get<RoomState>('room')) ?? null
+      const stored = await ctx.storage.get<RoomState>('room')
+      this.room = stored ? upToDate(stored) : null
       if (this.room) await this.happens({ type: 'awake', links: ctx.getWebSockets().map((socket) => tagOf(socket).link) })
     })
   }

@@ -48,6 +48,7 @@ So: let a room sleep whenever nobody is acting (WebSocket hibernation), never po
 
 ## What was learned
 - The address is `https://taroker.taroker.workers.dev`. `npm run deploy` puts a new version there. It cuts connections for a moment, so never during a test
+- A game can still be stored from before. If what a room or a game writes down changes, `src/online/upToDate.ts` has to bring the old form into the new one, or those games are stuck. Try it with games made by the version that is online
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
 
