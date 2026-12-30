@@ -6,9 +6,10 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 
 ## How to work with Wyatt
 - Never use plan mode or ask him to approve a plan. The phase brief in `docs/phases/` is the approval.
-- Ask questions whenever something is unclear, also in the middle of a phase. Keep building the parts that do not depend on the answer.
-- For small things, pick the simplest option that is easy to change, keep going, and list it under "Assumptions" in the end report.
-- Game rules are his decision. If a rule is missing, unclear or contradicts another, ask. Never invent a rule or quietly pick one. Log answers in `docs/DECISIONS.md`.
+- Ask questions whenever something is unclear, also in the middle of a phase. Collect small ones; do not stop the work for them.
+- Stop and wait only when it is urgent: you are blocked on everything, the step costs money or cannot be undone, or a wrong guess would mean redoing most of the phase.
+- For anything else that comes up mid-phase, pick the simplest option that is easy to change, keep going, and list it under "Assumptions" in the end report.
+- Game rules are his decision. If a rule is missing, unclear or contradicts another, ask, and build everything that does not depend on it in the meantime. Never invent a rule or quietly pick one. Log answers in `docs/DECISIONS.md`.
 - Work on one phase of `docs/ROADMAP.md` at a time. Do not build ahead. Tick items off as they are finished.
 - He may unzip update packages into the project folder. Move their contents where they belong, then delete the leftovers.
 - Commit in small steps with clear messages.
@@ -22,6 +23,8 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
+- `docs/rules/MULTIPLAYER.md`: rooms, seats, lost connections
+- `docs/ONLINE.md`: Cloudflare, what Wyatt does himself, how to put a new version online
 - `docs/FONTS.md`: which font goes where. Read before adding any heading
 - `docs/PLAYING_CARDS.md`: the playing cards, card backs and suit colours
 - `design/card-lab.html`: working prototype of the cards. Match it
@@ -30,7 +33,7 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - `reference/old-taroker/` (if present, not in git): the earlier single-file Taroker. Look things up in it; do not copy its structure
 
 ## Tech
-TypeScript, Vite, React, Vitest. No game engine: cards are HTML/CSS, animated with CSS transforms. Hosted as a static site. Add other libraries only when there is a clear need, and say why.
+TypeScript, Vite, React, Vitest. No game engine: cards are HTML/CSS, animated with CSS transforms. Hosted on Cloudflare: one Worker that serves the app and holds the online rooms (`docs/ONLINE.md`). Add other libraries only when there is a clear need, and say why.
 
 ## Code layout
 ```
@@ -41,6 +44,8 @@ src/ui/              shared pieces: Card, Hand, Preview, menus
 src/ui/table/        shared by both tables: the edge, the fan, portraits, panels, the log, screen shapes
 src/ui/taroker/      Taroker table
 src/ui/warot/        Warot table
+src/online/          a room as plain code, and the app's side of the connection
+server/              the thin Cloudflare part, nothing else
 src/data/            card text and numbers
 ```
 

@@ -42,18 +42,38 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 - **Touch:** see "Phone controls" below.
 
 ### Turn, log and panels
-- **Whose turn it is:** that player's portrait frame turns white and thicker, with a small diamond beside their name in Taroker.
+- **Whose turn it is:** a white outline round that player's table portrait, with a small diamond beside their name in Taroker.
 - **Log button:** opens a list of what has happened, newest at the bottom, with alternating backgrounds. Warot's detailed log is described in `rules/WAROT.md` and shown in `design/warot-phase-5/`.
 - **Panels** (log, hand list, discard pile and so on) open in the middle over the darkened game and close with a click outside. Nothing stays open during play.
 
 ### Portraits
-Players and opponents will later pick a tarot character as their profile, shown like the portraits in a dialogue scene. Keep the portrait frames large and square, and pass the picture in, so a character can be swapped or change expression. For now they are plain silhouettes.
+Every player, person or computer, is one of the 22 Tarot characters. Wyatt settled the pictures on 29 December 2026; do not redraw or recolour them.
 
-| Shape | Taroker | Warot opponent |
-|---|---|---|
-| Computer | 14 u | 14 u |
-| Phone sideways | 8.4 u | 8.4 u |
-| Phone upright | 9.6 u | 11 u |
+**Table portrait:** used in the game itself and wherever someone sits at a table. Chest and up, no border. It wears the player's colour, like the square one. In the picker each player can choose "Card Colors" instead, for themselves and for each computer player; everyone at the table sees that choice. It stands behind the top edge of the table (Taroker) or battlefield (Warot), with its lower edge exactly on the table's edge.
+- `public/art/portraits/table-sheet.png`: a column per character, 0 to 21, and 28 rows of 102 x 88. Four rows for each colour, in the order of the square sheet: as on the card, blue, red, yellow, green, purple, gray. Within a colour: body, head, two rows of loose parts. Empty where a character has fewer parts. In the colours of the card also as single files: `table/NN-name.png` (whole), `-body`, `-a`, `-b`, `-c`
+- **Movement:** the body stands still. The head goes up one pixel of the picture and back every 3.8 seconds. The loose parts (hands, wings, flames, staffs, scales, the Tower's crown) go up one, two, one and back, every 3.2 and 3.6 seconds. In steps, never gliding. Every player starts at a different moment. Move by whole screen pixels, otherwise thin lines show between the parts. Off when the device asks for less motion
+- Sizes: height 16.76 u on a computer, 9.95 u on a sideways phone, 11.2 u on an upright one (11.9 u in Warot). Width is 102/88 of that
+- **When someone plays a hand** they lean in: the whole portrait goes down behind the table's edge by 1, 3, 5, 6, 6, 5, 3, 1, 0 of its own pixels, one step every 62 ms, cut off at the edge. A little picture of their own pops up beside them, rises to the top of the portrait in about a second and a half, and fades in four steps. Seven small squares fly up with it. `emote` in `design/feel/portraits.js` has every number
+  - In Taroker when a hand lands on the table, for every player. In Warot when the other player lays down a card
+  - `public/art/portraits/emblem-sheet.png`: 22 columns of 21 x 21, or single files in `emblems/`. Always in the colours of the card, so they stand out from the player's colour
+  - The Fool a dog, Magician infinity sign, High Priestess her moon crown, Empress pomegranate, Emperor ram, Hierophant keys, Lovers heart, Chariot ball of fire, Strength lion, Hermit lantern, Wheel wheel, Justice scales, Hanged Man upside-down smile, Death skull, Temperance drop, Devil trident, Tower lightning, Star star, Moon crescent, Sun sun, Judgement music notes, World globe
+  - On an upright phone it rises on the side with more room, elsewhere on the left, because name and score are on the right. No sound of its own. None of this when the device asks for less motion
+- A Burden's picture (`burdens/face-*.png`) only shows on the character's body: cut it with the shape of the portrait
+
+**Square portrait:** 48 x 48, for menus, the ritual circle, the screen where Burdens arrive, and endings.
+- `public/art/portraits/square-sheet.png`: a column per character and seven rows: as on the card, blue, red, yellow, green, purple, gray. Single files: `square/NN-name-colour.png`
+- It always has the player's colour. "As on the card" is for places without a player
+
+**Colours for names, frames and hands:** blue `#5b9bff`, red `#ff5648`, yellow `#f2b632`, green `#63c83e`, purple `#a583ff`, gray `#cfcfd8`. Nobody shares a colour. Choosing one that a computer player has swaps the two.
+
+Standard for computer players: Ash is the Magician in red, Vesper the High Priestess in green, Rook the Devil in blue. The player starts as the Tower in yellow.
+
+**Icon in the browser tab:** the Magician. `public/favicon.ico`, `icon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`. Replace whatever `index.html` points to now:
+```html
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+```
 
 ## Taroker
 - **2 to 4 players:** the columns share the width of the table, so they spread out with fewer players.
@@ -61,7 +81,7 @@ Players and opponents will later pick a tarot character as their profile, shown 
 - **"?" button:** opens the hand guide, see `UI.md`.
 - **Eye button:** a small window over the table, so you see what you change: how solid played hands are, how strongly the Constellation shows (Normal, Low, Super low, None), planets turning or still, and on phones the fan size. Remembered on the device.
 - **Your piles:** how many cards are left to draw, and your discard pile with its top card showing. Clicking the discard pile shows everything in it. Never show the order or contents of the draw pile.
-- **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour: Ash orange, Vesper teal, Rook pink, you gold.
+- **Players** are along the top, above the table: portrait, name, round score and rounds won. Each player has a colour, see Portraits. Beside the portrait: name and score, the stars, then the Rituals in play, one under the other. On an upright phone name, score and stars are above the portrait, with Rituals on the left and Burdens on the right of the gap between them.
 - **The Constellation on the table** (pictures in `design/constellations/`):
   - The table keeps its own colour. The figure lies in it as a dark shadow, with its outline in the Constellation's colour, both faint. The stars and lines are in the table's own blue
   - The figure is as large as fits, by height or width. `box` in `src/data/constellations.json` says where the figure is on its canvas
@@ -111,7 +131,6 @@ Players and opponents will later pick a tarot character as their profile, shown 
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.
-- Profiles: tarot characters to choose as a portrait, for the player and for opponents. Wyatt wants these as pixel sprites that may be edited or redrawn from the cards. The style guide is the theme banners (`public/art/burdens/figure-<theme>.png`) and the redrawn figures in `design/sprites/front-<theme>.png`: facing front, centred, head in the upper half with dark space round it, shoulders sloping to the edges, a slow rise and fall.
 
 ## Phone controls
 Wyatt's scheme, the same in both games. It applies whenever a finger is used, whatever the screen size. A mouse keeps its own controls.
@@ -154,3 +173,13 @@ Rules and limits: `rules/SETUP.md`. Pictures: `design/phase-6c/setup-*.jpg`.
 - On the Tarot and Ritual pages one line at the bottom says what the card under the pointer, or the last one touched, does
 - **Seven or more Rituals at the altar:** two rows on a computer with the words beside each. Four columns that scroll on a sideways phone. The list closes up on an upright phone
 - **Turn timer:** a thin bar right above the box over Play and Discard, or above Begin at the altar
+
+## The front door and the room
+Rules: `rules/MULTIPLAYER.md`. Pictures: `design/phase-10/`. It uses the starry sky, windows and buttons of the setup screen.
+- **First screen:** two large windows, Taroker and Warot, each with three of its Tarots. Under them your own square portrait and name, and Join a Room. On an upright phone the large windows are stacked
+- **Alone or With Friends:** your table portrait by itself, or three people at a table
+- **You:** name, the 22 characters in your colour, how you will sit at the table, six colours, Player Color or Card Colors
+- **Join a Room:** four boxes. On a phone the keyboard opens at once. The fourth letter joins, there is no button
+- **The room:** code, QR code and Copy Link in one row (on an upright phone the code gets a row of its own). Below it everyone sits at one long table, each piece of its edge in the player's colour, names underneath. A crown for the host, a chip for computer players, who are dark and grey. Whoever joins comes up from below the table
+- The host gets a green Start, the others three moving dots
+- **Lost connection:** that portrait turns grey and dark, with a plug beside the name; a chip once the computer plays for them. On your own screen a small window over the dimmed table: a plug, "Reconnecting", three dots

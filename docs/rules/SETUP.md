@@ -9,6 +9,8 @@ Decided with Wyatt, 29 December 2026. Working version: `design/feel/setup-screen
 - Keep the pages plain: ordinary buttons, solid background. The six windows carry the pictures, except Ready: a plain button filled with its own bright green
 
 ## Players
+- Touching a portrait opens the 22 characters and the six colours for that player, see "Portraits" in `TABLES.md`. Reset brings the standard ones back
+- In a room the host opens the same windows without Players and Ready. The others can look but not change anything
 - Number of players: 2 to 4. Standard 4
 - Computer difficulty (Easy, Normal, Hard) and behavior (Careful, Balanced, Bold) are shown per computer player but switched off, with "Later". These names are placeholders. Not decided yet
 

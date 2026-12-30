@@ -24,6 +24,8 @@ const tableCard=(h,c,n,p)=>{const v=veil_(c,p),i=`${n===h.stack?.k?h.stack.cards
 
 // ---- portraits: the curse sits around the edge. More than one take turns. Each has a badge with its number
 const bdFace=p=>BK.filter(k=>bdN(p,k)).map((k,i)=>`<i class="bdf f-${k} ${i?'':'on'}"></i>`).join('');
+const bdBody=p=>`<i class="bdm" style="--mp:${charOf(p.c,p.f)/21*100}%">${bdFace(p)}</i>`;   // on a table portrait the Burden shows on the character only
+
 const suitSvg=q=>`<svg viewBox="0 0 5 5">${MARK[q].map((l,y)=>[...l].map((v,x)=>v==='#'?`<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${q==='swords'?'#fff':SUITC[q]}"/>`:'').join('')).join('')}</svg>`;
 const bdBadges=p=>{const l=BK.filter(k=>bdN(p,k));return l.length?`<div class="bdg">${l.map(k=>`<span data-b="${k}" style="--sc:${BURDEN[k].c}"><img src="${BART('icon-'+k)}" alt="${BURDEN[k].n}">${bdN(p,k)>1?`<b>${bdN(p,k)}</b>`:''}${k==='corrupted'?suitSvg(p.bsuit):''}</span>`).join('')}</div>`:''};
 setInterval(()=>$$('.pic').forEach(e=>{const l=$$('.bdf',e);if(l.length<2)return;const i=l.findIndex(x=>x.classList.contains('on'));l[i]?.classList.remove('on');l[(i+1)%l.length].classList.add('on')}),2600);
@@ -108,7 +110,7 @@ async function cure(p,ks=BK){const l=ks.filter(k=>bdN(p,k));if(!l.length)return;
 const sumOwed=l=>{const m=new Map;l.forEach(x=>{const[k,n]=Array.isArray(x)?x:[x,1];m.set(k,(m.get(k)||0)+n)});return[...m]};
 async function curse(){T.p.forEach(p=>p.owed=sumOwed(p.owed||[]));const l=T.p.filter(p=>p.owed.length);if(!l.length)return;if(!fxLevel()){l.forEach(p=>{p.owed.forEach(([k,n])=>gainBurden(p,k,n));p.owed=[]});seats();return}
   const d=MODE==='desk',L=MODE==='land',e=document.createElement('div');e.id='curse';FEEL.on=true;FEEL.skip=false;const n=l.length,cw=Math.min(d?26:L?22:12.6,(M.w-2)/n),bw=d?15:L?9.4:10.6,bh=bw*180/96,pw_=d?15:L?9.6:10.6,y0=(HH-(bh+pw_+(d?9:L?5:8)))/2;
-  e.innerHTML=l.map((p,i)=>`<div class="cc" data-i="${i}" style="${at(M.w/2+(i-n/2)*cw,y0,cw)}--c:${p.c}"><div class="bn" style="${at(null,null,bw,bh)}"></div><div class="pic box" style="${at(null,null,pw_,pw_)}">${pic(p.c)}${bdFace(p)}</div><div class="nm">${p.n}</div><div class="wh"></div></div>`).join('');stage.append(e);const cc=$$('.cc',e);
+  e.innerHTML=l.map((p,i)=>`<div class="cc" data-i="${i}" style="${at(M.w/2+(i-n/2)*cw,y0,cw)}--c:${p.c}"><div class="bn" style="${at(null,null,bw,bh)}"></div><div class="pic box" style="${at(null,null,pw_,pw_)}">${pic(p.c,p.f)}${bdFace(p)}</div><div class="nm">${p.n}</div><div class="wh"></div></div>`).join('');stage.append(e);const cc=$$('.cc',e);
   steps_(e,[{opacity:0},{opacity:1}],{duration:260});SND.omen();cc.forEach((c,i)=>steps_($('.pic',c),[{translate:`0 ${30*U}px`,opacity:0},{translate:'0 0',opacity:1}],{duration:260,delay:(120+i*70)/FEEL.speed}));await nap(520);
   for(let k=0;;k++){const now=l.map((p,i)=>({p,i,b:p.owed[k]?.[0],n:p.owed[k]?.[1]})).filter(x=>x.b);if(!now.length)break;
     for(const{p,i,b}of now){const c=cc[i],bn=$('.bn',c);bn.className='bn n-'+b;$('.wh',c).textContent='';const w=$('.wh',c);w.style.color=BURDEN[b].c;steps_(bn,[{clipPath:'inset(0 0 100% 0)',translate:`0 ${-2*U}px`},{clipPath:'inset(0 0 0 0)',translate:'0 0'}],{duration:300});SND.whoosh();later1(()=>SND.thud(i,.6),250);await nap(150)}

@@ -128,6 +128,15 @@ See `docs/phases/phase-6c.md`.
 - [x] Hand guide, and the eye button
 - [x] Bots that can play under every Constellation and every setting
 
+## Order after phase 6c
+Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, so that he can test with other people. The phase numbers stay as they are, because other files refer to them.
+1. Phase 10: Multiplayer
+2. Phase 8: Full visual design
+3. Phase 6d: star levels
+4. Phase 7: Warot items and economy
+5. Phase 9: Shop and progress
+6. Phases 11 and 12: the campaigns
+
 ## Phase 6d: star levels
 - [ ] Star levels 2 and 3, and upgrading
 
@@ -137,7 +146,7 @@ See `docs/phases/phase-6c.md`.
 
 ## Phase 8: Full visual design
 - [ ] Final look for menus, tables, preview, win and loss screens
-- [ ] Profile pictures: tarot characters as pixel sprites, in the front-facing style of the theme banners (see Profiles in `TABLES.md`)
+- [x] Profile pictures: moved to phase 10
 - [ ] Tutorials for both games
 - [ ] Music and sound
 - [ ] Can be installed to a phone's home screen
@@ -150,10 +159,14 @@ See `docs/phases/phase-6c.md`.
 - [ ] Save backup and transfer between devices
 
 ## Phase 10: Multiplayer
-- [ ] Friends join a private room by code
-- [ ] Rejoin after losing connection; a bot fills in for anyone who leaves
-- [ ] Needs a small online service. Compare options and costs with Wyatt first
-- [ ] Matching with strangers only if wanted later. It needs a server that holds the hidden cards, so nobody can peek
+See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.
+- [ ] The game as it is, at an address everyone can open
+- [ ] The 22 characters and the front door
+- [ ] Rooms: friends join by code, link or QR code
+- [ ] Taroker online
+- [ ] Coming back after losing the connection; the computer fills in
+- [ ] Warot online
+- [ ] Matching with strangers only if wanted later
 
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign

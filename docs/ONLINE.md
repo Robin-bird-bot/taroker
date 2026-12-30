@@ -1,0 +1,47 @@
+# Putting the game online
+
+The game runs on Cloudflare's free plan: one Worker that serves the app and holds the rooms. Every room is one Durable Object, a tiny server of its own that keeps the cards.
+
+## What Wyatt does himself
+1. Go to `https://dash.cloudflare.com/sign-up`, make a free account and confirm the email. The free plan is enough. Do not add a payment card; if a page insists on one, stop and say so.
+2. When Claude Code says it is ready, it runs `npx wrangler login`. A page opens in the browser. Check that it is Cloudflare, then press Allow.
+3. The first time, Cloudflare asks for a name for your addresses, such as `wyatt`. It becomes part of the link: `https://taroker.wyatt.workers.dev`.
+
+Never paste a password, token or key into the chat or into a file.
+
+## What Claude Code does
+Cloudflare has two sets of tools at the end of 2026: Wrangler, and a newer `cf` tool with version 2 of its Vite plugin. **Use Wrangler and leave the Vite setup alone.** Both work; Wrangler changes the least here. Check the current pages before writing the configuration, because names have changed this year:
+- `https://developers.cloudflare.com/durable-objects/get-started/`
+- `https://developers.cloudflare.com/durable-objects/best-practices/websockets/`
+- `https://developers.cloudflare.com/workers/static-assets/binding/`
+
+As read on 29 December 2026, `wrangler.jsonc` looks like this:
+```jsonc
+{
+  "name": "taroker",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } }
+}
+```
+The free plan only has the SQLite kind of storage. Older guides use a `migrations` list in place of `exports`.
+
+Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts it online (`wrangler deploy`).
+
+## The free plan
+| What | Per day |
+|---|---|
+| Requests | 100,000. Twenty messages from a player count as one, messages to players are free |
+| Time a room is awake | 13,000 GB-seconds, about 28 hours for one room |
+| Rows written | 100,000 |
+
+They start again at midnight UTC, which is 4 in the afternoon in California in winter. Over a limit, rooms stop working until then; nothing is charged. Files: at most 20,000, each up to 25 MB.
+
+So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.

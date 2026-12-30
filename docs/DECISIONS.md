@@ -199,6 +199,14 @@
 | Taroker: played hands | Solid. A slider under the eye button makes them see-through |
 | Taroker: hand guide | An interactive ladder of the ten hands instead of a table |
 | Later: computer difficulty and behavior | Decided when that phase comes. The setup screen keeps a place for them |
+| Playing together | Private rooms with a four-letter code, a link and a QR code. Only the host changes settings. Computer players fill seats and take over after 30 seconds without a connection. No accounts, no strangers. `rules/MULTIPLAYER.md` |
+| Online service | Cloudflare, free plan. The server holds the cards. Wyatt makes the account himself. `ONLINE.md` |
+| Portraits | Two pictures for each of the 22 characters: a square one, and a "table portrait" sitting at the table and looking down at it. Both in the player's colour; at the table a player can choose the colours of the card instead. Wyatt chose the colours. `TABLES.md` |
+| The Tower's portrait | The tower itself, with a white eye in its black window and two loose hands |
+| Playing a hand | The character leans in and a small pixel picture rises, a different one for each of the 22 |
+| Icon in the browser tab | The Magician |
+| Same character twice | Allowed. Colours are never shared |
+| Order of phases | Multiplayer before the full visual design, 29 December |
 
 ### Warot: picked while building phase 5
 Small gaps in the rules, filled with the simplest option. Each is easy to change.
@@ -446,6 +454,8 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Fixed: a card hidden by Celestial Fool under Pluto lost what it really was, and its deck had a wrong card afterwards
 - Fixed: in the published game (not on Wyatt's own computer) the glow and smoke of Rituals, the candle flames and small icons in Warot were missing. And with Burdens off, the first round began without its Constellation arriving
 - How strong each Constellation is, from 2,000 games: `docs/phases/phase-6c-results.md`
+
+### Phase 10: small things chosen while building
 
 ## Open
 - Needed before star levels are added: Taroker question 7
