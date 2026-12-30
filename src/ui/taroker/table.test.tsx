@@ -15,6 +15,7 @@ import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { AREA, columnsFor } from './layouts/columns'
 import { OpenHand } from './layouts/OpenHand'
 import { TarokerTable } from './layouts/TarokerTable'
+import { lettersFor } from './layouts/Turn'
 import { TablePanel } from './Panels'
 import { Pips } from './pieces'
 import type { Selection } from './picks'
@@ -83,7 +84,7 @@ describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
     const html = draw(dataOf(yours([...queens, spare])), shape)
     expect(html).toMatch(/<button class="tb go [^"]*"[^>]* disabled="">Play/)
     expect(html).toMatch(/<button class="tb blue [^"]*"[^>]* disabled="">Discard/)
-    expect(text(html)).toContain('Pick cards')
+    expect(text(html)).toContain('Your turn Play Discard')
   })
   it('offers every hand the cards can make, best one highlighted, and never a score', () => {
     const html = draw(dataOf(yours(twosAndJokers), twosAndJokers), shape)
@@ -320,6 +321,36 @@ describe('whose turn it is', () => {
       const next = state.phase !== 'roundEnd' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)
     }
+  })
+  it('is said in that player\'s colour while no cards are picked, with a light under them and the others in the dark', () => {
+    const theirs = dataOf(yours(queens, {}, { turn: 2 }))
+    expect(theirs).toMatchObject({ turn: { seat: 2, color: colorOf(2), isYours: false }, prompt: { text: "Vesper's turn", color: colorOf(2) } })
+    expect(draw(theirs)).toMatch(/class="table tt [^"]*has-turn their-turn.*class="turn-light"/)
+    const mine = dataOf(yours(queens))
+    expect(mine).toMatchObject({ turn: { seat: 0, isYours: true }, prompt: { text: 'Your turn', color: colorOf(0) } })
+    expect(draw(mine)).toContain('has-turn my-turn')
+    expect(dataOf(yours(queens), queens).prompt.color).toBeUndefined()
+  })
+  it('is nobody\'s while cards are dealt, and once the round is over', () => {
+    const view = sceneOf(taroker.viewFor(yours(queens), 0))
+    for (const scene of [{ ...view, isBetweenTurns: true }, { ...view, isSkyHidden: true }, { ...view, isUndealt: true }, sceneOf(taroker.viewFor(finishRound(yours(queens)), 0))]) {
+      const data = tableData(scene, NONE, [], true)
+      expect(data).toMatchObject({ turn: null, prompt: { text: '' } })
+      expect(data.players.every(({ cardsShown }) => cardsShown === null)).toBe(true)
+      expect(draw(data)).not.toMatch(/has-turn|turn-light|their-hand/)
+    }
+  })
+  it('shows the backs of the others\' cards in their turn, and says nothing but how many they are', () => {
+    const state = yours(queens, {}, { turn: 2 })
+    expect(dataOf(state).players.map(({ cardsShown }) => cardsShown)).toEqual([null, state.players[2].hand.length, null, null])
+    expect(draw(dataOf(state)).match(/class="their-hand"/g)).toHaveLength(1)
+    expect(dataOf(yours(queens)).players.every(({ cardsShown }) => cardsShown === null)).toBe(true)
+  })
+  it.each(EVERY_SHAPE)('makes the letters smaller for a long name, never larger, on a %s screen', (shape) => {
+    const [short, long] = ['Your turn', "Hierophant the Third's turn"].map((line) => parseFloat(lettersFor(line, shape)))
+    expect(short).toBe(1.25)
+    expect(long).toBeLessThanOrEqual(short)
+    expect(long).toBeGreaterThan(0.5)
   })
   it('and only players in a tiebreak', () => {
     const state = yours(queens, {}, { tiebreak: 1, inRound: [0, 2], turn: 2 })

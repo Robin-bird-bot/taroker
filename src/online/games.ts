@@ -48,6 +48,8 @@ export interface OnlineGame<State, Memory> {
    * The room asks once for each `moment`.
    */
   meets(state: State): { then: SentAction | null } | null
+  /** How many cards somebody holds whose places the others may see raised right now: only in their own turn. */
+  raisable(state: State, seat: Seat): number
   /** Moves that can be made at any time, and twice without harm. */
   anytime: readonly string[]
 
@@ -85,6 +87,7 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
       ? [state.phase, state.round, state.tiebreak].join()
       : [state.phase, state.round, state.tiebreak, state.turn, state.log.length, state.pending?.seat, state.pending?.type].join(),
   meets: () => null,
+  raisable: ({ phase, turn, pending, players }, seat) => (phase === 'playing' && turn === seat && !pending ? players[seat].hand.length : 0),
   anytime: ['arrange'],
 
   thought(state, seat, luck) {
@@ -127,6 +130,7 @@ const warotOnline: OnlineGame<WarotState, warotBots.Memory> = {
   // Before the first Tarots are picked, and after every round but the last.
   meets: ({ phase, round, players }) =>
     phase === 'roundEnd' ? { then: { type: 'nextRound', seat: 0 } } : phase === 'between' && round === 0 && players.every(({ tarots }) => tarots.length === 0) ? { then: null } : null,
+  raisable: () => 0,
   anytime: ['askDraw'],
 
   thought(state, seat, luck) {

@@ -141,7 +141,7 @@ describe('hands with Rituals', () => {
   it('Relic of Swiftness: the second hand can be played or let go', () => {
     const state = act(withRituals([63], { hand: 'Kc Ks 2p' }), playAction(0, cards('2p')))
     const data = dataOf(state)
-    expect(data).toMatchObject({ hasSecondHand: true, canDiscard: true, prompt: { text: 'Second hand' } })
+    expect(data).toMatchObject({ hasSecondHand: true, canDiscard: true, prompt: { text: 'Your turn', note: 'Second hand' } })
     expect(draw(data)).toMatch(/>Done</)
   })
   it.each([0, 1, 2, 5, 8])('a hand of %i cards on the table and in the fan', (count) => {

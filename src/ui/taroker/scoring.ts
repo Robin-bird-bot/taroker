@@ -291,8 +291,7 @@ function showChanges({ cards, hand }: EffectStep, places: HTMLElement[], total: 
 }
 
 /** Another player's hand: quieter, in about a second, where it lies on the table. */
-export async function quickShow({ hand }: HandScore, cards: HTMLElement[], label: HTMLElement) {
-  const tier = TIER[hand]
+export async function quickShow(hand: HandScore, cards: HTMLElement[], label: HTMLElement) {
   if (!level()) {
     sound.land(0.4)
     return nap(250)
@@ -305,6 +304,11 @@ export async function quickShow({ hand }: HandScore, cards: HTMLElement[], label
     await nap(75)
   }
   await nap(70)
+  return nameHand(hand, label)
+}
+/** The hand's name and score, once its cards lie there. */
+export async function nameHand({ hand }: HandScore, label: HTMLElement) {
+  const tier = TIER[hand]
   undress(label)
   kick(label, 1.35, 220)
   sound.pop(tier * 2, 0.45)

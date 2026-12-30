@@ -1,0 +1,120 @@
+/* Whose turn it is in Taroker, and the other players' cards. As in design/feel/turns-and-keys.js, with the soft glows in steps. */
+
+/* Everyone else is in the dark. What can be aimed at is not */
+.seat .portrait { transition: filter 0.18s steps(4); }
+.has-turn .seat:not(.turn, .acts, .hot) .portrait { filter: brightness(0.5) saturate(0.8); }
+.has-turn.aiming-now .seat .portrait,
+.my-turn .seat.you .portrait { filter: none; }
+
+/* On the table's top edge, shining down onto the table */
+.turn-light {
+  position: absolute;
+  z-index: 5;
+  height: calc(1 * var(--u));
+  background: var(--c);
+  pointer-events: none;
+  box-shadow:
+    0 0 0 calc(0.25 * var(--u)) #0a0810,
+    0 calc(0.9 * var(--u)) 0 calc(0.2 * var(--u)) color-mix(in srgb, var(--c) 42%, transparent),
+    0 calc(1.7 * var(--u)) 0 calc(0.1 * var(--u)) color-mix(in srgb, var(--c) 24%, transparent),
+    0 calc(2.5 * var(--u)) 0 0 color-mix(in srgb, var(--c) 12%, transparent);
+  animation: turn-light 1.3s steps(6) infinite alternate;
+}
+@keyframes turn-light {
+  from { filter: brightness(0.85); }
+  to { filter: brightness(1.45); }
+}
+
+/* Your cards are dimmed while others play, until you raise them to look */
+.tt .fan-area { transition: filter 0.2s steps(4); }
+.tt.their-turn .fan-area:not(.raised, .burn, :has(.held)) { filter: brightness(0.62) saturate(0.8); }
+
+/* The box above your buttons */
+.whose { color: var(--c); white-space: nowrap; }
+.my-turn .choices:has(.whose) {
+  --edge: #fbf1de;
+  box-shadow: inset 0 0 0 calc(0.2 * var(--u)) #fbf1de;
+}
+
+/* "Your turn", across the middle of the table */
+.your-turn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: calc(1.8 * var(--u)) 0;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #07060e00 0 5%, #07060e40 5% 10%, #07060e80 10% 15%, #07060ebf 15% 20%, #07060ee6 20% 80%, #07060ebf 80% 85%, #07060e80 85% 90%, #07060e40 90% 95%, #07060e00 95% 100%
+  );
+}
+.your-turn::before,
+.your-turn::after {
+  --half: color-mix(in srgb, var(--c) 50%, transparent);
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: calc(0.45 * var(--u));
+  background: linear-gradient(90deg, transparent 0 8%, var(--half) 8% 22%, var(--c) 22% 78%, var(--half) 78% 92%, transparent 92% 100%);
+}
+.your-turn::before { top: 0; }
+.your-turn::after { bottom: 0; }
+.your-turn b {
+  display: block;
+  font: 400 calc(7 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+  text-shadow: 0 calc(0.6 * var(--u)) 0 var(--c);
+}
+.upright .your-turn b { font-size: calc(5.6 * var(--f)); }
+
+/* The backs of another player's cards. They come up from behind the table's edge, which is the bottom of the portrait */
+.their-hand {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  clip-path: inset(-60% -40% 0 -40%);
+}
+/* Here they fall out of sight, behind the edge */
+.their-fall {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.their-fall .fly { position: absolute; }
+.their-card {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transition: transform 0.15s steps(5);
+  filter: brightness(1.55);
+}
+/* An edge in their colour */
+.their-card,
+.fly.theirs > * {
+  background: #0a0810;
+  box-shadow: 0 0 0 max(1px, calc(0.16 * var(--u))) #0a0810, 0 0 0 max(2px, calc(0.38 * var(--u))) color-mix(in srgb, var(--c) 82%, #fff);
+}
+/* What they do with them, on a small sign */
+.their-sign {
+  position: absolute;
+  z-index: 48;
+  padding: calc(0.7 * var(--u)) calc(1.5 * var(--u));
+  pointer-events: none;
+  white-space: nowrap;
+  font: 400 calc(3.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+  background: #07060ee6;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) var(--c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-light { animation: none; }
+  .their-card { transition: none; }
+}
+.still .turn-light { animation: none; }

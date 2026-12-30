@@ -13,7 +13,7 @@ import { level, nap, settle, skippable } from '../feel/run'
 import { sound } from '../feel/sound'
 import { find, middle, stage } from '../feel/stage'
 import type { Play } from '../table/useShow'
-import { colorOf } from '../table/people'
+import { colorOf, isComputerAt } from '../table/people'
 import { playAlone, showAnswer } from './effects/alone'
 import { foldBanners } from './effects/banners'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
@@ -30,11 +30,12 @@ import { afterEach, keptCards } from './effects/steps'
 import { awake } from './effects/themed'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { strikes } from './effects/strikes'
+import { pickTheirs, tossTheirs } from './effects/theirs'
 import { faceOf, fanCard, inFan, markedFace, onTable, pile, portrait, tarotFace, without, withPlayer, type SetScene } from './effects/table'
 import { handKey } from './spots'
 import { newPlace } from './layouts/altarPlaces'
 import { isAtAltar, stillChoosing, type TarokerScene } from './tableData'
-import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scoring'
+import { FX, nameHand, quickShow, rollScore, scoreHandShow, type ShowCard } from './scoring'
 
 /*
  * What happened in Taroker, played out on the table. Each show gets the view from before a move and the one after it,
@@ -246,6 +247,7 @@ async function dealRound(from: TarokerScene, to: TarokerScene, set: SetScene): P
     tarots: [],
     isSkyHidden: true,
     isAltarDown: true,
+    isBetweenTurns: true,
     note: '',
   }
   set(scene)
@@ -257,7 +259,7 @@ async function dealRound(from: TarokerScene, to: TarokerScene, set: SetScene): P
   scene = { ...scene, tarots: to.tarots }
   set(scene)
   await glowIn(to.tarots)
-  return scene
+  return { ...scene, isBetweenTurns: false }
 }
 
 async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { seat, hand, spare = 0, unseen = {} }: Entry<'play'>): Promise<TarokerScene> {
@@ -293,9 +295,12 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
   // Another player's Tarots work where the hand lies, so at first it counts without them.
   const byTarot = hand.steps.filter((step) => step.type === 'effect' && step.by.kind === 'tarot')
   const isShown = !isYou && level() > 0 && byTarot.length > 0
+  // Another player picks them out of their hand first. A Plagued Fool in place of a card was never one of those.
+  const count = (hand.cards.length > 0 ? played.filter(({ stand }) => !stand).length : hand.size) + spare
+  const layTheirs = isYou ? null : await skippable(() => pickTheirs(seat, count, isComputerAt(seat)))
   const total = isShown ? hand.total - byTarot.reduce((sum, step) => sum + stepPoints(step), 0) : hand.total
   let scene: TarokerScene = {
-    ...withPlayer(from, seat, (player) => ({ played: [...player.played, { ...hand, total }], handsLeft: Math.max(player.handsLeft - 1, Math.min(player.handsLeft, to.players[seat].handsLeft)) })),
+    ...withPlayer(from, seat, (player) => ({ cardsInHand: isYou ? player.cardsInHand : Math.max(0, player.cardsInHand - count), played: [...player.played, { ...hand, total }], handsLeft: Math.max(player.handsLeft - 1, Math.min(player.handsLeft, to.players[seat].handsLeft)) })),
     hand: isYou ? without(from.hand, [...played, ...over], unseen) : from.hand,
     tarots: from.tarots.filter((tarot) => to.tarots.includes(tarot)),
     log: to.log,
@@ -312,7 +317,8 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
     set(scene)
   } else if (place) {
     await skippable(async () => {
-      await quickShow(hand, place.all, place.label)
+      if (await layTheirs?.(id, hand.faceDown === true && hand.cards.length === 0)) await nameHand(hand, place.label)
+      else await quickShow(hand, place.all, place.label)
       if (!isShown) return
       let now = total
       for (const step of byTarot) {
@@ -350,13 +356,14 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
 async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { seat, count, unseen = {} }: Entry<'discard'>): Promise<TarokerScene> {
   const spend = (scene: TarokerScene) => withPlayer(scene, seat, (player) => ({ discardsLeft: player.discardsLeft - 1 }))
   if (seat !== to.you) {
-    const scene = { ...spend(from), note: undefined, log: to.log }
+    const isSeen = await skippable(() => tossTheirs(seat, count, isComputerAt(seat)))
+    const scene = { ...withPlayer(spend(from), seat, () => ({ cardsInHand: to.players[seat].cardsInHand })), note: undefined, log: to.log }
     set(scene)
-    for (let i = 0; i < Math.min(count, 5); i++) {
+    for (let i = 0; i < Math.min(count, 5) && !isSeen; i++) {
       sound.settle(i)
       await nap(70)
     }
-    await nap(150)
+    await nap(isSeen ? 260 : 150)
     return scene
   }
   const thrown = to.discards.slice(from.discards.length, from.discards.length + count)
@@ -405,6 +412,8 @@ async function toDiscards(scene: TarokerScene, set: SetScene, flights: { card: T
 async function endRound(from: TarokerScene, to: TarokerScene, set: SetScene, dues: Entry<'sky'>[]): Promise<TarokerScene> {
   // Time to take in the last hand.
   await nap(600)
+  from = { ...from, isBetweenTurns: true }
+  set(from)
   from = await turnHandsUp(from, to, set)
   if (dues.length > 0) {
     const before = from

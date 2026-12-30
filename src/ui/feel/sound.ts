@@ -170,6 +170,14 @@ export const sound = {
     hiss(0.03, { f: 2400 + i * 210, to: 1500 + i * 120, v: 0.16, kind: band })
     tone(note(Math.min(i, 12), 294), 0.045, { type: soft, v: 0.045 })
   },
+  /** Two bells: it is your turn. */
+  mine: () => {
+    for (const [pitch, at] of [[587, 0], [880, 0.13]]) {
+      tone(pitch, 0.42, { type: soft, v: 0.15, at })
+      tone(pitch * 2, 0.2, { v: 0.028, at })
+    }
+    hiss(0.09, { f: 3200, to: 900, v: 0.08, kind: band })
+  },
   flick: (q = 1) => hiss(0.05, { f: 3800, to: 1400, v: 0.13 * q, kind: band }),
 
   // ---------- Scoring ----------

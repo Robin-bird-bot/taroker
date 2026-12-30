@@ -504,7 +504,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const isHost = hostOf(room!, now) === seat
     const isWaiting = room!.play === null
     const { seats } = room!
-    if (message.type !== 'pong' && message.type !== 'shown') room!.usedAt = now
+    if (message.type !== 'pong' && message.type !== 'shown' && message.type !== 'raised') room!.usedAt = now
     switch (message.type) {
       case 'person': {
         if (!isWaiting) return
@@ -546,6 +546,17 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (!play?.meeting || typeof number !== 'number' || number < play.meeting.from || number > play.number || play.meeting.ready[seat]) return
         play.meeting = { ...play.meeting, ready: play.meeting.ready.with(seat, true) }
         isChanged = true
+        return
+      }
+      case 'raised': {
+        const { play } = room!
+        const { number, places } = message
+        const holds = play ? rules.raisable(play.state, seat) : 0
+        const isPlace = (place: unknown) => Number.isInteger(place) && (place as number) >= 0 && (place as number) < holds
+        if (!play || typeof number !== 'number' || number < play.since[seat] || number > play.number || !Array.isArray(places) || places.length > holds || !places.every(isPlace)) return
+        // Passed on as it is, and not kept anywhere.
+        const raised = [...new Set(places as number[])].sort((a, b) => a - b)
+        for (const each of seats) if (each.link && each.link !== link) send.push({ link: each.link, message: { type: 'raised', seat, places: raised } })
         return
       }
       case 'shown': {

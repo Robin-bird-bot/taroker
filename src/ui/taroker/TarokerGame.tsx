@@ -13,8 +13,9 @@ import { musicOfSky, useMusic } from '../feel/music'
 import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { vividness } from '../feel/sky'
+import { raiseTheirs } from './effects/theirs'
 import { fetchThemePictures } from './effects/themeShow'
-import { goOnFromResult, hasShown, sendMove, type OnTable } from '../online'
+import { goOnFromResult, hasShown, onRaised, sayRaised, sendMove, type OnTable } from '../online'
 import { go, goBack, type SetupPage } from '../router'
 import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
 import { useScreen } from '../table/screen'
@@ -156,6 +157,7 @@ function FromRoom({ table: { sight, isNew }, onLeave }: { table: OnTable; onLeav
       sendMove({ type: 'arrange', seat: view.you, order: orderFor(view, order) }, { isQuiet: true })
       setLast((now) => ({ ...now, order: stillHeld(now.view, order) }))
     },
+    raise: sayRaised,
     next: goOnFromResult,
     newGame: null,
     leave: onLeave,
@@ -211,6 +213,17 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
     openHand: (hand) => setOpen({ hand }),
     closeAll: close,
   })
+  // In a room the others see which places you raise, in your own turn. Never Tarots, and never which cards.
+  const { raise } = source
+  const yours = data.hand.filter(({ special, isComing }) => !special && !isComing)
+  const places = raise && data.turn?.isYours && !busy ? yours.flatMap(({ picked }, place) => (picked ? [place] : [])).join() : null
+  const lastPlaces = useRef('')
+  useEffect(() => {
+    if (places === null) lastPlaces.current = ''
+    else if (places !== lastPlaces.current) raise?.(places === '' ? [] : places.split(',').map(Number))
+    if (places !== null) lastPlaces.current = places
+  }, [places, raise])
+  useEffect(() => (raise ? onRaised(raiseTheirs) : undefined), [raise])
   useMusic('table-taroker')
   // It has already changed if the Constellation has just arrived.
   const tier = data.sky?.tier

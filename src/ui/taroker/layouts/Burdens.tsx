@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { MARKS } from '../../feel/particles'
 import { Sitter } from '../../table/Portrait'
 import { FACE, type BurdenInfo, type BurdenLine, type CardLook } from '../burdens'
@@ -39,7 +39,7 @@ const TALL: Record<Shape, number> = { computer: 16.76, sideways: 9.95, upright: 
 const TURN = 2600
 
 /** A player's picture with what burdens them. Pointing at it, or tapping it, says what that does. */
-export function Picture({ player: { name, person, burdens, trouble }, place, screen, onLook }: { player: TablePlayer; place: number; screen: Screen; onLook: OnLook }) {
+export function Picture({ player: { name, person, burdens, trouble }, place, screen, onLook, children }: { player: TablePlayer; place: number; screen: Screen; onLook: OnLook; children?: ReactNode }) {
   const [turn, setTurn] = useState(0)
   const count = burdens.length
   useEffect(() => {
@@ -53,6 +53,7 @@ export function Picture({ player: { name, person, burdens, trouble }, place, scr
       <Sitter person={person} tall={TALL[screen.shape]} u={screen.u} place={place}>
         {count > 0 && burdens.map(({ id }, i) => <i key={id} className={`on-face burden-${id} ${i === turn % count ? 'on' : ''}`} style={picture(FACE[id])} />)}
       </Sitter>
+      {children}
       {count > 0 && (
         <>
           <span className="badges" aria-hidden="true">

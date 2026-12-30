@@ -48,6 +48,8 @@ export type TarokerScene = Omit<TarokerView, 'blind'> & {
   isUndealt?: boolean
   /** This round's Constellation has not been revealed yet. */
   isSkyHidden?: boolean
+  /** The cards are still being dealt, or the last hand of the round is on the table: it is nobody's turn. */
+  isBetweenTurns?: boolean
   /** A hand that is in its column but not to be seen yet, because it is still being scored. */
   hidden?: string
   /** Said in place of what happened last. */
@@ -116,6 +118,8 @@ export interface TablePlayer {
   trouble: BurdenLine[]
   isYou: boolean
   isTurn: boolean
+  /** How many cards they hold, while it is their turn and they are not you. Null: nothing of their hand is shown. */
+  cardsShown: number | null
   /** Won the round or game that just ended. */
   isWinner: boolean
   /** Not taking part in this tiebreak. */
@@ -176,6 +180,8 @@ export interface BannerData {
 export interface TableData {
   /** In turn order after you, with you last. */
   players: TablePlayer[]
+  /** Whose turn it is. Null while it is nobody's, as while cards are dealt. */
+  turn: { seat: number; color: string; isYours: boolean } | null
   /** Set into the table's top line, before the Constellation's name: "Round 1". */
   round: string
   /** This round's Constellation. Null until it has been revealed. */
@@ -200,8 +206,11 @@ export interface TableData {
   log: LogLine[]
   /** Every hand the picked cards can make, best first. The chosen one gets played. Never says what it scores. */
   choices: { id: string; name: string; isChosen: boolean }[]
-  /** What to show when there are no choices, and a small line under either. `isDim` when it is only a hint. */
-  prompt: { text: string; note: string; isDim: boolean }
+  /**
+   * What to show when there are no choices, and a small line under either. `isDim` when it is only a hint. With no cards
+   * picked it says whose turn it is, in their colour.
+   */
+  prompt: { text: string; note: string; isDim: boolean; color?: string }
   /**
    * What the picked Tarot or card power can be pointed at: hands by their id, players as "seat-1", one card of a hand as
    * "0-1-c2" and one Tarot on it as "0-1-t0". `from` is the card in your fan or the Ritual the arrow starts at.
@@ -302,6 +311,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   const count = view.players.length
   const playing = view.phase === 'playing'
   const isOver = view.phase === 'roundEnd' || view.phase === 'gameOver'
+  const isLive = playing && !view.isUndealt && !view.isSkyHidden && !view.isBetweenTurns
   const players = view.players.map((_, i): TablePlayer => {
     const seat = (view.you + 1 + i) % count
     const { name, score, wins, constellations, played, active, gains } = view.players[seat]
@@ -320,6 +330,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
       isTurn: !isOver && ((view.phase === 'rituals' || view.phase === 'themes') && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
+      cardsShown: isLive && view.turn === seat && seat !== view.you ? view.players[seat].cardsInHand : null,
       isWinner: isOver && (view.phase === 'gameOver' ? view.champions : view.winners).includes(seat),
       isOut: !view.inRound.includes(seat),
     }
@@ -349,6 +360,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 
   return {
     players,
+    turn: isLive ? { seat: view.turn, color: colorOf(view.turn), isYours: view.turn === view.you } : null,
     round: roundName(view),
     sky: view.isSkyHidden ? null : skyCard(view.constellation),
     skyNumber: constellation(view.constellation).rolls ? view.roll : null,
@@ -361,7 +373,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     discards: view.discards.map(face),
     log: logLines(view),
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
-    prompt: prompt(view, plan, cards.length, isUnseen, busy),
+    prompt: prompt(view, plan, cards.length, isUnseen, busy, isLive),
     aiming: aiming(view, plan, targets, selection.on ?? null, ready, busy),
     powers: ready ? powersFor(seen, selection).map(({ by }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by) } : isSky(by) ? { name: skyCard(by).name } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
     faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
@@ -576,7 +588,7 @@ export function scoreLines(hand: HandScore & Partial<Pick<PlayedHand, 'tarots'>>
   ]
 }
 
-function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean, busy: boolean): TableData['prompt'] {
+function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean, busy: boolean, isLive: boolean): TableData['prompt'] {
   const yourTurn = view.turn === view.you
   const say = (text: string, note = '', isDim = true) => ({ text, note, isDim })
   if (view.phase !== 'playing') return say('')
@@ -587,8 +599,10 @@ function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean
   // Nobody can say what these will be.
   if (isUnseen) return say('?', note || 'You cannot see every card', false)
   if (cards > 0 || along) return say('Not a hand', note)
-  if (yourTurn && (busy || view.pending)) return say('')
-  if (yourTurn && view.hand.length === 0) return say('No cards left', 'Discard to pass')
-  if (yourTurn && canPlayMore(view)) return say(view.soFar.chain ? 'Another kind of hand' : 'Second hand')
-  return say(yourTurn ? 'Pick cards' : `${ownerOf(view.players[view.turn].name)} turn`)
+  if (!isLive) return say('')
+  const whose = (hint = '') => ({ ...say(yourTurn ? 'Your turn' : `${ownerOf(view.players[view.turn].name)} turn`, hint, false), color: colorOf(view.turn) })
+  if (!yourTurn || busy || view.pending) return whose()
+  if (view.hand.length === 0) return whose('No cards left. Discard to pass')
+  if (canPlayMore(view)) return whose(view.soFar.chain ? 'Another kind of hand' : 'Second hand')
+  return whose()
 }

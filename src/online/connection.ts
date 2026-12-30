@@ -44,6 +44,8 @@ export type Status = 'joining' | 'here' | 'lost' | 'refused' | 'left'
 export interface Listener {
   onChange(): void
   onSight(sight: Sight): void
+  /** Somebody else raises these places of their hand. */
+  onRaised?(seat: number, places: number[]): void
   /** A move or a change was not allowed. */
   onRefused(text?: string): void
 }
@@ -181,6 +183,8 @@ export class Connection {
         this.isFresh = false
         return this.listener.onSight(sight)
       }
+      case 'raised':
+        return this.listener.onRaised?.(message.seat, message.places)
       case 'refused':
         if (message.why === 'move') return this.listener.onRefused(message.text)
         this.why = message.why

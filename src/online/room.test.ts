@@ -590,3 +590,45 @@ it('says nothing to anyone that is not news', () => {
   hub.wait(60_000)
   expect(new Set(heard)).toEqual(new Set(['ping']))
 })
+
+describe('the raised places of a hand', () => {
+  /** Three people. It is the turn of the first, and this is what the others hear when they say something. */
+  function saying(message: (device: Device) => unknown, turn = 0) {
+    const hub = playing(3)
+    untilTurn(hub, turn)
+    const heard: [who: number, message: FromRoom][] = []
+    hub.onSent = (device, sent) => void (sent.type === 'raised' && heard.push([hub.devices.indexOf(device), sent]))
+    const before = JSON.stringify(hub.room)
+    hub.say(hub.devices[0], message(hub.devices[0]) as never)
+    return { hub, heard, isSame: JSON.stringify(hub.room) === before }
+  }
+  it('are passed on to everybody else, and kept nowhere', () => {
+    const { heard, isSame } = saying(({ number }) => ({ type: 'raised', number, places: [4, 1, 1] }))
+    expect(heard).toEqual([1, 2].map((who) => [who, { type: 'raised', seat: 0, places: [1, 4] }]))
+    expect(isSame).toBe(true)
+  })
+  it('can also be none at all', () => expect(saying(({ number }) => ({ type: 'raised', number, places: [] })).heard).toHaveLength(2))
+  it('are only passed on in their own turn', () => expect(saying(({ number }) => ({ type: 'raised', number, places: [1] }), 1).heard).toEqual([]))
+  it.each([
+    ['too late', ({ number }: Device) => ({ number: number - 1, places: [1] })],
+    ['a place that is not there', ({ number }: Device) => ({ number, places: [99] })],
+    ['a card', ({ number }: Device) => ({ number, places: ['cups-1'] })],
+    ['more than it can be', ({ number }: Device) => ({ number, places: Array.from({ length: 99 }, () => 1) })],
+    ['nothing of the kind', ({ number }: Device) => ({ number, places: { length: 1 } })],
+  ])('are dropped when they are %s', (_, what) => {
+    const { hub, heard, isSame } = saying((device) => ({ type: 'raised', ...what(device) }))
+    expect(heard).toEqual([])
+    expect(isSame).toBe(true)
+    expect(hub.devices[0].refusals).toEqual([])
+  })
+  it('do not exist in Warot', () => {
+    const hub = new Hub('warot', 3)
+    hub.join('A')
+    hub.join('B')
+    hub.say(hub.devices[0], { type: 'start' })
+    const heard: FromRoom[] = []
+    hub.onSent = (_, sent) => void (sent.type === 'raised' && heard.push(sent))
+    hub.say(hub.devices[0], { type: 'raised', number: hub.devices[0].number, places: [0] })
+    expect(heard).toEqual([])
+  })
+})

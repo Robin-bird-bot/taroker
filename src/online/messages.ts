@@ -35,6 +35,11 @@ export type ToRoom =
   | { type: 'action'; number: number; action: unknown; out?: true }
   /** Ready for what comes next, in a game that waits for everyone. `number` is that of the view it is about, so a late one does no harm. */
   | { type: 'ready'; number: number }
+  /**
+   * The places in your own hand that are raised, in your own turn. Never which cards they are, and never Tarots. It is no
+   * part of the game: the room only passes it on, and drops it when it comes too late.
+   */
+  | { type: 'raised'; number: number; places: number[] }
   /** Everything up to this view has been shown. */
   | { type: 'shown'; number: number }
   /** The game is over: back to the room. */
@@ -84,12 +89,16 @@ export type FromRoom =
    * first `from` lines that the device has already. `left` is what is left of their time, in milliseconds, if it runs already.
    */
   | { type: 'view'; number: number; game: number; view: { log: unknown[] }; from: number; left: number | null }
+  /** Somebody raises these places of their hand. It only holds until the next view. */
+  | { type: 'raised'; seat: number; places: number[] }
   | { type: 'refused'; why: Refusal; text?: string; game?: Game }
   | { type: 'ping' }
 
 /** The largest message a device may send, and how many in a second. */
 export const LARGEST = 16 * 1024
 export const MOST_A_SECOND = 20
+/** Between two words about the raised places of a hand, in milliseconds. */
+export const RAISED_EVERY = 200
 
 /** The room asks every connection for a sign of life this often. One that has not answered twice in a row is gone. */
 export const PING_EVERY = 10_000

@@ -42,7 +42,7 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
 - **Touch:** see "Phone controls" below.
 
 ### Turn, log and panels
-- **Whose turn it is:** a white outline round that player's table portrait, with a small diamond beside their name in Taroker.
+- **Whose turn it is:** a white outline round that player's table portrait, with a small diamond beside their name in Taroker. In Taroker the others are dimmed as well, a light in the player's colour lies under them, and the box above the buttons says it (`FEEL.md`, "Taroker: whose turn, and what the others do").
 - **Log button:** opens a list of what has happened, newest at the bottom, with alternating backgrounds. Warot's detailed log is described in `rules/WAROT.md` and shown in `design/warot-phase-5/`.
 - **Panels** (log, hand list, discard pile and so on) open in the middle over the darkened game and close with a click outside. Nothing stays open during play.
 

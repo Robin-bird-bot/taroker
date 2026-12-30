@@ -22,6 +22,8 @@ export interface TarokerSource {
   turnOver: (ritual: RitualId) => void
   /** Your time is up. `wanted` is the hand you had picked, if it was one. */
   runOut: (wanted: TarokerAction | null) => void
+  /** In a room: these places of your hand are raised. The others see which places, and nothing else. */
+  raise?: (places: number[]) => void
   /** On from the end of a round or of the game. */
   next: () => void
   /** Null where only the whole room can begin another one. */

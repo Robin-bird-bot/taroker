@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../data'
 import { Connection, type Line, type Sight, type Status } from '../online/connection'
-import { isRoomId, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
+import { isRoomId, RAISED_EVERY, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
 import { chosen } from './taroker/setup/chosen'
 import { sound } from './feel/sound'
 import { myPeople, sitDown } from './table/people'
@@ -59,7 +59,7 @@ function tell() {
     current = { id, status, why, news, game, password, you, table }
   }
   // Everyone at the table, as they were in this game.
-  sitDown(table && table.news.seats.map(({ person, away }) => ({ ...person, away })), table ? (table.sight.view as unknown as { you: number }).you : 0)
+  sitDown(table && table.news.seats.map(({ person, away, kind }) => ({ ...person, away, isComputer: kind === 'computer' })), table ? (table.sight.view as unknown as { you: number }).you : 0)
   listeners.forEach((listener) => listener())
 }
 
@@ -167,6 +167,7 @@ export function enter(id: string) {
         tell()
       },
       onSight,
+      onRaised: (seat, places) => raising.forEach((tellOf) => tellOf(seat, places)),
       onRefused: () => {
         isWaiting = false
         sound.drop()
@@ -219,6 +220,33 @@ export function sendMove<Action extends { type: string }>(action: Action, { isQu
   if (!isQuiet) isWaiting = true
   return true
 }
+// ---------- The raised places of a hand ----------
+
+type TellRaised = (seat: number, places: number[]) => void
+const raising = new Set<TellRaised>()
+/** Tells a table each time somebody else raises other places of their hand than before. */
+export function onRaised(tellOf: TellRaised): () => void {
+  raising.add(tellOf)
+  return () => void raising.delete(tellOf)
+}
+let waitingPlaces: { number: number; places: number[] } | null = null
+let toldAt = -Infinity
+/** Tells the others which places of your hand are raised, a few times a second at most. Never which cards those are. */
+export function sayRaised(places: number[]) {
+  if (!table) return
+  const isDue = waitingPlaces === null
+  waitingPlaces = { number: table.sight.number, places }
+  if (!isDue) return
+  const tellThem = () => {
+    if (waitingPlaces) say({ type: 'raised', ...waitingPlaces })
+    waitingPlaces = null
+    toldAt = performance.now()
+  }
+  const wait = toldAt + RAISED_EVERY - performance.now()
+  if (wait > 0) setTimeout(tellThem, wait)
+  else tellThem()
+}
+
 /** On from the end of a round or of a game. Everyone does this for themselves, and the first one moves the room on. */
 export function goOnFromResult() {
   if (!table) return

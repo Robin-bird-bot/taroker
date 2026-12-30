@@ -14,6 +14,7 @@ export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#
 export interface Guest extends Person {
   /** Their connection is gone, or it was gone so long that the computer plays on for them. */
   away: 'lost' | 'played' | null
+  isComputer?: boolean
 }
 /** You, or one of Taroker's computer players. `isChosen`: you picked this character. Everyone else is somebody new in every game. */
 export interface Local extends Person {
@@ -161,6 +162,8 @@ export const useAtTable = () => useSyncExternalStore(subscribe, atTable, atTable
 
 export const mySeat = () => seatOfMine
 export const personAt = (seat: number): Person => atTable()[seat] ?? NEWCOMER
+/** Whether the computer plays there, also for somebody who has been gone for too long. */
+export const isComputerAt = (seat: number): boolean => (guests ? guests[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)
 export const awayAt = (seat: number): Guest['away'] => atTable()[seat]?.away ?? null
 export const colorOf = (seat: number) => COLORS[personAt(seat).color]
 

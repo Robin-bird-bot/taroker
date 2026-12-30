@@ -32,6 +32,7 @@ import { Look, type Looking } from './Look'
 import { ritualArt, RitualItem, RitualSquare } from './Rituals'
 import { TableBorder } from './RareSky'
 import { TableSky } from './Sky'
+import { lettersFor, TheirHand, TurnLight, useYourTurn } from './Turn'
 import { useCardWindow } from './useCardWindow'
 import { EyeButton, useLook, ViewWindow } from './View'
 import './taroker-table.css'
@@ -51,7 +52,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   const [fan, setFan] = useState(LOW)
   /** How much higher the hand reaches than usual. */
   const [reach, setReach] = useState(0)
-  const { players, choices, prompt, aiming, choice, altar } = data
+  const { players, choices, prompt, aiming, choice, altar, turn } = data
   const { shape } = screen
   const columns = columnsFor(screen, players.length, Math.max(...players.map(({ hands }) => hands.length)), players.some(({ gains }) => gains.length > 0))
   const you = players.find(({ isYou }) => isYou)!
@@ -70,6 +71,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   /** Cards that a finger has picked stand in a row above the hand. */
   const hasRow = isThumb && data.hand.some(({ picked }) => picked)
 
+  useYourTurn(data, covered)
   const [isViewing, setViewing] = useState(false)
   /** The Ritual whose full card is being looked at. */
   const [looking, setLooking] = useState<Looking | null>(null)
@@ -213,7 +215,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${data.ending?.champions ? 'all-grey' : ''} ${effects === 'off' ? 'still' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${data.ending?.champions ? 'all-grey' : ''} ${effects === 'off' ? 'still' : ''} ${turn ? (turn.isYours ? 'has-turn my-turn' : 'has-turn their-turn') : ''} ${isAiming ? 'aiming-now' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
       data-tier={data.sky?.tier}
       data-sky={data.sky?.id}
       style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80, ...useLook() } as CSSProperties}
@@ -225,6 +227,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       <TableTop />
       {data.sky && <TableSky key={data.sky.id} sky={data.sky} number={data.skyNumber} screen={screen} />}
       {data.sky && data.sky.border !== 'plain' && <TableBorder key={`border-${data.sky.id}`} sky={data.sky} screen={screen} />}
+      {turn && <TurnLight turn={turn} players={players} columns={columns} shape={shape} />}
       <ul className="seats" style={place}>
         {players.map((player, i) => {
           const key = `seat-${player.seat}`
@@ -388,7 +391,9 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
           ) : choices.length === 1 ? (
             <span>{choices[0].name}</span>
           ) : (
-            <span className={prompt.isDim ? 'dim' : ''}>{prompt.text}</span>
+            <span className={prompt.color ? 'whose' : prompt.isDim ? 'dim' : ''} style={prompt.color ? ({ '--c': prompt.color, fontSize: lettersFor(prompt.text, shape) } as CSSProperties) : undefined}>
+              {prompt.text}
+            </span>
           )}
           {data.faceDown !== null && (
             <button className={`tb named turn-down ${data.faceDown ? 'gold' : 'quiet'}`} aria-pressed={data.faceDown} onClick={actions.turnDown}>
@@ -447,11 +452,13 @@ function targetBoxes(unit: number): Box[] {
 }
 
 function Seat({ player, place, screen, target, isHot, onLook }: { player: TablePlayer; place: number; screen: Screen; target?: string; isHot: boolean; onLook: OnLook }) {
-  const { name, color, score, wins, goal, won, rituals, away, isYou, isTurn, isWinner, isOut } = player
-  const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot', away === 'lost' && 'away', (isTurn || isWinner || target) && 'outlined'].filter(Boolean).join(' ')
+  const { name, color, score, wins, goal, won, rituals, away, isYou, isTurn, isWinner, isOut, cardsShown } = player
+  const classes = ['seat', isYou && 'you', isTurn && 'turn', cardsShown !== null && 'acts', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot', away === 'lost' && 'away', (isTurn || isWinner || target) && 'outlined'].filter(Boolean).join(' ')
   return (
     <li data-seat={player.seat} data-target={target} className={classes} style={{ '--c': color } as CSSProperties}>
-      <Picture player={player} place={place} screen={screen} onLook={onLook} />
+      <Picture player={player} place={place} screen={screen} onLook={onLook}>
+        {cardsShown !== null && <TheirHand key={player.seat} seat={player.seat} count={cardsShown} color={color} screen={screen} />}
+      </Picture>
       <div className="who">
         <h2>
           <span>{name}</span>

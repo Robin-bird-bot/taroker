@@ -69,7 +69,7 @@ describe('what Play does', () => {
     expect(dataOf(state, ['cups-9', 'wands-9'], { held: 'star' }).aiming).toEqual({ by: 'tarot', from: 'star', targets: ['1-0', '2-0'] })
   })
   it('discarding nothing is the only way on with no cards left', () => {
-    expect(dataOf(yours(''))).toMatchObject({ canPlay: false, canDiscard: true, prompt: { text: 'No cards left' } })
+    expect(dataOf(yours(''))).toMatchObject({ canPlay: false, canDiscard: true, prompt: { text: 'Your turn', note: 'No cards left. Discard to pass' } })
   })
 })
 
