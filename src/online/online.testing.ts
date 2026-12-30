@@ -4,14 +4,16 @@ import type { Game } from '../data'
 import { ONLINE } from './games'
 import { BAD, Hub, tarokerBrain, warotBrain } from './hub.testing'
 
-export function checkOnline(game: Game, first: number, last: number) {
-  it(`${game} games ${first} to ${last} all finish, and every device ends up with what the room knows`, { timeout: 300_000 }, () => {
+/** With `size`, so many sit at the table, the computer players included. */
+export function checkOnline(game: Game, first: number, last: number, size?: number) {
+  it(`${game} games ${first} to ${last}${size ? ` for ${size}` : ''} all finish, and every device ends up with what the room knows`, { timeout: 300_000 }, () => {
     const seen = { cuts: 0, refused: 0, left: 0, played: 0 }
     for (let seed = first; seed <= last; seed++) {
       const settings = seed % 3 === 0 ? { timer: 15, wins: 2 } : { wins: seed % 2 ? 1 : 2 }
       const hub = new Hub(game, seed * 7919, settings, BAD)
-      const people = game === 'warot' ? 1 + (seed % 2) : 1 + (seed % 4)
+      const people = 1 + (seed % (size ?? (game === 'warot' ? 2 : 4)))
       for (let i = 0; i < people; i++) hub.join(`tab-${i}`, { character: i, color: i % 3 }, game === 'warot' ? warotBrain(seed * 10 + i) : tarokerBrain(seed * 10 + i))
+      while (size && hub.room!.seats.length < size) hub.say(hub.devices[0], { type: 'seat', change: 'add' })
       hub.say(hub.devices[0], { type: 'start' })
       expect(hub.room!.play, `${seed}`).not.toBeNull()
       let checks = 0

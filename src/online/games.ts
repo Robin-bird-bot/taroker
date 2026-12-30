@@ -12,6 +12,8 @@ import { timeFor, whenTimeIsUp } from '../games/taroker/timeUp'
 import * as warotBots from '../games/warot/bots'
 import { createGame as createWarot, warot, type WarotAction } from '../games/warot/rules'
 import type { WarotState } from '../games/warot/state'
+import { createTournament, duelOf, FEWEST, MOST, tournament, type TournamentAction, type TournamentState } from '../games/warot/tournament'
+import * as tournamentBots from '../games/warot/tournamentBots'
 
 /*
  * What a room has to know about each game, so that `room.ts` itself knows neither of them.
@@ -32,6 +34,8 @@ export interface Thought {
 export interface OnlineGame<State, Memory> {
   /** The least and the most who play. */
   seats: readonly [least: number, most: number]
+  /** How many computer players sit at a new table, before anybody comes. */
+  computers: number
   readSettings(from: unknown): unknown
   create(names: string[], seed: Seed, settings: unknown): State
   apply(state: State, action: SentAction): Outcome<State>
@@ -42,7 +46,9 @@ export interface OnlineGame<State, Memory> {
    * What a player acts on. While it stays the same, a move they made a moment ago still counts, even if somebody else
    * has done something in the meantime: everyone chooses at the same time.
    */
-  moment(state: State): string
+  moment(state: State, seat: Seat): string
+  /** Who is in the same round as this player, themselves included. The others go on without waiting for what is shown here. */
+  together(state: State, seat: Seat): Seat[]
   /**
    * Whether nothing goes on before everybody has said that they are ready, and the move that comes then, if there is one.
    * The room asks once for each `moment`.
@@ -53,11 +59,11 @@ export interface OnlineGame<State, Memory> {
   /** Moves that can be made at any time, and twice without harm. */
   anytime: readonly string[]
 
-  /** What a computer player is thinking about, or null while it waits for someone. */
-  thought(state: State, seat: Seat, luck: number): Thought | null
+  /** What a computer player is thinking about, or null while it waits for someone. `isAlone`: there is no person in its round. */
+  thought(state: State, seat: Seat, luck: number, isAlone: boolean): Thought | null
   /** What it does then. It can be several moves that nobody sees one by one. */
   play(state: State, seat: Seat, memory: Memory, luck: Seed): { state: State; memory: Memory }
-  newMemory(seed: Seed): Memory
+  newMemory(state: State, seed: Seed): Memory
   /** A computer player takes in how things stand now, and does what takes no time. */
   notice(state: State, seat: Seat, memory: Memory): { state: State; memory: Memory }
 
@@ -76,6 +82,7 @@ const mustBeAllowed = <State>(outcome: Outcome<State>): State => {
 
 const tarokerOnline: OnlineGame<TarokerState, null> = {
   seats: [MIN_PLAYERS, MAX_PLAYERS],
+  computers: MAX_PLAYERS - 1,
   readSettings,
   create: (names, seed, settings) => createTaroker(names, seed, settings as GameSettings),
   apply: (state, action) => taroker.applyAction(state, action as TarokerAction),
@@ -86,6 +93,7 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
     state.phase === 'themes' || isAtAltar(state)
       ? [state.phase, state.round, state.tiebreak].join()
       : [state.phase, state.round, state.tiebreak, state.turn, state.log.length, state.pending?.seat, state.pending?.type].join(),
+  together: ({ players }) => players.map((_, seat) => seat),
   meets: () => null,
   raisable: ({ phase, turn, pending, players }, seat) => (phase === 'playing' && turn === seat && !pending ? players[seat].hand.length : 0),
   anytime: ['arrange'],
@@ -117,9 +125,21 @@ const placed = (state: WarotState, seat: Seat) => state.players[seat].lanes.filt
 const isQuick = ({ pending }: WarotState, seat: Seat) =>
   (pending?.type === 'choice' && pending.seat === seat) || (pending?.type === 'look' && pending.seats.length > 1 && pending.seats.includes(seat))
 
-const warotOnline: OnlineGame<WarotState, warotBots.Memory> = {
-  seats: [2, 2],
+/** The same for a game for two and for a tournament. */
+const ANY_WAR = {
+  seats: [2, MOST] as const,
+  computers: 1,
   readSettings: () => null,
+  raisable: () => 0,
+  anytime: ['askDraw'],
+  timer: () => 0,
+  timeFor: () => null,
+  whenTimeIsUp: () => null,
+} satisfies Partial<OnlineGame<unknown, unknown>>
+
+/** A game for two. */
+const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
+  ...ANY_WAR,
   create: ([one, two], seed) => createWarot([one, two], seed),
   apply: (state, action) => warot.applyAction(state, action as WarotAction),
   viewFor: warot.viewFor,
@@ -127,18 +147,17 @@ const warotOnline: OnlineGame<WarotState, warotBots.Memory> = {
   isOver: ({ phase }) => phase === 'gameOver',
   moment: ({ phase, round, turns, log, pending }) =>
     phase === 'placing' || phase === 'between' ? [phase, round].join() : [phase, round, turns, log.length, pending?.type, pending && 'seat' in pending ? pending.seat : ''].join(),
+  together: () => [0, 1],
   // Before the first Tarots are picked, and after every round but the last.
   meets: ({ phase, round, players }) =>
     phase === 'roundEnd' ? { then: { type: 'nextRound', seat: 0 } } : phase === 'between' && round === 0 && players.every(({ tarots }) => tarots.length === 0) ? { then: null } : null,
-  raisable: () => 0,
-  anytime: ['askDraw'],
 
-  thought(state, seat, luck) {
+  thought(state, seat, luck, isAlone) {
     const { phase, round, opening, log } = state
     if (isQuick(state, seat)) return { about: 'answer', time: 0 }
     const other = 1 - seat
-    // While opening cards go down it keeps one behind, until the other player is done.
-    if (phase === 'placing' && placed(state, other) <= placed(state, seat) && placed(state, other) < opening[other]) return null
+    // While opening cards go down it keeps one behind a person, until they are done.
+    if (phase === 'placing' && !isAlone && placed(state, other) <= placed(state, seat) && placed(state, other) < opening[other]) return null
     if (phase !== 'playing') return { about: JSON.stringify([phase, round, placed(state, seat), state.players[seat].todo]), time: placing(luck) }
     return { about: JSON.stringify([log.length, state.turns, state.pending]), time: thinking(warot.viewFor(state, seat).actions.length / 30, luck) }
   },
@@ -146,12 +165,69 @@ const warotOnline: OnlineGame<WarotState, warotBots.Memory> = {
     const { action, memory: next } = warotBots.chooseMove(warot.viewFor(state, seat), memory)
     return { state: mustBeAllowed(warot.applyAction(state, isQuick(state, seat) && state.pending?.type === 'look' ? { type: 'seen', seat } : action)), memory: next }
   },
-  newMemory: warotBots.newMemory,
+  newMemory: (_, seed) => warotBots.newMemory(seed),
   notice: (state, seat, memory) => ({ state, memory: warotBots.watch(memory, warot.viewFor(state, seat)) }),
+}
 
-  timer: () => 0,
-  timeFor: () => null,
-  whenTimeIsUp: () => null,
+/**
+ * Three or four players. Who is ready for a head to head is part of the tournament itself: it is asked of two of them at a
+ * time, while the others can be somewhere else.
+ */
+const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
+  ...ANY_WAR,
+  create: createTournament,
+  apply: (state, action) => tournament.applyAction(state, action as TournamentAction),
+  viewFor: tournament.viewFor,
+  waitingFor: tournament.waitingFor,
+  isOver: ({ phase }) => phase === 'over',
+  moment(state, seat) {
+    const { phase, round } = state
+    const mine = duelOf(state, seat)
+    if (!mine) return [phase, round].join()
+    const { ready, end, game } = mine.duel
+    return [phase, round, ready.every(Boolean), end === null, warForTwo.moment(game, mine.me)].join()
+  },
+  together(state, seat) {
+    if (state.phase === 'tarots') return state.entrants.map((_, i) => i)
+    return duelOf(state, seat)?.duel.seats ?? [seat]
+  },
+  meets: () => null,
+
+  thought(state, seat, luck, isAlone) {
+    const mine = duelOf(state, seat)
+    if (!mine) return { about: 'tarots', time: placing(luck) }
+    const { ready, end, game } = mine.duel
+    // It is always ready, and does not look at how a round ended.
+    if (!ready.every(Boolean) || end?.looking[mine.me]) return { about: `${state.round} ${end === null}`, time: 0 }
+    const thought = warForTwo.thought(game, mine.me, luck, isAlone)
+    return thought && { ...thought, about: `${state.round} ${thought.about}` }
+  },
+  play(state, seat, memory) {
+    const { action, memory: next } = tournamentBots.chooseMove(tournament.viewFor(state, seat), memory)
+    const mine = duelOf(state, seat)
+    const isLook = mine?.duel.game.pending?.type === 'look' && isQuick(mine.duel.game, mine.me)
+    return { state: mustBeAllowed(tournament.applyAction(state, isLook ? { type: 'seen', seat } : action)), memory: next }
+  },
+  newMemory: (_, seed) => tournamentBots.newMemory(seed),
+  notice: (state, seat, memory) => ({ state, memory: tournamentBots.watch(memory, tournament.viewFor(state, seat)) }),
+}
+
+/** Warot at a table: a game for two, or a tournament. Which one it is, is decided when it begins, and can be seen from the state. */
+const warOf = (state: WarotState | TournamentState): OnlineGame<any, any> => ('entrants' in state ? warTournament : warForTwo)
+const warotOnline: OnlineGame<WarotState | TournamentState, warotBots.Memory | tournamentBots.Memory> = {
+  ...ANY_WAR,
+  create: (names, seed, settings) => (names.length < FEWEST ? warForTwo : warTournament).create(names, seed, settings),
+  apply: (state, action) => warOf(state).apply(state, action),
+  viewFor: (state, seat) => warOf(state).viewFor(state, seat),
+  waitingFor: (state) => warOf(state).waitingFor(state),
+  isOver: (state) => warOf(state).isOver(state),
+  moment: (state, seat) => warOf(state).moment(state, seat),
+  together: (state, seat) => warOf(state).together(state, seat),
+  meets: (state) => warOf(state).meets(state),
+  thought: (state, seat, luck, isAlone) => warOf(state).thought(state, seat, luck, isAlone),
+  play: (state, seat, memory, luck) => warOf(state).play(state, seat, memory, luck),
+  newMemory: (state, seed) => warOf(state).newMemory(state, seed),
+  notice: (state, seat, memory) => warOf(state).notice(state, seat, memory),
 }
 
 /** The room never looks inside a state, so it does not matter to it which game that belongs to. */

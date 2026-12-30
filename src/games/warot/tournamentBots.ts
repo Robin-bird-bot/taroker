@@ -1,0 +1,61 @@
+import { randomBelow, type Seed } from '../../engine/random'
+import type { Seat } from '../../engine/turns'
+import * as bots from './bots'
+import { createTournament, tournament, type TournamentAction, type TournamentState, type TournamentView } from './tournament'
+import type { WarotView } from './view'
+
+/*
+ * A computer player in a tournament. A round is a game against one other player, so it plays it like any other, and forgets
+ * the cards of that player afterwards.
+ */
+
+export interface Memory {
+  /** The round it remembers something of. */
+  round: number
+  seed: Seed
+  duel: bots.Memory
+}
+export const newMemory = (seed: Seed): Memory => ({ round: 0, seed, duel: bots.newMemory(seed) })
+
+const ownRound = ({ duel, log }: TournamentView): WarotView | null => duel && { ...duel, log }
+
+export function watch(memory: Memory, view: TournamentView): Memory {
+  const mine = ownRound(view)
+  const now = memory.round === view.round ? memory : { ...memory, round: view.round, duel: bots.newMemory(memory.seed + view.round * 7919) }
+  return mine ? { ...now, duel: bots.watch(now.duel, mine) } : now
+}
+
+/** Only for somebody the tournament waits for. */
+export function chooseMove(view: TournamentView, memory: Memory): { action: TournamentAction; memory: Memory } {
+  const { you: seat, stage, options } = view
+  const mine = ownRound(view)
+  if (stage === 'tarot' && options) {
+    const [option, seed] = randomBelow(options.length, memory.seed)
+    return { action: { type: 'pick', seat, option }, memory: { ...memory, seed } }
+  }
+  if (stage === 'meeting') return { action: { type: 'meet', seat }, memory }
+  if (!mine || mine.phase === 'roundEnd') return { action: { type: 'nextRound', seat }, memory }
+  const { action, memory: duel } = bots.chooseMove(mine, memory.duel)
+  return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
+}
+
+/** Plays a whole tournament with a bot in every seat. Used to check that tournaments always finish. */
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void): TournamentState {
+  let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed)
+  let memories = state.entrants.map((_, seat) => newMemory(seed + seat + 1))
+  for (let step = 0; step < 40_000; step++) {
+    onState?.(state)
+    if (state.phase === 'over') return state
+    const waiting = tournament.waitingFor(state)
+    if (waiting.length === 0) throw new Error(`Seed ${seed}: nobody can do anything`)
+    // Not always the same one first, so that the rounds that go on side by side get mixed up.
+    const seat: Seat = waiting[step % waiting.length]
+    const view = tournament.viewFor(state, seat)
+    const chosen = chooseMove(view, watch(memories[seat], view))
+    memories = memories.with(seat, chosen.memory)
+    const result = tournament.applyAction(state, chosen.action)
+    if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason}`)
+    state = result.state
+  }
+  throw new Error(`Seed ${seed}: the tournament did not finish`)
+}

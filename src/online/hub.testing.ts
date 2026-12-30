@@ -5,6 +5,8 @@ import { random, type Seed } from '../engine/random'
 import * as tarokerBots from '../games/taroker/bots'
 import type { TarokerView } from '../games/taroker/view'
 import * as warotBots from '../games/warot/bots'
+import type { TournamentView } from '../games/warot/tournament'
+import * as tournamentBots from '../games/warot/tournamentBots'
 import type { WarotView } from '../games/warot/view'
 import { ONLINE } from './games'
 import { QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
@@ -29,17 +31,33 @@ export function tarokerBrain(seed: Seed): Brain {
     return isMine ? tarokerBots.chooseMove(view) : null
   }
 }
+/** Whether a game for two waits for this player. */
+function isAsked({ you, phase, pending, turn, opening, players, step }: WarotView): boolean {
+  if (phase === 'gameOver' || phase === 'roundEnd') return false
+  if (pending?.type === 'look') return pending.seats.includes(you)
+  if (pending) return pending.seat === you
+  return phase === 'between' ? step !== null : phase === 'placing' ? players[you].lanes.filter(Boolean).length < opening[you] : turn === you
+}
+/** In a game for two, or in a tournament: what it is sent says which. */
 export function warotBrain(seed: Seed): Brain {
   let memory = warotBots.newMemory(seed)
+  let inTournament = tournamentBots.newMemory(seed)
   return (seen) => {
+    if ('stage' in seen) {
+      const view = seen as TournamentView
+      const { stage, duel, ready, log } = view
+      if (stage === 'waiting' || stage === 'over' || (stage === 'meeting' && ready![duel!.you])) return null
+      if (stage === 'round' && duel!.phase !== 'roundEnd') {
+        if (!isAsked({ ...duel!, log })) return null
+        if (duel!.pending?.type === 'look') return { type: 'seen' }
+      }
+      const thought = tournamentBots.chooseMove(view, tournamentBots.watch(inTournament, view))
+      inTournament = thought.memory
+      return thought.action
+    }
     const view = seen as WarotView
-    const { you, phase, pending, turn, opening, players } = view
-    if (phase === 'gameOver' || phase === 'roundEnd') return null
-    if (pending?.type === 'look') return pending.seats.includes(you) ? { type: 'seen' } : null
-    const isMine = pending
-      ? pending.seat === you
-      : phase === 'between' ? view.step !== null : phase === 'placing' ? players[you].lanes.filter(Boolean).length < opening[you] : turn === you
-    if (!isMine) return null
+    if (!isAsked(view)) return null
+    if (view.pending?.type === 'look') return { type: 'seen' }
     memory = warotBots.watch(memory, view)
     const thought = warotBots.chooseMove(view, memory)
     memory = thought.memory

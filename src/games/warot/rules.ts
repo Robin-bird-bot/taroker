@@ -1,4 +1,4 @@
-import { everyPlayingCard, type PlayingCard } from '../../engine/cards'
+import { everyPlayingCard } from '../../engine/cards'
 import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
 import { drawTo, takeCards } from '../../engine/piles'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
@@ -63,14 +63,21 @@ export type WarotAction =
   /** Who goes first in the next round. */
   | { type: 'first'; seat: Seat; first: Seat }
 
+/** Everyone begins with 30 cards of their own. */
+export function newPlayer(name: string, seat: Seat, seed: Seed): [Player, Seed] {
+  const [cards, next] = shuffle(everyPlayingCard(), seed)
+  const player: Player = {
+    name, deck: cards.slice(0, DECK_SIZE).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
+    tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, sore: false, asksDraw: false, todo: [],
+  }
+  return [player, next]
+}
+
 export function createGame(names: [string, string], seed: Seed): WarotState {
   const players = names.map((name, seat): Player => {
-    let cards: PlayingCard[]
-    ;[cards, seed] = shuffle(everyPlayingCard(), seed)
-    return {
-      name, deck: cards.slice(0, DECK_SIZE).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
-      tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, sore: false, asksDraw: false, todo: [],
-    }
+    let player: Player
+    ;[player, seed] = newPlayer(name, seat, seed)
+    return player
   })
   const [first, next] = randomBelow(2, seed)
   return beforeTheGame({

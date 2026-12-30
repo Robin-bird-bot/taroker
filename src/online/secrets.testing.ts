@@ -7,7 +7,8 @@ import type { TableCard } from '../games/taroker/cards'
 import type { LogEntry as TarokerEntry, Player, TarokerState } from '../games/taroker/state'
 import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
 import type { LogEntry as WarotEntry } from '../games/warot/log'
-import type { WarotState } from '../games/warot/state'
+import type { Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
+import type { TournamentState } from '../games/warot/tournament'
 
 const MARK = '§secret'
 let count = 0
@@ -86,6 +87,28 @@ export function markWarot(state: WarotState, seat: number): WarotState {
   }
   const quiet = pending?.type === 'choice' && pending.seat !== seat ? { ...pending, what: `${MARK} what` as never } : pending
   return { ...state, players, log: state.log.map(line), pending: quiet }
+}
+
+/** Everything in a tournament that `seat` may not know. Of a round they are not in, that is everything. */
+export function markTournament(state: TournamentState, seat: number): TournamentState {
+  const held = (list: readonly Held[], where: string) => list.map((each) => ({ ...each, card: marked(where, each.card) }))
+  const perks = (list: readonly Perk[]): Perk[] => list.map((perk) => ({ ...perk, key: `${MARK} perk` }))
+  const hidden = (player: WarotPlayer): WarotPlayer => ({
+    ...player, deck: held(player.deck, 'bench deck'), hand: held(player.hand, 'bench hand'), lost: held(player.lost, 'bench lost'), spare: perks(player.spare),
+    lanes: player.lanes.map((each) => each && { ...each, card: marked('bench lane', each.card) }), tarots: player.tarots.map((tarot) => ({ ...tarot, perks: tarot.perks.map((perk) => perk && { ...perk, key: `${MARK} perk` }) })),
+  })
+  const strange = (game: WarotState): WarotState => ({ ...game, players: game.players.map(hidden), log: game.log.map((entry) => ({ ...entry, type: `${MARK} log` }) as never) })
+  return {
+    ...state,
+    entrants: state.entrants.map((entrant, whose) => ({ ...entrant, player: hidden(entrant.player), options: whose === seat ? entrant.options : entrant.options && [`${MARK} option` as never] })),
+    duels: state.duels.map((duel) => {
+      const me = duel.seats.indexOf(seat)
+      const mark = (game: WarotState) => (me < 0 ? strange(game) : markWarot(game, me))
+      const isLooking = me >= 0 && duel.end?.looking[me] === true
+      // While they look at how the round ended, they are not told what the other one does already.
+      return { ...duel, game: isLooking ? { ...strange(duel.game), players: duel.game.players } : mark(duel.game), end: duel.end && { ...duel.end, game: mark(duel.end.game) } }
+    }),
+  }
 }
 
 /** Every mark in a text, without the number, so that the same leak is listed once. */

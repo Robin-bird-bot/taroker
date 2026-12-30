@@ -5,18 +5,18 @@ import { anySettings } from '../games/taroker/testing'
 import type { TarokerState } from '../games/taroker/state'
 import { wildPlayer } from '../games/taroker/wild.testing'
 import type { WarotState } from '../games/warot/state'
+import type { TournamentState } from '../games/warot/tournament'
 import { ONLINE } from './games'
 import { Hub, tarokerBrain, warotBrain } from './hub.testing'
-import { markHands, marksIn, markTaroker, markWarot } from './secrets.testing'
+import { markHands, marksIn, markTaroker, markTournament, markWarot } from './secrets.testing'
 
 /** Plays online games and looks, for every device and everything that is sent, for what must not be in it. */
-function leaks(game: Game, first: number, last: number) {
+function leaks(game: Game, first: number, last: number, size: number) {
   const found = new Set<string>()
   let looked = 0
   for (let seed = first; seed <= last; seed++) {
     const hub = new Hub(game, seed * 104_729, game === 'taroker' ? { ...anySettings(seed), wins: 1, lastRound: 4, timer: 0 } : null)
-    const seats = game === 'warot' ? 2 : 4
-    for (let i = 0; i < seats; i++) {
+    for (let i = 0; i < size; i++) {
       const plain = game === 'warot' ? warotBrain(seed + i) : tarokerBrain(seed + i)
       // Some of them try whatever is possible, so that everything is played by someone.
       const wild = wildPlayer(seed * 10 + i)
@@ -39,7 +39,7 @@ function leaks(game: Game, first: number, last: number) {
       if (message.type !== 'view' || !hub.room?.play) return
       looked++
       const { state } = hub.room.play
-      const versions = game === 'warot' ? [markWarot(state as WarotState, device.you)] : [markTaroker(state as TarokerState, device.you), markHands(state as TarokerState, device.you)]
+      const versions = 'entrants' in (state as object) ? [markTournament(state as TournamentState, device.you)] : game === 'warot' ? [markWarot(state as WarotState, device.you)] : [markTaroker(state as TarokerState, device.you), markHands(state as TarokerState, device.you)]
       for (const version of versions) for (const mark of marksIn(JSON.stringify(ONLINE[game].viewFor(version, device.you)))) found.add(`${mark}, ${(state as { phase: string }).phase}, ${(state as TarokerState).pending?.type}`)
     }
     hub.devices.forEach((device) => (device.acted = 0))
@@ -50,5 +50,5 @@ function leaks(game: Game, first: number, last: number) {
   return [...found]
 }
 
-export const checkSecrets = (game: Game, first: number, last: number) =>
-  it(`${game} never sends anything hidden, in games ${first} to ${last}`, { timeout: 300_000 }, () => expect(leaks(game, first, last)).toEqual([]))
+export const checkSecrets = (game: Game, first: number, last: number, size = game === 'warot' ? 2 : 4) =>
+  it(`${game} for ${size} never sends anything hidden, in games ${first} to ${last}`, { timeout: 300_000 }, () => expect(leaks(game, first, last, size)).toEqual([]))

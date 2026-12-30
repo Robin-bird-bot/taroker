@@ -229,6 +229,8 @@ export interface WarotState {
   /** How many cards each player had left when this round began, and how many rounds each has won. Only to look at: no rule asks for them. */
   had: number[]
   wins: number[]
+  /** This is one round of a tournament. What comes after it is decided in tournament.ts. */
+  inTournament?: true
   log: LogEntry[]
 }
 

@@ -60,9 +60,9 @@ function newPerk(state: WarotState, ids: PerkId[], round: number): [Perk, WarotS
 }
 
 /** The Tarots to pick from before the first round. */
-export function firstTarots(state: WarotState, seat: Seat): [Offer[], WarotState] {
-  const [ids, seed] = otherTarots(state.players[seat], FIRST_TAROTS, state.seed)
-  return [ids.map((tarot) => ({ tarot })), { ...state, seed }]
+export function firstTarots(player: Player, seed: Seed): [Offer[], Seed] {
+  const [ids, next] = otherTarots(player, FIRST_TAROTS, seed)
+  return [ids.map((tarot) => ({ tarot })), next]
 }
 
 /**

@@ -74,15 +74,21 @@ describe('sitting down', () => {
     hub.say(host, { type: 'seat', change: 'add' })
     expect(names(hub)).toEqual(['Wyatt', 'Sam', 'Jules', '-'])
   })
-  it('has two seats in Warot', () => {
+  it('has two seats in Warot, and up to four for a tournament', () => {
     const hub = new Hub('warot', 1)
     const host = hub.join('Wyatt')
     expect(names(hub)).toEqual(['Wyatt', '-'])
-    hub.say(host, { type: 'seat', change: 'add' })
+    // Two is the least.
     hub.say(host, { type: 'seat', change: 1 })
     expect(names(hub)).toEqual(['Wyatt', '-'])
+    // Somebody new takes the computer player's place first, and then a seat of their own.
     hub.join('Sam')
-    expect(hub.join('Jules').refusals).toEqual(['full'])
+    expect(names(hub)).toEqual(['Wyatt', 'Sam'])
+    hub.join('Jules')
+    hub.say(host, { type: 'seat', change: 'add' })
+    expect(names(hub)).toEqual(['Wyatt', 'Sam', 'Jules', '-'])
+    hub.join('Kim')
+    expect(hub.join('Lee').refusals).toEqual(['full'])
   })
   it('refuses everyone once the game has begun', () => expect(playing().join('Late').refusals).toEqual(['started']))
   it('knows no other rooms', () => {
