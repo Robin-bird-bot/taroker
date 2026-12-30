@@ -113,6 +113,9 @@ export interface WarotView {
   pending: SeenPending | null
   winner: Seat | null
   champion: Seat | null
+  /** For the head to head: how many cards each player had left when this round began, and the rounds each has won. */
+  had: number[]
+  wins: number[]
   /** What you may do now. */
   actions: WarotAction[]
   log: LogEntry[]
@@ -193,7 +196,7 @@ function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[
 
 /** Everything one player can see, and nothing else. */
 export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): WarotView {
-  const { round, phase, opening, turn, turns, quiet, pending, winner, champion, log } = state
+  const { round, phase, opening, turn, turns, quiet, pending, winner, champion, had, wins, log } = state
   const me = state.players[you]
   // Once a player has seen the cards, they are gone from their view, even while the other is still looking.
   const maySee = pending?.type !== 'look' || pending.seats.includes(you)
@@ -236,6 +239,8 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     pending: seenPending(pending, you, showing),
     winner,
     champion,
+    had,
+    wins,
     actions,
     log: log.flatMap((entry) => logFor(entry, you) ?? []),
   }

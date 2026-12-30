@@ -14,8 +14,12 @@ export interface WarotSource {
   arrange: (order: string[]) => void
   /** Whether the game stands still while something covers the table. In a room the others do not wait for that. */
   waits: boolean
-  /** On from the end of a round or of the game. */
+  /** On from the end of the game. */
   next: () => void
+  /** Who is ready to go on from the head to head, by seat. Null while the game does not wait for that. */
+  ready: boolean[] | null
+  /** You are. */
+  goOn: () => void
   /** Null where only the whole room can begin another one. */
   newGame: (() => void) | null
   leave: () => void

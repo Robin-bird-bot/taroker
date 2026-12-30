@@ -1,7 +1,7 @@
 import { isJoker, type PlayingCard, type Rank, type Suit } from '../../../engine/cards'
 import { PERKS } from '../../../data'
 import type { WarotAction } from '../../../games/warot/rules'
-import { betweenRounds, deal } from '../../../games/warot/rounds'
+import { betweenRounds, deal, endRound as finish } from '../../../games/warot/rounds'
 import { changedBy } from '../../../games/warot/numbers'
 import { newTarot, ranksFor } from '../../../games/warot/picks'
 import { withPlayer, type Perk, type PerkId, type Player, type TarotId, type WarotState } from '../../../games/warot/state'
@@ -183,9 +183,7 @@ export const shieldAll = (state: WarotState): WarotState =>
 export const endRound = (won: boolean, isGame = false) => (state: WarotState): WarotState => {
   const ready = yourTurn(state)
   const winner = won ? YOU : RIVAL
-  const over = withPlayer(ready, 1 - winner, { lanes: ready.players[1 - winner].lanes.map(() => null) })
-  const entry = { type: 'roundEnd' as const, round: ready.round, winner }
-  return { ...over, phase: isGame ? 'gameOver' : 'roundEnd', winner, champion: isGame ? winner : null, log: [...over.log, entry] }
+  return finish(withPlayer(ready, 1 - winner, { lanes: ready.players[1 - winner].lanes.map(() => null), ...(isGame && { deck: [] }) }), winner)
 }
 /** Straight to the picks after a round. */
 export const picks = (won: boolean) => (state: WarotState) => betweenRounds({ ...yourTurn(state), winner: won ? YOU : RIVAL })

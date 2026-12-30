@@ -9,7 +9,7 @@ import { useDeckImages } from '../cards/looks'
 import { EmberSpace } from '../door/Backdrop'
 import { stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
-import { goOnFromResult, hasShown, sendMove, type OnTable } from '../online'
+import { goOnFromResult, hasShown, sayReady, sendMove, type OnTable } from '../online'
 import { goBack } from '../router'
 import { sitAlone, useAtTable, withNames } from '../table/people'
 import { useScreen, type Screen } from '../table/screen'
@@ -18,15 +18,17 @@ import { useShow } from '../table/useShow'
 import { CardsScreen } from './between/CardsScreen'
 import { PickScreen } from './between/PickScreen'
 import { TarotsScreen } from './between/TarotsScreen'
+import { Duel } from './Duel'
 import { tarotInfo } from './info'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { WarotTable as Table } from './layouts/WarotTable'
+import { meetingOf } from './meeting'
 import { TablePanel } from './Panels'
 import { fetchArt } from './pieces/art'
 import { TarotCard } from './pieces/TarotCard'
 import { playWarot } from './shows'
 import type { WarotSource } from './source'
-import { act, arrangeHand, botMove, newGame, RIVAL, useWarot, YOU } from './store'
+import { act, arrangeHand, botMove, goOn, newGame, RIVAL, useWarot, YOU } from './store'
 import type { PanelName, Side, TableActions, TableData, WarotScene } from './tableData'
 import { useTable } from './useTable'
 import './warot.css'
@@ -68,23 +70,22 @@ export function WarotGame() {
   return (
     game && (
       <>
-        <OnThisDevice key={game.id} state={game.state} order={game.order} />
+        <OnThisDevice key={game.id} state={game.state} order={game.order} haveMet={game.haveMet} />
         <Wardrobe />
       </>
     )
   )
 }
 
-function OnThisDevice({ state, order }: { state: WarotState; order: string[] }) {
+function OnThisDevice({ state, order, haveMet }: { state: WarotState; order: string[]; haveMet: boolean }) {
   const view = useMemo(() => warot.viewFor(state, YOU), [state])
   const source: WarotSource = {
     view, order, act,
     arrange: arrangeHand,
     waits: true,
-    next: () => {
-      if (state.phase === 'gameOver') newGame()
-      else act({ type: 'nextRound' })
-    },
+    next: () => newGame(),
+    ready: !haveMet || state.phase === 'roundEnd' ? [false, true] : null,
+    goOn,
     newGame: () => newGame(),
     leave: () => goBack({ screen: 'game', game: 'warot' }),
   }
@@ -120,7 +121,7 @@ export function WarotInRoom({ table, onLeave }: { table: OnTable; onLeave: () =>
   )
 }
 
-function FromRoom({ table: { sight }, onLeave }: { table: OnTable; onLeave: () => void }) {
+function FromRoom({ table: { sight, news }, onLeave }: { table: OnTable; onLeave: () => void }) {
   const view = sight.view as unknown as WarotView
   // Every round deals a fresh hand, and a fresh hand has no order yet.
   const [{ round, order }, setKept] = useState<{ round: number; order: string[] }>({ round: view.round, order: [] })
@@ -131,6 +132,8 @@ function FromRoom({ table: { sight }, onLeave }: { table: OnTable; onLeave: () =
     arrange: (next) => setKept({ round: view.round, order: next }),
     waits: false,
     next: goOnFromResult,
+    ready: news.ready,
+    goOn: () => void sayReady(),
     newGame: null,
     leave: onLeave,
   }
@@ -163,7 +166,10 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
   const [open, setOpen] = useState<{ panel: PanelName } | { tarots: Side } | null>(null)
   const people = useAtTable()
   const { view: given } = source
-  const latest: WarotScene = useMemo(() => withNames(given), [given, people])
+  const newest: WarotScene = useMemo(() => withNames(given), [given, people])
+  /** Before the game, and after every round but the last. The table stays as it is behind it, even if the game has gone on. */
+  const [meeting, setMeeting] = useState(() => (source.ready && (given.round === 0 || source.ready[given.you]) ? meetingOf(newest) : null))
+  const latest = meeting?.view ?? newest
   const { view, busy } = useShow(latest, playWarot)
 
   // The show already gave time to read both cards. If it was cut short they stay up for a moment.
@@ -186,7 +192,8 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
     // Whatever is still being destroyed is cut short. The rules have already put it where it goes.
     next: () => {
       stopShows()
-      source.next()
+      if (latest.phase === 'roundEnd') setMeeting(meetingOf(latest))
+      else source.next()
     },
   })
 
@@ -195,9 +202,20 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
       <h1 className="sr-only">Warot</h1>
       <EmberSpace />
       <div ref={box} className="table-room">
-        {screen && <Table data={data} actions={actions} covered={open !== null || data.step !== null} screen={screen} />}
+        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} />}
       </div>
-      {screen && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} onMenu={() => setOpen({ panel: 'menu' })} />}
+      {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} onMenu={() => setOpen({ panel: 'menu' })} />}
+      {meeting && (
+        <Duel
+          {...meeting}
+          ready={source.ready && [source.ready[latest.you], source.ready[1 - latest.you]]}
+          isShared={!source.waits}
+          covered={open !== null}
+          onReady={source.goOn}
+          onMenu={() => setOpen({ panel: 'menu' })}
+          onDone={() => setMeeting(null)}
+        />
+      )}
       {screen && open && 'tarots' in open && <Owned side={open.tarots} data={data} actions={actions} screen={screen} onClose={close} />}
       {screen && open && 'panel' in open && (
         <TablePanel
@@ -214,7 +232,7 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
           }}
         />
       )}
-      {others({ isBusy: busy, isCovered: open !== null })}
+      {others({ isBusy: busy || meeting !== null, isCovered: open !== null || meeting !== null })}
     </main>
   )
 }

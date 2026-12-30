@@ -86,7 +86,9 @@ function onSight(sight: Sight) {
     isNew: !sight.isFresh && !isSameGame,
     sight, news, at: performance.now(),
   }
-  const isLooking = table !== null && isResult(table.sight) && !goesOn && (!isSameGame || phaseOf(sight) !== phaseOf(table.sight))
+  // Warot waits until everyone is ready, so there is nothing to hold back between its rounds.
+  const hasWaited = connection!.game === 'warot' && table !== null && phaseOf(table.sight) === 'roundEnd'
+  const isLooking = table !== null && isResult(table.sight) && !goesOn && !hasWaited && (!isSameGame || phaseOf(sight) !== phaseOf(table.sight))
   if (isLooking && !isGap) {
     if (!held) heldFor = setTimeout(() => (lay(held), tell()), LONGEST_LOOK)
     // A new game that has gone on a little in the meantime still has to be dealt.
@@ -161,6 +163,7 @@ export function enter(id: string) {
         // Everyone is back in the room. Only whoever is still looking at how the game ended stays a little longer.
         if (news && news.table === null && table && !isResult(table.sight)) lay(null)
         if (news && news.table === table?.sight.game && table && table.news !== news) table = { ...table, news }
+        if (news && held && news.table === held.sight.game) held = { ...held, news }
         tell()
       },
       onSight,
@@ -231,6 +234,8 @@ export function goOnFromResult() {
   lay(null)
   tell()
 }
+/** Ready for what comes next. The room goes on once everybody is. */
+export const sayReady = () => table !== null && say({ type: 'ready', number: table.sight.number })
 /** The table has shown everything up to here. */
 export const hasShown = (number: number) => say({ type: 'shown', number })
 

@@ -17,8 +17,10 @@ interface Saved {
   memory: Memory
   /** How you keep your hand, as card keys. Only how it is shown. */
   order: string[]
+  /** The two have stood head to head before the game. */
+  haveMet: boolean
 }
-const SAVE_VERSION = 3
+const SAVE_VERSION = 4
 
 interface Table extends Saved {
   /** Another game gets another number. */
@@ -37,13 +39,18 @@ const listeners = new Set<() => void>()
 function set(next: Table | null) {
   table = next
   if (!table || table.state.phase === 'gameOver') clearSave('warot')
-  else writeSave('warot', SAVE_VERSION, { state: table.state, memory: table.memory, order: table.order } satisfies Saved)
+  else writeSave('warot', SAVE_VERSION, { state: table.state, memory: table.memory, order: table.order, haveMet: table.haveMet } satisfies Saved)
   listeners.forEach((listener) => listener())
 }
 
 export function newGame(seed = Math.floor(Math.random() * 2 ** 32)) {
   seatComputers('warot')
-  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed), memory: newMemory(seed ^ 0x5eed), order: [], id: ++games })
+  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed), memory: newMemory(seed ^ 0x5eed), order: [], haveMet: false, id: ++games })
+}
+/** On from the head to head: to the first Tarots, or to what comes after a round. */
+export function goOn() {
+  if (table?.state.phase === 'roundEnd') act({ type: 'nextRound' })
+  else if (table) set({ ...table, haveMet: true })
 }
 export const leaveGame = () => set(null)
 export function arrangeHand(order: string[]) {

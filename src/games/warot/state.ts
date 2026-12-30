@@ -225,6 +225,9 @@ export interface WarotState {
   winner: Seat | null
   /** Who won the game. Null while it goes on, and if it was a draw. */
   champion: Seat | null
+  /** How many cards each player had left when this round began, and how many rounds each has won. Only to look at: no rule asks for them. */
+  had: number[]
+  wins: number[]
   log: LogEntry[]
 }
 

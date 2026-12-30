@@ -19,6 +19,8 @@ function eachTarot(state: WarotState, seat: Seat, moment: 'roundStarts' | 'turnS
   return TAROT_IDS.filter((id) => owned.has(id)).reduce((next, id) => (TAROTS[id] as TarotEffect)[moment]?.(next, seat) ?? next, state)
 }
 
+const cardsLeft = ({ deck, hand }: Player) => deck.length + hand.length
+
 /** Starts a round: both fill their hand, then put down their opening cards at the same time. `turn` says who goes first. */
 export function deal(state: WarotState): WarotState {
   const players = state.players.map((player): Player => {
@@ -31,7 +33,7 @@ export function deal(state: WarotState): WarotState {
   })
   const round = state.round + 1
   const next = note(
-    { ...state, players, round, phase: 'placing', opening: players.map(({ hand }) => Math.min(OPENING_CARDS, hand.length)), pending: null, tasks: [], quiet: 0, winner: null },
+    { ...state, players, round, phase: 'placing', opening: players.map(({ hand }) => Math.min(OPENING_CARDS, hand.length)), pending: null, tasks: [], quiet: 0, winner: null, had: state.players.map(cardsLeft) },
     { type: 'round', round, first: state.turn },
   )
   return [0, 1].reduce((now, seat) => eachTarot(now, seat, 'roundStarts'), next)
@@ -103,7 +105,7 @@ export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' 
   const out = settled.map((player, seat) => seat !== winner && player.deck.length + player.hand.length === 0)
   const isOver = out[0] || out[1]
   return note(
-    { ...state, players: settled, winner, pending: null, tasks: [], phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null },
+    { ...state, players: settled, winner, pending: null, tasks: [], phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null, wins: state.wins.map((wins, seat) => wins + (seat === winner ? 1 : 0)) },
     { type: 'roundEnd', round: state.round, winner, ...(draw && { draw }) },
   )
 }

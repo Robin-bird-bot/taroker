@@ -50,6 +50,8 @@ interface Play {
   thinking: (Thinking | null)[]
   /** The turn timer of each seat. */
   clocks: ({ about: string; from: number | null } | null)[]
+  /** Nothing goes on until everyone is ready. `from` is the number of the state they are asked about. */
+  meeting: { from: number; ready: boolean[] } | null
   luck: Seed
 }
 export interface Room {
@@ -148,6 +150,8 @@ function newsOf(room: Room, now: number): RoomNews {
     isPlaying,
     isLocked: password !== '',
     table: play && room.games,
+    // A computer player always is.
+    ready: play?.meeting ? room.seats.map((seat, i) => isPlayed(seat, now) || play.meeting!.ready[i]) : null,
     host: hostOf(room, now),
     seats: room.seats.map((seat): RoomSeat => ({
       person: seat.person,
@@ -267,7 +271,24 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     play.number++
     play.since = play.since.map((number, seat) => (was !== is || (seat === by && !isQuiet) ? play.number : number))
     if (!isQuiet) play.movedAt = now
+    if (was !== is) meet(play)
     isChanged = true
+  }
+  /** Whether everyone has to be ready before anything else happens. */
+  function meet(play: Play) {
+    play.meeting = rules.meets(play.state) && { from: play.number, ready: room!.seats.map(() => false) }
+  }
+  /** Goes on once everyone is ready. While nobody is here it waits, like everything else. */
+  function goOn(play: Play) {
+    const { seats } = room!
+    if (!play.meeting?.ready.every((isReady, i) => isReady || isPlayed(seats[i], now)) || !seats.some(({ link }) => link)) return
+    play.meeting = null
+    isChanged = true
+    const next = rules.meets(play.state)?.then
+    const result = next && rules.apply(play.state, next)
+    if (!result?.ok) return void (play.movedAt = now)
+    change(play, result.state)
+    notice(play)
   }
   /** The computer players take in what has happened. */
   function notice(play: Play) {
@@ -285,10 +306,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const each = <T,>(value: T) => seats.map(() => value)
     room!.games++
     room!.play = {
-      state, number: 1, since: each(1), sent: each(1), shown: each(0), movedAt: now, memories: each(null), thinking: each(null), clocks: each(null),
+      state, number: 1, since: each(1), sent: each(1), shown: each(0), movedAt: now, memories: each(null), thinking: each(null), clocks: each(null), meeting: null,
       // Not the seed of the game: what a computer player does must say nothing about the cards.
       luck: randomBelow(2 ** 31, chance.seed ^ 0x2f6b1c)[1],
     }
+    meet(room!.play)
     notice(room!.play)
     room!.seats.forEach(({ link }) => link && fresh.add(link))
     isChanged = true
@@ -307,7 +329,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       next = null
       const { seats } = room!
       // When nobody is here the room waits.
-      if (rules.isOver(play.state) || !seats.some(({ link }) => link)) {
+      if (rules.isOver(play.state) || play.meeting || !seats.some(({ link }) => link)) {
         play.thinking = play.thinking.map(() => null)
         play.clocks = play.clocks.map(() => null)
         return null
@@ -392,6 +414,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const sent = message.action
     let action = isObject(sent) && isWord(sent.type, 40) ? ({ ...sent, seat } as unknown as SentAction) : null
     const isQuiet = action !== null && rules.anytime.includes(action.type)
+    if (play.meeting) return refuse(link, 'move', 'Not everyone is ready.')
     const { number } = message
     if (!isQuiet && (typeof number !== 'number' || number < play.since[seat] || number > play.number)) return refuse(link, 'move', 'That move came too late.')
     let result
@@ -517,6 +540,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         return begin()
       case 'action':
         return act(link, seat, message)
+      case 'ready': {
+        const { play } = room!
+        const { number } = message
+        if (!play?.meeting || typeof number !== 'number' || number < play.meeting.from || number > play.number || play.meeting.ready[seat]) return
+        play.meeting = { ...play.meeting, ready: play.meeting.ready.with(seat, true) }
+        isChanged = true
+        return
+      }
       case 'shown': {
         const { play } = room!
         const { number } = message
@@ -563,6 +594,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   // Whoever has been gone for too long is played by the computer from now on.
   if (room.play && room.seats.some((seat, i) => isPlayed(seat, now) && room!.play!.memories[i] === null)) notice(room.play)
   if (room.play) {
+    goOn(room.play)
     const next = carryOn(room.play)
     if (next !== null) wakes.push(next)
   }

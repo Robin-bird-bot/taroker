@@ -34,8 +34,7 @@ export function warotBrain(seed: Seed): Brain {
   return (seen) => {
     const view = seen as WarotView
     const { you, phase, pending, turn, opening, players } = view
-    if (phase === 'gameOver') return null
-    if (phase === 'roundEnd') return { type: 'nextRound' }
+    if (phase === 'gameOver' || phase === 'roundEnd') return null
     if (pending?.type === 'look') return pending.seats.includes(you) ? { type: 'seen' } : null
     const isMine = pending
       ? pending.seat === you
@@ -215,7 +214,12 @@ export class Hub {
     this.say(device, { type: 'shown', number })
     const wasRefused = device.acted === number && device.refusals.length > device.excused
     device.excused = device.refusals.length
-    const move = device.view && (device.acted < number || wasRefused) ? device.brain(device.view, wasRefused) : null
+    const { ready } = device.room ?? {}
+    if (ready) {
+      // Sometimes it is looked at for a while.
+      if (!ready[device.you] && isBad(0.6)) this.say(device, { type: 'ready', number })
+    }
+    const move = !ready && device.view && (device.acted < number || wasRefused) ? device.brain(device.view, wasRefused) : null
     if (move) {
       const message = { type: 'action', number, action: move }
       device.acted = number

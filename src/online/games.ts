@@ -43,6 +43,11 @@ export interface OnlineGame<State, Memory> {
    * has done something in the meantime: everyone chooses at the same time.
    */
   moment(state: State): string
+  /**
+   * Whether nothing goes on before everybody has said that they are ready, and the move that comes then, if there is one.
+   * The room asks once for each `moment`.
+   */
+  meets(state: State): { then: SentAction | null } | null
   /** Moves that can be made at any time, and twice without harm. */
   anytime: readonly string[]
 
@@ -79,6 +84,7 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
     state.phase === 'themes' || isAtAltar(state)
       ? [state.phase, state.round, state.tiebreak].join()
       : [state.phase, state.round, state.tiebreak, state.turn, state.log.length, state.pending?.seat, state.pending?.type].join(),
+  meets: () => null,
   anytime: ['arrange'],
 
   thought(state, seat, luck) {
@@ -118,6 +124,9 @@ const warotOnline: OnlineGame<WarotState, warotBots.Memory> = {
   isOver: ({ phase }) => phase === 'gameOver',
   moment: ({ phase, round, turns, log, pending }) =>
     phase === 'placing' || phase === 'between' ? [phase, round].join() : [phase, round, turns, log.length, pending?.type, pending && 'seat' in pending ? pending.seat : ''].join(),
+  // Before the first Tarots are picked, and after every round but the last.
+  meets: ({ phase, round, players }) =>
+    phase === 'roundEnd' ? { then: { type: 'nextRound', seat: 0 } } : phase === 'between' && round === 0 && players.every(({ tarots }) => tarots.length === 0) ? { then: null } : null,
   anytime: ['askDraw'],
 
   thought(state, seat, luck) {

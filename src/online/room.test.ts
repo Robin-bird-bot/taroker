@@ -4,6 +4,7 @@ import { keyOf } from '../games/taroker/cards'
 import { STANDARD } from '../games/taroker/settings'
 import type { TarokerState } from '../games/taroker/state'
 import type { TarokerView } from '../games/taroker/view'
+import type { WarotState } from '../games/warot/state'
 import { Hub, ID, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import { ID_LENGTH, ID_LETTERS, isRoomId, isSamePassword, typedPassword, type FromRoom } from './messages'
 import { FORGOTTEN, isInGame, lettersFrom, PATIENCE } from './room'
@@ -393,6 +394,114 @@ describe('after a game', () => {
     hub.say(one, { type: 'again' })
     expect(names(hub)).toEqual(['P0', 'P1'])
   })
+})
+
+describe('head to head in Warot', () => {
+  const warotState = (hub: Hub) => hub.room!.play!.state as WarotState
+  const ready = (device: Device) => device.room!.ready
+  const sayReady = (hub: Hub, device: Device, number = device.number) => hub.say(device, { type: 'ready', number })
+  /** The game has begun, and the two stand across from each other. */
+  function meeting(people = 2) {
+    const hub = new Hub('warot', 5)
+    const devices = Array.from({ length: people }, (_, i) => hub.join(`P${i}`, {}, warotBrain(i)))
+    hub.say(devices[0], { type: 'start' })
+    return [hub, ...devices] as const
+  }
+  /** Both play until a round is over. */
+  function untilRoundEnd(hub: Hub, devices: Device[]) {
+    for (let i = 0; i < 3000 && warotState(hub).phase !== 'roundEnd'; i++) {
+      for (const device of devices) {
+        hub.say(device, { type: 'shown', number: device.number })
+        const move = device.brain(device.view!)
+        if (move) hub.say(device, { type: 'action', number: device.number, action: move })
+      }
+      hub.wait(500)
+    }
+    expect(warotState(hub).phase).toBe('roundEnd')
+  }
+  const pick = (hub: Hub, device: Device) => hub.say(device, { type: 'action', number: device.number, action: { type: 'pick', option: 0 } })
+
+  it('nobody picks a Tarot before both are ready, and both see who is', () => {
+    const [hub, one, two] = meeting()
+    expect(ready(one)).toEqual([false, false])
+    pick(hub, one)
+    expect([one.refusals, warotState(hub).players[0].tarots]).toEqual([['move'], []])
+    sayReady(hub, one)
+    expect([ready(one), ready(two)]).toEqual([[true, false], [true, false]])
+    sayReady(hub, one)
+    hub.wait(20_000)
+    expect(ready(two)).toEqual([true, false])
+    sayReady(hub, two)
+    expect([ready(one), ready(two)]).toEqual([null, null])
+    pick(hub, one)
+    expect(warotState(hub).players[0].tarots).toHaveLength(1)
+    // Not once more while the other one still picks.
+    expect(ready(two)).toBeNull()
+  })
+  it('after a round it goes on for both at the same moment, and not by itself', () => {
+    const [hub, one, two] = meeting()
+    for (const device of [one, two]) sayReady(hub, device)
+    untilRoundEnd(hub, [one, two])
+    expect(ready(one)).toEqual([false, false])
+    hub.say(one, { type: 'action', number: one.number, action: { type: 'nextRound' } })
+    hub.wait(20_000)
+    expect(warotState(hub).phase).toBe('roundEnd')
+    sayReady(hub, two)
+    expect([warotState(hub).phase, ready(one)]).toEqual(['roundEnd', [false, true]])
+    sayReady(hub, one)
+    expect([one, two].map(({ view }) => (view as unknown as WarotState).phase)).toEqual(['between', 'between'])
+    expect(ready(one)).toBeNull()
+  })
+  it('a word that comes too late counts for nothing, and an odd one does no harm', () => {
+    const [hub, one, two] = meeting()
+    const { number } = one
+    for (const device of [one, two]) sayReady(hub, device)
+    untilRoundEnd(hub, [one, two])
+    sayReady(hub, one, number)
+    for (const odd of [undefined, 'x', 1e9, -1]) hub.say(one, { type: 'ready', number: odd })
+    expect(ready(one)).toEqual([false, false])
+  })
+  it('is kept while a connection is gone, and after half a minute the computer is ready for them', () => {
+    const [hub, one, two] = meeting()
+    sayReady(hub, two)
+    hub.cut(two)
+    hub.wait(10_000)
+    hub.connect(two)
+    expect(ready(two)).toEqual([false, true])
+    // The other one is gone before they were ready.
+    hub.cut(one)
+    hub.wait(PATIENCE - 1000)
+    expect(ready(two)).toEqual([false, true])
+    hub.wait(1100)
+    expect(ready(two)).toBeNull()
+    hub.wait(20_000)
+    expect(warotState(hub).players[0].tarots).toHaveLength(1)
+  })
+  it('a computer player is always ready, and does nothing before you are', () => {
+    const [hub, one] = meeting(1)
+    expect(ready(one)).toEqual([false, true])
+    hub.wait(20_000)
+    expect(warotState(hub).players[1].tarots).toEqual([])
+    sayReady(hub, one)
+    expect(ready(one)).toBeNull()
+    hub.say(one, { type: 'shown', number: one.number })
+    hub.wait(20_000)
+    expect(warotState(hub).players[1].tarots).toHaveLength(1)
+  })
+  it('nothing goes on while nobody is there', () => {
+    const [hub, one, two] = meeting()
+    sayReady(hub, one)
+    hub.cut(two)
+    hub.wait(5_000)
+    hub.cut(one)
+    hub.wait(3 * PATIENCE)
+    expect(hub.room!.play!.meeting).not.toBeNull()
+    // Back before the computer has done anything for them. They still have their own say.
+    hub.connect(two)
+    expect(ready(two)).toEqual([true, false])
+    expect(warotState(hub).players[1].tarots).toEqual([])
+  })
+  it('Taroker does not wait for that', () => expect(playing().devices[0].room!.ready).toBeNull())
 })
 
 describe('the password', () => {

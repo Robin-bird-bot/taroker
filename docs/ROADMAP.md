@@ -173,8 +173,8 @@ Online since 29 December 2026 at https://taroker.taroker.workers.dev.
 ## Phase 10b: characters, menus, head to head, new cards, endings and music
 See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, then the rest in order.
 - [x] 1. Characters, first screen, menus. (Gallery, Shop and Settings get their buttons with step 6)
-- [ ] 2. New cards
-- [ ] 3. Warot's head to head
+- [x] 2. New cards
+- [x] 3. Warot's head to head
 - [ ] 4. Endings
 - [ ] 5. Music
 - [ ] 6. Gallery, settings, shop

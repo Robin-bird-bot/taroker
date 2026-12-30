@@ -73,7 +73,7 @@ export function createGame(names: [string, string], seed: Seed): WarotState {
   })
   const [first, next] = randomBelow(2, seed)
   return beforeTheGame({
-    seed: next, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, tasks: [], quiet: 0, winner: null, champion: null, log: [],
+    seed: next, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: [0, 0], log: [],
   })
 }
 

@@ -19,7 +19,7 @@ const TURN = Math.PI * 2
 // ---------- Skies that stand still ----------
 
 /** A picture in a few flat colours, mixed with a pattern of dots. `at` says how bright each spot is, in steps. */
-function painted(width: number, height: number, colors: string[], at: (x: number, y: number) => number): HTMLCanvasElement {
+export function painted(width: number, height: number, colors: string[], at: (x: number, y: number) => number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -36,7 +36,7 @@ function painted(width: number, height: number, colors: string[], at: (x: number
   return canvas
 }
 /** Clouds with some detail in them. */
-const clouds = (x: number, y: number) => 0.55 * cloudAt(x, y) + 0.3 * cloudAt(x * 2.1 + 7, y * 2.1) + 0.15 * cloudAt(x * 4.3, y * 4.3 + 3)
+export const clouds = (x: number, y: number) => 0.55 * cloudAt(x, y) + 0.3 * cloudAt(x * 2.1 + 7, y * 2.1) + 0.15 * cloudAt(x * 4.3, y * 4.3 + 3)
 
 /** The last ones made, by what they show and their size. */
 const skies = new Map<string, HTMLCanvasElement>()

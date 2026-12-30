@@ -33,6 +33,8 @@ export type ToRoom =
   | { type: 'start' }
   /** `number` is that of the view it was made for. With `out`, their time ran out, and `action` is the hand they had picked. */
   | { type: 'action'; number: number; action: unknown; out?: true }
+  /** Ready for what comes next, in a game that waits for everyone. `number` is that of the view it is about, so a late one does no harm. */
+  | { type: 'ready'; number: number }
   /** Everything up to this view has been shown. */
   | { type: 'shown'; number: number }
   /** The game is over: back to the room. */
@@ -59,6 +61,8 @@ export interface RoomNews {
   isLocked: boolean
   /** The number of the game that is on the table, also when it is over. Null once somebody has gone back to the room. */
   table: number | null
+  /** Who is ready for what comes next, by seat. Null while the game does not wait for that. */
+  ready: boolean[] | null
 }
 export type Refusal =
   | 'no-room'
