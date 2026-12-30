@@ -1,0 +1,72 @@
+/* What somebody is doing: a sign at the corner of their portrait. `--sign-w` is how wide the thought bubble is. */
+.doing {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+.doing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.doing:not(.choosing) {
+  right: calc(var(--bubble) * -0.23);
+  bottom: calc(var(--bubble) * -0.14);
+  box-sizing: border-box;
+  width: calc(var(--bubble) * 0.6);
+  padding: calc(var(--bubble) * 0.075);
+  background: #0a0508;
+}
+.doing.ready { color: #63e08a; }
+.doing.fighting { color: #ffb06a; }
+.doing.choosing {
+  right: calc(var(--bubble) * -0.48);
+  top: calc(var(--bubble) * -0.23);
+  width: var(--bubble);
+  animation: thought 2.4s steps(4) infinite;
+}
+@keyframes thought {
+  50% { translate: 0 calc(-0.4 * var(--u)); }
+}
+.doing .dot { animation: thought-dot 1.2s steps(1) infinite; }
+.doing .dot:nth-of-type(4) { animation-delay: 0.2s; }
+.doing .dot:nth-of-type(5) { animation-delay: 0.4s; }
+@keyframes thought-dot {
+  0%, 30% { opacity: 0.18; }
+  40%, 100% { opacity: 1; }
+}
+.doing.still.choosing,
+.doing.still .dot { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .doing.choosing,
+  .doing .dot { animation: none; }
+}
+
+/* The others, while you are choosing */
+.crowd {
+  --bubble: calc(6.4 * var(--u));
+  position: absolute;
+  z-index: 3;
+  right: calc(12 * var(--u));
+  top: calc(2.4 * var(--u));
+  display: flex;
+  gap: calc(3.6 * var(--u));
+  list-style: none;
+}
+.crowd li { position: relative; }
+.crowd .portrait { --size: calc(7 * var(--u)); }
+.sideways .crowd {
+  --bubble: calc(5 * var(--u));
+  right: calc(3.4 * var(--u));
+  top: calc(12 * var(--u));
+  flex-direction: column;
+  gap: calc(2.2 * var(--u));
+}
+.sideways .crowd .portrait { --size: calc(5 * var(--u)); }
+.upright .crowd {
+  --bubble: calc(4.8 * var(--u));
+  right: calc(17 * var(--u));
+  top: calc(2.4 * var(--u));
+  gap: calc(2.8 * var(--u));
+}
+.upright .crowd .portrait { --size: calc(4.8 * var(--u)); }

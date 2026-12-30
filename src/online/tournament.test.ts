@@ -68,7 +68,7 @@ describe('a tournament at a table', () => {
     expect(JSON.stringify(viewOf(three).duel)).toBe(before)
     // Whoever is done sees who still plays.
     expect(viewOf(one)).toMatchObject({ stage: 'waiting', duel: null, log: [] })
-    expect(viewOf(one).rows.map(({ isBusy }) => isBusy)).toEqual([false, viewOf(two).stage !== 'waiting', true, true])
+    expect(viewOf(one).rows.map(({ doing }) => doing)).toEqual(['ready', viewOf(two).stage === 'waiting' ? 'ready' : 'choosing', 'fighting', 'fighting'])
   })
 
   it('a round without a person in it goes fast, and one with a person as always', () => {
@@ -76,7 +76,7 @@ describe('a tournament at a table', () => {
     const mine = gameOf(hub, 0)
     hub.wait(30_000)
     expect(gameOf(hub, 2).phase).not.toBe('placing')
-    expect(viewOf(hub.devices[0]).rows.map(({ isBusy }) => isBusy)).toEqual([true, true, false, false])
+    expect(viewOf(hub.devices[0]).rows.map(({ doing }) => doing)).toEqual(['fighting', 'fighting', 'ready', 'ready'])
     // The computer player across from the person waits for them.
     expect(gameOf(hub, 0)).toEqual(mine)
   })

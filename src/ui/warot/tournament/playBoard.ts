@@ -60,7 +60,7 @@ export const playBoard: Play<BoardInfo> = async (from, to, set) => {
   const rest = isLive && ended.length === 0 ? { ...to, order: from.order } : to
   if (!level()) return rest
 
-  let now: BoardInfo = { ...from, rows: from.rows.map((each, seat) => ({ ...each, tarots: rows[seat].tarots, isPlaying: isLive && rows[seat].isPlaying })) }
+  let now: BoardInfo = { ...from, rows: from.rows.map((each, seat) => ({ ...each, tarots: rows[seat].tarots, doing: isLive ? rows[seat].doing : null })) }
   const show = (next: Partial<BoardInfo>) => set((now = { ...now, ...next }))
   const change = (seat: number, next: Partial<BoardInfo['rows'][number]>) => (now = { ...now, rows: now.rows.with(seat, { ...now.rows[seat], ...next }) })
   if (from.isComing) await comeIn(from.order)

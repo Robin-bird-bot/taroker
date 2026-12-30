@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { playBotGame } from './bots'
 import { offers, ranksFor, slotsOf, suitOf } from './picks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
 import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Perk, type TarotId, type WarotState } from './state'
@@ -181,6 +182,49 @@ describe('taking a card and placing perks, in one step', () => {
   it('never shows the other player what you can take', () => {
     const state = choosing([['justice', null]], [], 'strong 9')
     expect(JSON.stringify(warot.viewFor(state, 1))).not.toContain('strong 9')
+  })
+})
+
+describe('what the other one chooses', () => {
+  const theirs = (state: WarotState, seat = 1) => {
+    const { players, log, busy } = warot.viewFor(state, seat)
+    return { tarots: players[0].tarots.map(({ id }) => id), spare: players[0].spare.length, told: log.flatMap((entry) => ('seat' in entry && entry.seat === 0 ? [entry.type] : [])), busy }
+  }
+  it('is not told before the first round, only that they are done', () => {
+    const start = createGame(['One', 'Two'], 3)
+    const picked = act(start, { type: 'pick', seat: 0, option: 0 })
+    const [{ id }] = picked.players[0].tarots
+    expect(theirs(start)).toEqual({ tarots: [], spare: 0, told: [], busy: [0, 1] })
+    expect(theirs(picked)).toEqual({ tarots: [], spare: 0, told: [], busy: [1] })
+    // They see it themselves.
+    expect(theirs(picked, 0)).toMatchObject({ tarots: [id], told: ['took'] })
+    const begun = act(picked, { type: 'pick', seat: 1, option: 0 })
+    expect(begun.phase).toBe('placing')
+    expect('before' in begun).toBe(false)
+    expect(theirs(begun)).toMatchObject({ tarots: [id], told: expect.arrayContaining(['took']) })
+  })
+  it('is not told after a round either: not what they took, attached or deleted, until the next one begins', () => {
+    const [seen, chosen] = [new Set<string>(), new Set<string>()]
+    for (let seed = 1; seed <= 12; seed++) {
+      let was: string | null = null
+      let now: WarotState | null = null
+      playBotGame(seed, (state) => {
+        const isChoosing = state.phase === 'between' && state.round > 0
+        const text = JSON.stringify([theirs(state).tarots, theirs(state).spare, theirs(state).told])
+        if (isChoosing) {
+          was ??= text
+          // Something that was taken back or discarded can be seen, because it is a card that everybody saw.
+          expect(JSON.parse(text).slice(0, 2)).toEqual(JSON.parse(was).slice(0, 2))
+          for (const what of JSON.parse(text)[2].slice(JSON.parse(was)[2].length)) seen.add(what)
+        } else if (now) {
+          for (const { type, ...entry } of state.log.slice(state.log.findLastIndex((each) => each.type === 'roundEnd'))) if ('seat' in entry && entry.seat === 0) chosen.add(type)
+        }
+        if (!isChoosing) was = null
+        now = isChoosing ? state : null
+      })
+    }
+    expect([...chosen]).toEqual(expect.arrayContaining(['took', 'attached']))
+    for (const what of ['took', 'attached', 'deleted']) expect(seen).not.toContain(what)
   })
 })
 

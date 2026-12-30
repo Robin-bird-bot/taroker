@@ -203,9 +203,14 @@ export type Pending =
   /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */
   | { type: 'aim'; seat: Seat; tarot: TarotId }
 
+/** What somebody is doing, for everyone to see. Never what they choose, or how much is left to choose. */
+export type Doing = 'fighting' | 'choosing' | 'ready'
+
 export interface WarotState {
   seed: Seed
   players: Player[]
+  /** What each of them had before they began to choose. The other one sees only this until the next round begins, and it is gone then. */
+  before?: Pick<Player, 'tarots' | 'spare'>[]
   /** 0 before the first round. */
   round: number
   /** between: picking and attaching, before the first round and after each one. placing: both put down their opening cards. */

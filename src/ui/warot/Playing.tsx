@@ -12,6 +12,7 @@ import { Duel } from './Duel'
 import { WarotTable as Table } from './layouts/WarotTable'
 import { meetingOf } from './meeting'
 import { TablePanel } from './Panels'
+import type { Other } from './pieces/Doing'
 import { playWarot } from './shows'
 import type { WarotSource } from './source'
 import type { PanelName, Side, TableActions, TableData, WarotScene } from './tableData'
@@ -76,7 +77,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
       <div ref={box} className="table-room">
         {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} />}
       </div>
-      {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} onMenu={() => setOpen({ panel: 'menu' })} />}
+      {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} others={source.others ?? theOther(data.players.them)} onMenu={() => setOpen({ panel: 'menu' })} />}
       {meeting && (
         <Duel
           {...meeting}
@@ -109,10 +110,12 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   )
 }
 
+const theOther = ({ person, name, isChoosing }: TableData['players']['them']): Other[] => [{ person, name, what: isChoosing ? 'choosing' : 'ready' }]
+
 /** What you do before a round begins, on a screen over the table. */
-function Between({ data, screen, round, you, act, onMenu }: { data: TableData; screen: Screen; round: number; you: number; act: WarotSource['act']; onMenu: () => void }) {
+function Between({ data, screen, round, you, act, others, onMenu }: { data: TableData; screen: Screen; round: number; you: number; act: WarotSource['act']; others: Other[]; onMenu: () => void }) {
   const { step, players } = data
-  const shared = { screen, onMenu }
+  const shared = { screen, onMenu, others }
   if (step?.type === 'cards') {
     const take = (card: string | null) => {
       if (step.id === 'judge') act({ type: 'judge', seat: you, card })

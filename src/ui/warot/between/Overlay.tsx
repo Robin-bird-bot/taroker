@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { plainText } from '../../cards/PixelTarot'
 import type { Screen } from '../../table/screen'
+import { Crowd, type Other } from '../pieces/Doing'
 import './between.css'
 
 interface Props {
@@ -9,13 +10,15 @@ interface Props {
   className?: string
   /** Opens the menu. Left out where the screen can simply be closed. */
   onMenu?: () => void
+  /** The others, while you are choosing something. */
+  others?: Other[]
   onEscape?: () => void
   onClick?: (target: Element) => void
   children: ReactNode
 }
 
 /** A whole screen over the table: picking cards, or looking after your Tarots and perks. */
-export function Overlay({ label, screen, className = '', onMenu, onEscape, onClick, children }: Props) {
+export function Overlay({ label, screen, className = '', onMenu, others = [], onEscape, onClick, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => box.current?.focus(), [])
   return (
@@ -31,6 +34,7 @@ export function Overlay({ label, screen, className = '', onMenu, onEscape, onCli
       onClick={(event) => event.target instanceof Element && onClick?.(event.target)}
     >
       {children}
+      {others.length > 0 && <Crowd others={others} />}
       {onMenu && (
         <button className="tb quiet overlay-menu" onClick={onMenu}>
           Menu

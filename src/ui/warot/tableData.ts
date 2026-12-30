@@ -92,6 +92,8 @@ export interface TablePlayer {
   /** Online: their connection is gone, or the computer plays for them because of that. */
   away: Guest['away']
   isTurn: boolean
+  /** They still have something to pick before the next round. */
+  isChoosing: boolean
   cardsInHand: number
   cardsInDeck: number
   /** Lost for good, newest last. Everyone can see them, apart from one that was Hidden. */
@@ -109,8 +111,6 @@ export interface Message {
   answers: { id: string; label: string; isDanger?: boolean }[]
   /** Time to look at cards: a bar that runs down in this many milliseconds, and then gives the first answer. */
   timer: number | null
-  /** You are done, and wait for the other player: three dots. */
-  isWaiting?: boolean
 }
 
 /** A perk on its way to a slot, with a question about it. */
@@ -374,6 +374,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       back: backOf(seat),
       away: awayAt(seat),
       isTurn: view.phase === 'playing' && view.turn === seat,
+      isChoosing: isChoosing(view, seat),
       cardsInHand,
       cardsInDeck,
       lost: lost.map((card) => (card ? { item: asItem(card), name: cardName(asItem(card)) } : { item: backOf(seat), name: 'Hidden card' })),
@@ -497,6 +498,8 @@ function ending(view: WarotView): EndingInfo | null {
   return { won: best === null ? null : best === you, isGame, note: endReason(view), ...(isGame && best !== null && { champions: [personAt(best).character] }) }
 }
 
+const isChoosing = ({ phase, busy }: WarotView, seat: number) => phase === 'between' && busy.includes(seat)
+
 function message(view: WarotScene, selection: Selection, busy: boolean): Message {
   const { you, pending, phase, players, turn, step } = view
   const say = (text: string, more: Partial<Message> = {}): Message => ({ text, answers: [], timer: null, ...more })
@@ -504,7 +507,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   if (view.say !== undefined) return say(view.say)
   if (phase === 'between') {
     if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }] })
-    return step ? say('') : say('Ready', { isWaiting: true })
+    return say(!step && isChoosing(view, 1 - you) ? `${rival} is choosing` : '')
   }
   const isMine = pending && 'seat' in pending ? pending.seat === you : pending?.type === 'look' && pending.seats.includes(you)
   switch (pending?.type) {

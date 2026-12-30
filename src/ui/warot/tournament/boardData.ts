@@ -1,5 +1,5 @@
 import type { Pair } from '../../../games/warot/pairs'
-import type { OwnedTarot } from '../../../games/warot/state'
+import type { Doing, OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 
 /* What the board of a tournament shows, by seat. Pure functions: what a player sees goes in, plain data comes out. */
@@ -9,8 +9,8 @@ export interface BoardRow {
   losses: number
   cards: number
   tarots: OwnedTarot[]
-  /** They are playing, and you are not: their row breathes. */
-  isPlaying: boolean
+  /** What they are doing while you wait. Null when nobody waits, and for whoever is out. */
+  doing: Doing | null
   /** No cards left. */
   isOut: boolean
 }
@@ -38,15 +38,17 @@ export const orderOf = (rows: BoardRow[]): number[] =>
 
 export function boardOf({ you, stage, round, rows: lines, pairs, champion }: TournamentView): BoardInfo {
   const now = stage === 'over' ? 'over' : stage === 'meeting' ? 'meeting' : 'waiting'
-  const plays = (seat: number) => now === 'waiting' && lines[seat]?.isBusy === true
-  const rows = lines.map(({ wins, losses, cards, tarots, isBusy }, seat): BoardRow => ({ wins, losses, cards, tarots, isPlaying: plays(seat), isOut: round > 0 && cards === 0 && !isBusy }))
+  const rows = lines.map(({ wins, losses, cards, tarots, doing }): BoardRow => {
+    const isOut = round > 0 && cards === 0 && doing === 'ready'
+    return { wins, losses, cards, tarots, doing: now === 'waiting' && !isOut ? doing : null, isOut }
+  })
   const mineFirst = ([a, b]: Pair): Pair => (b === you ? [b, a] : [a, b])
   return {
     stage: now,
     round: Math.max(1, round),
     rows,
     order: orderOf(rows),
-    pairs: now === 'over' ? [] : pairs.map(mineFirst).sort((a, b) => Number(b[0] === you) - Number(a[0] === you)).map((seats) => ({ seats, isPlaying: seats.some(plays) })),
+    pairs: now === 'over' ? [] : pairs.map(mineFirst).sort((a, b) => Number(b[0] === you) - Number(a[0] === you)).map((seats) => ({ seats, isPlaying: seats.some((seat) => rows[seat]?.doing === 'fighting') })),
     champion: now === 'over' ? champion : null,
   }
 }
@@ -61,7 +63,7 @@ export function boardBefore(now: BoardInfo, last: LastSeen | null): BoardInfo {
   const isFirst = last === null && now.round === 1 && now.stage !== 'over'
   const rows = now.rows.map((row, seat): BoardRow => {
     const { wins, losses, cards } = last?.[seat] ?? (isFirst ? { wins: 0, losses: 0, cards: 0 } : row)
-    return { ...row, wins, losses, cards, isPlaying: false, isOut: !isFirst && cards === 0 }
+    return { ...row, wins, losses, cards, doing: null, isOut: !isFirst && cards === 0 }
   })
   return { ...now, stage: 'waiting', rows, order: orderOf(rows), pairs: [], champion: null, isComing: true }
 }

@@ -1,5 +1,6 @@
 import type { WarotAction } from '../../games/warot/rules'
 import type { WarotView } from '../../games/warot/view'
+import type { Other } from './pieces/Doing'
 
 /**
  * Where a table gets its game from: this device, or a room. The table does not know which. It draws what it is given,
@@ -17,6 +18,8 @@ export interface WarotSource {
   /** On from the end of the game. In a tournament, from the end of every round: the board comes then, and not the head to head. */
   next: () => void
   isTournament?: true
+  /** In a tournament: what everybody else is doing while you choose. Left out in a game for two, where that is in the view. */
+  others?: Other[]
   /** Who is ready to go on from the head to head, by seat. Null while the game does not wait for that. */
   ready: boolean[] | null
   /** You are. */

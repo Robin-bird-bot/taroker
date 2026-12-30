@@ -23,7 +23,7 @@ function eachTarot(state: WarotState, seat: Seat, moment: 'roundStarts' | 'turnS
 export const cardsLeft = ({ deck, hand, lanes }: Player) => deck.length + hand.length + inPlay({ lanes }).length
 
 /** Starts a round: both fill their hand, then put down their opening cards at the same time. `turn` says who goes first. */
-export function deal(state: WarotState): WarotState {
+export function deal({ before: _, ...state }: WarotState): WarotState {
   const players = state.players.map((player): Player => {
     // After a draw they agreed on, there are still cards in the hand.
     const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(plain))
@@ -113,12 +113,14 @@ export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' 
 
 // ---- between rounds
 
+const asTheyAre = ({ players }: WarotState) => players.map(({ tarots, spare }) => ({ tarots, spare }))
+
 /** Both pick their first Tarot. */
 export function beforeTheGame(state: WarotState): WarotState {
-  return [0, 1].reduce((now, seat) => {
+  return [0, 1].reduce<WarotState>((now, seat) => {
     const [options, seed] = firstTarots(now.players[seat], now.seed)
     return withPlayer({ ...now, seed }, seat, { todo: [{ type: 'pick', options }] })
-  }, state)
+  }, { ...state, before: asTheyAre(state) })
 }
 
 /**
@@ -128,7 +130,7 @@ export function beforeTheGame(state: WarotState): WarotState {
  * somebody else, so who goes first is asked later, and whoever has no cards left has nothing more to do.
  */
 export function betweenRounds(state: WarotState): WarotState {
-  let next: WarotState = { ...state, phase: 'between' }
+  let next: WarotState = { ...state, phase: 'between', before: asTheyAre(state) }
   for (const seat of [0, 1]) {
     if (cardsLeft(state.players[seat]) === 0) continue
     const hasLost = seat !== state.winner

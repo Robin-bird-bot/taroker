@@ -34,6 +34,10 @@
 .upright .rival-name h2 { font-size: calc(1.6 * var(--f)); }
 .rival-name p { font-size: calc(1.35 * var(--f)); line-height: 1.2; }
 
+/* They are still choosing: a thought bubble beside their head */
+.rival-portrait .doing { --bubble: calc(5.6 * var(--u)); right: calc(-1.2 * var(--u)); top: calc(0.4 * var(--u)); }
+.upright .rival-portrait .doing { --bubble: calc(4.6 * var(--u)); right: calc(-0.4 * var(--u)); top: calc(-0.4 * var(--u)); }
+
 /* ---------- Cards in play ---------- */
 .lane {
   --card-w: 100%;
@@ -344,15 +348,6 @@
   inset: 0;
   background: var(--bg);
   border: calc(0.25 * var(--u)) solid var(--line);
-}
-.say .dots {
-  gap: calc(0.7 * var(--f));
-  height: calc(2.4 * var(--f));
-  margin-left: calc(0.4 * var(--f));
-}
-.say .dots i {
-  width: calc(0.9 * var(--f));
-  height: calc(0.9 * var(--f));
 }
 .sideways .say { font-size: calc(1.75 * var(--f)); padding: calc(0.25 * var(--f)) calc(1 * var(--u)); }
 .say .tb {

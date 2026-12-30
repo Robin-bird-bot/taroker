@@ -65,10 +65,10 @@ describe('the screen for taking a card and placing perks', () => {
     expect(page).toContain('Cancel')
     expect(dataOf(act(state, { type: 'cancel', seat: 0 })).step).toMatchObject({ options: [{ perk: { key: 'mine 9' } }] })
   })
-  it('is gone once you are ready, and three dots wait for the other player', () => {
+  it('is gone once you are ready, and says that the other player is still choosing', () => {
     const ready: WarotAction = { type: 'ready', seat: 0 }
     const { step, message } = dataOf(act(choosing(null, ['mine 6']), ready))
-    expect([step, message]).toEqual([null, { text: 'Ready', answers: [], timer: null, isWaiting: true }])
+    expect([step, message]).toEqual([null, { text: 'Ash is choosing', answers: [], timer: null }])
   })
   it('says so when the other player’s Judgement discards one of your cards meanwhile', () => {
     const lost = betweenRounds({ ...table({ lanes: ['KS'], deck: ['QC', '5S', '6S'] }, { lanes: ['3C'], tarots: ['judgement'] }), phase: 'roundEnd', winner: 0, log: [{ type: 'roundEnd', round: 1, winner: 0 }] })

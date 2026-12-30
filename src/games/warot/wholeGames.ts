@@ -12,12 +12,15 @@ import { everyCard } from './testing'
 
 /** Something the other player did that this one is never told about: only mana goes down. */
 const isUntold = (entry: LogEntry, you: number) => 'seat' in entry && entry.seat !== you && (entry.type === 'armed' || (entry.type === 'perk' && entry.perk?.id === 'mighty'))
+/** Something they chose between rounds. That is told when the next one begins. */
+const isLater = (entry: LogEntry, you: number) => 'seat' in entry && entry.seat !== you && ['took', 'attached', 'deleted'].includes(entry.type)
+/** The newest entries in the log that this player is told about. */
+const toldOf = ({ log, phase }: WarotState, you: number) => log.slice(-6).filter((entry) => !isUntold(entry, you) && !(phase === 'between' && isLater(entry, you)))
 
 /** What a player may never read in the log about the other one. */
-function checkLog(raw: LogEntry[], read: LogEntry[], you: number) {
-  const secrets = raw.filter((entry) => isUntold(entry, you))
-  expect(read).toHaveLength(raw.length - secrets.length)
-  const kept = raw.filter((entry) => !secrets.includes(entry))
+function checkLog(state: WarotState, log: LogEntry[], you: number) {
+  const kept = toldOf(state, you)
+  const read = log.slice(log.length - kept.length)
   read.forEach((entry, i) => {
     const full = kept[i]
     if (entry.type === 'fight' && full.type === 'fight') {
@@ -135,7 +138,7 @@ export function checkGames(from: number, to: number) {
       expect(JSON.parse(JSON.stringify(state))).toEqual(state)
       for (const you of [0, 1]) {
         const view = warot.viewFor(state, you)
-        checkLog(state.log.slice(-6), view.log.slice(-6 + state.log.slice(-6).filter((entry) => isUntold(entry, you)).length), you)
+        checkLog(state, view.log, you)
         // A card of theirs that lies open can show what the card next to it does to its numbers. A Tyrant shows on yours.
         const { lanes, tarots } = state.players[1 - you]
         const shows = lanes.some((held) => held && isOpen(held)) || tarots.some(({ perks }) => perks.some((perk) => perk?.id === 'tyrant'))

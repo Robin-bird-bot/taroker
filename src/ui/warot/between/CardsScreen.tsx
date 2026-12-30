@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
 import type { Screen, Shape } from '../../table/screen'
+import type { Other } from '../pieces/Doing'
 import type { StepInfo } from '../tableData'
 import { Caption, Overlay } from './Overlay'
 
@@ -13,14 +14,15 @@ interface Props {
   screen: Screen
   onTake: (id: string | null) => void
   onMenu: () => void
+  others?: Other[]
 }
 
 /** Pick one playing card: from your discard pile, or from the top of the other deck. */
-export function CardsScreen({ step: { title, button, canSkip, cards }, screen, onTake, onMenu }: Props) {
+export function CardsScreen({ step: { title, button, canSkip, cards }, screen, onTake, onMenu, others }: Props) {
   const [raised, setRaised] = useState<string | null>(null)
   const wide = WIDE[screen.shape][cards.length < 6 ? 0 : cards.length < 25 ? 1 : 2]
   return (
-    <Overlay label={title} screen={screen} className="cards-screen" onMenu={onMenu}>
+    <Overlay label={title} screen={screen} className="cards-screen" onMenu={onMenu} others={others}>
       <h2>{title}</h2>
       <div className="options" style={{ '--wide': wide } as CSSProperties}>
         {cards.map(({ id, item, name }) => (

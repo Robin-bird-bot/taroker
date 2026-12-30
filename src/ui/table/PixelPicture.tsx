@@ -10,6 +10,8 @@ const PICTURES = {
   gear: ['...XX...', '.XXXXXX.', '.XX..XX.', 'XX....XX', 'XX....XX', '.XX..XX.', '.XXXXXX.', '...XX...'],
   bag: ['..XXX..', '.X...X.', 'XXXXXXX', 'XXX.XXX', 'XX.X.XX', 'XXX.XXX', 'XXXXXXX'],
   check: ['......X', '.....XX', 'X...XX.', 'XX.XX..', '.XXX...', '..X....'],
+  swords: ['XX.....XX', 'XXX...XXX', '.XXX.XXX.', '..XXXXX..', '...XXX...', 'X.XXXXX.X', '.XXX.XXX.', '.XX...XX.', 'X..X.X..X'],
+  eye: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X..XXX..X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
 }
 export function PixelPicture({ name, label }: { name: keyof typeof PICTURES; label?: string }) {

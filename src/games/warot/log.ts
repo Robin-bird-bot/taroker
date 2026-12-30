@@ -107,6 +107,13 @@ export type LogEntry =
   | { type: 'deleted'; seat: Seat; perk?: Perk; tarot?: TarotId }
   /** `draw`: both asked for one, or nothing happened for too long. */
   | { type: 'roundEnd'; round: number; winner: Seat | null; draw?: 'asked' | 'quiet' }
+/** What somebody chose between rounds. The other one hears of it when the next round begins. */
+const CHOSEN: LogEntry['type'][] = ['took', 'attached', 'deleted']
+/** The log without what the other player has chosen since the last round, for as long as that is a secret. */
+export function untold(log: LogEntry[], you: Seat): LogEntry[] {
+  const end = log.findLastIndex(({ type }) => type === 'roundEnd')
+  return log.filter((entry, at) => at < end || !CHOSEN.includes(entry.type) || !('seat' in entry) || entry.seat === you)
+}
 export type FightEntry = Extract<LogEntry, { type: 'fight' }>
 type PerkEntry = Extract<LogEntry, { type: 'perk' }>
 

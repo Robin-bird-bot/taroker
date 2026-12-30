@@ -14,6 +14,7 @@ import type { Screen, Shape } from '../../table/screen'
 import { useShow } from '../../table/useShow'
 import { PerkScreen } from '../between/PerkScreen'
 import { perkTitle, tarotInfo, tarotName } from '../info'
+import { Doing } from '../pieces/Doing'
 import { SlotPicture } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
 import { Shown } from '../Shown'
@@ -143,7 +144,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
       <h2>{board.stage !== 'over' ? `Round ${board.round}` : champion === null ? 'A draw' : `${name(champion)} won`}</h2>
       <ol className="board-rows">
         {/* By seat, so that a row can move to another place. */}
-        {board.rows.map(({ wins, losses, cards, tarots, isPlaying, isOut }, seat) => {
+        {board.rows.map(({ wins, losses, cards, tarots, doing, isOut }, seat) => {
           const place = board.order.indexOf(seat)
           const person: Guest | undefined = people[seat] && { away: null, ...people[seat] }
           if (!person) return null
@@ -151,12 +152,15 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
             <li
               key={seat}
               data-row={seat}
-              className={['board-row', seat === you && 'mine', isOut && 'out', isPlaying && 'plays', seat === champion && 'won'].filter(Boolean).join(' ')}
+              className={['board-row', seat === you && 'mine', isOut && 'out', doing === 'fighting' && 'plays', seat === champion && 'won'].filter(Boolean).join(' ')}
               style={{ '--own': COLORS[person.color], '--tall': tall.toFixed(2), '--tarot': tarot.toFixed(2), '--sign': sign.toFixed(2), '--fits': Math.min(1, LONGEST[shape] / name(seat).length).toFixed(2), top: `calc(${(top + place * step).toFixed(2)} * var(--u))`, transition: level() ? undefined : 'none' } as CSSProperties}
-              aria-label={`${place + 1}. ${name(seat)}: ${wins} rounds won, ${losses} lost, ${cards} cards left${isOut ? ', out' : ''}${isPlaying ? ', still playing' : ''}`}
+              aria-label={`${place + 1}. ${name(seat)}: ${wins} rounds won, ${losses} lost, ${cards} cards left${isOut ? ', out' : ''}${doing ? `, ${doing}` : ''}`}
             >
               <b className="board-place">{place + 1}</b>
-              <Portrait person={person} />
+              <span className="board-face">
+                <Portrait person={person} />
+                {doing && <Doing what={doing} />}
+              </span>
               <b className="board-name">
                 {seat === champion && <PixelPicture name="crown" />}
                 <span>{name(seat)}</span>

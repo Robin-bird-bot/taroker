@@ -8,6 +8,7 @@ import { sound } from '../../feel/sound'
 import type { Screen, Shape } from '../../table/screen'
 import { allOf, fitsIn, offerText, offerTitle, perkTitle, type PerkInfo } from '../info'
 import { art } from '../pieces/art'
+import type { Other } from '../pieces/Doing'
 import { UseButton } from '../pieces/Mana'
 import { PerkCard } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
@@ -36,13 +37,14 @@ interface Props {
   onUse?: (tarot: string) => void
   onClose?: () => void
   onMenu?: () => void
+  others?: Other[]
 }
 
 /**
  * All of a player's Tarots and perks. Between rounds the cards to choose from are above them: take one, or click a perk
  * and then a slot that is lit. That works for the choices, and for the perks that lie beside your Tarots.
  */
-export function PerkScreen({ title, player: { tarots, spare }, screen, arranging, onArrange, uses = [], onUse, onClose, onMenu }: Props) {
+export function PerkScreen({ title, player: { tarots, spare }, screen, arranging, onArrange, uses = [], onUse, onClose, onMenu, others }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const { options, attaching, mustDelete, news } = arranging ?? { options: null, attaching: null, mustDelete: false, news: null }
   const things = { tarots, spare, options: options ?? [] }
@@ -191,6 +193,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
       screen={screen}
       className={`perk-screen ${isChoosing ? 'choosing' : ''}`}
       onMenu={onMenu}
+      others={others}
       onEscape={escape}
       onClick={(target) => {
         if (target.closest('button, .caption') || question) return

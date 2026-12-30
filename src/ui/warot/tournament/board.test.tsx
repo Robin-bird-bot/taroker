@@ -10,7 +10,7 @@ import { boardSizes, Picture } from './Board'
 import { boardBefore, boardOf, isOutOf, orderOf, type BoardRow } from './boardData'
 
 const people = ['Robin', 'Sam', '', 'Kim'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
-const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, losses: 0, cards, tarots: [], isPlaying: false, isOut: cards === 0, ...more })
+const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, losses: 0, cards, tarots: [], doing: null, isOut: cards === 0, ...more })
 const SCREENS = [[1440, 900], [844, 390], [667, 331], [390, 720], [375, 640]] as const
 
 /** A whole tournament between computer players, as one of them sees it. */
@@ -38,9 +38,21 @@ describe('the board of a tournament', () => {
     const view = { you: 3, stage: 'meeting', round: 2, rows: [], pairs: [[0, 1], [2, 3]], champion: null } as unknown as TournamentView
     expect(boardOf(view).pairs.map(({ seats }) => seats)).toEqual([[3, 2], [0, 1]])
     // Nobody is asked to click while others play.
-    const waits = seen(4, 1).find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].isBusy)!
+    const waits = seen(4, 1).find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting')!
     expect(draw(waits)).not.toContain('to continue')
     expect(boardOf(waits).pairs).toContainEqual({ seats: [2, 3], isPlaying: true })
+  })
+  it('has a sign for what everybody is doing, for as long as you wait', () => {
+    const signs = (view: TournamentView) => [...draw(view).matchAll(/class="doing (\w+)/g)].map(([, what]) => what)
+    const views = seen(4, 1)
+    const waits = views.find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting')!
+    expect(signs(waits).slice(2)).toEqual(['fighting', 'fighting'])
+    const picks = views.find((each) => each.stage === 'waiting' && each.round === 1 && each.rows.some(({ doing }) => doing === 'choosing') && each.rows[2].doing !== 'fighting')!
+    expect(signs(picks)).toContain('choosing')
+    // Nobody waits for anybody when it is known who meets whom, or when it is over.
+    for (const stage of ['meeting', 'over']) expect(signs(views.findLast((each) => each.stage === stage)!)).toEqual([])
+    // Whoever is out does nothing any more.
+    expect(signs({ ...waits, rows: waits.rows.with(3, { ...waits.rows[3], cards: 0, doing: 'ready' }) })).toHaveLength(3)
   })
   it('has the Reaper there like anyone else, but without a row', () => {
     const view = seen(3, 1, 2).find(({ stage }) => stage === 'meeting')!
@@ -82,7 +94,7 @@ describe('the board of a tournament', () => {
     for (const view of seen(4, 3)) {
       const { rows, stage } = boardOf(view)
       rows.forEach(({ isOut, cards }, seat) => {
-        if (isOut) expect([cards, view.rows[seat].isBusy]).toEqual([0, false])
+        if (isOut) expect([cards, view.rows[seat].doing]).toEqual([0, 'ready'])
         if (stage !== 'waiting') expect(isOut).toBe(cards === 0)
       })
     }
@@ -128,7 +140,7 @@ describe('the board of a tournament', () => {
   })
   it('never says anything a player may not know', () => {
     const view = tournament.viewFor(createTournament(['', '', '', ''], 4) as TournamentState, 1)
-    expect(Object.keys(boardOf(view).rows[0]).sort()).toEqual(['cards', 'isOut', 'isPlaying', 'losses', 'tarots', 'wins'])
+    expect(Object.keys(boardOf(view).rows[0]).sort()).toEqual(['cards', 'doing', 'isOut', 'losses', 'tarots', 'wins'])
   })
 })
 

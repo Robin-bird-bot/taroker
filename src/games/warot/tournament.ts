@@ -7,7 +7,7 @@ import { firstTarots, newTarot } from './picks'
 import { newReaper } from './reaper'
 import { betweenRounds, busyBetween, cardsLeft, deal } from './rounds'
 import { newPlayer, warot, type WarotAction } from './rules'
-import { withPlayer, type Offer, type OwnedTarot, type Player, type WarotState } from './state'
+import { withPlayer, type Doing, type Offer, type OwnedTarot, type Player, type WarotState } from './state'
 import type { WarotView } from './view'
 
 /*
@@ -209,10 +209,10 @@ export interface BoardRow {
   wins: number
   losses: number
   cards: number
-  /** With the perks on them. */
+  /** With the perks on them. What somebody chooses after a round is only here once the next one is known. */
   tarots: OwnedTarot[]
-  /** Their round is not over yet, or they still have something to do after it. */
-  isBusy: boolean
+  /** Choosing: their round is over, and they still have something to do after it. */
+  doing: Doing
 }
 export interface TournamentView {
   you: Seat
@@ -238,6 +238,8 @@ export interface TournamentView {
   log: LogEntry[]
 }
 
+const NOTHING_YET = { tarots: [] }
+
 export function viewFor(state: TournamentState, you: Seat): TournamentView {
   const { phase, round, entrants, duels, champion } = state
   const busy = waitingFor(state)
@@ -257,7 +259,9 @@ export function viewFor(state: TournamentState, you: Seat): TournamentView {
     stage,
     rows: entrants.map(({ wins, losses }, seat) => {
       const player = playerOf(state, seat)
-      return { wins, losses, cards: cardsLeft(player), tarots: player.tarots, isBusy: phase !== 'over' && (inProgress.includes(seat) || busy.includes(seat)) }
+      const theirs = duelOf(state, seat)
+      const { tarots } = seat === you ? player : phase === 'tarots' ? NOTHING_YET : (theirs?.duel.game.before?.[theirs.me] ?? player)
+      return { wins, losses, cards: cardsLeft(player), tarots, doing: inProgress.includes(seat) ? 'fighting' : busy.includes(seat) ? 'choosing' : 'ready' }
     }),
     pairs: duels.map(({ seats }) => seats),
     champion,

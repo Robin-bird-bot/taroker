@@ -112,7 +112,9 @@ describe('a tournament', () => {
     for (const seat of [0, 1, 2, 3]) expect(tournament.viewFor(start, seat)).toMatchObject({ stage: 'tarot', round: 0, duel: null, options: [{}, {}, {}] })
     const [first, second] = [act(start, { type: 'pick', seat: 2, option: 1 }), begun(4)]
     expect(tournament.viewFor(first, 2)).toMatchObject({ stage: 'waiting', options: null })
-    expect(tournament.viewFor(first, 2).rows.map(({ isBusy, tarots, cards }) => [isBusy, tarots.length, cards])).toEqual([[true, 0, 30], [true, 0, 30], [false, 1, 30], [true, 0, 30]])
+    expect(tournament.viewFor(first, 2).rows.map(({ doing, tarots, cards }) => [doing, tarots.length, cards])).toEqual([['choosing', 0, 30], ['choosing', 0, 30], ['ready', 1, 30], ['choosing', 0, 30]])
+    // The others see that they are ready, and not with which Tarot.
+    expect(tournament.viewFor(first, 0).rows[2]).toMatchObject({ doing: 'ready', tarots: [] })
     expect(why(first, { type: 'pick', seat: 2, option: 1 })).toBe('Not everyone has a Tarot yet.')
     expect(second).toMatchObject({ phase: 'rounds', round: 1, duels: [{ seats: [0, 1] }, { seats: [2, 3] }] })
     expect(begun(3)).toMatchObject({ round: 1, duels: [{ seats: [0, 1] }, { seats: [2, 3] }] })
@@ -177,12 +179,18 @@ describe('a tournament', () => {
     let state = everyone(begun(4), 'meet')
     state = arrange(finish(state, 0, 'wins'), 0, 1)
     expect(state.round).toBe(1)
-    expect(tournament.viewFor(state, 0)).toMatchObject({ stage: 'waiting', duel: null, rows: [{ wins: 1, isBusy: false }, { wins: 0, isBusy: false }, { isBusy: true }, { isBusy: true }] })
+    expect(tournament.viewFor(state, 0)).toMatchObject({ stage: 'waiting', duel: null, rows: [{ wins: 1, doing: 'ready' }, { wins: 0, doing: 'ready' }, { doing: 'fighting' }, { doing: 'fighting' }] })
     state = finish(state, 2, 'wins')
-    expect(tournament.viewFor(state, 0).rows.map(({ isBusy }) => isBusy)).toEqual([false, false, true, true])
+    expect(tournament.viewFor(state, 0).rows.map(({ doing }) => doing)).toEqual(['ready', 'ready', 'choosing', 'choosing'])
     state = arrange(state, 2)
-    expect(tournament.viewFor(state, 0).rows.map(({ isBusy }) => isBusy)).toEqual([false, false, false, true])
-    expect(arrange(state, 3).round).toBe(2)
+    expect(tournament.viewFor(state, 0).rows.map(({ doing }) => doing)).toEqual(['ready', 'ready', 'ready', 'choosing'])
+    // What the others chose is on the board only once the next round is known. Your own is there at once.
+    const tarots = (now: TournamentState, you: number, seat: number) => JSON.stringify(tournament.viewFor(now, you).rows[seat].tarots)
+    const chosen = state.duels[1].game.players[0]
+    expect(tarots(state, 2, 2)).toBe(JSON.stringify(chosen.tarots))
+    expect(tarots(state, 0, 2)).toBe(JSON.stringify(state.duels[1].end!.game.players[0].tarots))
+    const next = arrange(state, 3)
+    expect([next.round, tarots(next, 0, 2)]).toEqual([2, JSON.stringify(chosen.tarots)])
   })
 
   it('whoever lost their last round picks who goes first. If both lost or neither did, it is a coin', () => {
@@ -222,7 +230,7 @@ describe('a tournament', () => {
     expect(tournament.viewFor(state, 1)).toMatchObject({ stage: 'waiting', duel: null })
     state = arrange(arrange(finish(state, 2, 'wins'), 2, 3), 0)
     expect(state).toMatchObject({ round: 2, duels: [{ seats: [0, 2] }, { seats: [3, 4] }] })
-    expect(tournament.viewFor(state, 1)).toMatchObject({ stage: 'waiting', rows: [{}, { cards: 0, isBusy: false }, {}, {}], pairs: [[0, 2], [3, 4]] })
+    expect(tournament.viewFor(state, 1)).toMatchObject({ stage: 'waiting', rows: [{}, { cards: 0, doing: 'ready' }, {}, {}], pairs: [[0, 2], [3, 4]] })
     state = playOn(ask(state, 3))
     expect(state).toMatchObject({ round: 3, duels: [{ seats: [0, 3] }, { seats: [2, 4] }] })
   })

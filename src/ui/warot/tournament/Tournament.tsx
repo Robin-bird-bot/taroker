@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { nameOf } from '../../../engine/people'
 import type { TournamentView } from '../../../games/warot/tournament'
 import type { WarotView } from '../../../games/warot/view'
 import { useMusic } from '../../feel/music'
 import { lasting, level } from '../../feel/run'
 import { goOnFromResult, sendMove, type OnTable } from '../../online'
+import { useEveryone } from '../../table/people'
 import { PerkScreen } from '../between/PerkScreen'
 import { offerInfo } from '../info'
+import type { Other } from '../pieces/Doing'
 import { Playing } from '../Playing'
 import { Shown } from '../Shown'
 import type { WarotSource } from '../source'
 import { Board } from './Board'
-import type { LastSeen } from './boardData'
+import { boardOf, type LastSeen } from './boardData'
 import { Space } from './Space'
 
 /** How long the board stays behind the halves of the head to head while they slide in. */
@@ -40,6 +43,9 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
     const timer = window.setTimeout(() => setSliding(false), lasting(SLIDING))
     return () => window.clearTimeout(timer)
   }, [isSliding])
+  const people = useEveryone()
+  const { rows } = boardOf(view)
+  const others = view.rows.flatMap(({ doing }, seat): Other[] => (seat === view.you || rows[seat].isOut || !people[seat] ? [] : [{ person: people[seat], name: nameOf(people[seat]), what: doing }]))
   const isPlaying = duel !== null && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd))
 
   const goOn = () => {
@@ -49,7 +55,7 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
   }
   return (
     <>
-      {isPlaying && <Round key={round} view={duel} ready={ready} sight={sight} onEnd={() => (stage === 'over' ? setSeenEnd(true) : sendMove({ type: 'nextRound' }))} onLeave={onLeave} />}
+      {isPlaying && <Round key={round} view={duel} ready={ready} sight={sight} others={others} onEnd={() => (stage === 'over' ? setSeenEnd(true) : sendMove({ type: 'nextRound' }))} onLeave={onLeave} />}
       {(!isPlaying || isSliding) && (
         <Space isLeft={isPlaying} onLeave={onLeave}>
           {(screen, onMenu, isCovered) =>
@@ -62,6 +68,7 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
                   arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, news: null }}
                   onArrange={sendMove}
                   onMenu={onMenu}
+                  others={others}
                 />
                 <Shown sight={sight} isBusy={false} />
               </>
@@ -76,7 +83,7 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
 }
 
 /** One round against one of the others, on the table for two. */
-function Round({ view, ready, sight, onEnd, onLeave }: { view: WarotView; ready: boolean[] | null; sight: OnTable['sight']; onEnd: () => void; onLeave: () => void }) {
+function Round({ view, ready, sight, others, onEnd, onLeave }: { view: WarotView; ready: boolean[] | null; sight: OnTable['sight']; others: Other[]; onEnd: () => void; onLeave: () => void }) {
   const [order, setOrder] = useState<string[]>([])
   const source: WarotSource = {
     view,
@@ -86,6 +93,7 @@ function Round({ view, ready, sight, onEnd, onLeave }: { view: WarotView; ready:
     waits: false,
     next: onEnd,
     isTournament: true,
+    others,
     ready,
     goOn: () => void sendMove({ type: 'meet' }),
     newGame: null,

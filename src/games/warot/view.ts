@@ -3,7 +3,7 @@ import type { Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
 import { HAND_USES, handPerk, handProblem, type HandUse } from './hand'
-import { logFor, numbersFor, shownFor, type LogEntry, type Shown } from './log'
+import { logFor, numbersFor, shownFor, untold, type LogEntry, type Shown } from './log'
 import type { Cost } from './mana'
 import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
@@ -196,7 +196,8 @@ function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[
 
 /** Everything one player can see, and nothing else. */
 export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): WarotView {
-  const { round, phase, opening, turn, turns, quiet, pending, winner, champion, had, wins, log } = state
+  const { round, phase, opening, turn, turns, quiet, pending, winner, champion, had, wins } = state
+  const before = phase === 'between' ? state.before : undefined
   const me = state.players[you]
   // Once a player has seen the cards, they are gone from their view, even while the other is still looking.
   const maySee = pending?.type !== 'look' || pending.seats.includes(you)
@@ -221,8 +222,8 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
       cardsInHand: hand.length,
       lanes: lanes.map((held, lane) => held && seen(state, seat, held, lane, you)),
       lost: lost.map((held) => (seat !== you && isHidden(held) ? null : held.card)),
-      tarots,
-      spare,
+      // What the other one chooses between rounds stays with them until both are done.
+      ...(seat !== you && before ? before[seat] : { tarots, spare }),
       mana,
       tower,
       sore,
@@ -242,6 +243,6 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     had,
     wins,
     actions,
-    log: log.flatMap((entry) => logFor(entry, you) ?? []),
+    log: (before ? untold(state.log, you) : state.log).flatMap((entry) => logFor(entry, you) ?? []),
   }
 }
