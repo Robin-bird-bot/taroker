@@ -1,6 +1,6 @@
 # Phase 10e: the Reaper, watching, and a fuller tournament board
 
-Asked for by Wyatt, 30 December 2026, after playing the tournament. Belongs to `phase-10c.md`, step 5, and `phase-10d.md`; do those first. No plan mode. Ask Wyatt when something is unclear. Do not put a new version online while he and his friends are playing.
+Asked for by Wyatt, 30 December 2026, after playing the tournament. Belongs to `phase-10c.md`, step 5, and `phase-10d.md`; do those first. No plan mode. Ask Wyatt when something is unclear. (Putting it online: see `CLAUDE.md`.)
 
 Open `design/table-prototype.html`. Readable code is in `design/feel/`, pictures are in `design/phase-10e/`.
 

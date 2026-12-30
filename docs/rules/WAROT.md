@@ -3,7 +3,7 @@
 From Wyatt, 26 December 2026. Numbers in **[?n]** point to an open question at the bottom.
 
 ## Goal
-Take rounds until the other player has no cards left in their deck. Two players. With three or four it is a tournament of rounds between two, see "Tournament" below.
+Take rounds until the other player has no cards left in their deck. Two players. With three to five it is a tournament of rounds between two, see "Tournament" below.
 
 ## Setup
 Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards from it to be their deck for the game.
@@ -56,9 +56,9 @@ Using a Joker that is your last card in play loses you the round.
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
 ## Tournament
-Three or four players, from Wyatt, 30 December 2026. Lines marked **[assumed]** are not his yet; see `../phases/phase-10c.md`.
+Three or four players, or up to five in singleplayer with four computer players. From Wyatt, 30 December 2026. Lines marked **[assumed]** are not his yet; see `../phases/phase-10c.md`.
 
-- **Every round is an ordinary round between two players.** With four there are always two rounds going on at the same time
+- **Every round is an ordinary round between two players.** With four there are always two rounds going on at the same time, with five also two and a third against the Reaper
 - **Everybody meets everybody in turn.** Four players: 1-2 and 3-4, then 1-3 and 2-4, then 1-4 and 2-3, then again from the start
 - **An odd number of players:** nobody rests. The one left over plays against the Reaper, see below, and it goes round
 - **What is yours stays with you** from opponent to opponent: your deck, the cards you lost, Tarots, perks
@@ -136,6 +136,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
   - A perk among the choices can be put straight into a slot that fits. That takes it. Taking is final; cancelling the question about two perks on one number takes nothing
   - Ready is possible once a card is taken and there are no more than three Tarots
   - If a Tarot was taken and there are no loose perks, the player is Ready by themselves
+  - The screen shows how many cards of each rank are left in your own deck, never their order. Nobody sees another player's
 
 **The log (Wyatt, 27 December):**
 - Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Hermit", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.

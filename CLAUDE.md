@@ -13,7 +13,15 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - Work on one phase of `docs/ROADMAP.md` at a time. Do not build ahead. Tick items off as they are finished.
 - He may unzip update packages into the project folder. Move their contents where they belong, then delete the leftovers.
 - Commit in small steps with clear messages.
-- End every phase with a report: what was built, a short test list for computer and for phone, assumptions made, then questions.
+- End every phase with a report: what was built, what is online, a short test list for computer and for phone, assumptions made, then questions.
+
+### Updates go out by themselves (Wyatt, 30 December 2026)
+When a step is done and all tests and the build pass: commit, merge into the main branch, push, and put it online with `npm run deploy`. Do not ask first and do not wait, also when somebody may be playing.
+- If a test fails, fix it first. Never put a version online that fails a test
+- After putting it online, open the live address, check that it loads and that both games start. If it is broken, go back to the last working version at once (`docs/ONLINE.md`), then look for the reason
+- Games that are running have to survive it: people reconnect by themselves and find their game as it was. If saved rooms cannot be read any more, they end with a clear message, never with an empty screen
+- Never merge over work that is not yours or that you do not understand. If there is a conflict you cannot settle safely, ask
+- Tell Wyatt what went online
 
 ## Where things are
 - `docs/ROADMAP.md`: phases and what "done" means for each

@@ -60,7 +60,7 @@ Follow `docs/ONLINE.md` with only the app, no rooms yet. Ask Wyatt for his part 
 - **Names.** Search both games for texts with Ash, Vesper, Rook, You or "your opponent" and build them from the seat. "You won the round" on one screen is "Sam won the round" on another
 - **Everything that depended on one person at the table:** skipping a show, the pause until you click, speed, fan size. These belong to a device, not to the game. Skipping on one phone must not skip on another, and nobody waits for someone who has not clicked
 - **Computer players and alarms:** an object has one alarm. Keep a list of what is due in the state and set the alarm for the first. A sleeping or restarted room must carry on where it was: nothing important may live only in memory
-- **A new version while people play** can cut connections. They must come back into the same game. Do not deploy during Wyatt's test
+- **A new version while people play** can cut connections. They must come back into the same game.
 - **Phones:** keep the screen awake during a game where the browser allows it. When the page becomes visible again, connect at once instead of waiting for the next try
 
 ## Test

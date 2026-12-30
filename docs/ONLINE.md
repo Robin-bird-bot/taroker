@@ -47,7 +47,8 @@ They start again at midnight UTC, which is 4 in the afternoon in California in w
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
 
 ## What was learned
-- The address is `https://taroker.taroker.workers.dev`. `npm run deploy` puts a new version there. It cuts connections for a moment, so never during a test
+- The address is `https://taroker.taroker.workers.dev`. `npm run deploy` puts a new version there, whenever a step is done and everything passes (`CLAUDE.md`). It cuts connections for a moment; everybody comes back into the same game by themselves
+- **Back to the last working version:** `npx wrangler deployments list` shows the versions, the newest last. `npx wrangler rollback <version id>` puts an older one back within seconds. Rooms keep what they have stored, so a version that cannot read what a newer one wrote needs care
 - A game can still be stored from before. If what a room or a game writes down changes, `src/online/upToDate.ts` has to bring the old form into the new one, or those games are stuck. Try it with games made by the version that is online
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it

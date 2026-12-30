@@ -1,6 +1,6 @@
 # Phase 10d: one screen for picking a card and placing perks (Warot)
 
-Asked for by Wyatt, 30 December 2026. Belongs to `phase-10c.md`: do it after step 4 there and **before step 5, the tournament**, because it decides when players wait for each other. If the tournament is already begun, do this right after the commit you are on. No plan mode. Ask Wyatt when something is unclear. Do not put a new version online while he and his friends are playing.
+Asked for by Wyatt, 30 December 2026. Belongs to `phase-10c.md`: do it after step 4 there and **before step 5, the tournament**, because it decides when players wait for each other. If the tournament is already begun, do this right after the commit you are on. No plan mode. Ask Wyatt when something is unclear. (Putting it online: see `CLAUDE.md`.)
 
 Read `docs/rules/WAROT.md`, "Between rounds", and `docs/FEEL.md`, "Picking a card and placing perks". Code: `kit`, `between` in `design/feel/warot-tarots-perks-and-log.js` and `design/feel/warot-pick-and-perks.css`. Pictures: `design/phase-10d/`. In `design/table-prototype.html`: win or lose a Warot round, or Test, "Win picks from 3".
 

@@ -41,13 +41,27 @@ Keep each table in its own components and stylesheet. It receives ready-made dat
   - Switching a part off also deselects its cards
 - **Touch:** see "Phone controls" below.
 
+### Keys
+On a computer, both games:
+| Key | What it does |
+|---|---|
+| A, left arrow | Playing cards on or off, like the left round button |
+| D, right arrow | Tarots (Taroker) or items (Warot) on or off, like the right one |
+| Space | Goes round: only playing cards, only Tarots or items, both. From nothing at all: both |
+
+- They work at any time during a game, also while others play. Cards that go away are no longer selected. A soft flick, and the round buttons change with them
+- They do nothing while a window, the altar, a reveal, an ending, a choice of cards, the head to head or the tournament board is open. "Click to continue" keeps Space and Enter for itself
+- A text box keeps its letters. Holding a key does not repeat. Together with Ctrl, Cmd or Alt they do nothing
+- A button that was clicked with the mouse gives up the keyboard, so that Space does not press it again. Someone who walks through the buttons with Tab can still press them with Space
+- Nothing on screen explains the keys
+
 ### Turn, log and panels
-- **Whose turn it is:** a white outline round that player's table portrait, with a small diamond beside their name in Taroker. In Taroker the others are dimmed as well, a light in the player's colour lies under them, and the box above the buttons says it (`FEEL.md`, "Taroker: whose turn, and what the others do").
+- **Whose turn it is:** a white outline round that player's table portrait. In Taroker also a small diamond beside their name, everyone else dimmed, a light along the table's edge and the words in the box by the buttons: see "Taroker: whose turn, and what the others do" in `FEEL.md`.
 - **Log button:** opens a list of what has happened, newest at the bottom, with alternating backgrounds. Warot's detailed log is described in `rules/WAROT.md` and shown in `design/warot-phase-5/`.
 - **Panels** (log, hand list, discard pile and so on) open in the middle over the darkened game and close with a click outside. Nothing stays open during play.
 
 ### Portraits
-Every player, person or computer, is one of the 22 Tarot characters. Wyatt settled the pictures on 29 December 2026; do not redraw or recolour them.
+Every player, person or computer, is one of the 22 Tarot characters. Wyatt settled the pictures on 29 December 2026; do not redraw them. Players can change their colours, see "Your own colours".
 
 **Table portrait:** used in the game itself and wherever someone sits at a table. Chest and up, no border. It wears the player's colour, like the square one. In the picker each player can choose "Card Colors" instead, for themselves and for each computer player; everyone at the table sees that choice. It stands behind the top edge of the table (Taroker) or battlefield (Warot), with its lower edge exactly on the table's edge.
 - `public/art/portraits/table-sheet.png`: a column per character, 0 to 21, and 28 rows of 102 x 88. Four rows for each colour, in the order of the square sheet: as on the card, blue, red, yellow, green, purple, gray. Within a colour: body, head, two rows of loose parts. Empty where a character has fewer parts. In the colours of the card also as single files: `table/NN-name.png` (whole), `-body`, `-a`, `-b`, `-c`
@@ -64,6 +78,12 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - `public/art/portraits/square-sheet.png`: a column per character and seven rows: as on the card, blue, red, yellow, green, purple, gray. Single files: `square/NN-name-colour.png`
 - It always has the player's colour. "As on the card" is for places without a player
 
+**Your own colours** (Wyatt, 30 December 2026). Code: `design/feel/portrait-colors.js`. Pictures: `design/phase-10f/colors-*`, `schemes-*`, `all-schemes.png`, `two-color-bots.png`.
+- **Five slots,** the five colours of the card, the largest part of the portrait first. Shadows belong to a slot and follow it. They are used in the table portrait and in the square one, everywhere
+- **Palette:** 180 colours, a rainbow from left to right with light on top and dark below, 15 hues and 5 rows of muted ones (sand, brown, sage, slate, gray), 9 shades each. 105 are colours Wyatt used on the cards, the rest fill the gaps
+- **Schemes:** Royal, Midnight, Ocean, Frost, Mint, Forest, Ember, Sunset, Autumn, Gold, Rose, Candy, Galaxy, Witch, Coral, Bone, Raven, Blood. Each has a main, a second, an accent, a pale and a dark colour. `tailor` cuts it to the character: dark parts stay dark, pale parts pale, the largest part gets the main colour unless it is a dark one. Changing the character keeps the scheme
+- **Computer players** mostly wear one colour, as before. Two in five have a second one on their next largest part: blue with green or gray, red with yellow or gray, and so on (`DUO`)
+
 **Colours for names, frames and hands:** blue `#5b9bff`, red `#ff5648`, yellow `#f2b632`, green `#63c83e`, purple `#a583ff`, gray `#cfcfd8`. Nobody shares a colour. Choosing one that a computer player has swaps the two.
 
 **The coloured edge:** every portrait has a thin edge in the player's colour. At the table it follows the shape of the character, one pixel of the picture wide, left, right and on top, not along the table. Square portraits have a frame. Whoever's turn it is has a second, light edge (`#fbf1de`) around the first; whoever a Tarot can be aimed at a violet one (`#d9a7ff`). None in the picker's 22 small squares.
@@ -75,11 +95,11 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - The player starts as the Magician in red. Texts about others say "their"
 - `PL`, `FOE`, `rollBots`, `newFoe` in `design/feel/portraits.js`
 
-**Icon in the browser tab:** the Magician. `public/favicon.ico`, `icon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`. The first two have nothing behind the Magician (30 December). The larger ones keep the cream, because a phone's home screen turns see-through black. Replace whatever `index.html` points to now:
+**Icon in the browser tab:** the Magician, without a background. `public/favicon.ico` and `icon-32.png` are see-through. `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` are for the home screen of a phone and have the dark purple of the menus, `#1c0f42`. Replace whatever `index.html` points to now:
 ```html
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 ```
 
 ## Taroker

@@ -302,7 +302,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('#veil')?.remove()});
 // ---------- Warot ----------
 let Q;const red=c=>c.j?c.j===1:c.s==='swords'||c.s==='pentagrams',pw=c=>c.j?0:c.r==='A'?1:rk(c);
 function beats(a,b){const x=pw(a),y=pw(b);if(x===y)return red(a)===red(b)?0:red(a)?1:-1;if(!x||!y)return x?1:-1;if(x===1)return y>10?1:-1;if(y===1)return x>10?-1:1;return x>y?1:-1}
-function warot(){if(TNSEATS)return tourney();TN=null;newFoe(FOEIS);Q={s:[0,1].map(newSide),later_:[],mode:null,show:new Set(),pick:null,busy:false,over:false,items:[{item:1,kind:'x'},{item:2,kind:'x'}]};
+function warot(){if(TNSEATS)return tourney();TN=null;newFoe(FOEIS);if(ROOM.solo)FOEIS=null;Q={s:[0,1].map(newSide),later_:[],mode:null,show:new Set(),pick:null,busy:false,over:false,items:[{item:1,kind:'x'},{item:2,kind:'x'}]};
   Q.wins=[0,0];const me=Q.s[0];if(!me.d.some(c=>c.j))me.d[0]={j:2};me.d.sort((a,b)=>(a.j?1:0)-(b.j?1:0));LOG=[{k:'pre',items:[]}];Q.round=1;fan.show={a:true,b:true};Q.busy=true;showWarot();say(' ');safely(duel({first:1,from:[0,0],to:Q.s.map(cardsOf),was:[0,0],now:[0,0]}).then(firstTarot).then(()=>{newRound(1);deal();return dealShow()}))}
 let LX,LY,LW;
 function showWarot(){const d=MODE==='desk',l=MODE==='land',P=MODE==='port',cx=M.w/2,x=(HH-M.h);

@@ -5,7 +5,7 @@ Decided with Wyatt, 29 December 2026. Both games. Look and clicks: the front doo
 ## Getting there
 - First screen, main menus and every window: `../MENUS.md`
 - **Multiplayer** in a game's main menu shows the open tables of that game and a New Table button. When none are open, it makes a new table right away
-- **You:** a name of up to 12 letters, numbers, spaces, `'` and `-`, one of the 22 characters, a colour, and whether you sit at the table in that colour or in the colours of your card. Without a name you are called after your character. Remembered on the device
+- **You:** a name of up to 12 letters, numbers, spaces, `'` and `-`, one of the 22 characters, a colour, and whether you sit at the table in that colour or in the colours of your card, or in five colours of your own (`../TABLES.md`, "Your own colours"), which everybody at the table sees. Without a name you are called after your character. Remembered on the device
 
 ## A table
 On screen it is always called a table. In the code, and in the rest of this file where it helps, a table with its people is a room.

@@ -20,7 +20,7 @@ Settled with Wyatt, 29 December 2026. Everything here works in `design/table-pro
 
 ## Main menu, one for each game
 - Your own character large behind a table, with a turning ring behind it: a seven-pointed star with stars on it for Taroker, a wheel of swords for Warot. Below it a plate with your name and a small pen. Both open **You**
-- Two large Tarot cards: **Singleplayer** and **Multiplayer**. Moon and Sun for Taroker, Death and Chariot for Warot. Singleplayer goes to Taroker's setup screen, or to Warot's head to head (`FEEL.md`)
+- Two large Tarot cards: **Singleplayer** and **Multiplayer**. Moon and Sun for Taroker, Death and Chariot for Warot. Singleplayer goes to Taroker's setup screen, or to a small table in Warot, see below
 - Three small buttons with pixel icons: **Gallery, Shop, Settings**. Under the table on a computer, along the bottom on an upright phone, on the right on a sideways one
 - Windows opened from here are tinted purple or red like the game they belong to
 - A new player starts as the **Magician in red**
@@ -55,6 +55,23 @@ A market stall that is closed: striped awning, dark shelves with shapes you can 
 
 ## You
 Name, the 22 characters in your colour, how you will sit at the table, six colours, Player Color or Card Colors.
+
+## You
+Name, portrait, the six player colours and "Player Color" or "Card Colors" as before. The part beside them has three pages: **Character, Schemes, Colors.** The same in Taroker's Players page for computer players. Pictures: `design/phase-10f/schemes-*`, `colors-*`.
+- **Schemes:** your own character in all 18, with their names. One click puts it on
+- **Colors:** your five colours as large swatches, below them the whole palette as one field without gaps. Click one of the five, and that part of the portrait flashes white twice; click a colour, and it changes at once. **Reset** goes back to the look of your player colour
+- "Player Color" and "Card Colors" also take off colours of your own. Neither is lit while you wear some
+- In Character all 22 are shown in the colours you wear
+- On an upright phone the portrait stays at the top while the palette scrolls, and the palette is turned: a row for each hue, light on the left. On phones the name field is only on the first page
+- Off: no flashing
+
+## Singleplayer in Warot
+The table from Multiplayer without anything about friends: no QR code, link, password, crown or watchers. You on the left, then the computer players, dark with a chip. Pictures: `design/phase-10f/singleplayer-*`.
+- **Plus** adds a computer player, up to four **[assumed: five players with you]**. **Minus** on a computer player takes them away; the last one stays. How many there are is remembered on this device, one the first time
+- They are new every time: random characters and colours, never yours and never the same twice
+- The title is "Warot" with one and "Warot Tournament" from two on (`rules/WAROT.md`)
+- **Start** begins. The one who sits there is the one you meet. After a tournament you come back to this table with as many new ones; after a game against one, Play Again goes straight on against somebody new, as before
+- Back leads to the main menu
 
 ## Open tables, and the table
 - **Open Tables:** one wide row per table in the host's colour: the host's square portrait, "Sam's Table", the game in small capitals, a gold lock if there is a password, and a small square for every seat, filled or empty. New Table is at the top right. **A table that is being played** is darker, below the open ones, with a yellow eye and "Watch"; on an upright phone only the eye. Pictures: `design/phase-10e/list-*`

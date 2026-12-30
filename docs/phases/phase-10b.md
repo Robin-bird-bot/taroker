@@ -8,7 +8,7 @@ There is no plan to approve, so do not use plan mode. Ask Wyatt questions whenev
 1. Finish the step of phase 10 you are on
 2. Do step 1 below. It takes the place of phase 10's step 2 ("Characters and front door"). If that one is already built, change it to what the documents here say
 3. Go on with phase 10 until Taroker works online
-4. Then steps 2 to 6 below, one after another. Each is finished and committed before the next begins. **Do not put a new version online while Wyatt and his friends are playing**
+4. Then steps 2 to 6 below, one after another. Each is finished and committed before the next begins. (Putting it online: see `CLAUDE.md`)
 
 ## Files
 | What | Where |

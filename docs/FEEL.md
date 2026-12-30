@@ -252,8 +252,19 @@ One screen between rounds, `kit` in `design/feel/warot-tarots-perks-and-log.js`,
 - **Picking a perk** lights every slot it can go into with a yellow frame, full ones too. A click there puts it in: ring, sparks, a small clash
 - **Take:** the other cards burn away, yours flies down to the rest, and your Tarots and slots grow into the free room. A perk that fits an empty slot is picked already, so the next click places it
 - Name and full text of whatever is picked or pointed at stand above the buttons. That space is always there, so nothing moves
+- **Four Tarots** stand two by two on an upright phone, in one row elsewhere
 - Delete, the question about two perks on one number, and "Delete a Tarot" with four of them stay as they were
 - Off: no movement, marks and frames stay
+
+### Your deck by rank
+How many cards of each rank are left in your deck, so that you see which perks will do nothing and which will do the most. Never in which order. Only your own, and only on this screen. Pictures: `design/phase-10f/deck-by-rank-*`.
+
+- **Computer and sideways phone:** a list at the left edge, Ace to King from top to bottom: the rank, a little bone-coloured card for each one you have, the number. On a computer with "Your deck" above it
+- **Upright phone:** thirteen small columns above the text, cards stacked upwards, the number on top and the rank below
+- **Pointing at a perk or picking it** lights its ranks in gold and dims the rest. A rank you have none of lights up **red** with its 0. "Which perk keeps the 7s?" lights the 7s
+- A rank with no cards is dim. More than four of a rank, from 2s that changed, make all the little cards narrower
+- Jokers are left out, because no perk works on them
+- The little cards pop in one rank after another when the screen opens. Off: there at once
 
 ## Piles, both games
 - Each pile is a stack seen straight on and tilted back, with the card edges showing along the bottom. It gets shorter and taller with the number of cards in it
@@ -261,7 +272,7 @@ One screen between rounds, `kit` in `design/feel/warot-tarots-perks-and-log.js`,
 - **Drawing:** cards leave the pile one at a time, turn over in the air and come down into their place in the fan, each with a sliding sound. Dealing a round works the same way
 
 ## Head to head (Warot)
-Between pressing Singleplayer or Start and the first Tarot choice, and again after every round before the next choice of cards. Code: `design/feel/warot-head-to-head.js` (`duel`). Pictures: `design/phase-10/head-to-head-*`.
+Between pressing Start and the first Tarot choice, and again after every round before the next choice of cards. Code: `design/feel/warot-head-to-head.js` (`duel`). Pictures: `design/phase-10/head-to-head-*`.
 
 **What it shows:** the screen split by the slanted line of the first screen, each half a dark sky in that player's colour. You on the left, the other player on the right, on an upright phone you below and they above. Large table portraits behind a table edge, the name, the pile of cards in the player's colour with **the number of cards they have left**, and between them the rounds each has won. The cards decide the game; the score is only for show.
 - **The right half is the left one in a mirror:** pile outside, number inside. On an upright phone the upper table hangs from the top of the screen, with its edge downwards
@@ -285,6 +296,8 @@ Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tour
 - **Out:** grey, with "Out" where the Tarots were
 - **Below:** each pair as two portraits with "vs" between them, yours first and in a light frame. The Reaper stands there like anyone else
 - **What someone is doing** is a small sign on their portrait, see "Who is doing what"
+
+- **Five players** (singleplayer): the rows are lower and everything in them is a little smaller; on a sideways phone the small words under the numbers go. The three pairs stand in one line, on phones as portraits without names, and Watch is only the yellow eye. Pictures: `design/phase-10f/five-players-*`
 
 **What happens:** the rows fly in from both sides. The numbers run from what the board showed last time to what they are now: cards tick down one by one with a puff, wins and losses jump up with a coin. Then the rows change places. Somebody who is now out flashes and turns grey. Then the pairs land, and "Click to continue".
 
