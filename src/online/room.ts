@@ -137,6 +137,7 @@ function newsOf(room: Room, now: number): RoomNews {
     game,
     settings,
     isPlaying,
+    table: play && room.games,
     host: hostOf(room, now),
     seats: room.seats.map((seat): RoomSeat => ({
       person: seat.person,

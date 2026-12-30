@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { skipDone, STOPPED } from '../feel/run'
+import { hurry, skipDone, skipShow, STOPPED } from '../feel/run'
+
+/** With more than this waiting, the table jumps to how things stand now. */
+const FAR = 3
 
 /**
  * Plays what happened between two views of a game. The rules have already finished the move: `to` is how things
@@ -12,9 +15,10 @@ export type Play<View> = (from: View, to: View, set: (view: View) => void) => Pr
 /**
  * What the table shows, which can lag a little behind the game while something is being played out.
  * `busy` is true until the table has caught up. A show that is cut short simply ends on the newest view.
- * `before` is how a table that has just been set up looks at first, if that is not the newest view.
+ * `before` is how a table that has just been set up looks at first, if that is not the newest view, and `isNothing`
+ * whether there is nothing to show between two views.
  */
-export function useShow<View>(latest: View, play: Play<View>, before?: () => View | null): { view: View; busy: boolean } {
+export function useShow<View>(latest: View, play: Play<View>, { before, isNothing }: { before?: () => View | null; isNothing?: (from: View, to: View) => boolean } = {}): { view: View; busy: boolean } {
   /** What is on the table, and the newest view it has caught up with. */
   const [shown, setShown] = useState(() => {
     const first = before?.() ?? latest
@@ -35,7 +39,15 @@ export function useShow<View>(latest: View, play: Play<View>, before?: () => Vie
     // React must finish drawing before anything here can put a new view on the table.
     await Promise.resolve()
     while (alive.current && queue.current.length > 0) {
+      // In a room others can be faster than what is shown here. A little behind, it goes faster. Far behind, it jumps.
+      if (queue.current.length > FAR) {
+        from = queue.current.at(-1)!
+        queue.current = []
+        show(from, from)
+        continue
+      }
       const to = queue.current.shift()!
+      hurry(queue.current.length > 0)
       let rest: View | void = undefined
       try {
         rest = await play(from, to, show)
@@ -47,13 +59,18 @@ export function useShow<View>(latest: View, play: Play<View>, before?: () => Vie
       from = rest ?? to
       show(from, to)
     }
+    hurry(false)
     running.current = false
   })
 
   useEffect(() => {
     if (latest === last.current) return
     last.current = latest
+    const waiting = queue.current.at(-1)
+    if (waiting && isNothing?.(waiting, latest)) queue.current.pop()
     queue.current.push(latest)
+    if (running.current && queue.current.length > FAR) skipShow()
+    else if (running.current && waiting) hurry(true)
     void run()
   }, [latest])
   useEffect(() => {

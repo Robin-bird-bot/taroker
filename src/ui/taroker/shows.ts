@@ -43,8 +43,9 @@ import { FX, quickShow, rollScore, scoreHandShow, type ShowCard } from './scorin
 
 export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
   const { you } = to
-  if (to.phase === 'themes' || isRearranged(from, to)) return
-  if (from.phase === 'themes') await foldBanners()
+  if (isRearranged(from, to)) return
+  if (from.phase === 'themes' && (to.phase !== 'themes' || to.themes)) await foldBanners()
+  if (to.phase === 'themes') return
   const isNewRound = from.isUndealt === true || from.round !== to.round || from.tiebreak !== to.tiebreak
   // At the altar the next click works at once.
   if (!isNewRound && isAtAltar(from) && isAtAltar(to)) return altarMoved(from, to, set)
@@ -162,7 +163,7 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
 }
 
 /** You only put your hand in another order. The table shows that already. */
-function isRearranged(from: TarokerScene, to: TarokerScene): boolean {
+export function isRearranged(from: TarokerScene, to: TarokerScene): boolean {
   const [before, after] = [from, to].map(({ hand }) => hand.map(keyOf))
   return from.log.length === to.log.length && before.join() !== after.join() && [...before].sort().join() === [...after].sort().join()
 }

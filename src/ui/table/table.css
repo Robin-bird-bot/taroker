@@ -457,6 +457,23 @@
 .menu-panel p {
   font-size: calc(1.5 * var(--f));
 }
+.leave-panel {
+  display: grid;
+  gap: calc(1.6 * var(--u));
+  width: min(100vw - 24px, max(36 * var(--f), 300px));
+  text-align: center;
+}
+.leave-panel h2 { font: calc(3.4 * var(--f)) / 1 Alagard, DotGothic, serif; }
+.leave-panel p { font-size: calc(1.7 * var(--f)); }
+.leave-panel div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(1.2 * var(--u));
+}
+.leave-panel .tb {
+  min-height: 44px;
+  height: calc(5 * var(--u));
+}
 .pile-panel {
   --card-w: calc(9 * var(--u));
   display: flex;

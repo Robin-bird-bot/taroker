@@ -2,30 +2,36 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { kick } from '../feel/moves'
 import { level } from '../feel/run'
 import { sound } from '../feel/sound'
+import { CODE_LENGTH as CODE } from '../../online/messages'
 import { goBack } from '../router'
 import { Night, PageBox } from './Night'
 
 const GREEN = '#3fc79a'
-/** Four letters, none of them a vowel. */
-export const CODE = 4
 
-/** The boxes for a room's code. The fourth letter joins, so there is no button. `onCode` says what went wrong, if anything did. */
-export function Join({ onCode }: { onCode: (code: string) => Promise<string | null> }) {
+interface Props {
+  /** Says what went wrong, if anything did. */
+  onCode: (code: string) => Promise<string | null>
+  /** A link has led here that did not work. */
+  problem?: string
+}
+
+/** The boxes for a room's code. The fourth letter joins, so there is no button. */
+export function Join({ onCode, problem }: Props) {
   const back = () => goBack({ screen: 'menu' })
   return (
     <Night title="Join a Room" onBack={back}>
       {() => (
         <PageBox name="Join a Room" color={GREEN} className="join" onBack={back}>
-          <Boxes onCode={onCode} />
+          <Boxes onCode={onCode} problem={problem} />
         </PageBox>
       )}
     </Night>
   )
 }
 
-function Boxes({ onCode }: { onCode: (code: string) => Promise<string | null> }) {
+function Boxes({ onCode, problem: first = '' }: Props) {
   const [typed, setTyped] = useState('')
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState(first)
   const [isBusy, setBusy] = useState(false)
   const boxes = useRef<HTMLLabelElement>(null)
   const input = useRef<HTMLInputElement>(null)

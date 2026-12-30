@@ -97,8 +97,8 @@ describe('the order of your hand', () => {
   })
   it('always names every card for the game', () => {
     const state = dark([1])
-    expect(orderFor(state, 0, ['wands-2', 'gone', 'swords-K'])).toEqual(['wands-2', 'swords-K', 'blind-501', 'swords-9', 'pentagrams-4'])
-    expect(act(state, { type: 'arrange', seat: 0, order: orderFor(state, 0, ['wands-2', 'gone', 'swords-K']) }).players[0].hand.map(keyOf)).toEqual(['wands-2', 'swords-K', 'blind-501', 'swords-9', 'pentagrams-4'])
+    expect(orderFor(taroker.viewFor(state, 0), ['wands-2', 'gone', 'swords-K'])).toEqual(['wands-2', 'swords-K', 'blind-501', 'swords-9', 'pentagrams-4'])
+    expect(act(state, { type: 'arrange', seat: 0, order: orderFor(taroker.viewFor(state, 0), ['wands-2', 'gone', 'swords-K']) }).players[0].hand.map(keyOf)).toEqual(['wands-2', 'swords-K', 'blind-501', 'swords-9', 'pentagrams-4'])
   })
 })
 

@@ -6,7 +6,8 @@ import type { Screen } from './screen'
 interface Props {
   screen: Screen
   onClose: () => void
-  onNewGame: () => void
+  /** Not in a room: there the next game begins when everyone is back in it. */
+  onNewGame?: () => void
   onLeave: () => void
   /** New game first asks what it should be like. */
   isAsking?: boolean
@@ -23,18 +24,24 @@ export function MenuPanel({ screen, onClose, onNewGame, onLeave, isAsking, onTes
         <button className="tb go named gems" onClick={onClose}>
           Keep playing
         </button>
-        <button className="tb named" onClick={onNewGame}>
-          New game
-        </button>
+        {onNewGame && (
+          <button className="tb named" onClick={onNewGame}>
+            New game
+          </button>
+        )}
         <button className="tb named" onClick={onLeave}>
-          Main menu
+          {onNewGame ? 'Main menu' : 'Leave the game'}
         </button>
         {onTest && (
           <button className="tb named" onClick={onTest}>
             Test
           </button>
         )}
-        <p className="dim">{isAsking ? 'New game shows the settings first. This one goes on until you press Ready there.' : 'New game ends this one.'} Your game is saved after every move, so you can leave at any time and continue later.</p>
+        {onNewGame ? (
+          <p className="dim">{isAsking ? 'New game shows the settings first. This one goes on until you press Ready there.' : 'New game ends this one.'} Your game is saved after every move, so you can leave at any time and continue later.</p>
+        ) : (
+          <p className="dim">The others go on while this is open. If you lose the connection, the computer plays for you after 30 seconds, until you are back.</p>
+        )}
       </div>
       <div>
         <SettingsList />

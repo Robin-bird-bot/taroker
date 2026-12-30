@@ -20,7 +20,7 @@ interface Props {
   onClose: () => void
   onTake: TableActions['take']
   onOpen: (panel: PanelName) => void
-  onNewGame: () => void
+  onNewGame?: () => void
   onLeave: () => void
 }
 
@@ -29,7 +29,7 @@ export function TablePanel({ panel, data, scene, screen, onClose, onTake, onOpen
   const shared = { screen, onClose }
   switch (panel) {
     case 'menu':
-      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} isAsking onTest={TestPanel ? () => onOpen('test') : undefined} />
+      return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} isAsking onTest={TestPanel && onNewGame ? () => onOpen('test') : undefined} />
     case 'test':
       return (
         TestPanel && (

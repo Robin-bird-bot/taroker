@@ -216,3 +216,131 @@
 .join .door-note { min-height: calc(1.35 * 1.65 * var(--f)); }
 .upright .code i { width: calc(9.4 * var(--u)); height: calc(11.4 * var(--u)); font-size: calc(7.6 * var(--u)); }
 .setup.upright .how h2 { font-size: calc(5 * var(--f)); }
+
+/* ---------- The room ---------- */
+.setup .setup-box.room {
+  width: min(95vw, calc(118 * var(--u)));
+  gap: calc(2.4 * var(--u));
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3.2 * var(--u));
+}
+.qr {
+  display: block;
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+.setup .copy-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--u);
+  min-width: calc(19 * var(--f));
+  min-height: 44px;
+  padding: calc(1.4 * var(--f)) calc(1.8 * var(--f));
+}
+.room-seats {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-seat {
+  position: relative;
+  flex: 0 1 calc(27 * var(--u));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.setup .room-you {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  background: none;
+  box-shadow: none;
+  border-bottom: calc(0.7 * var(--u)) solid var(--c);
+}
+.room-seat > b {
+  display: flex;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  padding-top: calc(1.2 * var(--u));
+  color: var(--c);
+  font: calc(2.8 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+}
+.room-seat > b .pixel-picture { height: 1em; }
+.room-seat > b .pixel-picture[aria-label='Host'] { color: #f2b632; }
+.room-seat.computer .folk { filter: grayscale(0.85) brightness(0.5); }
+.room-seat.computer > b { color: color-mix(in srgb, var(--c) 45%, #6d7196); }
+.room-seat.person.away .folk { filter: grayscale(1) brightness(0.42); }
+.setup .room-remove {
+  position: absolute;
+  right: var(--u);
+  top: 0;
+  width: calc(4 * var(--f));
+  height: calc(3.4 * var(--f));
+  font-size: calc(2 * var(--f));
+}
+.setup .room-remove::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+.room-seat.add {
+  align-self: stretch;
+  justify-content: center;
+}
+.setup .room-seat.add button {
+  width: max(44px, calc(8 * var(--u)));
+  height: max(44px, calc(8 * var(--u)));
+  font-size: calc(5 * var(--f));
+}
+.setup .room-start {
+  flex: none;
+  height: calc(9 * var(--u));
+  background: color-mix(in srgb, #3fc79a 62%, #0d0e19);
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #05050b;
+  text-transform: none;
+}
+.room-start b {
+  color: #fff6e6;
+  font: calc(4.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-shadow: 0 calc(0.25 * var(--u)) 0 #0d2a22;
+}
+/* Whoever is not the host can look at the settings, and nothing else */
+.setup.look .setup-reset { visibility: hidden; }
+.setup.look .setup-page :is(button, input) { pointer-events: none; }
+
+.setup.sideways .setup-box.room { gap: var(--u); }
+.sideways .invite { gap: calc(2 * var(--u)); }
+.sideways .code.big i { width: calc(7 * var(--u)); height: calc(8.4 * var(--u)); font-size: calc(5.8 * var(--u)); }
+.sideways .qr { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+.sideways .room-seat { flex-basis: calc(19 * var(--u)); }
+.sideways .room-seat > b { padding-top: calc(0.7 * var(--u)); font-size: calc(2 * var(--f)); }
+.setup.sideways :is(.room-start, .dots) { height: calc(6.4 * var(--u)); }
+.sideways .room-start b { font-size: calc(2.6 * var(--f)); }
+
+.upright .invite { flex-wrap: wrap; gap: calc(2 * var(--u)); }
+.upright .code.big { flex: 0 0 100%; }
+.upright .room-seats { flex-wrap: wrap; row-gap: calc(1.6 * var(--u)); }
+.upright .room-seat { flex: 0 0 46%; }
+/* Not as high: the code and Copy Link beside the QR code */
+.upright .short .invite {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: calc(1.4 * var(--u)) calc(2 * var(--u));
+}
+.upright .short .code.big { gap: calc(0.9 * var(--u)); }
+.upright .short .code.big i { width: calc(6.7 * var(--u)); height: calc(8 * var(--u)); font-size: calc(5.6 * var(--u)); }
+.upright .short .qr { grid-column: 2; grid-row: 1 / 3; width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+.setup.upright .setup-box.short { gap: calc(1.4 * var(--u)); }
+.upright .short .room-seats { row-gap: var(--u); }
+.setup.upright .short :is(.room-start, .dots) { height: calc(8 * var(--u)); }

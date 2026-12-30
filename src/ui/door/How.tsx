@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { GAME_INFO, type Game } from '../../data'
 import type { Person } from '../../engine/people'
 import { sound } from '../feel/sound'
@@ -13,7 +13,7 @@ import { BackButton, Night, useRollOpen } from './Night'
 const TALL = { computer: 17.25, sideways: 12.9, upright: 13.8 }
 
 /** After choosing a game: alone, or with friends. */
-export function How({ game, onFriends }: { game: Game; onFriends: (game: Game) => void }) {
+export function How({ game, onFriends }: { game: Game; onFriends: (game: Game) => Promise<string | null> }) {
   const back = () => goBack({ screen: 'menu' })
   return (
     <Night title={GAME_INFO[game].name} onBack={back}>
@@ -22,7 +22,9 @@ export function How({ game, onFriends }: { game: Game; onFriends: (game: Game) =
   )
 }
 
-function Ways({ game, screen, onBack, onFriends }: { game: Game; screen: Screen; onBack: () => void; onFriends: () => void }) {
+function Ways({ game, screen, onBack, onFriends }: { game: Game; screen: Screen; onBack: () => void; onFriends: () => Promise<string | null> }) {
+  const [problem, setProblem] = useState('')
+  const isBusy = useRef(false)
   const box = useRollOpen<HTMLDivElement>()
   const [you, ash, vesper] = useMyPeople()
   const canContinue = { taroker: taroker.useCanContinue(), warot: warot.useCanContinue() }[game]
@@ -48,8 +50,16 @@ function Ways({ game, screen, onBack, onFriends }: { game: Game; screen: Screen;
       <div className="door-games">
         {way('Alone', '#9a5fe0', [you], alone)}
         {way('With Friends', '#3fc79a', game === 'warot' ? [you, ash] : [ash, you, vesper], () => {
+          if (isBusy.current) return
+          isBusy.current = true
           sound.pick(6)
-          onFriends()
+          setProblem('')
+          void onFriends().then((wrong) => {
+            isBusy.current = false
+            if (!wrong) return
+            sound.drop()
+            setProblem(wrong)
+          })
         })}
       </div>
       {canContinue && (
@@ -63,6 +73,11 @@ function Ways({ game, screen, onBack, onFriends }: { game: Game; screen: Screen;
         >
           <b>Continue your game</b>
         </button>
+      )}
+      {problem && (
+        <p className="door-note" role="status">
+          {problem}
+        </p>
       )}
     </div>
   )

@@ -17,14 +17,14 @@ interface Props {
   screen: Screen
   onClose: () => void
   onOpen: (panel: PanelName) => void
-  onNewGame: () => void
+  onNewGame?: () => void
   onLeave: () => void
 }
 
 /** Whatever is open over the table. */
 export function TablePanel({ panel, view, data, screen, onClose, onOpen, onNewGame, onLeave }: Props) {
   const shared = { screen, onClose }
-  if (panel === 'menu') return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} onTest={TestPanel ? () => onOpen('test') : undefined} />
+  if (panel === 'menu') return <MenuPanel {...shared} onNewGame={onNewGame} onLeave={onLeave} onTest={TestPanel && onNewGame ? () => onOpen('test') : undefined} />
   if (panel === 'log') return <Log view={view} {...shared} />
   if (panel === 'test') return <Suspense>{TestPanel && <TestPanel {...shared} />}</Suspense>
   const { name, lost } = panel === 'yourLost' ? data.players.you : data.players.them

@@ -1,0 +1,47 @@
+/* The window over a dimmed table while the connection is gone, and three dots that wait for something */
+.reconnecting {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  background: #07070fb8;
+  animation: reconnecting 0.5s steps(1) backwards;
+}
+@keyframes reconnecting {
+  from { opacity: 0; }
+}
+.reconnecting .box {
+  --line: #3a4163;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.8 * var(--u));
+  padding: calc(3.4 * var(--u)) calc(6 * var(--u)) calc(1 * var(--u));
+  background: #12131f;
+  color: #fff6e6;
+  font: calc(4 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.reconnecting .pixel-picture {
+  height: calc(7 * var(--u));
+  color: #f2b632;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  height: calc(9 * var(--u));
+}
+.dots i {
+  width: calc(1.5 * var(--u));
+  height: calc(1.5 * var(--u));
+  background: #fff6e6;
+  animation: dots 1.2s steps(1) infinite;
+}
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dots {
+  0%, 60% { translate: 0 0; opacity: 0.35; }
+  30% { translate: 0 calc(-1 * var(--u)); opacity: 1; }
+}

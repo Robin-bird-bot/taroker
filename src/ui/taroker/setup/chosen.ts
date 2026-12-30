@@ -34,7 +34,18 @@ function read(): string | null {
   }
 }
 let current = parseChosen(read())
+/** In a room everyone sees the settings of the room. Only its host has `onChange`. */
+interface InRoom {
+  settings: GameSettings
+  onChange: ((settings: GameSettings) => void) | null
+}
+let room: { chosen: Chosen; onChange: InRoom['onChange'] } | null = null
 const listeners = new Set<() => void>()
+const tell = () => listeners.forEach((listener) => listener())
+export function chooseFor(next: InRoom | null) {
+  room = next && { chosen: { seats: NORMAL.seats, settings: next.settings }, onChange: next.onChange }
+  tell()
+}
 const set = (next: Chosen) => {
   current = next
   try {
@@ -42,18 +53,24 @@ const set = (next: Chosen) => {
   } catch {
     // Not saved. The choices still apply until the page is closed.
   }
-  listeners.forEach((listener) => listener())
+  tell()
 }
 
-export const chosen = () => current
+export const chosen = () => room?.chosen ?? current
 export const chooseSeats = (seats: number) => {
   if (seats >= MIN_PLAYERS && seats <= MAX_PLAYERS) set({ ...current, seats })
   return current.seats === seats
 }
 /** Changes something, unless a game cannot be played like that. Says whether it did. */
 export function choose(change: Partial<GameSettings>): boolean {
-  const settings = { ...current.settings, ...change }
+  if (room && !room.onChange) return false
+  const settings = { ...chosen().settings, ...change }
   if (settingsProblem(settings)) return false
+  if (room) {
+    room.chosen = { ...room.chosen, settings }
+    room.onChange!(settings)
+  }
+  // What a host chooses is remembered for the next time as well.
   set({ ...current, settings })
   return true
 }

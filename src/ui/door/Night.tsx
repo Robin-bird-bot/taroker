@@ -11,7 +11,7 @@ import './door.css'
 const NIGHT = 230
 
 /** A screen that is not a table: a quiet starry sky with windows in the middle. Escape goes back. */
-export function Night({ title, onBack, children }: { title: string; onBack?: () => void; children: (screen: Screen) => ReactNode }) {
+export function Night({ title, onBack, className = '', children }: { title: string; onBack?: () => void; className?: string; children: (screen: Screen) => ReactNode }) {
   const [box, screen] = useScreen()
   const { effects } = useSettings()
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
@@ -28,7 +28,7 @@ export function Night({ title, onBack, children }: { title: string; onBack?: () 
       {screen && <Stars hue={NIGHT} screen={screen} />}
       <div ref={box} className="table-room">
         {screen && (
-          <div className={`setup ${screen.shape}`} style={screenStyle(screen)}>
+          <div className={`setup ${screen.shape} ${className}`} style={screenStyle(screen)}>
             {children(screen)}
           </div>
         )}

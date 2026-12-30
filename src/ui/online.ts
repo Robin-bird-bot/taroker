@@ -1,0 +1,275 @@
+import { useSyncExternalStore } from 'react'
+import type { Game } from '../data'
+import { Connection, type Line, type Sight, type Status } from '../online/connection'
+import { codeIn } from './router'
+import type { Refusal, RoomNews, ToRoom } from '../online/messages'
+import { chosen } from './taroker/setup/chosen'
+import { sound } from './feel/sound'
+import { myPeople, sitDown } from './table/people'
+
+/*
+ * The room this device is in, if any: what it knows of it, and what of the game is on the table. The rules run on the
+ * server. Whatever a table does goes there and comes back as something new to see.
+ */
+
+/** A game as it lies on the table here. That can be a little behind the room, while somebody still looks at a result. */
+export interface OnTable {
+  /** Another one: the table is set up anew, because it is another game or a gap that nobody has seen. */
+  id: string
+  /** It begins now, so its first round is still to be dealt. */
+  isNew: boolean
+  sight: Sight
+  /** When it came, for the time that is left. */
+  at: number
+  news: RoomNews
+}
+export interface Online {
+  code: string
+  status: Status
+  why: Refusal | null
+  news: RoomNews | null
+  you: number
+  table: OnTable | null
+}
+
+let connection: Connection | null = null
+let table: OnTable | null = null
+/** The room has gone on while this device still shows how a round or a game ended. */
+let held: OnTable | null = null
+let heldFor: ReturnType<typeof setTimeout> | undefined
+/** So long can anybody go on looking at a result after somebody else has pressed on. */
+const LONGEST_LOOK = 8_000
+/** Next was pressed here, so nothing is held back until it has happened. */
+let goesOn = false
+/** A move is on its way. One at a time. */
+let isWaiting = false
+let gaps = 0
+
+let current: Online | null = null
+const listeners = new Set<() => void>()
+function tell() {
+  if (!connection) current = null
+  else {
+    const { code, status, why, news, you } = connection
+    current = { code, status, why, news, you, table }
+  }
+  // Everyone at the table, as they were in this game.
+  sitDown(table && table.news.seats.map(({ person, away }) => ({ ...person, away })), table ? (table.sight.view as unknown as { you: number }).you : 0)
+  listeners.forEach((listener) => listener())
+}
+
+const phaseOf = ({ view }: Sight) => (view as unknown as { phase: string }).phase
+const isResult = (sight: Sight) => phaseOf(sight) === 'roundEnd' || phaseOf(sight) === 'gameOver'
+const sameView = (one: Sight, two: Sight) => one.game === two.game && JSON.stringify(one.view) === JSON.stringify(two.view)
+
+function lay(next: OnTable | null) {
+  clearTimeout(heldFor)
+  held = null
+  goesOn = false
+  table = next
+}
+function onSight(sight: Sight) {
+  isWaiting = false
+  const news = connection!.news!
+  const isSameGame = table?.sight.game === sight.game
+  // What came while there was no connection has not been seen. Then it is shown as it is now.
+  const isGap = !table || (sight.isFresh && !sameView(table.sight, sight))
+  const next: OnTable = {
+    id: isGap || !isSameGame ? `${sight.game} ${++gaps}` : table!.id,
+    isNew: !sight.isFresh && !isSameGame,
+    sight, news, at: performance.now(),
+  }
+  const isLooking = table !== null && isResult(table.sight) && !goesOn && (!isSameGame || phaseOf(sight) !== phaseOf(table.sight))
+  if (isLooking && !isGap) {
+    if (!held) heldFor = setTimeout(() => (lay(held), tell()), LONGEST_LOOK)
+    // A new game that has gone on a little in the meantime still has to be dealt.
+    held = held?.sight.game === sight.game ? { ...next, id: held.id, isNew: held.isNew } : next
+  } else lay(next)
+  tell()
+}
+
+/** The version of the app: the name of its main file, which is another one each time. While it is being built there is none. */
+const version = () => document.querySelector<HTMLScriptElement>('script[src*="/index-"]')?.src.match(/(index-[\w-]+)\.js/)?.[1] ?? ''
+
+function kept(storage: 'localStorage' | 'sessionStorage', key: string, value?: string): string | null {
+  try {
+    if (value !== undefined) window[storage].setItem(key, value)
+    return window[storage].getItem(key)
+  } catch {
+    // Without storage a room is left when the page is closed.
+    return null
+  }
+}
+const TAB = 'taroker.tab'
+const KEYS = 'taroker.rooms'
+/** How many rooms a device can come back to. */
+const MANY = 8
+const anyText = () => [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+let tab: string | null = null
+const thisTab = () => (tab ??= kept('sessionStorage', TAB) ?? kept('sessionStorage', TAB, anyText()) ?? anyText())
+const keysOf = (storage: 'localStorage' | 'sessionStorage'): [code: string, key: string][] => {
+  try {
+    const saved: unknown = JSON.parse(kept(storage, KEYS) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((each) => Array.isArray(each) && each.length === 2) : []
+  } catch {
+    return []
+  }
+}
+
+const server = (path: string) => new URL(`./api/rooms${path}`, document.baseURI)
+function dial(code: string): Line {
+  const address = server(`/${code}`)
+  address.protocol = address.protocol.replace('http', 'ws')
+  const socket = new WebSocket(address)
+  return socket as unknown as Line
+}
+
+/** Goes into a room, or stays in it. */
+export function enter(code: string) {
+  if (connection?.code === code && connection.status !== 'left') return
+  leaveRoom()
+  connection = new Connection(
+    code,
+    {
+      dial,
+      person: () => myPeople()[0],
+      tab: thisTab(),
+      version: version(),
+      // The window's own seat first. A new window has none, and tries the last one of this device.
+      keyFor: (of) => (['sessionStorage', 'localStorage'] as const).flatMap(keysOf).find(([each]) => each === of)?.[1] ?? null,
+      keepKey: (of, key) => {
+        for (const storage of ['sessionStorage', 'localStorage'] as const) kept(storage, KEYS, JSON.stringify([[of, key], ...keysOf(storage).filter(([each]) => each !== of)].slice(0, MANY)))
+      },
+    },
+    {
+      onChange: () => {
+        if (!connection) return
+        const { status, news } = connection
+        if (status !== 'here') isWaiting = false
+        if (status === 'refused' && connection.why === 'version' && renew()) return
+        // Everyone is back in the room. Only whoever is still looking at how the game ended stays a little longer.
+        if (news && news.table === null && table && !isResult(table.sight)) lay(null)
+        if (news && news.table === table?.sight.game && table && table.news !== news) table = { ...table, news }
+        tell()
+      },
+      onSight,
+      onRefused: () => {
+        isWaiting = false
+        sound.drop()
+      },
+    },
+  )
+  tell()
+}
+/** Loads the page once more, for the version that is online now. Only once for each, or it might go on for ever. */
+function renew(): boolean {
+  const last = 'taroker.renewed'
+  if (kept('sessionStorage', last) === version()) return false
+  kept('sessionStorage', last, version())
+  location.reload()
+  return true
+}
+export function leaveRoom() {
+  if (!connection) return
+  const old = connection
+  connection = null
+  lay(null)
+  isWaiting = false
+  old.leave()
+  tell()
+}
+/** Tries again after another window had taken over. */
+export function takeOver() {
+  const code = connection?.code
+  connection = null
+  lay(null)
+  if (code) enter(code)
+}
+
+export const say = (message: ToRoom) => connection?.say(message) ?? false
+
+// ---------- The game ----------
+
+/** Sends a move. Whether it is allowed is known a moment later, but a second one before that does not count. */
+export function sendMove<Action extends { type: string }>(action: Action, { isQuiet = false, isOut = false } = {}): boolean {
+  if (!table || held || (isWaiting && !isQuiet)) return false
+  if (!say({ type: 'action', number: table.sight.number, action, ...(isOut && { out: true as const }) })) return false
+  if (!isQuiet) isWaiting = true
+  return true
+}
+/** On from the end of a round or of a game. Everyone does this for themselves, and the first one moves the room on. */
+export function goOnFromResult() {
+  if (!table) return
+  if (held) {
+    lay(held)
+    return tell()
+  }
+  if (phaseOf(table.sight) !== 'gameOver') {
+    goesOn = sendMove({ type: 'nextRound' })
+    return
+  }
+  say({ type: 'again' })
+  lay(null)
+  tell()
+}
+/** The table has shown everything up to here. */
+export const hasShown = (number: number) => say({ type: 'shown', number })
+
+// ---------- Ways into a room ----------
+
+const NO_SERVER = 'No connection. Try again in a moment'
+export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
+  'no-room': 'There is no such room',
+  full: 'That room is full',
+  started: 'That game has already started',
+  version: 'There is a newer version. Load this page again',
+  elsewhere: 'You are playing in another window',
+}
+const reasonOf = (why: Refusal | null) => (why && why !== 'move' ? REFUSALS[why] : NO_SERVER)
+
+/** Makes a room. Says what went wrong, or what its code is. */
+export async function makeRoom(game: Game): Promise<{ code: string } | { problem: string }> {
+  try {
+    const answer = await fetch(server(''), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : null }), signal: AbortSignal.timeout(10_000) })
+    const { code } = (await answer.json()) as { code: string }
+    if (answer.ok && codeIn(code)) return { code }
+  } catch {
+    // No network, or a place without a server.
+  }
+  return { problem: NO_SERVER }
+}
+
+/** Tries a code. Null once it has led into the room, otherwise what went wrong. */
+export function joinRoom(code: string): Promise<string | null> {
+  enter(code)
+  return new Promise((done) => {
+    const finish = (problem: string | null) => {
+      clearTimeout(timer)
+      listeners.delete(look)
+      if (problem !== null && connection?.code === code) leaveRoom()
+      done(problem)
+    }
+    const look = () => {
+      if (current?.code !== code) finish(NO_SERVER)
+      else if (current.status === 'here') finish(null)
+      else if (current.status === 'refused') finish(reasonOf(current.why))
+    }
+    const timer = setTimeout(() => finish(NO_SERVER), 9_000)
+    listeners.add(look)
+    look()
+  })
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+export const useOnline = () => useSyncExternalStore(subscribe, () => current, () => current)
+
+/** Phones cut the line when the screen goes dark. Once it is lit again there is no time to lose. */
+export function listenForReturn() {
+  const wake = () => document.visibilityState === 'visible' && connection?.wake()
+  document.addEventListener('visibilitychange', wake)
+  window.addEventListener('online', wake)
+  window.addEventListener('pageshow', wake)
+}

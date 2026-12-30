@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keyOf } from '../../games/taroker/cards'
 import type { HandId } from '../../games/taroker/hands'
 import { canPlayMore, discardAction, playAction, type TarokerAction } from '../../games/taroker/rules'
-import { tarotOf, type RitualId } from '../../games/taroker/state'
+import { tarotOf } from '../../games/taroker/state'
 import { comesTo, pointing } from './choices'
 import { TAROTS } from '../../games/taroker/tarots'
 import { THEMES } from '../../games/taroker/themes'
@@ -13,7 +13,7 @@ import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { canHide, isSky, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
 import { tierOf } from './scoring'
 import { keepThemes, lastThemes } from './themeChoice'
-import { act, arrangeHand, runOut, turnOver } from './store'
+import type { TarokerSource } from './source'
 import { viewOf } from './sight'
 import { tableData, type TableActions, type TableData, type TarokerScene } from './tableData'
 
@@ -21,8 +21,7 @@ import { tableData, type TableActions, type TableData, type TarokerScene } from 
 export function useTable(
   scene: TarokerScene,
   busy: boolean,
-  order: string[],
-  closed: RitualId[],
+  { order, closed, act, arrange, runOut, turnOver }: Pick<TarokerSource, 'order' | 'closed' | 'act' | 'arrange' | 'runOut' | 'turnOver'>,
   { closeAll, ...others }: Pick<TableActions, 'next' | 'openPanel' | 'openHand'> & { closeAll: () => void },
 ): { data: TableData; actions: TableActions } {
   const view = viewOf(scene)
@@ -183,7 +182,7 @@ export function useTable(
         if (!busy && act({ type: 'begin', seat: view.you })) sound.pick(5)
       },
       turnOver,
-      arrange: arrangeHand,
+      arrange,
     },
   }
 }

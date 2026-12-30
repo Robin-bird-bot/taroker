@@ -7,6 +7,8 @@ interface Props {
   seconds: number
   /** What the time is for: another turn is another word, and starts the clock again. Null when it is not your turn. */
   turn: string | null
+  /** What is left of the first turn it shows, in milliseconds, if that was running already. */
+  left?: number | null
   /** It stands still while anything on the table moves. */
   runs: boolean
   /** The box it stands right above. */
@@ -20,15 +22,19 @@ const LOW = 5
 const NOTE = 1800
 
 /** A thin bar that runs empty while it is your turn. */
-export function TurnTimer({ seconds, turn, runs, above, onOut }: Props) {
+export function TurnTimer({ seconds, turn, left: rest = null, runs, above, onOut }: Props) {
   const bar = useRef<HTMLDivElement>(null)
+  const first = useRef(rest)
   const clock = useRef({ turn: null as string | null, left: 0, last: 0, ticked: 0, outAt: -Infinity })
 
   const tick = useEffectEvent(() => {
     const element = bar.current!
     const now = clock.current
     const time = performance.now()
-    if (turn !== now.turn) Object.assign(now, { turn, left: seconds * 1000, ticked: LOW + 1 })
+    if (turn !== now.turn) {
+      Object.assign(now, { turn, left: (turn !== null && first.current) || seconds * 1000, ticked: LOW + 1 })
+      if (turn !== null) first.current = null
+    }
     else if (runs) now.left -= time - now.last
     now.last = time
     const table = element.parentElement!

@@ -1,13 +1,13 @@
 import { nameOf, LONGEST_NAME, typedName } from '../../engine/people'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
-import { goBack } from '../router'
+import { goBack, type Route } from '../router'
 import { Night, PageBox } from './Night'
 import { WhoPicker } from './WhoPicker'
 
 /** Your name and your character. */
-export function You() {
+export function You({ parent = { screen: 'menu' } }: { parent?: Route }) {
   const [you] = useMyPeople()
-  const back = () => goBack({ screen: 'menu' })
+  const back = () => goBack(parent)
   return (
     <Night title="You" onBack={back}>
       {(screen) => (

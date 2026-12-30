@@ -218,7 +218,7 @@ export interface TableData {
   /** How many of your Rituals can be in play in this round. */
   places: number
   /** The turn timer, if this game has one. `turn` changes with every play and discard, and is null while others are waited for. */
-  timer: { seconds: number; turn: string | null } | null
+  timer: { seconds: number; turn: string | null; left?: number | null } | null
   /** The themes to choose from, before the first round of a game. */
   banners: BannerData | null
   /** The altar, while you choose your Rituals. */

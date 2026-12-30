@@ -340,7 +340,7 @@ describe('the order you keep your cards in', () => {
     expect(ids(yours(cards), [])).toEqual(cards.map(cardId))
   })
   it.each(['played', 'discarded'])('survives cards being %s and new ones drawn, which join at the end', (how) => {
-    const kept = taroker.applyAction(yours(cards), { type: 'arrange', seat: 0, order: orderFor(yours(cards), 0, mine) })
+    const kept = taroker.applyAction(yours(cards), { type: 'arrange', seat: 0, order: orderFor(taroker.viewFor(yours(cards), 0), mine) })
     if (!kept.ok) throw new Error(kept.reason)
     const state = kept.state
     const gone = [cards[0]]

@@ -1,5 +1,7 @@
 import { keyOf } from '../../games/taroker/cards'
-import type { TarokerState } from '../../games/taroker/state'
+import type { RitualId } from '../../games/taroker/state'
+import type { TarokerView } from '../../games/taroker/view'
+import { isTarot } from './picks'
 
 /*
  * The order you keep your hand in. That of the playing cards is part of the game: Burdens reach the cards beside them.
@@ -21,9 +23,34 @@ export function handInOrder<T extends { id: string; special?: boolean }>(order: 
   return row
 }
 
-/** The names of someone's cards in the order they made, for the game. Whatever is not in it stays behind the others. */
-export function orderFor(state: TarokerState, seat: number, order: string[]): string[] {
-  const keys = state.players[seat].hand.map(keyOf)
+/** What of a game is needed here, for the player of this device. */
+type Own = Pick<TarokerView, 'hand' | 'blind' | 'rituals' | 'round' | 'tiebreak'>
+/** The names of all your cards as they lie, also of those you cannot see. */
+function heldBy({ hand, blind }: Own): string[] {
+  const keys = hand.map(keyOf)
+  for (const { key, at } of blind) keys.splice(at, 0, key)
+  return keys
+}
+
+/** The names of your cards in the order you made, for the game. Whatever is not in it stays behind the others. */
+export function orderFor(view: Own, order: string[]): string[] {
+  const keys = heldBy(view)
   const known = order.filter((id) => keys.includes(id))
   return [...known, ...keys.filter((key) => !known.includes(key))]
+}
+/** Without the cards that have left your hand. One that comes back later is a new card. */
+export function stillHeld(view: Own, order: string[]): string[] {
+  const held = heldBy(view)
+  return order.filter((id) => isTarot(id) || held.includes(id))
+}
+
+/** What a device keeps beside the game: how you hold your cards, and which new Rituals you have not turned over yet. */
+export interface Kept {
+  order: string[]
+  closed: RitualId[]
+}
+/** Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet. Tarots stay as you had them. The new Rituals are drawn face down. */
+export function keepUp({ order, closed }: Kept, before: Own, after: Own): Kept {
+  if (before.round === after.round && before.tiebreak === after.tiebreak) return { order: stillHeld(after, order), closed }
+  return { order: order.filter(isTarot), closed: after.rituals.filter((id) => !before.rituals.includes(id)) }
 }

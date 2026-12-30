@@ -1,25 +1,19 @@
 import { useSyncExternalStore } from 'react'
 import { chooseMove, chooseThemes, tidyUp } from '../../games/taroker/bots'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
-import { keyOf } from '../../games/taroker/cards'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
 import { clearSave, readSave, writeSave } from '../saves'
-import { orderFor } from './handOrder'
-import { isTarot } from './picks'
+import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
 export const YOU = 0
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
 
 /** What is kept on the device. Raise the version when any of it changes shape. */
-interface Saved {
+interface Saved extends Kept {
   state: TarokerState
-  /** How you keep your hand, as card keys and Tarot ids. The game knows the order of the cards too: see `handOrder.ts`. */
-  order: string[]
-  /** Rituals you have just drawn and not turned over yet. */
-  closed: RitualId[]
 }
 const SAVE_VERSION = 10
 
@@ -64,20 +58,10 @@ export const seen = () => void (unseen = null)
 
 export function arrangeHand(order: string[]) {
   if (!table) return
-  const result = taroker.applyAction(table.state, { type: 'arrange', seat: YOU, order: orderFor(table.state, YOU, order) })
-  set({ ...table, state: result.ok ? result.state : table.state, order: stillHeld(table.state, order) })
+  const result = taroker.applyAction(table.state, { type: 'arrange', seat: YOU, order: orderFor(yours(table.state), order) })
+  set({ ...table, state: result.ok ? result.state : table.state, order: stillHeld(yours(table.state), order) })
 }
-/** Without the cards that have left your hand. One that comes back later is a new card. */
-function stillHeld({ players }: TarokerState, order: string[]): string[] {
-  const held = players[YOU].hand.map(keyOf)
-  return order.filter((id) => isTarot(id) || held.includes(id))
-}
-
-/** The Rituals that come with a new round are drawn face down. */
-function closedIn(state: TarokerState, { state: before, closed }: Table): RitualId[] {
-  if (state.round === before.round && state.tiebreak === before.tiebreak) return closed
-  return state.players[YOU].rituals.filter((id) => !before.players[YOU].rituals.includes(id))
-}
+const yours = (state: TarokerState) => taroker.viewFor(state, YOU)
 export function turnOver(ritual: RitualId) {
   if (table) set({ ...table, closed: table.closed.filter((id) => id !== ritual) })
 }
@@ -87,15 +71,12 @@ export function act(action: TarokerAction): boolean {
   if (!table) return false
   const result = taroker.applyAction(table.state, action)
   if (!result.ok) return false
-  // Every round and tiebreak deals a fresh hand, and a fresh hand has no order yet. Tarots stay as you had them.
-  const isSame = result.state.round === table.state.round && result.state.tiebreak === table.state.tiebreak
   // The computer players sort their cards while the others play, like anyone would.
   const bots = result.state.players.flatMap((_, seat) => (seat === YOU ? [] : [seat]))
   set({
     ...table,
     state: tidyUp(result.state, bots),
-    order: isSame ? stillHeld(result.state, table.order) : table.order.filter(isTarot),
-    closed: closedIn(result.state, table),
+    ...keepUp(table, yours(table.state), yours(result.state)),
   })
   return true
 }
@@ -122,7 +103,7 @@ export function chooseRituals(seat: number) {
 export function tryOut(change: (state: TarokerState) => TarokerState) {
   if (!table) return
   const state = change(table.state)
-  set({ ...table, state, closed: closedIn(state, table) })
+  set({ ...table, state, closed: keepUp(table, yours(table.state), yours(state)).closed })
 }
 
 const subscribe = (listener: () => void) => {

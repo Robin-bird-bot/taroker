@@ -10,7 +10,10 @@ export const wantsStillness = () => typeof window !== 'undefined' && window.matc
 
 /** 2 is everything, 1 is calm, 0 is none: results appear at once. */
 export const level = (): 0 | 1 | 2 => (wantsStillness() ? 0 : ({ full: 2, calm: 1, off: 0 } as const)[settings().effects])
-export const speed = () => ({ slow: 0.7, normal: 1, fast: 1.6 })[settings().speed]
+let hurried = 1
+/** The game has gone on in the meantime, so what is shown has to catch up. */
+export const hurry = (on: boolean) => void (hurried = on ? 1.8 : 1)
+export const speed = () => ({ slow: 0.7, normal: 1, fast: 1.6 })[settings().speed] * hurried
 
 /** What a wait throws when its show has been stopped. */
 export const STOPPED = Symbol('stopped')

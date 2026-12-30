@@ -6,7 +6,7 @@ import { BackButton, Night, PageBox } from '../../door/Night'
 import { level, move } from '../../feel/run'
 import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
-import { go, goBack, goOn, type SetupPage } from '../../router'
+import { go, goBack, goOn, type RoomPage, type Route, type SetupPage } from '../../router'
 import { useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
@@ -45,9 +45,15 @@ const ABOUT: Record<SetupPage, (keyof GameSettings)[]> = {
   rituals: ['rituals', 'ritualsOff', 'picks', 'picksAfterLoss', 'places', 'locked'],
   sky: ['sky'],
 }
-export function Setup({ page }: { page: SetupPage | null }) {
+/** In a room the settings are for its next game, and Ready is a button of the room. Only the host can change anything. */
+export interface SetupRoom {
+  code: string
+  isHost: boolean
+}
+export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom }) {
   const isGoing = useCanContinue()
-  const back = () => goBack(page ? { screen: 'play', game: 'taroker', setup: 'all' } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'menu' })
+  const all: Route = room ? { screen: 'room', code: room.code, page: 'all' } : { screen: 'play', game: 'taroker', setup: 'all' }
+  const back = () => goBack(page ? all : room ? { screen: 'room', code: room.code } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'menu' })
   const windows = useRef<HTMLDivElement>(null)
   const leaving = useRef(false)
   const start = () => {
@@ -64,7 +70,7 @@ export function Setup({ page }: { page: SetupPage | null }) {
     else begin()
   }
   return (
-    <Night title="A new game of Taroker" onBack={back}>
+    <Night title={room ? 'Settings of this room' : 'A new game of Taroker'} onBack={back} className={room && !room.isHost ? 'look' : ''}>
       {(screen) =>
         page ? (
           <Page key={page} page={page} screen={screen} onBack={back} />
@@ -73,11 +79,12 @@ export function Setup({ page }: { page: SetupPage | null }) {
             <BackButton onBack={back} />
             <Windows
               list={windows}
+              windows={room ? WINDOWS.filter(({ id }) => id !== 'players' && id !== 'ready') : WINDOWS}
               shape={screen.shape}
               onOpen={(id) => {
                 if (id === 'ready') return start()
                 sound.pick(3)
-                go({ screen: 'play', game: 'taroker', setup: id })
+                go(room ? { screen: 'room', code: room.code, page: id as RoomPage } : { screen: 'play', game: 'taroker', setup: id })
               }}
             />
           </>
@@ -87,7 +94,7 @@ export function Setup({ page }: { page: SetupPage | null }) {
   )
 }
 
-function Windows({ list, shape, onOpen }: { list: RefObject<HTMLDivElement | null>; shape: Shape; onOpen: (id: Window['id']) => void }) {
+function Windows({ list, windows, shape, onOpen }: { windows: Window[]; list: RefObject<HTMLDivElement | null>; shape: Shape; onOpen: (id: Window['id']) => void }) {
   // They slide in from both sides, one after another.
   useLayoutEffect(() => {
     if (!level()) return
@@ -97,7 +104,7 @@ function Windows({ list, shape, onOpen }: { list: RefObject<HTMLDivElement | nul
   }, [])
   return (
     <div ref={list} className="setup-windows">
-      {WINDOWS.map(({ id, name, color }) => (
+      {windows.map(({ id, name, color }) => (
         <button key={id} className={`setup-window ${id}`} style={{ '--c': color } as CSSProperties} onClick={() => onOpen(id)}>
           <b>{name}</b>
           <span aria-hidden="true">

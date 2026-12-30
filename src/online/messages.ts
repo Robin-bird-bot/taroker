@@ -48,6 +48,8 @@ export interface RoomNews {
   /** Taroker's settings, for the next game. */
   settings: unknown
   isPlaying: boolean
+  /** The number of the game that is on the table, also when it is over. Null once somebody has gone back to the room. */
+  table: number | null
 }
 export type Refusal =
   | 'no-room'
