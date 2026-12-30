@@ -2,9 +2,11 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSPropertie
 import { asset } from '../assets'
 import { find, middle, stage } from '../feel/stage'
 import { kick, redSide, shake } from '../feel/moves'
-import { burst, confetti, paperRain, ring, rise, twinkles, WHITE } from '../feel/particles'
+import type { Person } from '../../engine/people'
+import { burst, confetti, emblemRain, paperRain, ring, rise, twinkles, WHITE } from '../feel/particles'
 import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
 import { sound } from '../feel/sound'
+import { comeUp, Podium } from './Podium'
 import type { Screen } from './screen'
 import { EMPTY_STAR, newestStar, Stars } from './Star'
 import './ending.css'
@@ -15,6 +17,7 @@ export interface EndingWinner {
   seat: number
   name: string
   color: string
+  person: Person
   score: number
   stars: number
   /** How many of their stars, the last ones, are for this round. */
@@ -32,7 +35,10 @@ export interface EndingInfo {
   note: string
   /** Somebody else won: their name, or names, in the words themselves. */
   who?: string
+  /** In Taroker. They come up out of the glare. */
   winners?: EndingWinner[]
+  /** The characters who won the whole game: their little pictures rain down. Everyone else at the table is grey. */
+  champions?: number[]
   /** How many stars take the game. */
   goal?: number
 }
@@ -41,6 +47,8 @@ interface Props extends EndingInfo {
   screen: Screen
   /** How far down the middle of the words is, in u. */
   y: number
+  /** Where the table begins below the players, in u. Only for winners who come up. */
+  edge?: number
   /** Something is open over the table, so a click is not meant for this. */
   covered: boolean
   onDone: () => void
@@ -51,6 +59,12 @@ const LETTERS = {
   computer: { won: 15.5, lost: 10.5, game: 17 },
   sideways: { won: 11, lost: 7.6, game: 12 },
   upright: { won: 15, lost: 8.2, game: 12.5 },
+}
+/** Under the winner's character: when that is you, and how much further down the words are, in u. */
+const UNDER = {
+  computer: { won: 12, game: 13, down: 4.5 },
+  sideways: { won: 8.6, game: 9, down: 0.4 },
+  upright: { won: 13.5, game: 11.5, down: 4 },
 }
 const PARTY = ['#f2b632', '#ff4f9a', '#7fd6c2', '#fbf1de', '#6aa7ff', '#ff7f32']
 const random = (from: number, to: number) => from + Math.random() * (to - from)
@@ -71,11 +85,15 @@ const isOwnClick = (event: Event) => event.target instanceof Element && event.ta
  * Round won, Round lost, Victory or Defeat, across the middle of the table. It stays until the player clicks or taps
  * anywhere, once the words "Click to continue" have appeared. Turning the phone keeps it.
  */
-export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 3, screen, y, covered, onDone }: Props) {
+export function Ending({ won, isGame, isNobody, note, who, winners = [], champions = [], goal = 3, screen, y: middleOf, edge = 0, covered, onDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const effects = level()
-  const sizes = LETTERS[screen.shape]
+  const isUp = winners.length > 0
+  const under = UNDER[screen.shape]
+  const y = middleOf + (isUp ? under.down : 0)
+  const sizes = isUp ? { ...LETTERS[screen.shape], ...under } : LETTERS[screen.shape]
+  const isYours = isUp && won === true
   const isTheirs = won === false && who !== undefined
   const text = isTheirs
     ? `${who} won the ${isGame ? 'game' : 'round'}`
@@ -132,10 +150,25 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
   const shown = useRef(false)
   const play = useEffectEvent(() => {
     const word = box.current!.querySelector<HTMLElement>('.ending-word')!
-    if (shown.current) return won && !isGame ? twinkles(word) : undefined
+    const goesOn = () => (won && !isGame ? twinkles(word) : emblemRain(champions, isUpright))
+    if (shown.current) return goesOn()
     shown.current = true
+    let stop = () => {}
+    let isOver = false
+    const end = () => {
+      isOver = true
+      stop()
+    }
+    if (won && !isGame) stop = goesOn()
+    else later(1500, () => !isOver && (stop = goesOn()))
+    show(word)
+    return end
+  })
+  const show = (word: HTMLElement) => {
     const { innerWidth: width, innerHeight: height } = window
     if (effects) for (const winner of winners) for (let i = 0; i < winner.fresh; i++) begin(giveStar({ ...winner, stars: winner.stars - winner.fresh + 1 + i }, (isGame ? (won ? 1500 : 1100) : 700) + i * 420))
+    const podium = box.current!.querySelector<HTMLElement>('.podium')
+    if (podium && effects) comeUp(podium, isGame)
     if (won === null) later(60, () => sound.even())
     else if (won) {
       later(isGame ? letters.length * 75 + 120 : 120, () => {
@@ -144,7 +177,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
         for (const x of [0.06, 0.94]) confetti([width * x, height * 0.72], 90, PARTY, x < 0.5 ? 1 : -1)
         ring([width / 2, middle(word)[1]], '#f2b632', 120, 3)
       })
-      if (!isGame) return twinkles(word)
+      if (!isGame) return
       letters.forEach((_, i) =>
         later(150 + i * 75, () => {
           sound.land(0.5)
@@ -152,7 +185,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
           shake(0.8)
         }),
       )
-      later(900, () => paperRain(2600, PARTY))
+      later(900, () => paperRain(900, PARTY))
       later(1300, () => {
         for (const x of [0.2, 0.8]) confetti([width * x, height * 0.8], 60, PARTY, x < 0.5 ? 0.4 : -0.4)
       })
@@ -176,7 +209,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
         burst(middle(word), { n: isGame ? 60 : 20, colors, speed: isGame ? 3.4 : 2, up: 0.4, life: isGame ? 70 : 34, size: 3, spread: size * 3 * screen.u })
       })
     }
-  })
+  }
   useEffect(() => play(), [screen.shape, screen.u])
   useEffect(() => {
     if (ready) kick(box.current!.querySelector('.ending-next'), 1.08)
@@ -228,12 +261,14 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
   const kind = won === null ? 'even' : won ? 'win' : 'loss'
   const style = {
     '--s': size, '--y': y, '--rush': 1 / speed(), '--crown': `${crown}ms`,
-    ...(isTheirs && { '--c': winners[0]?.color, '--down': isUpright ? size * 0.45 : 0 }),
+    ...(isUp && { '--c': winners[0].color }),
+    ...(isTheirs && { '--down': isUpright ? size * 0.45 : 0 }),
   } as CSSProperties
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   return (
-    <div ref={box} className={`ending ${kind} ${isTheirs ? 'theirs' : ''} ${isGame ? 'big' : ''} ${effects === 1 ? 'calm' : effects ? '' : 'plain'} ${ready ? 'ready' : ''}`} style={style}>
-      {won === false && (
+    <div ref={box} className={`ending ${kind} ${isTheirs ? 'theirs' : ''} ${isYours ? 'yours' : ''} ${isGame ? 'big' : ''} ${effects === 1 ? 'calm' : effects ? '' : 'plain'} ${ready ? 'ready' : ''}`} style={style}>
+      {isUp && <Podium winners={winners} screen={screen} foot={y - size * (isUpright ? 0.55 : 0.34375)} edge={edge} isGame={isGame} />}
+      {(won === false || isYours) && (
         <div className="glare">
           <i />
           <i />
@@ -241,7 +276,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
           <i />
         </div>
       )}
-      {won && isGame && <div className="halo" />}
+      {won && isGame && !isUp && <div className="halo" />}
       <h2 className="ending-word" aria-label={text}>
         {[...text].map((letter, i) =>
           isBreak(i) ? (
@@ -253,7 +288,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], goal = 
           ),
         )}
       </h2>
-      {won && isGame && <img className="ending-crown" src={asset('art/effects/crown.png')} alt="" />}
+      {won && isGame && !isUp && <img className="ending-crown" src={asset('art/effects/crown.png')} alt="" />}
       <div className="ending-foot">
         <p>{note}</p>
         {winners.length > 0 && (

@@ -1,4 +1,5 @@
 import type { Suit } from '../../engine/cards'
+import { asset } from '../assets'
 import { canvasSize, fitCanvas, paint, pixel } from './canvas'
 import { alive, isSkipping, lasting, level, onStop } from './run'
 import type { Spot } from './stage'
@@ -38,6 +39,8 @@ interface Bit {
   flutter?: { speed: number; from: number }
   /** A bigger piece of a destroyed card, waiting to be gathered. */
   piece?: number
+  /** A character's little picture, which sways as it falls: whose, and where in the swing it starts. */
+  emblem?: { character: number; from: number }
 }
 interface Ring {
   x: number
@@ -170,6 +173,41 @@ export function paperRain(ms: number, colors: string[]) {
   })
 }
 
+/** The little picture of each character, side by side, and how large one is. */
+let emblems: HTMLImageElement | null = null
+const EMBLEM = 21
+/**
+ * The winners' little pictures come down until this is ended, mostly beside the words in the middle. Gives a way to end it.
+ * Calm effects have a third of them.
+ */
+export function emblemRain(characters: number[], isUpright: boolean): () => void {
+  if (!level() || characters.length === 0) return () => {}
+  emblems ??= Object.assign(new Image(), { src: asset('art/portraits/emblem-sheet.png') })
+  const going = alive()
+  let ended = false
+  const again = () => {
+    if (ended || !going() || !level()) return
+    const isCalm = level() === 1
+    fitCanvas()
+    const { width, height } = canvasSize()
+    if (bits.filter((bit) => bit.emblem).length < (isCalm ? 6 : 26)) {
+      const across = Math.random()
+      const aside = isUpright || Math.random() >= 0.8 ? across : across < 0.5 ? across * 0.62 : 1 - (1 - across) * 0.62
+      bits.push({
+        x: aside * width, y: -14, vx: 0, vy: random(0.95, 1.7), g: 0.004, age: 0, life: height * 1.25, color: WHITE, size: 1,
+        emblem: { character: one(characters), from: random(0, 6) },
+      })
+      paint(drawBits)
+    }
+    setTimeout(again, (isCalm ? 520 : 150) * random(0.6, 1.4))
+  }
+  again()
+  return () => {
+    ended = true
+    bits = bits.filter((bit) => !bit.emblem)
+  }
+}
+
 /** Draws something by hand on the canvas for a while. `k` runs from 0 to 1. */
 export function shot(ms: number, draw: (cx: CanvasRenderingContext2D, k: number) => void) {
   fitCanvas()
@@ -222,7 +260,7 @@ function drawBits(cx: CanvasRenderingContext2D, _now: number, step: number): boo
       bit.vy *= 0.955 ** step
     }
     // It flickers out at the end of its life.
-    if (bit.age > bit.life * 0.75 && Math.floor(bit.age) % 2) continue
+    if (!bit.emblem && bit.age > bit.life * 0.75 && Math.floor(bit.age) % 2) continue
     cx.fillStyle = bit.color
     const x = Math.round(bit.x)
     const y = Math.round(bit.y)
@@ -234,6 +272,9 @@ function drawBits(cx: CanvasRenderingContext2D, _now: number, step: number): boo
       cx.globalAlpha = facing < 0 ? 0.72 : 1
       cx.fillRect(x - (wide >> 1), y, wide, 2)
       cx.globalAlpha = 1
+    } else if (bit.emblem) {
+      const sway = Math.round(Math.sin(bit.age * 0.045 + bit.emblem.from) * 7)
+      if (emblems?.complete) cx.drawImage(emblems, bit.emblem.character * EMBLEM, 0, EMBLEM, EMBLEM, x + sway - 10, y - 10, EMBLEM, EMBLEM)
     } else if (bit.mark) {
       bit.mark.forEach((row, j) => {
         for (let i = 0; i < row.length; i++) if (row[i] === '#') cx.fillRect(x + i - 2, y + j - 2, 1, 1)

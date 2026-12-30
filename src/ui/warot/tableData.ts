@@ -471,7 +471,7 @@ function ending(view: WarotView): EndingInfo | null {
   if (phase !== 'roundEnd' && phase !== 'gameOver') return null
   const isGame = phase === 'gameOver'
   const best = isGame ? champion : winner
-  return { won: best === null ? null : best === you, isGame, note: endReason(view) }
+  return { won: best === null ? null : best === you, isGame, note: endReason(view), ...(isGame && best !== null && { champions: [personAt(best).character] }) }
 }
 
 function message(view: WarotScene, selection: Selection, busy: boolean): Message {

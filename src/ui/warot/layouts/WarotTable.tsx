@@ -195,7 +195,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
   }, [ready, data.canAttack])
 
   return (
-    <div ref={table} className={`table wt ${screen.shape}`} style={screenStyle(screen)} inert={covered}>
+    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''}`} style={screenStyle(screen)} inert={covered}>
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
       </div>
@@ -215,7 +215,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             )
           )
         })}
-        <div className={`rival-portrait ${them.isTurn ? 'outlined' : ''} ${them.away === 'lost' ? 'away' : ''}`} style={{ top: u(places.top) }}>
+        <div className={`rival-portrait ${them.isTurn || (data.ending?.champions && data.ending.won === false) ? 'outlined' : ''} ${them.away === 'lost' ? 'away' : ''}`} style={{ top: u(places.top) }}>
           <Sitter person={them.person} tall={places.portrait} u={screen.u} />
         </div>
         <div className="rival-name">

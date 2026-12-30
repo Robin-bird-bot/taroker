@@ -508,13 +508,14 @@ function ending(view: TarokerScene): EndingInfo | null {
   if (seats.length === 0) return { won: null, isGame, note: more, ...(isGame && { isNobody: true as const }) }
   const nameOf = (seat: number) => players[seat].name
   const winners = seats.map((seat) => ({
-    seat, name: nameOf(seat), color: colorOf(seat), score: players[seat].score, stars: Math.min(goal, players[seat].wins),
+    seat, name: nameOf(seat), color: colorOf(seat), person: personAt(seat), score: players[seat].score, stars: Math.min(goal, players[seat].wins),
     // A tiebreak decides the game, and gives no star. After the last round, whoever is ahead may not have won it.
     fresh: last?.type === 'roundEnd' ? Math.max(0, last.given[seat]) : 0,
   }))
-  if (!seats.includes(you)) return { won: false, isGame, note: more, who: listed(seats.map(nameOf)), winners, goal }
+  const shown = { isGame, winners, goal, ...(isGame && { champions: seats.map((seat) => personAt(seat).character) }) }
+  if (!seats.includes(you)) return { won: false, note: more, who: listed(seats.map(nameOf)), ...shown }
   const shared = seats.length > 1 && `Shared with ${listed(seats.filter((seat) => seat !== you).map(nameOf))}`
-  return { won: true, isGame, note: [shared, more].filter(Boolean).join('. '), winners, goal }
+  return { won: true, note: [shared, more].filter(Boolean).join('. '), ...shown }
 }
 
 /** Another player's hand that lies face down: as many card backs as it has cards. */

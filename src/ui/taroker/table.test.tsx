@@ -21,7 +21,7 @@ import type { Selection } from './picks'
 import { orderFor } from './handOrder'
 import { sceneOf } from './sight'
 import { scoreLines, tableData, type PanelName, type TableActions, type TableData } from './tableData'
-import { colorOf } from '../table/people'
+import { colorOf, personAt } from '../table/people'
 import { jokerName, result } from './words'
 import { runningTotals } from './scoring'
 
@@ -210,7 +210,7 @@ describe('the end of a round', () => {
     const data = dataOf({ ...done, log, winners, players: done.players.map((player, seat) => ({ ...player, wins: winners.includes(seat) ? 2 : 1 })) })
     expect(data.ending).toMatchObject({ won, isGame: false, note })
     expect(data.ending?.who).toBe(who)
-    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: colorOf(seat), score: data.players.find((player) => player.seat === seat)?.score, stars: 2, fresh: 1 })))
+    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: colorOf(seat), person: personAt(seat), score: data.players.find((player) => player.seat === seat)?.score, stars: 2, fresh: 1 })))
     expect(data.players.filter((player) => player.isWinner)).toHaveLength(winners.length)
     const html = draw(data)
     expect(html).toContain(`aria-label="${won ? 'Round won' : `${who} won the round`}"`)

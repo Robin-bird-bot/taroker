@@ -53,7 +53,7 @@ export function columnsFor({ shape, height }: Screen, players: number, mostHands
 type Size = Pick<Screen, 'shape' | 'width' | 'height'>
 
 /** The table's own edge, from the top and bottom of the screen. The same numbers are in taroker-table.css. */
-const EDGE: Record<Shape, { side: number; top: number; bottom: number }> = {
+export const EDGE: Record<Shape, { side: number; top: number; bottom: number }> = {
   computer: { side: 2, top: 16.8, bottom: 20 },
   sideways: { side: 0.6, top: 10, bottom: 11.2 },
   upright: { side: 0.4, top: 19.4, bottom: 35.3 },

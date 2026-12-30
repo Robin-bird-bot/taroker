@@ -175,7 +175,7 @@ See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, 
 - [x] 1. Characters, first screen, menus. (Gallery, Shop and Settings get their buttons with step 6)
 - [x] 2. New cards
 - [x] 3. Warot's head to head
-- [ ] 4. Endings
+- [x] 4. Endings
 - [ ] 5. Music
 - [ ] 6. Gallery, settings, shop
 

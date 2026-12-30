@@ -139,12 +139,37 @@
   to { transform: scale(1, 0.84); }
 }
 
-/* Somebody else won: all of it in their colour */
+/* The winner comes up out of the glare, which has their colour. Several stand side by side */
+.podium {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.winner {
+  position: relative;
+  flex: none;
+  clip-path: inset(-60% -60% 0 -60%);
+}
+.winner-up { position: absolute; inset: 0; }
+.winner-crown { position: absolute; }
+.winner-rays {
+  position: absolute;
+  background: repeating-conic-gradient(var(--c) 0 7.5deg, transparent 7.5deg 22.5deg);
+  mask: radial-gradient(#000 0 20%, #000a 20% 32%, #0007 32% 44%, #0004 44% 56%, #0002 56% 66%, #0000 66% 100%);
+  opacity: 0.16;
+  animation: halo 18s steps(96) infinite;
+}
+.big .winner-rays { opacity: 0.3; }
+
+/* Somebody else won: all of it in their colour. When it is you, only the glare */
 .ending.theirs .ending-word { color: color-mix(in srgb, var(--c) 82%, #fff); }
-.theirs .glare i:nth-child(1) { --k: color-mix(in srgb, var(--c) 16%, #07050c); }
-.theirs .glare i:nth-child(2) { --k: color-mix(in srgb, var(--c) 30%, #07050c); }
-.theirs .glare i:nth-child(3) { --k: color-mix(in srgb, var(--c) 52%, #07050c); }
-.theirs .glare i:nth-child(4) { --k: color-mix(in srgb, var(--c) 88%, #fff); }
+:is(.theirs, .yours) .glare i:nth-child(1) { --k: color-mix(in srgb, var(--c) 16%, #07050c); }
+:is(.theirs, .yours) .glare i:nth-child(2) { --k: color-mix(in srgb, var(--c) 30%, #07050c); }
+:is(.theirs, .yours) .glare i:nth-child(3) { --k: color-mix(in srgb, var(--c) 52%, #07050c); }
+:is(.theirs, .yours) .glare i:nth-child(4) { --k: color-mix(in srgb, var(--c) 88%, #fff); }
 .ending.theirs .ending-next { color: color-mix(in srgb, var(--c) 30%, #fff); }
 
 /* Victory: a gold crown on the word, and slow rays behind it that thin out in two steps */
@@ -264,7 +289,7 @@
   line-height: 0.92;
 }
 .upright .ending.theirs .ending-word em { flex-basis: 100%; }
-.upright .theirs .glare i {
+.upright :is(.theirs, .yours) .glare i {
   top: calc(var(--h) * var(--s) * -0.8 * var(--u));
   height: calc(var(--h) * var(--s) * 1.6 * var(--u));
 }
@@ -274,6 +299,11 @@
 .ending.calm .ending-word > span { animation-duration: 4.2s, calc(0.26s * var(--rush)); }
 .ending.calm b { animation-duration: 3s; }
 .ending.calm.big b { animation-duration: calc(var(--d) * 2.2); }
-.ending.calm :is(.halo, .glare i, .ending-next, .star.lit),
+.ending.calm :is(.halo, .winner-rays, .glare i, .ending-next, .star.lit),
 .ending.plain *, .ending.plain .ending-word { animation: none; }
 .ending.plain.win .ending-word { color: #f2b632; }
+
+/* The end of a game: colour only where the winner sits. Everyone else, and all hands on the table, are grey and dark */
+.all-grey .seat:not(.winner-seat),
+.all-grey .rival-portrait:not(.outlined) { filter: grayscale(1) brightness(0.5); }
+.all-grey .hand { filter: grayscale(1) brightness(0.55); }

@@ -27,7 +27,7 @@ import { Banners } from './Banners'
 import { OnCard, Picture } from './Burdens'
 import { Choice } from './Choice'
 import { Circle } from './Circle'
-import { AREA, columnsFor, type Columns } from './columns'
+import { AREA, columnsFor, EDGE, type Columns } from './columns'
 import { Look, type Looking } from './Look'
 import { ritualArt, RitualItem, RitualSquare } from './Rituals'
 import { TableBorder } from './RareSky'
@@ -213,7 +213,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${effects === 'off' ? 'still' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
+      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${data.ending?.champions ? 'all-grey' : ''} ${effects === 'off' ? 'still' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
       data-tier={data.sky?.tier}
       data-sky={data.sky?.id}
       style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80, ...useLook() } as CSSProperties}
@@ -430,7 +430,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {isViewing && <ViewWindow shape={shape} onClose={() => setViewing(false)} />}
       {data.timer && <TurnTimer {...data.timer} runs={!data.isBusy} above={altar ? '.altar-begin' : choice ? '.choice .box' : '.choices'} onOut={actions.timeUp} />}
       {data.ending && (
-        <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} covered={covered} onDone={actions.next} />
+        <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} edge={EDGE[shape].top} covered={covered} onDone={actions.next} />
       )}
     </div>
   )
