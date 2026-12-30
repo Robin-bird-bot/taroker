@@ -6,7 +6,7 @@ import { playBotTournament } from '../../../games/warot/tournamentBots'
 import { mySeat, personAt, sitDown } from '../../table/people'
 import { screenFor } from '../../table/screen'
 import { boardSizes, Picture } from './Board'
-import { boardBefore, boardOf, orderOf, type BoardRow } from './boardData'
+import { boardBefore, boardOf, isOutOf, orderOf, type BoardRow } from './boardData'
 
 const people = ['Robin', 'Sam', '', 'Kim'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
 const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, cards, tarots: [], isPlaying: false, isOut: cards === 0, ...more })
@@ -85,6 +85,19 @@ describe('the board of a tournament', () => {
         expect(tarot * screen.u).toBeGreaterThan(18)
       }
     }
+  })
+  it('shows whose connection is gone, but not that somebody who is out has left', () => {
+    const gone = people.map((person) => ({ ...person, away: 'played' as const }))
+    const view = seen(3, 1).at(-1)!
+    const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onMenu={() => {}} />)
+    expect(html.match(/The computer plays for them/g)?.length).toBe(boardOf(view).rows.filter(({ isOut }) => !isOut).length)
+  })
+  it('knows that you are out, and not only between two hands of cards', () => {
+    const views = seen(4, 5)
+    const first = views.findIndex(isOutOf)
+    expect(first).toBeGreaterThan(0)
+    for (const view of views.slice(first)) expect([isOutOf(view), view.duel]).toEqual([true, null])
+    expect(isOutOf({ phase: 'playing' })).toBe(false)
   })
   it('never says anything a player may not know', () => {
     const view = tournament.viewFor(createTournament(['', '', '', ''], 4) as TournamentState, 1)

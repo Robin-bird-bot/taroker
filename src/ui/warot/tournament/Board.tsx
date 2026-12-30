@@ -138,7 +138,8 @@ export function Picture({ board, you, people, screen, isArmed, onGoOn, onMenu }:
               <b className="board-name">
                 {seat === champion && <PixelPicture name="crown" />}
                 <span>{name(seat)}</span>
-                {person.away && <PixelPicture name={person.away === 'lost' ? 'plug' : 'chip'} label={person.away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
+                {/* Whoever is out may leave without anybody noticing. */}
+                {person.away && !isOut && <PixelPicture name={person.away === 'lost' ? 'plug' : 'chip'} label={person.away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
               </b>
               <span className="board-wins">
                 <b data-number="wins">{wins}</b>

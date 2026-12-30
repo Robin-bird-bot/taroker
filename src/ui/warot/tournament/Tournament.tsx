@@ -17,9 +17,6 @@ import { Space } from './Space'
 const SLIDING = 520
 const NOBODY = { tarots: [], spare: [] }
 
-/** Whether what a room sends is a tournament, and not a game for two. */
-export const isTournament = (view: object) => 'stage' in view
-
 /**
  * A tournament for three or four players: your first Tarot, and then the board and an ordinary round for two by turns.
  * What comes next is always what the room says. Only the clicks on from the board are this device's own.
