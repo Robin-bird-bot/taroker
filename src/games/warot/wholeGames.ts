@@ -61,8 +61,14 @@ function checkNumbers({ sides, shield, winner, why }: FightEntry) {
   if (shield && attacker) expect(shield.broke).toBe(attacker.attack >= shield.value)
 }
 
+/** Whether a card of theirs may show in numbers that this player can see: on a card of theirs that lies open, or, with a Tyrant, on any. */
+export function shows({ players }: WarotState, you: number): boolean {
+  const { lanes, tarots } = players[1 - you]
+  return lanes.some((held) => held && isOpen(held)) || tarots.some(({ perks }) => perks.some((perk) => perk?.id === 'tyrant'))
+}
+
 /** The same game, but with something else for every card of theirs that this player may not see. */
-function otherwise(state: WarotState, you: number): WarotState {
+export function otherwise(state: WarotState, you: number): WarotState {
   const theirs = 1 - you
   const change = <T extends { card: unknown }>(held: T) => ({ ...held, card: { rank: 'A' as const, suit: 'wands' as const } })
   const players = state.players.map((player, seat) =>
@@ -74,7 +80,7 @@ function otherwise(state: WarotState, you: number): WarotState {
 }
 
 /** A game where both have three Tarots from the start, with a perk in every slot, so that many of them meet. */
-function fullStart(seed: number): WarotState {
+export function fullStart(seed: number): WarotState {
   let state = createGame(['Bot 1', 'Bot 2'], seed)
   for (const seat of [0, 1]) {
     const [ids, next] = shuffle(TAROT_IDS, state.seed)
@@ -139,10 +145,7 @@ export function checkGames(from: number, to: number) {
       for (const you of [0, 1]) {
         const view = warot.viewFor(state, you)
         checkLog(state, view.log, you)
-        // A card of theirs that lies open can show what the card next to it does to its numbers. A Tyrant shows on yours.
-        const { lanes, tarots } = state.players[1 - you]
-        const shows = lanes.some((held) => held && isOpen(held)) || tarots.some(({ perks }) => perks.some((perk) => perk?.id === 'tyrant'))
-        if (!shows && view.step?.type !== 'judge') expect(JSON.stringify(warot.viewFor(otherwise(state, you), you))).toBe(JSON.stringify(view))
+        if (!shows(state, you) && view.step?.type !== 'judge') expect(JSON.stringify(warot.viewFor(otherwise(state, you), you))).toBe(JSON.stringify(view))
       }
     }, isFull ? fullStart(i) : undefined)
     expect(game.phase).toBe('gameOver')

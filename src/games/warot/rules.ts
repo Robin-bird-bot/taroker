@@ -1,5 +1,5 @@
 import { everyPlayingCard } from '../../engine/cards'
-import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
+import { allowed, refused, type GameRules, type Outcome, type Watchable } from '../../engine/game'
 import { drawTo, takeCards } from '../../engine/piles'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
@@ -14,7 +14,7 @@ import { attach, deletePerk, deleteTarot, fits, isDecided, JUDGED, mustConfirm, 
 import { PERKS } from './perks'
 import { beforeTheGame, betweenRounds, busyBetween, endRound, isSettled, stepDone } from './rounds'
 import {
-  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
+  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, WATCHER, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
 } from './state'
 import { TAROTS } from './tarots'
@@ -367,8 +367,9 @@ function stepActions(state: WarotState, seat: Seat, step: Step): WarotAction[] {
   }
 }
 
-export const warot: GameRules<WarotState, WarotAction, WarotView> = {
+export const warot: GameRules<WarotState, WarotAction, WarotView> & Watchable<WarotState, WarotView> = {
   applyAction,
   waitingFor,
   viewFor: (state, you) => viewFor(state, you, legalActions(state, you)),
+  watch: (state) => viewFor(state, WATCHER, []),
 }

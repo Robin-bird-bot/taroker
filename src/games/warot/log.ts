@@ -2,7 +2,7 @@ import type { PlayingCard } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { isOpen, type Held, type Why, type Winner } from './cards'
 import { alone, type Numbers } from './numbers'
-import type { Color, From, Lane, Offer, Perk, PerkId, TarotId } from './state'
+import { WATCHER, type Color, type From, type Lane, type Offer, type Perk, type PerkId, type TarotId } from './state'
 
 /** A card shown to someone for a moment, and what became of it. */
 export interface Shown {
@@ -122,10 +122,12 @@ export const perkEntry = (seat: Seat, perk: Perk, on: Held | null, rest: Partial
   type: 'perk', seat, perk, lane: null, cards: [], ...rest, ...(on?.marks?.hidden && { secret: true }),
 })
 
+/** Whether something is unseen to one of the players, and so to whoever only looks on as well. */
+export const isUnseen = ({ unseenBy }: { unseenBy?: Seat }, you: Seat) => unseenBy === you || (you === WATCHER && unseenBy !== undefined)
 /** A card's numbers as one player may read them: without the names of what they have not seen. */
 export const numbersFor = (numbers: Numbers, you: Seat): Numbers => ({
   ...numbers,
-  changes: numbers.changes.map(({ unseenBy, ...change }) => (unseenBy === you ? { ...change, from: { by: 'unseen' } } : change)),
+  changes: numbers.changes.map(({ unseenBy, ...change }) => (isUnseen({ unseenBy }, you) ? { ...change, from: { by: 'unseen' } } : change)),
 })
 /** A card as one player sees it: one that was Hidden is only known to its owner. */
 const namedFor = <T extends Named>(named: T, owner: Seat, you: Seat): T => (named.hidden && owner !== you ? { ...named, card: null } : named)

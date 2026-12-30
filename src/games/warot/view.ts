@@ -3,13 +3,13 @@ import type { Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
 import { HAND_USES, handPerk, handProblem, type HandUse } from './hand'
-import { logFor, numbersFor, shownFor, untold, type LogEntry, type Shown } from './log'
+import { isUnseen, logFor, numbersFor, shownFor, untold, type LogEntry, type Shown } from './log'
 import type { Cost } from './mana'
 import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
 import { findPerk, isDecided, JUDGED, loosePerk, ranksKept, replaced } from './picks'
 import type { WarotAction } from './rules'
-import { other, type Cause, type From, type Lane, type Mana, type Offer, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
+import { other, WATCHER, type Cause, type From, type Lane, type Mana, type Offer, type OwnedTarot, type Pending, type Perk, type PerkId, type Player, type Step, type TarotId, type WarotState } from './state'
 import { costOf } from './tasks'
 import { USES, useProblem, type Aim } from './uses'
 
@@ -92,6 +92,8 @@ export interface SeenPlayer {
 
 export interface WarotView {
   you: Seat
+  /** You only look on. `you` is then no more than the side you sit on, and nothing below is there that not both players see. */
+  watching?: true
   hand: HeldCard[]
   /** What each of your cards in play can be used for, by lane, and why not right now. */
   abilities: { id: string; name: string; text: string; cost: Cost; takesTurn: boolean; reason: string | null }[][]
@@ -121,7 +123,7 @@ export interface WarotView {
   log: LogEntry[]
 }
 
-const nameable = (origin: Origin | undefined, you: Seat) => (origin && origin.unseenBy !== you ? origin.perk : null)
+const nameable = (origin: Origin | undefined, you: Seat) => (origin && !isUnseen(origin, you) ? origin.perk : null)
 
 /** A card in play or in the hand, as its owner or the other player sees it. */
 function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you: Seat): SeenCard {
@@ -194,28 +196,31 @@ function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[
   return { ...rest, shown }
 }
 
-/** Everything one player can see, and nothing else. */
+/** Everything one player can see, and nothing else. For `WATCHER`, everything that both can. */
 export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): WarotView {
   const { round, phase, opening, turn, turns, quiet, pending, winner, champion, had, wins } = state
   const before = phase === 'between' ? state.before : undefined
-  const me = state.players[you]
+  const me: Player | undefined = state.players[you]
+  const isWatching = you === WATCHER
   // Once a player has seen the cards, they are gone from their view, even while the other is still looking.
-  const maySee = pending?.type !== 'look' || pending.seats.includes(you)
+  // The cards of a fight are up for both, and so for whoever looks on, until both have seen them.
+  const maySee = pending?.type !== 'look' || pending.seats.includes(you) || (isWatching && pending.why === 'fight')
   const showing = (shown: Shown[]) => (maySee ? shown.map((card) => shownFor(card, you)) : [])
   const busy = state.players.flatMap(({ todo }, seat) => (todo.length > 0 ? [seat] : []))
   const isMyMoment = phase === 'between' && actions.length > 0
   return {
-    you,
-    hand: me.hand.map((held) => ({ key: held.key, ...seen(state, you, held, null, you), card: held.card, use: handUse(state, you, held) })),
-    abilities: me.lanes.map((held, lane) =>
-      held
+    you: isWatching ? 0 : you,
+    ...(isWatching && { watching: true }),
+    hand: (me?.hand ?? []).map((held) => ({ key: held.key, ...seen(state, you, held, null, you), card: held.card, use: handUse(state, you, held) })),
+    abilities: (me?.lanes ?? []).map((held, lane) =>
+      me && held
         ? abilitiesOf(me, held.card).map((id) => {
             const { name, text, cost = {} } = ABILITIES[id]
             return { id, name, text, cost, takesTurn: takesTurn(state, you, lane, id), reason: abilityProblem(state, you, lane, id) }
           })
         : [],
     ),
-    uses: me.tarots.flatMap(({ id }) => (USES[id] ? [{ id, cost: USES[id].cost ?? {}, reason: useProblem(state, you, id) }] : [])),
+    uses: (me?.tarots ?? []).flatMap(({ id }) => (USES[id] ? [{ id, cost: USES[id].cost ?? {}, reason: useProblem(state, you, id) }] : [])),
     players: state.players.map(({ name, deck, hand, lanes, lost, tarots, spare, mana, tower, sore, asksDraw }, seat) => ({
       name,
       cardsInDeck: deck.length,
@@ -224,6 +229,8 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
       lost: lost.map((held) => (seat !== you && isHidden(held) ? null : held.card)),
       // What the other one chooses between rounds stays with them until both are done.
       ...(seat !== you && before ? before[seat] : { tarots, spare }),
+      // Not in use, so not for whoever only looks on.
+      ...(isWatching && { spare: [] }),
       mana,
       tower,
       sore,

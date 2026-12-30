@@ -17,3 +17,8 @@ export interface GameRules<State, Action, View> {
    */
   waitingFor(state: State): Seat[]
 }
+/** A game that can be watched. */
+export interface Watchable<State, View> {
+  /** What somebody sees who only looks on: only what lies open to everyone who plays. */
+  watch(state: State): View
+}
