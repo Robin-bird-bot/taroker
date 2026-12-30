@@ -18,6 +18,10 @@ const anySeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const says = (status: number, text: string) => new Response(text, { status })
 /** More connections than any room can need, with some to spare for those that are about to be closed. */
 const MOST_CONNECTIONS = 24
+/** An alarm set for the very moment that is being answered would never ring. */
+const SOON = 20
+/** Nothing that lies further ahead is taken for an alarm that rang early. */
+const A_LITTLE_EARLY = 1000
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -113,20 +117,24 @@ export class Room extends DurableObject<Env> {
   }
   webSocketError = (socket: ServerSocket) => this.webSocketClose(socket)
 
-  async alarm() {
+  async alarm(info?: { scheduledTime: number }) {
+    // It can ring a few milliseconds early. What it was set for is due all the same, or the room would only set it again
+    // for that moment, and it never rings twice for the same one.
+    const clock = Date.now()
+    const due = Number(info?.scheduledTime ?? this.wakeAt ?? 0)
+    const now = due > clock && due < clock + A_LITTLE_EARLY ? due : clock
     this.wakeAt = null
-    const now = Date.now()
     const heardAt = (socket: ServerSocket) => Math.max(tagOf(socket).heardAt, this.ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? 0)
     const quiet = this.ctx.getWebSockets().map((socket) => ({ link: tagOf(socket).link, heardAt: heardAt(socket) })).filter((each) => now - each.heardAt > QUIET)
-    await this.happens({ type: 'time', quiet })
+    await this.happens({ type: 'time', quiet }, now)
   }
 
   /** Hands something that happened to the room, and does what it says. */
-  private async happens(input: Input) {
+  private async happens(input: Input, now = Date.now()) {
     const { storage } = this.ctx
     let next
     try {
-      next = step(this.room, input, Date.now(), { seed: anySeed(), key: crypto.randomUUID() })
+      next = step(this.room, input, now, { seed: anySeed(), key: crypto.randomUUID() })
     } catch (error) {
       // Then it has not happened. The room is as it was, and looks again in a moment.
       console.error(this.room?.code, input.type, error)
@@ -144,7 +152,7 @@ export class Room extends DurableObject<Env> {
       if (isChanged) void storage.put('room', room)
       if (wakeAt !== null && wakeAt !== this.wakeAt) {
         this.wakeAt = wakeAt
-        void storage.setAlarm(wakeAt)
+        void storage.setAlarm(Math.max(wakeAt, now + SOON))
       }
     }
     const sockets = new Map(this.ctx.getWebSockets().map((socket) => [tagOf(socket).link, socket]))
