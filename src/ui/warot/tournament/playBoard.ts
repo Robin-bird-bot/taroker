@@ -13,8 +13,9 @@ import type { BoardInfo } from './boardData'
  */
 
 const color = (seat: number) => COLORS[personAt(seat).color]
+const LOST = '#ff5a48'
 const row = (seat: number) => find(`[data-row="${seat}"]`)
-const number = (seat: number, which: 'wins' | 'cards') => row(seat)?.querySelector(`[data-number="${which}"]`) ?? null
+const number = (seat: number, which: 'wins' | 'losses' | 'cards') => row(seat)?.querySelector(`[data-number="${which}"]`) ?? null
 
 /** The rows fly in from both sides. */
 async function comeIn(order: number[]) {
@@ -50,11 +51,13 @@ const who = ({ stage, round, pairs }: BoardInfo) => JSON.stringify([stage, round
 export const playBoard: Play<BoardInfo> = async (from, to, set) => {
   const { rows } = to
   const seats = rows.map((_, seat) => seat)
-  const won = seats.filter((seat) => rows[seat].wins > from.rows[seat].wins)
+  const more = (which: 'wins' | 'losses') => seats.filter((seat) => rows[seat][which] > from.rows[seat][which])
+  /** Whose round is over, and how it ended for them: first those who won. */
+  const ended = (['wins', 'losses'] as const).flatMap((which) => more(which).map((seat) => ({ seat, which })))
   /** You are looking on while the others play. */
   const isLive = !from.isComing && who(from) === who(to)
   // While they play nobody changes places, only when a round is over.
-  const rest = isLive && won.length === 0 ? { ...to, order: from.order } : to
+  const rest = isLive && ended.length === 0 ? { ...to, order: from.order } : to
   if (!level()) return rest
 
   let now: BoardInfo = { ...from, rows: from.rows.map((each, seat) => ({ ...each, tarots: rows[seat].tarots, isPlaying: isLive && rows[seat].isPlaying })) }
@@ -84,18 +87,20 @@ export const playBoard: Play<BoardInfo> = async (from, to, set) => {
     await nap(isLive ? 90 : isUp ? 26 : Math.max(60, Math.min(120, 1000 / most)))
   }
 
-  if (won.length > 0) await nap(160)
-  for (const seat of won) {
-    change(seat, { wins: rows[seat].wins })
+  if (ended.length > 0) await nap(160)
+  for (const { seat, which } of ended) {
+    const isWin = which === 'wins'
+    change(seat, { [which]: rows[seat][which] })
     show({})
-    const at = number(seat, 'wins')
+    const at = number(seat, which)
     if (at) {
       kick(at, 1.8, 280)
-      ring(middle(at), color(seat), 30, 3)
-      burst(middle(at), { n: 18, colors: [color(seat), '#fff6d8'], speed: 2.4, up: 0.6, life: 26, size: 3 })
+      ring(middle(at), isWin ? color(seat) : LOST, 30, 3)
+      burst(middle(at), { n: isWin ? 18 : 9, colors: isWin ? [color(seat), '#fff6d8'] : [LOST, '#5a2c26'], speed: 2.4, up: 0.6, life: 26, size: 3 })
     }
-    sound.coin()
-    await nap(170)
+    if (isWin) sound.coin()
+    else sound.thud(2)
+    await nap(150)
   }
 
   if (rest.order.join() !== now.order.join()) {

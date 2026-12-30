@@ -1,13 +1,14 @@
 import type { Pair } from '../../../games/warot/pairs'
-import type { TarotId } from '../../../games/warot/state'
+import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 
 /* What the board of a tournament shows, by seat. Pure functions: what a player sees goes in, plain data comes out. */
 
 export interface BoardRow {
   wins: number
+  losses: number
   cards: number
-  tarots: TarotId[]
+  tarots: OwnedTarot[]
   /** They are playing, and you are not: their row breathes. */
   isPlaying: boolean
   /** No cards left. */
@@ -27,18 +28,18 @@ export interface BoardInfo {
   isComing?: true
 }
 /** What the board showed last, by seat. The numbers run on from there. */
-export type LastSeen = Pick<BoardRow, 'wins' | 'cards'>[]
+export type LastSeen = Pick<BoardRow, 'wins' | 'losses' | 'cards'>[]
 
-/** Whoever is out comes last. Then the most rounds won, then the most cards left. */
+/** Whoever is out comes last. Then the most rounds won, then the fewest lost, then the most cards left. */
 export const orderOf = (rows: BoardRow[]): number[] =>
   rows
     .map((_, seat) => seat)
-    .sort((a, b) => Number(rows[a].isOut) - Number(rows[b].isOut) || rows[b].wins - rows[a].wins || rows[b].cards - rows[a].cards || a - b)
+    .sort((a, b) => Number(rows[a].isOut) - Number(rows[b].isOut) || rows[b].wins - rows[a].wins || rows[a].losses - rows[b].losses || rows[b].cards - rows[a].cards || a - b)
 
 export function boardOf({ you, stage, round, rows: lines, pairs, champion }: TournamentView): BoardInfo {
   const now = stage === 'over' ? 'over' : stage === 'meeting' ? 'meeting' : 'waiting'
   const plays = (seat: number) => now === 'waiting' && lines[seat]?.isBusy === true
-  const rows = lines.map(({ wins, cards, tarots, isBusy }, seat): BoardRow => ({ wins, cards, tarots, isPlaying: plays(seat), isOut: round > 0 && cards === 0 && !isBusy }))
+  const rows = lines.map(({ wins, losses, cards, tarots, isBusy }, seat): BoardRow => ({ wins, losses, cards, tarots, isPlaying: plays(seat), isOut: round > 0 && cards === 0 && !isBusy }))
   const mineFirst = ([a, b]: Pair): Pair => (b === you ? [b, a] : [a, b])
   return {
     stage: now,
@@ -59,8 +60,8 @@ export const isOutOf = (view: object) => isTournament(view) && boardOf(view).row
 export function boardBefore(now: BoardInfo, last: LastSeen | null): BoardInfo {
   const isFirst = last === null && now.round === 1 && now.stage !== 'over'
   const rows = now.rows.map((row, seat): BoardRow => {
-    const { wins, cards } = last?.[seat] ?? (isFirst ? { wins: 0, cards: 0 } : row)
-    return { ...row, wins, cards, isPlaying: false, isOut: !isFirst && cards === 0 }
+    const { wins, losses, cards } = last?.[seat] ?? (isFirst ? { wins: 0, losses: 0, cards: 0 } : row)
+    return { ...row, wins, losses, cards, isPlaying: false, isOut: !isFirst && cards === 0 }
   })
   return { ...now, stage: 'waiting', rows, order: orderOf(rows), pairs: [], champion: null, isComing: true }
 }

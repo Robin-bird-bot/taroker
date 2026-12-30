@@ -1,6 +1,6 @@
 import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type RefObject } from 'react'
 import type { Pair } from '../../../games/warot/pairs'
-import type { TarotId } from '../../../games/warot/state'
+import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 import { isReaper, nameOf } from '../../../engine/people'
 import { Card } from '../../cards/Card'
@@ -12,7 +12,9 @@ import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
 import { useShow } from '../../table/useShow'
-import { tarotInfo, tarotName } from '../info'
+import { PerkScreen } from '../between/PerkScreen'
+import { perkTitle, tarotInfo, tarotName } from '../info'
+import { SlotPicture } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
 import { Shown } from '../Shown'
 import { boardBefore, boardOf, type BoardInfo, type LastSeen } from './boardData'
@@ -23,21 +25,26 @@ import './board.css'
 const PLACES = 3
 /** In u: how high the heading and what is below the rows are, the highest a row can be, and what is between two of them. */
 const SIZES: Record<Shape, { head: number; foot: number; most: number; gap: number }> = {
-  computer: { head: 15.5, foot: 20, most: 13.6, gap: 2.4 },
+  computer: { head: 14, foot: 20, most: 13.6, gap: 2.4 },
   sideways: { head: 6.6, foot: 10.4, most: 8.2, gap: 1.7 },
-  upright: { head: 12.5, foot: 23, most: 18.6, gap: 2 },
+  upright: { head: 12.5, foot: 23, most: 19.6, gap: 2 },
 }
+/** The largest a perk beside a Tarot can be. Three of them are as high as the Tarot at most. */
+const SIGNS: Record<Shape, number> = { computer: 3.9, sideways: 2.35, upright: 3.1 }
+/** On an upright screen the Tarots are below the name and the portrait, which are this high with what is around them. */
+const FIRST_LINE = { long: 9.6, short: 7.8 }
 /** Below this height an upright screen has no room for everything, so what is under the rows gets smaller. */
 const SHORT = 100
 /** Names longer than this get smaller. */
-const LONGEST: Record<Shape, number> = { computer: 14, sideways: 16, upright: 8.5 }
+const LONGEST: Record<Shape, number> = { computer: 11, sideways: 12, upright: 6.5 }
 
 export function boardSizes({ shape, height }: Screen, count: number) {
   const isShort = shape === 'upright' && height < SHORT && count > 3
-  const { head, foot, most, gap } = isShort ? { head: 9.5, foot: 15.5, most: 18.6, gap: 1.7 } : SIZES[shape]
+  const { head, foot, most, gap } = isShort ? { head: 9.5, foot: 15.5, most: 19.6, gap: 1.7 } : SIZES[shape]
   const free = height - head - foot
   const tall = Math.min(most, free / count - gap)
-  return { isShort, tall, step: tall + gap, top: head + Math.max(0, free - count * (tall + gap)) * 0.3, tarot: (shape === 'upright' ? Math.min(9.2, tall - 8.2) : tall - (shape === 'computer' ? 1.8 : 1.2)) / 1.65 }
+  const tarot = shape === 'upright' ? Math.min(5.8, (tall - FIRST_LINE[isShort ? 'short' : 'long']) / 1.65) : (tall - (shape === 'computer' ? 1.8 : 1.2)) / 1.65
+  return { isShort, tall, step: tall + gap, top: head + Math.max(0, free - count * (tall + gap)) * 0.3, tarot, sign: Math.min((tarot * 1.65) / 3 - 0.15, SIGNS[shape]) }
 }
 
 interface Props {
@@ -55,7 +62,8 @@ interface Props {
 }
 
 /**
- * The board of a tournament: everybody in order, with rounds won, cards left and Tarots, and below them who meets whom.
+ * The board of a tournament: everybody in order, with rounds won and lost, cards left, and Tarots with the perks on them.
+ * Below them is who meets whom.
  * It comes before every head to head, and while others are still playing it shows how they are doing.
  */
 export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, onMenu }: Props) {
@@ -71,12 +79,14 @@ export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, on
   const latest = useMemo(() => JSON.parse(text) as BoardInfo, [text])
   const { view: board, busy } = useShow(latest, playBoard, { before: () => boardBefore(latest, last.current) })
   useEffect(() => {
-    last.current = board.rows.map(({ wins, cards }) => ({ wins, cards }))
+    last.current = board.rows.map(({ wins, losses, cards }) => ({ wins, losses, cards }))
   }, [board, last])
 
+  /** Whose Tarots are shown large. */
+  const [opened, setOpened] = useState<number | null>(null)
   const isArmed = !busy && board.stage !== 'waiting'
   const goOn = useEffectEvent(() => {
-    if (!isArmed || isCovered) return
+    if (!isArmed || isCovered || opened !== null) return
     sound.ready(2)
     onGoOn()
   })
@@ -92,7 +102,15 @@ export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, on
 
   return (
     <>
-      <Picture board={board} you={you} people={people} screen={screen} isArmed={isArmed && !isLeft} onGoOn={() => goOn()} onMenu={onMenu} />
+      <Picture board={board} you={you} people={people} screen={screen} isArmed={isArmed && !isLeft} onGoOn={() => goOn()} onTarots={setOpened} onMenu={onMenu} />
+      {opened !== null && (
+        <PerkScreen
+          title={opened === you ? 'Your Tarots' : nameOf(people[opened])}
+          player={{ tarots: board.rows[opened].tarots.map(tarotInfo), spare: [] }}
+          screen={screen}
+          onClose={() => setOpened(null)}
+        />
+      )}
       {!isLeft && <Shown sight={sight} isBusy={busy} />}
     </>
   )
@@ -106,14 +124,16 @@ interface PictureProps {
   /** Everything has been seen, so a click counts. */
   isArmed: boolean
   onGoOn: () => void
+  /** Somebody's Tarots are to be shown large. */
+  onTarots: (seat: number) => void
   onMenu: () => void
 }
 /** The board itself, at one moment. `people` are those at the table, by seat. */
-export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, onMenu }: PictureProps) {
+export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, onTarots, onMenu }: PictureProps) {
   const { shape } = screen
   // He has no row, but somebody may have to face him.
   const people = [...atTable.slice(0, board.rows.length), THE_REAPER]
-  const { isShort, tall, step, top, tarot } = boardSizes(screen, board.rows.length)
+  const { isShort, tall, step, top, tarot, sign } = boardSizes(screen, board.rows.length)
   const name = (seat: number) => (seat === you ? 'You' : nameOf(people[seat]))
   const { champion } = board
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
@@ -123,7 +143,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
       <h2>{board.stage !== 'over' ? `Round ${board.round}` : champion === null ? 'A draw' : `${name(champion)} won`}</h2>
       <ol className="board-rows">
         {/* By seat, so that a row can move to another place. */}
-        {board.rows.map(({ wins, cards, tarots, isPlaying, isOut }, seat) => {
+        {board.rows.map(({ wins, losses, cards, tarots, isPlaying, isOut }, seat) => {
           const place = board.order.indexOf(seat)
           const person: Guest | undefined = people[seat] && { away: null, ...people[seat] }
           if (!person) return null
@@ -132,8 +152,8 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
               key={seat}
               data-row={seat}
               className={['board-row', seat === you && 'mine', isOut && 'out', isPlaying && 'plays', seat === champion && 'won'].filter(Boolean).join(' ')}
-              style={{ '--own': COLORS[person.color], '--tall': tall.toFixed(2), '--tarot': tarot.toFixed(2), '--fits': Math.min(1, LONGEST[shape] / name(seat).length).toFixed(2), top: `calc(${(top + place * step).toFixed(2)} * var(--u))`, transition: level() ? undefined : 'none' } as CSSProperties}
-              aria-label={`${place + 1}. ${name(seat)}: ${wins} rounds won, ${cards} cards left${isOut ? ', out' : ''}${isPlaying ? ', still playing' : ''}. ${tarots.map(tarotName).join(', ')}`}
+              style={{ '--own': COLORS[person.color], '--tall': tall.toFixed(2), '--tarot': tarot.toFixed(2), '--sign': sign.toFixed(2), '--fits': Math.min(1, LONGEST[shape] / name(seat).length).toFixed(2), top: `calc(${(top + place * step).toFixed(2)} * var(--u))`, transition: level() ? undefined : 'none' } as CSSProperties}
+              aria-label={`${place + 1}. ${name(seat)}: ${wins} rounds won, ${losses} lost, ${cards} cards left${isOut ? ', out' : ''}${isPlaying ? ', still playing' : ''}`}
             >
               <b className="board-place">{place + 1}</b>
               <Portrait person={person} />
@@ -145,7 +165,11 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
               </b>
               <span className="board-wins">
                 <b data-number="wins">{wins}</b>
-                <small>Wins</small>
+                <small>{wins === 1 ? 'Win' : 'Wins'}</small>
+              </span>
+              <span className="board-losses">
+                <b data-number="losses">{losses}</b>
+                <small>{losses === 1 ? 'Loss' : 'Losses'}</small>
               </span>
               <span className="board-cards">
                 <i>
@@ -154,14 +178,14 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
                 <b data-number="cards">{cards}</b>
                 <small>Cards</small>
               </span>
-              {isOut ? <b className="board-out">Out</b> : <Tarots ids={tarots.join(' ')} />}
+              {isOut ? <b className="board-out">Out</b> : <Tarots text={JSON.stringify(tarots)} name={name(seat)} onOpen={() => onTarots(seat)} />}
             </li>
           )
         })}
       </ol>
       <div className="board-foot">
         {board.pairs.length > 0 && (
-          <div className="meets">
+          <div className="meets" style={{ '--fits': fitting(board.pairs.flatMap(({ seats }) => seats.map(name)).join('').length, shape) } as CSSProperties}>
             {board.pairs.map(({ seats, isPlaying }) => (
               <Meets key={seats.join()} seats={seats} isMine={seats[0] === you} isPlaying={isPlaying} people={people} name={name} />
             ))}
@@ -182,19 +206,51 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
   )
 }
 
-/** The numbers beside them change often, and the cards do not. */
-const Tarots = memo(({ ids }: { ids: string }) => {
-  const own = ids.split(' ').filter(Boolean) as TarotId[]
-  return (
-    <span className="board-tarots">
-      {Array.from({ length: PLACES }, (_, i) => (
-        <i key={i} className={own[i] ? '' : 'none'}>
-          {own[i] && <TarotCard tarot={{ ...tarotInfo({ id: own[i], perks: [] }), slots: [] }} />}
-        </i>
-      ))}
-    </span>
-  )
-})
+/** Three places for Tarots, each with its perks beside it. The numbers in the row change often, and these do not. */
+const Tarots = memo(
+  ({ text, name, onOpen }: { text: string; name: string; onOpen: () => void }) => {
+    const own = (JSON.parse(text) as OwnedTarot[]).map(tarotInfo)
+    const label = `${name}: ${own.map((tarot) => [tarotName(tarot.id), ...tarot.slots.flatMap(({ perk }) => (perk ? [perkTitle(perk)] : []))].join(', ')).join('. ') || 'No Tarots'}`
+    return (
+      <button
+        className="board-tarots"
+        aria-label={label}
+        aria-disabled={own.length === 0}
+        onClick={(event) => {
+          if (own.length === 0) return
+          event.stopPropagation()
+          sound.pick(3)
+          onOpen()
+        }}
+      >
+        {Array.from({ length: PLACES }, (_, i) => (
+          <span key={i} className="board-tarot">
+            {own[i] ? (
+              <>
+                <i>
+                  <TarotCard tarot={{ ...own[i], slots: [] }} />
+                </i>
+                <span className="board-perks">
+                  {own[i].slots.map((slot, k) => (
+                    <i key={k} className={slot.perk ? '' : 'none'}>
+                      <SlotPicture slot={slot} />
+                    </i>
+                  ))}
+                </span>
+              </>
+            ) : (
+              <i className="none" />
+            )}
+          </span>
+        ))}
+      </button>
+    )
+  },
+  (before, after) => before.text === after.text && before.name === after.name,
+)
+
+/** With two pairs next to each other, long names are smaller, so that both stay clear of the Menu button. */
+const fitting = (letters: number, shape: Shape) => (shape === 'upright' ? 1 : Math.min(1, (shape === 'sideways' ? 27 : 44) / letters).toFixed(2))
 
 type Everyone = ReturnType<typeof useEveryone>
 function Someone({ seat, people, name }: { seat: number; people: Everyone; name: (seat: number) => string }) {

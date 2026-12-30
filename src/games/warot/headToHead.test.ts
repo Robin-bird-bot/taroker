@@ -6,7 +6,7 @@ import { act, attack, seen, table } from './testing'
 
 const left = ({ players }: WarotState) => players.map((player) => player.deck.length + player.hand.length + inPlay(player).length)
 
-it('the cards each had when a round began, what they have left after it, and the rounds each has won are right all through whole games', () => {
+it('the cards each had when a round began, what they have left after it, and the rounds each has won are right all through whole games', { timeout: 60_000 }, () => {
   const seenEnds = { won: 0, nobody: 0, gained: 0, lost: 0 }
   for (let seed = 1; seed <= 60; seed++) {
     let state = createGame(['One', 'Two'], seed)

@@ -53,7 +53,7 @@
 .board-rows {
   position: absolute;
   inset: 0 auto auto 50%;
-  width: calc(112 * var(--u));
+  width: calc(124 * var(--u));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -63,9 +63,9 @@
   position: absolute;
   left: 0;
   display: grid;
-  grid-template-columns: 6% auto 1fr 12% 17% auto;
+  grid-template-columns: 5% auto 1fr auto auto auto auto;
   align-items: center;
-  column-gap: calc(1.6 * var(--u));
+  column-gap: calc(1.8 * var(--u));
   width: 100%;
   height: calc(var(--tall) * var(--u));
   padding-right: calc(1.4 * var(--u));
@@ -101,12 +101,16 @@
 .board-name .pixel-picture { flex: none; height: 0.7em; }
 .board-row.won .board-name .pixel-picture { color: var(--gold); }
 .board-wins,
+.board-losses,
 .board-cards {
   display: grid;
   justify-items: center;
   align-items: center;
   row-gap: calc(0.5 * var(--u));
 }
+.board-wins,
+.board-losses { min-width: calc(7.4 * var(--u)); }
+.board-losses [data-number] { color: #ff9a86; }
 .board-row [data-number] {
   display: block;
   font: calc(6.6 * var(--u)) / 1 EditUndo, DotGothic, monospace;
@@ -126,23 +130,69 @@
   grid-row: 1 / 3;
 }
 .board-cards > :not(i) { justify-self: start; }
-.board-tarots {
-  display: flex;
-  gap: calc(0.9 * var(--u));
+/* As wide as the widest two digits, so that all rows line up */
+.board-cards [data-number] { min-width: 1.12em; }
+/* A place is as wide as a Tarot with its perks */
+.board-row {
+  --beside: 0.4;
+  --between: 1;
+  --place: calc((var(--tarot) + var(--sign) + var(--beside)) * var(--u));
 }
-.board-tarots > i {
+.board-tarots {
+  position: relative;
+  display: flex;
+  gap: calc(var(--between) * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.board-tarots[aria-disabled='true'] { cursor: inherit; }
+/* Easy to hit with a finger */
+.board-tarots::before {
+  content: '';
+  position: absolute;
+  inset: calc(-0.7 * var(--u)) calc(-0.6 * var(--u));
+}
+.board-tarots:is(:hover, :focus-visible) .owned-tarot { filter: brightness(1.2); }
+.board-tarot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--beside) * var(--u));
+  width: var(--place);
+}
+.board-tarot > i {
   flex: none;
   width: calc(var(--tarot) * var(--u));
   font-style: normal;
 }
-.board-tarots > .none {
+.board-tarot > .none {
   aspect-ratio: 1 / 1.65;
   box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #5a2c26;
   opacity: 0.7;
 }
+.board-perks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.15 * var(--u));
+}
+.board-perks > i {
+  display: block;
+  width: calc(var(--sign) * var(--u));
+  container-type: inline-size;
+  font-style: normal;
+}
+.board-perks > .none { opacity: 0.45; }
+.board-perks .slot-ranks { font-size: 48cqw; }
+.board-perks .slot-ranks.of-2 { font-size: 38cqw; }
+.board-perks .slot-ranks.of-3 { font-size: 32cqw; }
+.board-perks .slot-ranks .orbit { --r: 19cqw; }
+.board-perks .slot-ranks.of-3 .orbit { --r: 22cqw; }
 /* As wide as the three places it stands in */
 .board-out {
-  width: calc((3 * var(--tarot) + 1.8) * var(--u));
+  width: calc(3 * var(--place) + 2 * var(--between) * var(--u));
   font: calc(5.4 * var(--u)) / 1 Alagard, DotGothic, serif;
   text-align: center;
   color: #ff6a58;
@@ -187,7 +237,7 @@
 .meet > i ~ .someone { flex-direction: row-reverse; }
 .someone .portrait { --size: calc(7 * var(--u)); }
 .someone b {
-  font: calc(3 * var(--u)) / 1 Alagard, DotGothic, serif;
+  font: calc(3 * var(--fits) * var(--u)) / 1 Alagard, DotGothic, serif;
   white-space: nowrap;
   color: var(--own);
 }
@@ -201,7 +251,8 @@
 
 /* ---------- A phone held sideways ---------- */
 .board.sideways h2 { top: var(--u); font-size: calc(4.6 * var(--u)); }
-.board.sideways .board-rows { width: calc(96 * var(--u)); }
+.board.sideways .board-rows { width: calc(104 * var(--u)); }
+.board.sideways :is(.board-wins, .board-losses) { min-width: calc(5.4 * var(--u)); }
 .board.sideways .board-row .portrait { --size: calc((var(--tall) - 0.8) * var(--u)); }
 .board.sideways .board-place { font-size: calc(3.2 * var(--u)); }
 .board.sideways .board-name { font-size: calc(3.8 * var(--fits) * var(--u)); }
@@ -211,31 +262,32 @@
 .board.sideways .board-out { font-size: calc(4 * var(--u)); }
 .board.sideways .board-foot { bottom: calc(0.9 * var(--u)); gap: calc(0.9 * var(--u)); }
 .board.sideways .someone .portrait { --size: calc(4.4 * var(--u)); }
-.board.sideways .someone b { font-size: calc(2.6 * var(--u)); }
+.board.sideways .someone b { font-size: calc(2.6 * var(--fits) * var(--u)); }
 .board.sideways .meet { padding: calc(0.5 * var(--u)) calc(1.2 * var(--u)); }
 .board.sideways .board-goes { font-size: calc(1.9 * var(--f)); }
 /* The rows leave no room above them */
 .board.sideways .board-menu { top: auto; bottom: calc(1.6 * var(--u)); }
 
-/* ---------- And upright: the Tarots are on a second line ---------- */
+/* ---------- And upright: the Tarots are on a second line, from the portrait on ---------- */
 .board.upright h2 { top: calc(3 * var(--u)); font-size: calc(6.4 * var(--u)); }
 .board.upright .board-rows { width: calc(49 * var(--u)); }
 .board.upright .board-row {
-  grid-template-columns: 6% auto 1fr auto auto;
+  --between: 1.6;
+  grid-template-columns: 6% auto 1fr auto auto auto;
   grid-template-rows: 1fr auto;
   column-gap: calc(1.1 * var(--u));
   padding: calc(0.6 * var(--u)) calc(1.2 * var(--u)) calc(0.8 * var(--u)) 0;
 }
 .board.upright .board-place { font-size: calc(3.4 * var(--u)); }
-.board.upright .board-row .portrait { --size: calc(min(8, var(--tall) - 2) * var(--u)); }
-.board.upright .board-name { font-size: calc(4.2 * var(--fits) * var(--u)); }
-.board.upright [data-number] { font-size: calc(4.8 * var(--u)); }
+.board.upright .board-row .portrait { --size: calc(8 * var(--u)); }
+.board.upright .board-name { font-size: calc(3.9 * var(--fits) * var(--u)); }
+.board.upright .board-wins { min-width: calc(3.6 * var(--u)); }
+.board.upright .board-losses { min-width: calc(5.2 * var(--u)); }
+.board.upright [data-number] { font-size: calc(4.2 * var(--u)); }
 .board.upright small { font-size: calc(1.7 * var(--u)); }
 .board.upright .board-cards > i { --card-w: calc(4.4 * var(--u)); }
 .board.upright .board-tarots,
-.board.upright .board-out { grid-column: 3 / 6; }
-.board.upright .board-place,
-.board.upright .board-row .portrait { grid-row: 1 / 3; }
+.board.upright .board-out { grid-column: 2 / 7; justify-self: start; }
 .board.upright .board-out { font-size: calc(4 * var(--u)); text-align: left; }
 .board.upright .meets { flex-direction: column; gap: calc(1.4 * var(--u)); }
 .board.upright .someone .portrait { --size: calc(5 * var(--u)); }
@@ -243,6 +295,7 @@
 /* Four players on a short one: everybody's name is in their row already */
 .board.short .meets { flex-direction: row; gap: calc(4 * var(--u)); }
 .board.short .someone b { display: none; }
+.board.short .board-row .portrait { --size: calc(6.4 * var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
   .board-row.plays,

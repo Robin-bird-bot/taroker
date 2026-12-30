@@ -7,7 +7,7 @@ import { firstTarots, newTarot } from './picks'
 import { newReaper } from './reaper'
 import { betweenRounds, busyBetween, cardsLeft, deal } from './rounds'
 import { newPlayer, warot, type WarotAction } from './rules'
-import { withPlayer, type Offer, type Player, type TarotId, type WarotState } from './state'
+import { withPlayer, type Offer, type OwnedTarot, type Player, type WarotState } from './state'
 import type { WarotView } from './view'
 
 /*
@@ -209,7 +209,8 @@ export interface BoardRow {
   wins: number
   losses: number
   cards: number
-  tarots: TarotId[]
+  /** With the perks on them. */
+  tarots: OwnedTarot[]
   /** Their round is not over yet, or they still have something to do after it. */
   isBusy: boolean
 }
@@ -256,7 +257,7 @@ export function viewFor(state: TournamentState, you: Seat): TournamentView {
     stage,
     rows: entrants.map(({ wins, losses }, seat) => {
       const player = playerOf(state, seat)
-      return { wins, losses, cards: cardsLeft(player), tarots: player.tarots.map(({ id }) => id), isBusy: phase !== 'over' && (inProgress.includes(seat) || busy.includes(seat)) }
+      return { wins, losses, cards: cardsLeft(player), tarots: player.tarots, isBusy: phase !== 'over' && (inProgress.includes(seat) || busy.includes(seat)) }
     }),
     pairs: duels.map(({ seats }) => seats),
     champion,

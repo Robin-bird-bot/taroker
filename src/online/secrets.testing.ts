@@ -95,7 +95,7 @@ export function markTournament(state: TournamentState, seat: number): Tournament
   const perks = (list: readonly Perk[]): Perk[] => list.map((perk) => ({ ...perk, key: `${MARK} perk` }))
   const hidden = (player: WarotPlayer): WarotPlayer => ({
     ...player, deck: held(player.deck, 'bench deck'), hand: held(player.hand, 'bench hand'), lost: held(player.lost, 'bench lost'), spare: perks(player.spare),
-    lanes: player.lanes.map((each) => each && { ...each, card: marked('bench lane', each.card) }), tarots: player.tarots.map((tarot) => ({ ...tarot, perks: tarot.perks.map((perk) => perk && { ...perk, key: `${MARK} perk` }) })),
+    lanes: player.lanes.map((each) => each && { ...each, card: marked('bench lane', each.card) }),
   })
   const strange = (game: WarotState): WarotState => ({ ...game, players: game.players.map(hidden), log: game.log.map((entry) => ({ ...entry, type: `${MARK} log` }) as never) })
   return {

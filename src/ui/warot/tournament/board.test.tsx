@@ -5,11 +5,12 @@ import { createTournament, tournament, type TournamentState, type TournamentView
 import { playBotTournament } from '../../../games/warot/tournamentBots'
 import { isComputerAt, mySeat, personAt, sitDown } from '../../table/people'
 import { screenFor } from '../../table/screen'
+import { perkInfo, perkTitle } from '../info'
 import { boardSizes, Picture } from './Board'
 import { boardBefore, boardOf, isOutOf, orderOf, type BoardRow } from './boardData'
 
 const people = ['Robin', 'Sam', '', 'Kim'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
-const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, cards, tarots: [], isPlaying: false, isOut: cards === 0, ...more })
+const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, losses: 0, cards, tarots: [], isPlaying: false, isOut: cards === 0, ...more })
 const SCREENS = [[1440, 900], [844, 390], [667, 331], [390, 720], [375, 640]] as const
 
 /** A whole tournament between computer players, as one of them sees it. */
@@ -20,15 +21,16 @@ function seen(count: number, seed: number, you = 0): TournamentView[] {
 }
 const draw = (view: TournamentView, [width, height]: readonly [number, number] = SCREENS[0]) =>
   renderToStaticMarkup(
-    <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onMenu={() => {}} />,
+    <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onTarots={() => {}} onMenu={() => {}} />,
   )
 
 beforeAll(() => sitDown(people, 0))
 afterAll(() => sitDown(null))
 
 describe('the board of a tournament', () => {
-  it('has whoever is out last, then goes by rounds won, then by cards left', () => {
+  it('has whoever is out last, then goes by rounds won, then by rounds lost, then by cards left', () => {
     expect(orderOf([row(1, 12), row(3, 0), row(2, 4), row(1, 15)])).toEqual([2, 3, 0, 1])
+    expect(orderOf([row(1, 30, { losses: 2 }), row(1, 5, { losses: 1 }), row(1, 9, { losses: 1 }), row(0, 30)])).toEqual([2, 1, 0, 3])
     // As they sit, if nothing is different.
     expect(orderOf([row(0, 30), row(0, 30), row(0, 30)])).toEqual([0, 1, 2])
   })
@@ -52,12 +54,29 @@ describe('the board of a tournament', () => {
     const [, first] = seen(4, 2).filter(({ stage }) => stage !== 'tarot')
     const now = boardOf(first)
     expect(boardBefore(now, null).rows.map(({ wins, cards, isOut }) => [wins, cards, isOut])).toEqual(Array(4).fill([0, 0, false]))
-    const last = [{ wins: 2, cards: 9 }, { wins: 0, cards: 3 }, { wins: 1, cards: 0 }, { wins: 0, cards: 8 }]
+    const last = [{ wins: 2, losses: 0, cards: 9 }, { wins: 0, losses: 1, cards: 3 }, { wins: 1, losses: 1, cards: 0 }, { wins: 0, losses: 1, cards: 8 }]
     const before = boardBefore({ ...now, round: 4 }, last)
     expect(before).toMatchObject({ order: [0, 3, 1, 2], pairs: [], isComing: true })
     expect(before.rows.map(({ isOut }) => isOut)).toEqual([false, false, true, false])
     // Somebody who comes back later has seen nothing, and finds it as it is.
     expect(boardBefore({ ...now, round: 4 }, null).rows.map(({ cards }) => cards)).toEqual(now.rows.map(({ cards }) => cards))
+  })
+  it('shows rounds won and lost, and each Tarot with its perks beside it', () => {
+    const view = seen(4, 2).findLast(({ stage, rows }) => stage === 'meeting' && rows.every(({ cards }) => cards > 0))!
+    const html = draw(view)
+    for (const { wins, losses, tarots } of view.rows) {
+      expect(html).toContain(`${wins} rounds won, ${losses} lost, `)
+      for (const { id, perks } of tarots) {
+        expect(html).toContain(`data-tarot="${id}"`)
+        for (const perk of perks) if (perk) expect(html).toContain(perkTitle(perkInfo(perk)))
+      }
+    }
+    expect(view.rows.some(({ tarots }) => tarots.some(({ perks }) => perks.some(Boolean)))).toBe(true)
+    expect(view.rows.reduce((sum, { wins, losses }) => sum + wins - losses, 0)).toBe(0)
+    // One round lost is a loss, two are losses.
+    const { rows } = view
+    const words = draw({ ...view, rows: rows.map((each, i) => ({ ...each, wins: i, losses: 1 })) }).replace(/<[^>]*>/g, ' ').replace(/ +/g, ' ')
+    expect([words.match(/1 Win /g)?.length, words.match(/ Wins /g)?.length, words.match(/ Loss /g)?.length, words.match(/ Losses /g)]).toEqual([1, 3, 4, null])
   })
   it('only calls somebody out once their round is over', () => {
     for (const view of seen(4, 3)) {
@@ -85,16 +104,19 @@ describe('the board of a tournament', () => {
     for (const [width, height] of SCREENS) {
       const screen = screenFor(width, height)
       for (const count of [3, 4]) {
-        const { top, step, tall, tarot } = boardSizes(screen, count)
+        const { top, step, tall, tarot, sign } = boardSizes(screen, count)
         expect(top + step * (count - 1) + tall).toBeLessThan(screen.height - 9)
         expect(tarot * screen.u).toBeGreaterThan(18)
+        // Three perks are not higher than the Tarot they lie beside, and can still be read.
+        expect(sign * 3).toBeLessThan(tarot * 1.65)
+        expect(sign * screen.u).toBeGreaterThan(9)
       }
     }
   })
   it('shows whose connection is gone, but not that somebody who is out has left', () => {
     const gone = people.map((person) => ({ ...person, away: 'played' as const }))
     const view = seen(3, 1).at(-1)!
-    const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onMenu={() => {}} />)
+    const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onTarots={() => {}} onMenu={() => {}} />)
     expect(html.match(/The computer plays for them/g)?.length).toBe(boardOf(view).rows.filter(({ isOut }) => !isOut).length)
   })
   it('knows that you are out, and not only between two hands of cards', () => {
@@ -106,7 +128,7 @@ describe('the board of a tournament', () => {
   })
   it('never says anything a player may not know', () => {
     const view = tournament.viewFor(createTournament(['', '', '', ''], 4) as TournamentState, 1)
-    expect(Object.keys(boardOf(view).rows[0]).sort()).toEqual(['cards', 'isOut', 'isPlaying', 'tarots', 'wins'])
+    expect(Object.keys(boardOf(view).rows[0]).sort()).toEqual(['cards', 'isOut', 'isPlaying', 'losses', 'tarots', 'wins'])
   })
 })
 
