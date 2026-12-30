@@ -45,7 +45,7 @@ interface Play {
   shown: number[]
   /** For each seat: when something last happened in their round that everyone in it can look at. */
   movedAt: number[]
-  /** What the computer player on each seat remembers. Null while a person has always played there. */
+  /** What the computer player on each seat remembers. Null while a person has always played there. Players of the game's own come behind the seats. */
   memories: ({ memory: unknown } | null)[]
   thinking: (Thinking | null)[]
   /** The turn timer of each seat. */
@@ -225,6 +225,9 @@ function viewOf(game: Game, state: unknown, seat: number) {
   return (views[seat] ??= ONLINE[game].viewFor(state, seat))
 }
 
+/** The same list with something else in one place, which can be the next one behind it. */
+const put = <T,>(list: readonly T[], at: number, value: T): T[] => [...list.slice(0, at), value, ...list.slice(at + 1)]
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isWord = (value: unknown, longest: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= longest
 
@@ -263,6 +266,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     isChanged = true
   }
   const isPlaying = () => room!.play !== null && !rules.isOver(room!.play.state)
+  /** Everyone who plays: the seats of the table, and whoever the game itself brings along. */
+  const everyone = (play: Play) => [...room!.seats.keys(), ...rules.extras(play.state)]
+  /** Whether the computer plays there. */
+  const isComputer = (seat: number) => !room!.seats[seat] || isPlayed(room!.seats[seat], now)
 
   // ---------- The game ----------
 
@@ -296,13 +303,13 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   }
   /** The computer players take in what has happened. */
   function notice(play: Play) {
-    room!.seats.forEach((seat, i) => {
-      if (!isPlayed(seat, now)) return
+    for (const i of everyone(play)) {
+      if (!isComputer(i)) continue
       // Whoever has just taken over a seat reads up on the game so far.
       const { state, memory } = rules.notice(play.state, i, (play.memories[i] ?? { memory: rules.newMemory(play.state, play.luck ^ i) }).memory)
-      play.memories = play.memories.with(i, { memory })
+      play.memories = put(play.memories, i, { memory })
       play.state = state
-    })
+    }
   }
   const begin = () => {
     const { seats, settings } = room!
@@ -340,18 +347,18 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       }
       const waiting = rules.waitingFor(play.state)
       const lateAt = (seat: number) => play.movedAt[seat] + LONGEST_SHOW
-      const isShown = (seat: number) => now >= lateAt(seat) || seats[seat].link === null || play.shown[seat] >= play.sent[seat]
+      const isShown = (seat: number) => now >= lateAt(seat) || !seats[seat]?.link || play.shown[seat] >= play.sent[seat]
       let acts: number | null = null
       let runsOut: number | null = null
-      seats.forEach((sitting, seat) => {
+      for (const seat of everyone(play)) {
         const isWaitedFor = waiting.includes(seat)
-        const played = isWaitedFor && isPlayed(sitting, now)
+        const played = isWaitedFor && isComputer(seat)
 
         const near = rules.together(play.state, seat)
-        const isAlone = near.every((each) => isPlayed(seats[each], now))
+        const isAlone = near.every(isComputer)
         const thought = played ? rules.thought(play.state, seat, 0, isAlone) : null
         const notShown = thought ? near.filter((each) => !isShown(each)) : []
-        let thinking = play.thinking[seat]
+        let thinking = play.thinking[seat] ?? null
         if (thinking?.about !== thought?.about) {
           thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
           isChanged = true
@@ -360,7 +367,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
           thinking = { ...thinking, from: now }
           isChanged = true
         }
-        if (thinking !== play.thinking[seat]) play.thinking = play.thinking.with(seat, thinking)
+        if (thinking !== play.thinking[seat]) play.thinking = put(play.thinking, seat, thinking)
         if (thinking) {
           if (thinking.from === null) at(Math.max(...notShown.map(lateAt)))
           else if (now >= thinking.from + thinking.time) acts ??= seat
@@ -370,11 +377,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         const seconds = rules.timer(room!.settings)
         // It goes on while their connection is gone, or a new one would give them more time.
         const about = isWaitedFor && !played && seconds > 0 ? rules.timeFor(play.state, seat) : null
-        let clock = play.clocks[seat]
+        let clock = play.clocks[seat] ?? null
         if ((clock?.about ?? null) !== about) clock = about === null ? null : { about, from: null }
         if (clock && clock.from === null && isShown(seat)) clock = { ...clock, from: now }
         if (clock !== play.clocks[seat]) {
-          play.clocks = play.clocks.with(seat, clock)
+          play.clocks = put(play.clocks, seat, clock)
           isChanged = true
         }
         if (clock) {
@@ -382,21 +389,21 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
           if (now >= end && clock.from !== null) runsOut ??= seat
           else at(end)
         }
-      })
+      }
 
       if (acts !== null) {
         const seat: number = acts
         const wasSeen = seats.map(({ link }, i) => (link ? JSON.stringify(viewOf(room!.game, play.state, i)) : ''))
         const { state, memory } = rules.play(play.state, seat, play.memories[seat]!.memory, play.luck)
         luckFrom(play)
-        play.memories = play.memories.with(seat, { memory })
-        play.thinking = play.thinking.with(seat, null)
+        play.memories = put(play.memories, seat, { memory })
+        play.thinking = put(play.thinking, seat, null)
         change(play, state, { by: seat })
         notice(play)
         // If nobody can see any of it, it goes straight on: a pause would tell them that something happened.
         const isSecret = seats.every(({ link }, i) => !link || JSON.stringify(viewOf(room!.game, play.state, i)) === wasSeen[i])
         const thought = isSecret && rules.waitingFor(play.state).includes(seat) ? rules.thought(play.state, seat, 0, false) : null
-        if (thought) play.thinking = play.thinking.with(seat, { about: thought.about, time: 0, from: now })
+        if (thought) play.thinking = put(play.thinking, seat, { about: thought.about, time: 0, from: now })
         continue
       }
       if (runsOut !== null) {

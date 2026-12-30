@@ -10,6 +10,8 @@
 
 /* The sheet has a row for the body, for the head, and two for loose parts. Everything moves by whole pixels of the picture */
 .portrait.sitter {
+  --last: 27;
+  --sheet-size: 2200% 2800%;
   position: relative;
   width: var(--wide);
   height: var(--tall);
@@ -20,20 +22,20 @@
 .folk > i {
   position: absolute;
   inset: 0;
-  background: var(--sheet) no-repeat var(--across) 0 / 2200% 2800%;
+  background: var(--sheet) no-repeat var(--across) 0 / var(--sheet-size);
   image-rendering: pixelated;
 }
-.folk > i:nth-child(1) { background-position-y: calc(var(--row) / 27 * 100%); }
+.folk > i:nth-child(1) { background-position-y: calc(var(--row) / var(--last) * 100%); }
 .folk > i:nth-child(2) {
-  background-position-y: calc((var(--row) + 1) / 27 * 100%);
+  background-position-y: calc((var(--row) + 1) / var(--last) * 100%);
   animation: folk-head 3.8s steps(1) var(--wait) infinite;
 }
 .folk > i:nth-child(3) {
-  background-position-y: calc((var(--row) + 2) / 27 * 100%);
+  background-position-y: calc((var(--row) + 2) / var(--last) * 100%);
   animation: folk-part 3.2s steps(1) calc(var(--wait) - 1s) infinite;
 }
 .folk > i:nth-child(4) {
-  background-position-y: calc((var(--row) + 3) / 27 * 100%);
+  background-position-y: calc((var(--row) + 3) / var(--last) * 100%);
   animation: folk-part 3.6s steps(1) calc(var(--wait) - 2.4s) infinite;
 }
 @keyframes folk-head {

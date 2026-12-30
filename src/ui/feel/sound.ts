@@ -323,6 +323,13 @@ export const sound = {
     tone(60, big ? 1.1 : 0.4, { type: soft, v: 0.4, to: 26 })
   },
 
+  /** One dark bell, for the Reaper. */
+  toll: () => {
+    for (const [pitch, long, v] of [[98, 1, 0.2], [147, 0.7, 0.09], [261, 0.5, 0.05], [392, 0.3, 0.03]]) tone(pitch, 2.4 * long, { type: 'sine', v, to: pitch * 0.985 })
+    tone(49, 2.2, { type: soft, v: 0.16 })
+    hiss(1.6, { f: 320, to: 900, v: 0.09, kind: band, at: 0.1 })
+  },
+
   // ---------- Constellations ----------
   star: (i: number, of: number) => {
     const f = note(Math.round((i / Math.max(1, of - 1)) * 12), 523)

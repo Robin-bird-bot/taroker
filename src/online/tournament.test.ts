@@ -81,17 +81,39 @@ describe('a tournament at a table', () => {
     expect(gameOf(hub, 0)).toEqual(mine)
   })
 
-  it('whoever rests waits for the others, and the round after begins by itself', () => {
-    const hub = begun(1, 3)
-    const [one] = hub.devices
-    // Two of three rounds are theirs. In the third they rest.
-    for (let i = 0; i < 4000 && stateOf(hub).rests !== 0; i++) {
-      shown(hub, one)
-      if (!moves(hub, one)) hub.wait(500)
+  it('with three, one of them plays the Reaper, who does everything by himself and is told nothing', () => {
+    const hub = begun(3, 3)
+    const [one, two, three] = hub.devices
+    expect(stateOf(hub).duels.map(({ seats }) => seats)).toEqual([[0, 1], [2, 3]])
+    expect(viewOf(three)).toMatchObject({ stage: 'round', seats: [2, 3], duel: { you: 0, phase: 'placing', players: [{ name: 'P2' }, { name: 'The Reaper' }] } })
+    expect(one.room!.seats).toHaveLength(3)
+    // Only the third one plays, and the Reaper answers.
+    for (let i = 0; i < 2000 && viewOf(three).stage !== 'waiting'; i++) {
+      shown(hub, three)
+      if (!moves(hub, three)) hub.wait(500)
     }
-    expect(viewOf(one)).toMatchObject({ round: 3, stage: 'waiting', rests: 0, pairs: [[1, 2]] })
+    expect(three.refusals).toEqual([])
+    const [, , { wins, losses }] = viewOf(one).rows
+    expect(viewOf(one).rows).toHaveLength(3)
+    expect(wins + losses).toBeLessThan(2)
+    expect(stateOf(hub).duels[1].end).not.toBeNull()
+    // The round after waits for the other two, and is against one of them.
+    expect(viewOf(three)).toMatchObject({ round: 1, stage: 'waiting' })
+    for (let i = 0; i < 4000 && viewOf(three).stage === 'waiting'; i++) {
+      shown(hub, one, two)
+      if (!moves(hub, one) && !moves(hub, two)) hub.wait(500)
+    }
+    expect(viewOf(three)).toMatchObject({ round: 2, stage: 'meeting', seats: [0, 2] })
+    // Now it is somebody else's turn to face him, who has never been met by him before.
+    expect(stateOf(hub).duels[1].seats).toEqual([1, 3])
+  })
+
+  it('goes on by itself for a computer player and the Reaper', () => {
+    const hub = begun(2, 3)
+    expect(stateOf(hub).duels[1].seats).toEqual([2, 3])
     hub.wait(60_000)
-    expect(viewOf(one)).toMatchObject({ round: 4, stage: 'meeting' })
+    expect(stateOf(hub).duels[1].end).toMatchObject({ looking: [false, false] })
+    expect(tournament.waitingFor(stateOf(hub)).filter((seat) => seat > 1)).toEqual([])
   })
 
   it('a slow device holds up only its own round', () => {

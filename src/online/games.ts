@@ -12,7 +12,7 @@ import { timeFor, whenTimeIsUp } from '../games/taroker/timeUp'
 import * as warotBots from '../games/warot/bots'
 import { createGame as createWarot, warot, type WarotAction } from '../games/warot/rules'
 import type { WarotState } from '../games/warot/state'
-import { createTournament, duelOf, FEWEST, MOST, tournament, type TournamentAction, type TournamentState } from '../games/warot/tournament'
+import { createTournament, duelOf, FEWEST, MOST, reaperSeat, tournament, type TournamentAction, type TournamentState } from '../games/warot/tournament'
 import * as tournamentBots from '../games/warot/tournamentBots'
 
 /*
@@ -40,6 +40,8 @@ export interface OnlineGame<State, Memory> {
   create(names: string[], seed: Seed, settings: unknown): State
   apply(state: State, action: SentAction): Outcome<State>
   viewFor(state: State, seat: Seat): { log: unknown[] }
+  /** Seats of players the game itself brings along, behind those of the table. Nobody can sit there, and the computer plays them. */
+  extras(state: State): Seat[]
   waitingFor(state: State): Seat[]
   isOver(state: State): boolean
   /**
@@ -87,6 +89,7 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
   create: (names, seed, settings) => createTaroker(names, seed, settings as GameSettings),
   apply: (state, action) => taroker.applyAction(state, action as TarokerAction),
   viewFor: taroker.viewFor,
+  extras: () => [],
   waitingFor: taroker.waitingFor,
   isOver: ({ phase }) => phase === 'gameOver',
   moment: (state) =>
@@ -143,6 +146,7 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   create: ([one, two], seed) => createWarot([one, two], seed),
   apply: (state, action) => warot.applyAction(state, action as WarotAction),
   viewFor: warot.viewFor,
+  extras: () => [],
   waitingFor: warot.waitingFor,
   isOver: ({ phase }) => phase === 'gameOver',
   moment: ({ phase, round, turns, log, pending }) =>
@@ -178,6 +182,7 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
   create: createTournament,
   apply: (state, action) => tournament.applyAction(state, action as TournamentAction),
   viewFor: tournament.viewFor,
+  extras: (state) => (duelOf(state, reaperSeat(state)) ? [reaperSeat(state)] : []),
   waitingFor: tournament.waitingFor,
   isOver: ({ phase }) => phase === 'over',
   moment(state, seat) {
@@ -219,6 +224,7 @@ const warotOnline: OnlineGame<WarotState | TournamentState, warotBots.Memory | t
   create: (names, seed, settings) => (names.length < FEWEST ? warForTwo : warTournament).create(names, seed, settings),
   apply: (state, action) => warOf(state).apply(state, action),
   viewFor: (state, seat) => warOf(state).viewFor(state, seat),
+  extras: (state) => warOf(state).extras(state),
   waitingFor: (state) => warOf(state).waitingFor(state),
   isOver: (state) => warOf(state).isOver(state),
   moment: (state, seat) => warOf(state).moment(state, seat),

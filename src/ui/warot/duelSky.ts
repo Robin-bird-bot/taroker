@@ -1,6 +1,8 @@
+import { REAPER } from '../../engine/people'
 import { clouds, painted } from '../door/worlds'
-import { grain } from '../feel/sky'
 import { level } from '../feel/run'
+import { grain } from '../feel/sky'
+import { COLORS } from '../table/people'
 
 /*
  * The two halves behind the head to head: a dark sky in each player's colour that gets brighter towards the slanted line
@@ -23,6 +25,8 @@ export function halfShape(isUpright: boolean, isTheirs: boolean): string {
 
 /** Eight steps from nearly black to the player's colour. */
 const DARK: Color = [7, 4, 11]
+/** The Reaper's half stays nearly black. */
+const REAPERS_NIGHT = '#5b5474'
 const tonesOf = (color: string) => [0.05, 0.11, 0.18, 0.26, 0.35, 0.45, 0.57, 0.7].map((share) => written(parse(color).map((part, i) => DARK[i] + (part - DARK[i]) * share)))
 
 const skies = new Map<string, HTMLCanvasElement>()
@@ -34,7 +38,7 @@ function skyFor(width: number, height: number, color: string, isTheirs: boolean,
   const long = Math.hypot(bx - ax, by - ay)
   // How far a spot is from the line, on this side of it.
   const side = isTheirs ? 1 : -1
-  const made = painted(width, height, tonesOf(color), (left, top) => {
+  const made = painted(width, height, tonesOf(color === COLORS[REAPER.color] ? REAPERS_NIGHT : color), (left, top) => {
     const away = Math.max(0, (((left - ax) * (by - ay) - (top - ay) * (bx - ax)) / long) * side) / Math.min(width, height)
     const [x, y] = [left / height, top / height]
     return 0.8 + 3.3 * Math.exp(-away * 3.4) + (clouds(x * 2.7 + (isTheirs ? 9 : 2), y * 3.6 + 4) - 0.42) * 4.6 * (0.45 + Math.exp(-away * 2)) + (y > 0.6 ? (y - 0.6) * 3 : 0)

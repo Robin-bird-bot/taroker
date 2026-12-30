@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
-import { CHARACTERS, type Person } from '../../engine/people'
+import { CHARACTERS, isReaper, type Person } from '../../engine/people'
 import { asset } from '../assets'
 import { COLORS } from './people'
 import '../feel/portraits.css'
@@ -7,7 +7,8 @@ import './table.css'
 
 /*
  * Everyone at the table is a Tarot character, and there are two pictures of each: a square one for menus and the like,
- * and one without a border for the table itself. Both are cut out of a sheet with a column for each character.
+ * and one without a border for the table itself. Both are cut out of a sheet with a column for each character. The Reaper
+ * is not on those, and has sheets of his own.
  */
 
 const across = (character: number) => `${(character / (CHARACTERS - 1)) * 100}%`
@@ -24,10 +25,10 @@ export function Portrait({ person, children }: { person: Pick<Person, 'character
   )
 }
 export const Square = ({ character, color }: Pick<Person, 'character' | 'color'>) => <i className="square-face" style={squareStyle({ character, color })} />
-export const squareStyle = ({ character, color }: Pick<Person, 'character' | 'color'>): CSSProperties => ({
-  backgroundImage: `url("${asset('art/portraits/square-sheet.png')}")`,
-  backgroundPosition: `${across(character)} ${((color + 1) / (SQUARES - 1)) * 100}%`,
-})
+export const squareStyle = ({ character, color }: Pick<Person, 'character' | 'color'>): CSSProperties =>
+  isReaper({ character })
+    ? { backgroundImage: `url("${asset('art/portraits/square/22-reaper.png')}")`, backgroundSize: '100% 100%' }
+    : { backgroundImage: `url("${asset('art/portraits/square-sheet.png')}")`, backgroundPosition: `${across(character)} ${((color + 1) / (SQUARES - 1)) * 100}%` }
 
 /** A cell of the table sheet, in its own pixels. */
 const CELL = { wide: 102, tall: 88 }
@@ -50,14 +51,16 @@ export function Sitter({ person, tall, u, place = 0, children }: SitterProps) {
   const ratio = globalThis.devicePixelRatio || 1
   // The movement goes on from where it was when the size changes.
   const wait = useRef(-place * APART)
-  const row = person.inCardColors ? 0 : (person.color + 1) * 4
+  const isHe = isReaper(person)
+  const row = person.inCardColors || isHe ? 0 : (person.color + 1) * 4
   const style = {
     '--tall': `calc(${tall} * var(--u))`,
     '--wide': `calc(${((tall * CELL.wide) / CELL.tall).toFixed(3)} * var(--u))`,
     '--pixel': `${Math.max(1, Math.round((tall * u * ratio) / CELL.tall)) / ratio}px`,
-    '--sheet': `url("${asset('art/portraits/table-sheet.png')}")`,
-    '--across': across(person.character),
+    '--sheet': `url("${asset(`art/portraits/${isHe ? 'table/22-reaper-sheet' : 'table-sheet'}.png`)}")`,
+    '--across': isHe ? 0 : across(person.character),
     '--row': row,
+    ...(isHe && { '--last': 3, '--sheet-size': '100% 400%' }),
     '--own': COLORS[person.color],
     '--wait': `${wait.current}s`,
   } as CSSProperties

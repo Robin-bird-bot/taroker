@@ -34,8 +34,8 @@ export const DECK_THEMES: DeckTheme[] = [{ id: 'pixel', name: 'Gothic pixel', fo
 
 export const deckImages = (theme: DeckTheme) => ({
   front: (game: Game, card: PlayingCard) => asset(`${theme.folder}/${game}/${cardId(card)}.png`),
-  /** Warot's playing cards have the colour of their owner on the back. */
-  back: (game: Game, owner?: number) => asset(`${theme.folder}/${game}/back${game === 'warot' && owner !== undefined ? `-${COLOR_NAMES[owner].toLowerCase()}` : ''}.png`),
+  /** Warot's playing cards have the colour of their owner on the back. The Reaper's are black. */
+  back: (game: Game, owner?: number) => asset(`${theme.folder}/${game}/back${game === 'warot' && owner !== undefined ? `-${(COLOR_NAMES[owner] ?? 'Black').toLowerCase()}` : ''}.png`),
   tarotBack: (game: Game) => asset(`${theme.folder}/${game}/tarot-back.png`),
   icon: (suit: Suit | 'joker') => asset(`${theme.folder}/icons/${suit}.png`),
 })

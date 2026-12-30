@@ -25,8 +25,8 @@ export function WhoPicker({ index, screen }: { index: number; screen: Screen }) 
         </span>
         <b>{TAROTS.taroker[person.character].name}</b>
         <div className="who-colors" role="group" aria-label="Color">
-          {COLORS.map((color, i) => (
-            <button key={color} style={{ '--k': color } as CSSProperties} aria-label={COLOR_NAMES[i]} aria-pressed={i === person.color} onClick={() => change({ color: i })} />
+          {COLOR_NAMES.map((name, i) => (
+            <button key={name} style={{ '--k': COLORS[i] } as CSSProperties} aria-label={name} aria-pressed={i === person.color} onClick={() => change({ color: i })} />
           ))}
         </div>
         <Choices label="At the table" choices={[[false, 'Player Color'], [true, 'Card Colors']] as const} chosen={person.inCardColors} onPick={(inCardColors) => changePerson(index, { inCardColors })} />

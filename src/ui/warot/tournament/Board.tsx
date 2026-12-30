@@ -2,12 +2,12 @@ import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties,
 import type { Pair } from '../../../games/warot/pairs'
 import type { TarotId } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
-import { nameOf } from '../../../engine/people'
+import { isReaper, nameOf } from '../../../engine/people'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
 import { level } from '../../feel/run'
 import type { OnTable } from '../../online'
-import { COLORS, useEveryone, type Guest } from '../../table/people'
+import { COLORS, THE_REAPER, useEveryone, type Guest } from '../../table/people'
 import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
@@ -108,9 +108,11 @@ interface PictureProps {
   onGoOn: () => void
   onMenu: () => void
 }
-/** The board itself, at one moment. */
-export function Picture({ board, you, people, screen, isArmed, onGoOn, onMenu }: PictureProps) {
+/** The board itself, at one moment. `people` are those at the table, by seat. */
+export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, onMenu }: PictureProps) {
   const { shape } = screen
+  // He has no row, but somebody may have to face him.
+  const people = [...atTable.slice(0, board.rows.length), THE_REAPER]
   const { isShort, tall, step, top, tarot } = boardSizes(screen, board.rows.length)
   const name = (seat: number) => (seat === you ? 'You' : nameOf(people[seat]))
   const { champion } = board
@@ -158,17 +160,11 @@ export function Picture({ board, you, people, screen, isArmed, onGoOn, onMenu }:
         })}
       </ol>
       <div className="board-foot">
-        {(board.pairs.length > 0 || board.rests !== null) && (
+        {board.pairs.length > 0 && (
           <div className="meets">
             {board.pairs.map(({ seats, isPlaying }) => (
               <Meets key={seats.join()} seats={seats} isMine={seats[0] === you} isPlaying={isPlaying} people={people} name={name} />
             ))}
-            {board.rests !== null && (
-              <span className="meet">
-                <Someone seat={board.rests} people={people} name={name} />
-                <em>{board.rests === you ? 'rest' : 'rests'}</em>
-              </span>
-            )}
           </div>
         )}
         <div className="board-goes">{isArmed && <button className="duel-go">{isTouch ? 'Tap' : 'Click'} to continue</button>}</div>
@@ -205,7 +201,7 @@ function Someone({ seat, people, name }: { seat: number; people: Everyone; name:
   const person = people[seat]
   return (
     person && (
-      <span className="someone" style={{ '--own': COLORS[person.color] } as CSSProperties}>
+      <span className={`someone ${isReaper(person) ? 'reaper' : ''}`} style={{ '--own': COLORS[person.color] } as CSSProperties}>
         <Portrait person={person} />
         <b>{name(seat)}</b>
       </span>

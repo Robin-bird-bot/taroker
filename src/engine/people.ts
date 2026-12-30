@@ -25,6 +25,15 @@ export const COMPUTER_COLORS = [2, 3, 0]
 /** A computer player is called after its Tarot. */
 export const computerPlayer = (character: number, color: number): Person => ({ name: '', character, color, inCardColors: false })
 
+/**
+ * He comes to a tournament of Warot when somebody would have nobody to play. His character and his colour are one behind
+ * all the others, so nobody can ever choose them or be given them.
+ */
+export const REAPER: Person = { name: 'The Reaper', character: CHARACTERS, color: COLOR_NAMES.length, inCardColors: false }
+export const isReaper = ({ character }: Pick<Person, 'character'>) => character === REAPER.character
+/** Whose little picture somebody has. The Reaper has Death's. */
+export const signOf = (character: number) => (character === REAPER.character ? 13 : character)
+
 /** Without "The", and short enough for a name. */
 const CHARACTER_NAMES = [
   'Fool', 'Magician', 'Priestess', 'Empress', 'Emperor', 'Hierophant', 'Lovers', 'Chariot', 'Strength', 'Hermit', 'Wheel',

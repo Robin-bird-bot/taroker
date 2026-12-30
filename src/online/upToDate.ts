@@ -1,15 +1,30 @@
 import type { Step, WarotState } from '../games/warot/state'
+import type { TournamentState } from '../games/warot/tournament'
 import type { Room } from './room'
 
 /**
  * A room as it was stored, in the form it has now. A game can still be going on while a new version is put online.
- * Until 30 December 2026 there was one time for the whole table, and in Warot taking a card and placing perks were two steps.
+ * - Until 30 December 2026 there was one time for the whole table, and in Warot taking a card and placing perks were two steps.
+ * - The version of 30 December had somebody rest in a tournament, and counted no losses.
  */
 export function upToDate(stored: Room): Room {
   const { play } = stored
-  if (!play || Array.isArray(play.movedAt)) return stored
-  const state = stored.game === 'warot' ? withOneStep(play.state as WarotState) : play.state
-  return { ...stored, play: { ...play, state, movedAt: stored.seats.map(() => play.movedAt as unknown as number) } }
+  if (!play) return stored
+  let { state, movedAt } = play
+  if (!Array.isArray(movedAt)) {
+    movedAt = stored.seats.map(() => play.movedAt as unknown as number)
+    if (stored.game === 'warot') state = withOneStep(state as WarotState)
+  }
+  if ('rests' in (state as object)) state = withLosses(state as TournamentState & { rests: unknown })
+  return state === play.state && movedAt === play.movedAt ? stored : { ...stored, play: { ...play, state, movedAt } }
+}
+/** Whoever rests in the round that is going on waits it out. How many rounds everybody had lost before is not known any more. */
+function withLosses({ rests, ...state }: TournamentState & { rests: unknown }): TournamentState {
+  const entrants = state.entrants.map((entrant) => {
+    const { rested, ...rest } = entrant as typeof entrant & { rested: number }
+    return { ...rest, losses: 0, faced: rested }
+  })
+  return { ...state, entrants }
 }
 function withOneStep(state: WarotState): WarotState {
   const together = (todo: Step[]) =>

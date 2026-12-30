@@ -1,4 +1,4 @@
-import { CHARACTERS } from '../../engine/people'
+import { CHARACTERS, signOf } from '../../engine/people'
 import { asset } from '../assets'
 import { WHITE } from './particles'
 import { drop, lasting, level, move, prop } from './run'
@@ -41,7 +41,7 @@ const still = { easing: 'step-end' }
 export function leanIn(portrait: HTMLElement | null, color: string) {
   const folk = portrait?.querySelector<HTMLElement>('.folk')
   if (!level() || !portrait || !folk) return
-  const character = Number(portrait.dataset.character)
+  const character = signOf(Number(portrait.dataset.character))
   const ratio = window.devicePixelRatio || 1
   const whole = (pixels: number) => Math.round(pixels * ratio) / ratio
   const pixel = parseFloat(getComputedStyle(portrait).getPropertyValue('--pixel')) || 1

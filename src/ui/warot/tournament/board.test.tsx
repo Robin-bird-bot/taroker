@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nameOf } from '../../../engine/people'
 import { createTournament, tournament, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
 import { playBotTournament } from '../../../games/warot/tournamentBots'
-import { mySeat, personAt, sitDown } from '../../table/people'
+import { isComputerAt, mySeat, personAt, sitDown } from '../../table/people'
 import { screenFor } from '../../table/screen'
 import { boardSizes, Picture } from './Board'
 import { boardBefore, boardOf, isOutOf, orderOf, type BoardRow } from './boardData'
@@ -32,16 +32,21 @@ describe('the board of a tournament', () => {
     // As they sit, if nothing is different.
     expect(orderOf([row(0, 30), row(0, 30), row(0, 30)])).toEqual([0, 1, 2])
   })
-  it('shows who meets whom with yours first and you on the left, and who rests', () => {
-    const view = { you: 3, stage: 'meeting', round: 2, rows: [], pairs: [[0, 1], [2, 3]], rests: null, champion: null } as unknown as TournamentView
+  it('shows who meets whom, with yours first and you on the left', () => {
+    const view = { you: 3, stage: 'meeting', round: 2, rows: [], pairs: [[0, 1], [2, 3]], champion: null } as unknown as TournamentView
     expect(boardOf(view).pairs.map(({ seats }) => seats)).toEqual([[3, 2], [0, 1]])
-    const rests = seen(3, 1).find((each) => each.rests === 0 && each.stage === 'waiting')!
-    const text = draw(rests).replace(/<[^>]*>/g, ' ').replace(/ +/g, ' ')
-    expect(text).toContain(`Round ${rests.round}`)
-    expect(text).toContain('Sam vs Chariot You rest')
     // Nobody is asked to click while others play.
-    expect(text).not.toContain('to continue')
-    expect(boardOf(rests)).toMatchObject({ stage: 'waiting', rests: 0, pairs: [{ seats: [1, 2], isPlaying: true }] })
+    const waits = seen(4, 1).find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].isBusy)!
+    expect(draw(waits)).not.toContain('to continue')
+    expect(boardOf(waits).pairs).toContainEqual({ seats: [2, 3], isPlaying: true })
+  })
+  it('has the Reaper there like anyone else, but without a row', () => {
+    const view = seen(3, 1, 2).find(({ stage }) => stage === 'meeting')!
+    const html = draw(view)
+    const text = html.replace(/<[^>]*>/g, ' ').replace(/ +/g, ' ')
+    expect(text).toContain('You vs The Reaper Robin vs Sam')
+    expect(html).toContain('22-reaper.png')
+    expect(html.match(/data-row/g)).toHaveLength(3)
   })
   it('counts up from nothing before the first round, and from what you saw last after that', () => {
     const [, first] = seen(4, 2).filter(({ stage }) => stage !== 'tarot')
@@ -49,7 +54,7 @@ describe('the board of a tournament', () => {
     expect(boardBefore(now, null).rows.map(({ wins, cards, isOut }) => [wins, cards, isOut])).toEqual(Array(4).fill([0, 0, false]))
     const last = [{ wins: 2, cards: 9 }, { wins: 0, cards: 3 }, { wins: 1, cards: 0 }, { wins: 0, cards: 8 }]
     const before = boardBefore({ ...now, round: 4 }, last)
-    expect(before).toMatchObject({ order: [0, 3, 1, 2], pairs: [], rests: null, isComing: true })
+    expect(before).toMatchObject({ order: [0, 3, 1, 2], pairs: [], isComing: true })
     expect(before.rows.map(({ isOut }) => isOut)).toEqual([false, false, true, false])
     // Somebody who comes back later has seen nothing, and finds it as it is.
     expect(boardBefore({ ...now, round: 4 }, null).rows.map(({ cards }) => cards)).toEqual(now.rows.map(({ cards }) => cards))
@@ -96,7 +101,7 @@ describe('the board of a tournament', () => {
     const views = seen(4, 5)
     const first = views.findIndex(isOutOf)
     expect(first).toBeGreaterThan(0)
-    for (const view of views.slice(first)) expect([isOutOf(view), view.duel]).toEqual([true, null])
+    for (const view of views.slice(first)) if (view.stage !== 'over') expect([isOutOf(view), view.duel]).toEqual([true, null])
     expect(isOutOf({ phase: 'playing' })).toBe(false)
   })
   it('never says anything a player may not know', () => {
@@ -111,6 +116,9 @@ describe('who is at your table in a tournament', () => {
     expect([personAt(0).name, personAt(1).name, mySeat()]).toEqual(['Sam', 'Kim', 1])
     sitDown(people, 3)
     expect([personAt(0).name, mySeat()]).toEqual(['Robin', 3])
+    // The seat behind everybody else's.
+    sitDown(people.slice(0, 3), 2, [2, 3])
+    expect([personAt(0).name, personAt(1), mySeat(), isComputerAt(1)]).toEqual(['', expect.objectContaining({ name: 'The Reaper', character: 22 }), 0, true])
     sitDown(people, 0)
   })
 })

@@ -42,7 +42,8 @@ export function chooseMove(view: TournamentView, memory: Memory): { action: Tour
 /** Plays a whole tournament with a bot in every seat. Used to check that tournaments always finish. */
 export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed)
-  let memories = state.entrants.map((_, seat) => newMemory(seed + seat + 1))
+  // One more for the Reaper.
+  let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
   for (let step = 0; step < 40_000; step++) {
     onState?.(state)
     if (state.phase === 'over') return state

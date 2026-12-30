@@ -1,22 +1,24 @@
 import type { Seat } from '../../engine/turns'
 
 /*
- * Who meets whom in a tournament. Those who have met least often meet next. With an odd number the one who has rested
- * least often rests. With four players everybody has met everybody after three rounds.
+ * Who meets whom in a tournament. Those who have met least often meet next. With an odd number one of them is left over, and
+ * the Reaper comes to play them: whoever has faced him least often. With four players everybody has met everybody after
+ * three rounds.
  */
 
 export type Pair = [Seat, Seat]
 export interface Pairs {
   pairs: Pair[]
-  rests: Seat | null
+  /** Who is left over and faces the Reaper. */
+  odd: Seat | null
 }
 /** What has been so far. */
 export interface Past {
   /** How often two of them have met, by `pairKey`. */
   met: Record<string, number>
-  /** How often each of them has rested. */
-  rested: number[]
-  /** Who met and who rested in the round before. */
+  /** How often each of them has faced the Reaper. */
+  faced: number[]
+  /** The same for the round before. */
   last: Pairs
 }
 export const pairKey = ([a, b]: Pair) => (a < b ? `${a}-${b}` : `${b}-${a}`)
@@ -29,14 +31,14 @@ function ways(seats: Seat[]): Pair[][] {
 }
 
 /** `seats` are the players who still have cards, at least two of them. */
-export function pairUp(seats: Seat[], { met, rested, last }: Past): Pairs {
+export function pairUp(seats: Seat[], { met, faced, last }: Past): Pairs {
   const lastKeys = last.pairs.map(pairKey)
-  /** Resting counts most, then how often they have met, then not to meet twice in a row. */
-  const costOf = ({ pairs, rests }: Pairs) => {
-    const resting = rests === null ? 0 : rested[rests] * 1000 + (last.rests === rests ? 300 : 0)
-    return pairs.reduce((sum, pair) => sum + (met[pairKey(pair)] ?? 0) * 20 + (lastKeys.includes(pairKey(pair)) ? 10 : 0), resting)
+  /** The Reaper counts most, then how often they have met, then not to meet twice in a row. */
+  const costOf = ({ pairs, odd }: Pairs) => {
+    const reaping = odd === null ? 0 : faced[odd] * 1000 + (last.odd === odd ? 300 : 0)
+    return pairs.reduce((sum, pair) => sum + (met[pairKey(pair)] ?? 0) * 20 + (lastKeys.includes(pairKey(pair)) ? 10 : 0), reaping)
   }
-  // The last seat rests first.
-  const all: Pairs[] = seats.length % 2 === 0 ? ways(seats).map((pairs) => ({ pairs, rests: null })) : seats.toReversed().flatMap((rests) => ways(seats.filter((seat) => seat !== rests)).map((pairs) => ({ pairs, rests })))
+  // The last seat faces him first.
+  const all: Pairs[] = seats.length % 2 === 0 ? ways(seats).map((pairs) => ({ pairs, odd: null })) : seats.toReversed().flatMap((odd) => ways(seats.filter((seat) => seat !== odd)).map((pairs) => ({ pairs, odd })))
   return all.reduce((best, each) => (costOf(each) < costOf(best) ? each : best))
 }

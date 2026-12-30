@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { WarotState } from '../games/warot/state'
+import { tournament, type TournamentState } from '../games/warot/tournament'
 import { Hub, warotBrain } from './hub.testing'
 import type { Room } from './room'
 import { upToDate } from './upToDate'
@@ -33,6 +34,31 @@ it('brings a game that an older version has stored into the form of today', () =
   const old = asBefore(room)
   expect(JSON.stringify(old)).toContain('"type":"pick"')
   expect(upToDate(old)).toEqual({ ...room, play: { ...room.play, movedAt: [123, 123] } })
+})
+it('gives a tournament of 30 December its losses, and whoever rested then waits out that round', () => {
+  const hub = new Hub('warot', 7)
+  for (let i = 0; i < 3; i++) hub.join(`P${i}`, {}, warotBrain(i))
+  hub.say(hub.devices[0], { type: 'start' })
+  for (const device of hub.devices) hub.say(device, { type: 'action', number: device.number, action: device.brain(device.view!) })
+  const { room } = hub
+  const old = JSON.parse(JSON.stringify(room))
+  // The third one rested then, and there was no Reaper.
+  const { state } = old.play
+  state.duels.pop()
+  state.rests = 2
+  for (const entrant of state.entrants) {
+    entrant.rested = entrant.faced
+    delete entrant.faced
+    delete entrant.losses
+  }
+  const now = upToDate(old)
+  const { entrants, duels } = now.play!.state as TournamentState
+  expect(entrants.map(({ losses, faced }) => [losses, faced])).toEqual([[0, 0], [0, 0], [0, 1]])
+  expect([duels.length, 'rests' in (now.play!.state as object)]).toEqual([1, false])
+  // It goes on to the end like that.
+  hub.room = now
+  hub.play()
+  expect(tournament.viewFor(hub.room!.play!.state as TournamentState, 0).stage).toBe('over')
 })
 it('leaves everything else alone', () => {
   const { room } = between()

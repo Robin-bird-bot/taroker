@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import type { Person } from '../../engine/people'
+import { isReaper, type Person } from '../../engine/people'
 import { wholePixels } from '../door/Front'
 import type { AnyCard } from '../cards/catalogue'
 import { backOfCard } from '../feel/cards'
@@ -51,6 +51,8 @@ interface Props extends DuelInfo {
   onDone: () => void
 }
 const SIDES = [0, 1] as const
+/** When the Reaper's bell rings, in milliseconds. */
+const BELL = 700
 type Side = (typeof SIDES)[number]
 
 /** Who looks away from the middle, on the left and on the right. They are turned round. */
@@ -88,6 +90,7 @@ export function Duel({ people, names, from, to, was, now, isFirst, ready, isShar
   const root = useRef<HTMLDivElement>(null)
   const effects = useRef(level())
   const isPlain = effects.current === 0
+  const withReaper = isReaper(people[1])
   const [cards, setCards] = useState(isPlain ? to : from)
   const [score, setScore] = useState(isPlain ? now : was)
   /** How much has come up: your name and pile, theirs, and the score. */
@@ -206,6 +209,7 @@ export function Duel({ people, names, from, to, was, now, isFirst, ready, isShar
   /** The halves slam together, the characters run at each other before a game, and the rest drops in. */
   const play = useEffectEvent((later: Later) => {
     const meets = isFirst ? 300 : 230
+    if (withReaper) later(BELL, sound.toll)
     sound.whoosh()
     for (const side of SIDES) {
       const moving = half(side)
@@ -258,7 +262,8 @@ export function Duel({ people, names, from, to, was, now, isFirst, ready, isShar
   })
   const isMeasured = screen !== null
   useEffect(() => {
-    if (!isMeasured || isPlain) return
+    if (!isMeasured) return
+    if (isPlain) return void (withReaper && sound.toll())
     const timers: number[] = []
     play((ms, act) => void timers.push(window.setTimeout(act, lasting(ms))))
     return () => timers.forEach((timer) => clearTimeout(timer))

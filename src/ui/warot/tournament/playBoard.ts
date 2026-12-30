@@ -27,13 +27,20 @@ async function comeIn(order: number[]) {
   })
   await nap(520)
 }
-/** Who meets whom drops into place. */
+/** Who meets whom drops into place. The Reaper comes with a bell instead of a knock. */
 async function land() {
   const pairs = [...(stage.element?.querySelectorAll('.meets > *') ?? [])]
   for (const pair of pairs) move(pair, [{ scale: '.4', opacity: 0 }, { scale: '1.08', opacity: 1, offset: 0.7 }, { scale: '1' }], 240, { delay: pairs.indexOf(pair) * 130, easing: 'steps(6)', fill: 'backwards' })
-  for (let i = 0; i < pairs.length; i++) {
+  for (const pair of pairs) {
     await nap(130)
-    sound.land(0.6)
+    const reaper = pair.querySelector('.reaper')
+    if (!reaper) {
+      sound.land(0.6)
+      continue
+    }
+    sound.toll()
+    kick(reaper, 1.12, 300)
+    burst(middle(reaper), { n: 34, colors: ['#1b1824', '#45405a', '#8d879e'], speed: 2.4, up: 1.2, life: 44, size: 4 })
   }
   await nap(130)
 }
@@ -55,7 +62,7 @@ export const playBoard: Play<BoardInfo> = async (from, to, set) => {
   const change = (seat: number, next: Partial<BoardInfo['rows'][number]>) => (now = { ...now, rows: now.rows.with(seat, { ...now.rows[seat], ...next }) })
   if (from.isComing) await comeIn(from.order)
   else if (isLive) show({ pairs: to.pairs })
-  else show({ stage: 'waiting', round: to.stage === 'over' ? from.round : to.round, pairs: [], rests: null })
+  else show({ stage: 'waiting', round: to.stage === 'over' ? from.round : to.round, pairs: [] })
 
   // Cards left, one by one. While others play they go down as they lose them.
   const steps = seats.map((seat) => rows[seat].cards - from.rows[seat].cards)

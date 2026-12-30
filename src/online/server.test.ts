@@ -166,7 +166,8 @@ describe('the server at Cloudflare', () => {
       longest = Math.max(longest, Date.now() - since)
     }
     expect((device.view as unknown as { phase: string }).phase).toBe('gameOver')
-    expect(longest).toBeLessThan(10_000)
+    // At the altar a computer player takes 14 seconds at most.
+    expect(longest).toBeLessThan(14_500)
     // An alarm that rings early must not ring again and again until it is time.
     expect(cloud.rings).toBeLessThan(400)
   })

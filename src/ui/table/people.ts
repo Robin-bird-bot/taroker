@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../../data'
-import { anyCharacter, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, withColor, type Person } from '../../engine/people'
+import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, REAPER, withColor, type Person } from '../../engine/people'
 
 /*
  * The people at the table, by seat. On this device alone that is you and the computer players. In a room it is whoever
  * sits there. Colours, names and portraits on the table all come from here.
  */
 
-/** For names, frames and hands, in the order of `COLOR_NAMES`. */
-export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8']
+/** For names, frames and hands, in the order of `COLOR_NAMES`. The last one is the Reaper's, and nobody can choose it. */
+export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8', '#a9a2bd']
 
 /** Somebody at a table in a room. */
 export interface Guest extends Person {
@@ -138,7 +138,7 @@ export function seatComputers(which: Game) {
   if (which === 'taroker') seat(which, mine.slice(1).map(({ isChosen, ...person }) => person))
   else {
     const [last] = seated.warot ?? []
-    const colors = COLORS.map((_, color) => color).filter((color) => color !== mine[0].color && color !== last?.color)
+    const colors = COLOR_NAMES.map((_, color) => color).filter((color) => color !== mine[0].color && color !== last?.color)
     const character = anyCharacter(Math.random(), [mine[0].character, ...(last ? [last.character] : [])])
     seat(which, [computerPlayer(character, colors[Math.floor(Math.random() * colors.length)])])
   }
@@ -153,13 +153,15 @@ export function sitAlone(which: Game) {
 const atHome = (): Person[] => settle([mine[0], ...(seated[game] ?? mine.slice(1))])
 let alone = atHome()
 
+/** In a tournament, on the seat behind everybody else's. */
+export const THE_REAPER: Guest = { ...REAPER, away: null, isComputer: true }
 /** The people of a room sit down at the table, by seat. Null: they have left, and it is this device's own again. With `two`, only those are at your table. */
 export function sitDown(people: Guest[] | null, you = 0, two: readonly [number, number] | null = null) {
   if (you === seatOfMine && JSON.stringify([people, two]) === JSON.stringify([guests, pair])) return
   guests = people
   seatOfMine = you
   pair = two
-  facing = people && two && two.map((seat) => people[seat])
+  facing = people && two && two.map((seat) => people[seat] ?? THE_REAPER)
   tell()
 }
 const everyone = (): (Person & { away?: Guest['away'] })[] => guests ?? alone
