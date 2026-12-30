@@ -2,7 +2,7 @@ import type { PlayingCard } from '../../../engine/cards'
 import type { LogEntry } from '../../../games/warot/log'
 import type { Lane as LaneNumber, TarotId } from '../../../games/warot/state'
 import type { SeenCard } from '../../../games/warot/view'
-import { backOfCard, faceOfCard, go, takeOut, type Loose } from '../../feel/cards'
+import { go, takeOut, type Loose } from '../../feel/cards'
 import { float, popTop, poseOf, putDown, shake, topOf, type Pose } from '../../feel/moves'
 import { onCards, playNotes } from '../../feel/onCards'
 import { burst, ring, WHITE } from '../../feel/particles'
@@ -13,7 +13,7 @@ import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { Lane, Side } from '../tableData'
 import { flip, unflip } from './clash'
 import { drawCrescent, drawMoon, drawScales, drawSun, drawWhirlpool, drawWreath, hellfire } from './drawing'
-import { FACE_DOWN, inFan, laneOf, light, lineOf, sideColor, ownedTarot, pileOf, sparks, theirHand, type Telling } from './telling'
+import { FACE_DOWN, inFan, laneOf, light, lineOf, sideColor, ownedTarot, pictureOf, pileOf, sparks, theirHand, type Telling } from './telling'
 
 /* What each Tarot looks like as it does something. For the other player only the Tarot lights up, unless everyone may see it. */
 
@@ -309,7 +309,7 @@ export async function raise(t: Telling, { seat, lane, out }: Extract<LogEntry, {
   await nap(420)
   const from: Pose = pile ? { x: pile.middle[0], y: pile.middle[1], wide: pile.wide, lean: 0, tall: 1.4 } : theirHand()
   if (pile && level()) {
-    const gone = takeOut(out.card ? faceOfCard(out.card, 'warot') : backOfCard('warot'), { x: at[0], y: at[1], wide: element.offsetWidth })
+    const gone = takeOut(pictureOf(out.card, side), { x: at[0], y: at[1], wide: element.offsetWidth })
     begin(go(gone, pile.middle, { wide: pile.wide, ms: 300, arc: 5 }).then(() => (drop(gone.box), popTop(pileOf(side, 'lost')))))
   }
   t.change({ players: t.to.players })
@@ -341,7 +341,7 @@ export async function sacrifice(t: Telling, { seat, card, mana }: Extract<LogEnt
   if (level()) {
     const { u } = stage
     const wide = Math.max(pose.wide, 11 * u)
-    const burning = takeOut(card.card ? faceOfCard(card.card, 'warot') : backOfCard('warot'), { x: from[0], y: from[1], wide: pose.wide, lean: pose.lean }, { x: from[0], y: from[1], wide })
+    const burning = takeOut(pictureOf(card.card, side), { x: from[0], y: from[1], wide: pose.wide, lean: pose.lean }, { x: from[0], y: from[1], wide })
     if (gone) dress(gone, { visibility: 'hidden' })
     await go(burning, [from[0], from[1] + (side === 'you' ? -13 : 13) * u], { wide, ms: 240 })
     hellfire(burning.box, 900)
@@ -369,10 +369,10 @@ export async function sacrifice(t: Telling, { seat, card, mana }: Extract<LogEnt
 // ---------- After a lost round ----------
 
 /** A card in the middle of the screen, big enough to look at. */
-function onShow(card: PlayingCard | null): { card: Loose; at: Spot; wide: number } {
+function onShow(card: PlayingCard | null, side: Side): { card: Loose; at: Spot; wide: number } {
   const at: Spot = [window.innerWidth / 2, window.innerHeight * 0.45]
   const wide = 16 * stage.u * (stage.shape === 'computer' ? 1 : 0.8)
-  const loose = takeOut(card ? faceOfCard(card, 'warot') : backOfCard('warot'), { x: at[0], y: at[1], wide })
+  const loose = takeOut(pictureOf(card, side), { x: at[0], y: at[1], wide })
   loose.box.style.zIndex = '71'
   move(loose.box, [{ opacity: 0 }, { opacity: 1 }], 200)
   return { card: loose, at, wide }
@@ -383,7 +383,7 @@ export async function tide(side: Side, card: PlayingCard | null) {
   light(side, 'temperance')
   if (side === 'them') return nap(300)
   if (!level()) return
-  const { card: sinking, at } = onShow(card)
+  const { card: sinking, at } = onShow(card, side)
   const since = performance.now()
   let shut = 0
   const now = () => ((performance.now() - since) * speed()) / 1000
@@ -418,7 +418,7 @@ export async function tide(side: Side, card: PlayingCard | null) {
 export async function pullDown(side: Side, chosen: PlayingCard | null) {
   light(side, 'judgement')
   if (!level()) return
-  const { card, at, wide } = onShow(chosen)
+  const { card, at, wide } = onShow(chosen, side)
   await nap(200)
   sound.horn()
   playNotes([at[0], at[1] - wide * 0.6], 8)

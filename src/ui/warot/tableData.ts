@@ -87,6 +87,8 @@ export interface TablePlayer {
   color: string
   /** Which character they are, for their portrait. */
   person: Person
+  /** What their cards look like face down. */
+  back: AnyCard
   /** Online: their connection is gone, or the computer plays for them because of that. */
   away: Guest['away']
   isTurn: boolean
@@ -225,7 +227,8 @@ export const NOTHING: Selection = { hand: null, lane: null, held: null, next: nu
 /** Time to look at the cards a Joker shows. This is reading time, so no setting changes it. */
 export const LOOK_TIME = 6000
 
-const BACK: AnyCard = { kind: 'back', id: 'back', of: 'playing' }
+/** The back of this player's cards. */
+const backOf = (seat: number): AnyCard => ({ kind: 'back', id: 'back', of: 'playing', owner: personAt(seat).color })
 const COLOR_ORDER = ['red', 'blue', 'white'] as const
 const orbs = (mana: Partial<Record<Color, number>>) => COLOR_ORDER.flatMap((color) => Array<Color>(mana[color] ?? 0).fill(color))
 const price = ({ orAny, ...cost }: Cost): Pick<UseInfo, 'cost' | 'orAny'> => ({ cost: orbs(cost), ...(orAny !== undefined && { orAny }) })
@@ -288,9 +291,9 @@ function faceUp(player: Pick<SeenPlayer, 'tarots'>, card: PlayingCard, numbers: 
   if (was) why.push({ name: `Turns back into ${theCard(was)}`, attack: 0, defense: 0 })
   return { item, name: [cardName(item), lookText(look)].filter(Boolean).join(', '), look, why }
 }
-const faceDown = (look: Partial<CardLook> = {}): TableCard => {
+const faceDown = (seat: number, look: Partial<CardLook> = {}): TableCard => {
   const full = { ...PLAIN, ...look }
-  return { item: BACK, name: [look.isHidden ? 'Hidden card' : 'Face-down card', look.shield && lookText(full)].filter(Boolean).join(', '), look: full, why: [] }
+  return { item: backOf(seat), name: [look.isHidden ? 'Hidden card' : 'Face-down card', look.shield && lookText(full)].filter(Boolean).join(', '), look: full, why: [] }
 }
 const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed }: SeenCard, isYours: boolean) => ({
   isGlowing: glowing, shield, isHidden: hidden, isArmed: armed, isTaunting: taunting, isBomb: bomb, isLamb: lamb,
@@ -299,12 +302,12 @@ const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed }
 })
 
 /** A card in a lane: as you see it, or as it is being shown to you right now. */
-function inLane(player: SeenPlayer, held: SeenCard | null, up: Shown | undefined, shield: number | undefined, isYours: boolean): TableCard | null {
+function inLane(seat: number, player: SeenPlayer, held: SeenCard | null, up: Shown | undefined, shield: number | undefined, isYours: boolean): TableCard | null {
   const marks: Partial<CardLook> = held ? { ...seenLook(held, isYours), ...(shield !== undefined && { shield }) } : {}
   if (up?.card) return faceUp(player, up.card, up.numbers ?? held?.numbers ?? null, { ...marks, ...(up.hidden && { isHidden: true }) }, held ?? {})
-  if (up) return faceDown({ shield: marks.shield ?? 0, isHidden: up.hidden ?? false })
+  if (up) return faceDown(seat, { shield: marks.shield ?? 0, isHidden: up.hidden ?? false })
   if (!held) return null
-  return held.card ? faceUp(player, held.card, held.numbers, marks, held) : faceDown({ shield: marks.shield ?? 0 })
+  return held.card ? faceUp(player, held.card, held.numbers, marks, held) : faceDown(seat, { shield: marks.shield ?? 0 })
 }
 
 /** `busy` is true while something is being shown and nothing can be done yet. */
@@ -335,7 +338,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
         lane,
         place: `${side === 'you' ? 'Your' : 'Their'} ${laneName(lane, player.lanes.length)}`,
         // A destroyed card stays in sight until everyone has seen the fight.
-        card: isWaiting && waiting ? yours(waiting) : inLane(player, held, up, view.shields?.[`${seat}-${lane}`], side === 'you'),
+        card: isWaiting && waiting ? yours(waiting) : inLane(seat, player, held, up, view.shields?.[`${seat}-${lane}`], side === 'you'),
         isUp: !!up,
         isPicked: isChosen || (isAbout && held !== null),
         isTarget: isTarget(now, selection, side, lane),
@@ -356,11 +359,12 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       whose: seat === you ? 'Your' : ownerOf(name),
       color: colorOf(seat),
       person: personAt(seat),
+      back: backOf(seat),
       away: awayAt(seat),
       isTurn: view.phase === 'playing' && view.turn === seat,
       cardsInHand,
       cardsInDeck,
-      lost: lost.map((card) => (card ? { item: asItem(card), name: cardName(asItem(card)) } : { item: BACK, name: 'Hidden card' })),
+      lost: lost.map((card) => (card ? { item: asItem(card), name: cardName(asItem(card)) } : { item: backOf(seat), name: 'Hidden card' })),
       lanes: own.length,
       tarots: tarots.map(tarotInfo),
       spare: spare.map(perkInfo),
@@ -422,7 +426,7 @@ function sentCard(view: WarotScene, shown: Shown[]): TableLane | null {
   if (seat === null) return null
   const player = view.players[seat]
   const top = player.lost.at(-1) ?? null
-  const card = sent ? inLane(player, null, sent, undefined, false) : top ? faceUp(player, top, null) : faceDown({ isHidden: true })
+  const card = sent ? inLane(seat, player, null, sent, undefined, false) : top ? faceUp(player, top, null) : faceDown(seat, { isHidden: true })
   const [side, whose] = seat === you ? (['you', 'your'] as const) : (['them', 'their'] as const)
   const lane = sent?.lane === 'hand' ? 'hand' : 'lost'
   const place = lane === 'hand' ? `The card from ${whose} hand` : `The card ${side === 'you' ? '' : 'their '}Justice sends`

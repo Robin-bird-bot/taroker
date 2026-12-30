@@ -15,7 +15,8 @@ const picture = (src: string) => {
 }
 /** Pictures of cards to use in a show, in the look that was chosen. */
 export const faceOfCard = (card: PlayingCard, game: 'taroker' | 'warot' = 'taroker') => picture(deckNow().front(game, card))
-export const backOfCard = (game: 'taroker' | 'warot' = 'taroker') => picture(deckNow().back(game))
+/** In Warot with the colour of whoever owns the card. */
+export const backOfCard = (owner?: number) => picture(deckNow().back(owner === undefined ? 'taroker' : 'warot', owner))
 export const backOfTarot = () => {
   const image = picture(deckNow().tarotBack('taroker'))
   image.classList.add('card-tall')

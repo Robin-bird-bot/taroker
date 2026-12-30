@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { COLOR_NAMES } from '../engine/people'
 import { cardId, everyPlayingCard, SUITS } from '../engine/cards'
 import { catalogue, nameLettering } from '../ui/cards/catalogue'
 import { GAMES, LETTERING_ROWS, LETTERING_WIDTHS, PERKS, TAROTS } from './index'
@@ -66,6 +67,7 @@ describe('playing cards', () => {
     }
     expect(pngSize(`art/playing/pixel/${game}/back.png`)).toEqual([800, 1120])
     expect(pngSize(`art/playing/pixel/${game}/tarot-back.png`)).toEqual([800, 1320])
+    if (game === 'warot') for (const color of COLOR_NAMES) expect(pngSize(`art/playing/pixel/warot/back-${color.toLowerCase()}.png`)).toEqual([800, 1120])
   })
 })
 

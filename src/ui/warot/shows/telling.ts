@@ -7,16 +7,20 @@ import type { Color, Mana, PerkId, TarotId } from '../../../games/warot/state'
 import type { SeenCard, SeenPlayer } from '../../../games/warot/view'
 import { PERKS, TAROTS } from '../../../data'
 import { float, kick, poseOf, type Pose } from '../../feel/moves'
+import { backOfCard, faceOfCard } from '../../feel/cards'
 import { burst, ring, shot, SUIT_COLORS } from '../../feel/particles'
 import { later, level, move, soft } from '../../feel/run'
 import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
-import { colorOf, mySeat } from '../../table/people'
+import { colorOf, mySeat, personAt } from '../../table/people'
 import type { Lane, Side, Spot as LanePlace, WarotScene } from '../tableData'
 
 /** The colour of the player on that side. */
-export const sideColor = (side: Side) => colorOf(side === 'you' ? mySeat() : 1 - mySeat())
+const seatOf = (side: Side) => (side === 'you' ? mySeat() : 1 - mySeat())
+export const sideColor = (side: Side) => colorOf(seatOf(side))
+/** A picture of a card that belongs to that side, or of its back while nobody may know which it is. */
+export const pictureOf = (card: PlayingCard | null, side: Side) => (card ? faceOfCard(card, 'warot') : backOfCard(personAt(seatOf(side)).color))
 
 export const laneOf = (side: Side, lane: LanePlace) => find(`[data-key="${side}-${lane}"]`)!
 export const pileOf = (side: Side, kind: 'deck' | 'lost') => find(`[data-pile="${side}-${kind}"]`)

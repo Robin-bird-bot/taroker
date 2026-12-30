@@ -3,7 +3,7 @@ import { LASH_OUT } from '../../../games/warot/fights'
 import type { FightEntry, LogEntry, ManaGain, Shown } from '../../../games/warot/log'
 import type { From } from '../../../games/warot/state'
 import { aimAt, aimedFor, aimOff } from '../../feel/arrow'
-import { backOfCard, faceOfCard, takeOut } from '../../feel/cards'
+import { takeOut } from '../../feel/cards'
 import { float, kick, mend, popTop, putDown, redSide, ripple, shake, topOf } from '../../feel/moves'
 import { burst, ring, WHITE } from '../../feel/particles'
 import { dress, drop, frames, later, level, move, nap, prop, settle, soft } from '../../feel/run'
@@ -16,7 +16,7 @@ import { fightText } from '../words'
 import { breakUp, clearShades, driveOn, flip, fly, strike, toBase, unflip, weight } from './clash'
 import { flash } from './drawing'
 import { hang, rollDice, scales } from './tarots'
-import { cardIn, flare, laneOf, light, sideColor, pileOf, tableMiddle, theirHand, type Telling } from './telling'
+import { cardIn, flare, laneOf, light, sideColor, pictureOf, pileOf, tableMiddle, theirHand, type Telling } from './telling'
 
 /* Fights, from the arrow to the last piece on the pile. */
 
@@ -156,7 +156,7 @@ async function strikeBack(t: Telling, { seat, target }: Meeting, shown: Shown[],
   sound.omen()
   burst([x, y], { n: 26, colors: ['#b06cff', '#f0dcff', '#48185c'], speed: 2, up: 1.2, g: -0.02, life: 36, spread: hit.offsetWidth })
   if (level()) {
-    const ghost = takeOut(card ? faceOfCard(card, 'warot') : backOfCard('warot'), { x, y, wide: hit.offsetWidth })
+    const ghost = takeOut(pictureOf(card, t.sideOf(seat)), { x, y, wide: hit.offsetWidth })
     ghost.box.classList.add('ghost')
     move(
       ghost.box,

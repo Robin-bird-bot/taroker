@@ -24,7 +24,6 @@ import { useWindow } from './useWindow'
 import { Window } from './Window'
 import './warot-table.css'
 
-const CARD_BACK = { kind: 'back', id: 'back', of: 'playing' } as const
 const SIDES: Side[] = ['them', 'you']
 /** Attacking has a purple arrow, putting a card down a smaller teal one. */
 const ATTACK = '#b98aff'
@@ -211,7 +210,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
           return (
             place && (
               <div key={i} className="rival-card" style={{ ...at(place), rotate: `${place.angle}deg` }}>
-                <Card item={CARD_BACK} game="warot" decorative />
+                <Card item={them.back} game="warot" decorative />
               </div>
             )
           )
@@ -291,7 +290,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       {(['them', 'you'] as Side[]).flatMap((side) => {
         const deck = places.pileAt(side, 'deck')
         const lost = places.pileAt(side, 'lost')
-        const { cardsInDeck, lost: cards, whose } = side === 'you' ? you : them
+        const { cardsInDeck, lost: cards, whose, back } = side === 'you' ? you : them
         if (!deck || !lost) return []
         const Deck = side === 'you' ? 'button' : 'div'
         return [
@@ -302,7 +301,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             style={{ ...at(deck), '--pw': places.pile } as CSSProperties}
             {...(side === 'you' && { disabled: !data.canDraw, 'aria-label': `Draw a card. ${cardsInDeck} left in your deck`, onClick: actions.draw })}
           >
-            <Pile game="warot" count={cardsInDeck} top={CARD_BACK} />
+            <Pile game="warot" count={cardsInDeck} top={back} />
             <span>
               {cardsInDeck}
               <em> left</em>
@@ -310,7 +309,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             {side === 'you' && cardsInDeck > 0 && <b>Draw</b>}
           </Deck>,
           <button key={`${side}-lost`} className="wpile dim has-pile" data-pile={`${side}-lost`} style={{ ...at(lost), '--pw': places.pile } as CSSProperties} aria-label={`${whose} lost cards: ${cards.length}`} onClick={() => open(side === 'you' ? 'yourLost' : 'theirLost')}>
-            <Pile game="warot" count={cards.length} top={cards.at(-1)?.item ?? CARD_BACK} under={cards.at(-2)?.item} messy />
+            <Pile game="warot" count={cards.length} top={cards.at(-1)?.item ?? back} under={cards.at(-2)?.item} messy />
             <span>
               {cards.length}
               <em> lost</em>

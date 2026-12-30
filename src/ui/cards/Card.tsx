@@ -29,6 +29,6 @@ export function Card({ item, game, showText, decorative = false }: Props) {
   }
 
   const tall = item.kind === 'back' && item.of === 'tarots'
-  const src = item.kind === 'playing' ? images.front(game, item.card) : tall ? images.tarotBack(game) : images.back(game)
+  const src = item.kind === 'playing' ? images.front(game, item.card) : tall ? images.tarotBack(game) : images.back(game, item.owner)
   return <img className={tall ? 'card card-tall' : 'card'} src={src} alt={decorative ? '' : name} draggable={false} />
 }

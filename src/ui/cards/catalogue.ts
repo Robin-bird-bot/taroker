@@ -6,7 +6,8 @@ import type { CardSet } from '../router'
 export type AnyCard =
   | { kind: 'tarot'; id: string; tarot: Tarot }
   | { kind: 'playing'; id: string; card: PlayingCard }
-  | { kind: 'back'; id: 'back'; of: CardSet }
+  /** `owner` is the colour of the player it belongs to, which Warot's playing cards show. */
+  | { kind: 'back'; id: 'back'; of: CardSet; owner?: number }
 
 const RANK_NAMES: Partial<Record<Rank, string>> = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }
 const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
