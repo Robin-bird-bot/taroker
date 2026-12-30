@@ -14,8 +14,9 @@ export interface WarotSource {
   arrange: (order: string[]) => void
   /** Whether the game stands still while something covers the table. In a room the others do not wait for that. */
   waits: boolean
-  /** On from the end of the game. */
+  /** On from the end of the game. In a tournament, from the end of every round: the board comes then, and not the head to head. */
   next: () => void
+  isTournament?: true
   /** Who is ready to go on from the head to head, by seat. Null while the game does not wait for that. */
   ready: boolean[] | null
   /** You are. */

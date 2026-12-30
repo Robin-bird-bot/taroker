@@ -186,7 +186,7 @@ See `docs/phases/phase-10d.md`. The brief of phase 10c has not arrived in the pr
 - [x] 3. Keys for the hand in both games
 - [x] 4. Taroker: whose turn it is shows all over the table
 - [x] Phase 10d: picking a card and placing perks is one screen and one wait (Warot)
-- [ ] 5. Warot tournament for three and four players
+- [x] 5. Warot tournament for three and four players
 
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign

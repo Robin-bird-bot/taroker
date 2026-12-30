@@ -26,7 +26,7 @@ type WithoutSeat<T> = T extends unknown ? Omit<T, 'seat'> : never
 export type ArrangeAction = WithoutSeat<Extract<WarotAction, { type: 'pick' | 'attach' | 'keep' | 'confirm' | 'cancel' | 'deletePerk' | 'deleteTarot' | 'ready' }>>
 interface Props {
   title: string
-  player: TablePlayer
+  player: Pick<TablePlayer, 'tarots' | 'spare'>
   screen: Screen
   /** Between rounds, when a card can be taken, and perks can be attached and deleted. */
   arranging?: ArrangeInfo

@@ -1,0 +1,103 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { nameOf } from '../../../engine/people'
+import { createTournament, tournament, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
+import { playBotTournament } from '../../../games/warot/tournamentBots'
+import { mySeat, personAt, sitDown } from '../../table/people'
+import { screenFor } from '../../table/screen'
+import { boardSizes, Picture } from './Board'
+import { boardBefore, boardOf, orderOf, type BoardRow } from './boardData'
+
+const people = ['Robin', 'Sam', '', 'Kim'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
+const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, cards, tarots: [], isPlaying: false, isOut: cards === 0, ...more })
+const SCREENS = [[1440, 900], [844, 390], [667, 331], [390, 720], [375, 640]] as const
+
+/** A whole tournament between computer players, as one of them sees it. */
+function seen(count: number, seed: number, you = 0): TournamentView[] {
+  const views: TournamentView[] = []
+  playBotTournament(count, seed, (state) => views.push(tournament.viewFor(state, you)))
+  return views
+}
+const draw = (view: TournamentView, [width, height]: readonly [number, number] = SCREENS[0]) =>
+  renderToStaticMarkup(
+    <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onMenu={() => {}} />,
+  )
+
+beforeAll(() => sitDown(people, 0))
+afterAll(() => sitDown(null))
+
+describe('the board of a tournament', () => {
+  it('has whoever is out last, then goes by rounds won, then by cards left', () => {
+    expect(orderOf([row(1, 12), row(3, 0), row(2, 4), row(1, 15)])).toEqual([2, 3, 0, 1])
+    // As they sit, if nothing is different.
+    expect(orderOf([row(0, 30), row(0, 30), row(0, 30)])).toEqual([0, 1, 2])
+  })
+  it('shows who meets whom with yours first and you on the left, and who rests', () => {
+    const view = { you: 3, stage: 'meeting', round: 2, rows: [], pairs: [[0, 1], [2, 3]], rests: null, champion: null } as unknown as TournamentView
+    expect(boardOf(view).pairs.map(({ seats }) => seats)).toEqual([[3, 2], [0, 1]])
+    const rests = seen(3, 1).find((each) => each.rests === 0 && each.stage === 'waiting')!
+    const text = draw(rests).replace(/<[^>]*>/g, ' ').replace(/ +/g, ' ')
+    expect(text).toContain(`Round ${rests.round}`)
+    expect(text).toContain('Sam vs Chariot You rest')
+    // Nobody is asked to click while others play.
+    expect(text).not.toContain('to continue')
+    expect(boardOf(rests)).toMatchObject({ stage: 'waiting', rests: 0, pairs: [{ seats: [1, 2], isPlaying: true }] })
+  })
+  it('counts up from nothing before the first round, and from what you saw last after that', () => {
+    const [, first] = seen(4, 2).filter(({ stage }) => stage !== 'tarot')
+    const now = boardOf(first)
+    expect(boardBefore(now, null).rows.map(({ wins, cards, isOut }) => [wins, cards, isOut])).toEqual(Array(4).fill([0, 0, false]))
+    const last = [{ wins: 2, cards: 9 }, { wins: 0, cards: 3 }, { wins: 1, cards: 0 }, { wins: 0, cards: 8 }]
+    const before = boardBefore({ ...now, round: 4 }, last)
+    expect(before).toMatchObject({ order: [0, 3, 1, 2], pairs: [], rests: null, isComing: true })
+    expect(before.rows.map(({ isOut }) => isOut)).toEqual([false, false, true, false])
+    // Somebody who comes back later has seen nothing, and finds it as it is.
+    expect(boardBefore({ ...now, round: 4 }, null).rows.map(({ cards }) => cards)).toEqual(now.rows.map(({ cards }) => cards))
+  })
+  it('only calls somebody out once their round is over', () => {
+    for (const view of seen(4, 3)) {
+      const { rows, stage } = boardOf(view)
+      rows.forEach(({ isOut, cards }, seat) => {
+        if (isOut) expect([cards, view.rows[seat].isBusy]).toEqual([0, false])
+        if (stage !== 'waiting') expect(isOut).toBe(cards === 0)
+      })
+    }
+  })
+  it('says who won, with a crown on their row', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const view = seen(3, seed).at(-1)!
+      expect(view.stage).toBe('over')
+      const html = draw(view)
+      const title = html.match(/<h2>(.*?)<\/h2>/)?.[1]
+      expect(title).toBe(view.champion === null ? 'A draw' : view.champion === 0 ? 'You won' : `${nameOf(people[view.champion])} won`)
+      expect(html.match(/board-row [^"]*won"/g)?.length ?? 0).toBe(view.champion === null ? 0 : 1)
+      expect(html).toContain('>Out</b>')
+      expect(html).toContain('to continue')
+      expect(html).not.toContain('class="meets"')
+    }
+  })
+  it('has place for everybody on every screen: the rows end above what is below them, and the Tarots can be told apart', () => {
+    for (const [width, height] of SCREENS) {
+      const screen = screenFor(width, height)
+      for (const count of [3, 4]) {
+        const { top, step, tall, tarot } = boardSizes(screen, count)
+        expect(top + step * (count - 1) + tall).toBeLessThan(screen.height - 9)
+        expect(tarot * screen.u).toBeGreaterThan(18)
+      }
+    }
+  })
+  it('never says anything a player may not know', () => {
+    const view = tournament.viewFor(createTournament(['', '', '', ''], 4) as TournamentState, 1)
+    expect(Object.keys(boardOf(view).rows[0]).sort()).toEqual(['cards', 'isOut', 'isPlaying', 'tarots', 'wins'])
+  })
+})
+
+describe('who is at your table in a tournament', () => {
+  it('is only the two who play each other, in the order of their round', () => {
+    sitDown(people, 3, [1, 3])
+    expect([personAt(0).name, personAt(1).name, mySeat()]).toEqual(['Sam', 'Kim', 1])
+    sitDown(people, 3)
+    expect([personAt(0).name, mySeat()]).toEqual(['Robin', 3])
+    sitDown(people, 0)
+  })
+})

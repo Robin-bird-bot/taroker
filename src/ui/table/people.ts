@@ -83,6 +83,9 @@ export function parsePeople(saved: string | null): Local[] {
 
 let mine = parsePeople(read(KEY))
 let guests: Guest[] | null = null
+/** In a tournament the table only knows the two who play each other: these seats, as its players 0 and 1. */
+let pair: readonly [number, number] | null = null
+let facing: Guest[] | null = null
 /** Your seat in the room. Alone you have the first one. */
 let seatOfMine = 0
 const listeners = new Set<() => void>()
@@ -150,20 +153,25 @@ export function sitAlone(which: Game) {
 const atHome = (): Person[] => settle([mine[0], ...(seated[game] ?? mine.slice(1))])
 let alone = atHome()
 
-/** The people of a room sit down at the table, by seat. Null: they have left, and it is this device's own again. */
-export function sitDown(people: Guest[] | null, you = 0) {
-  if (you === seatOfMine && JSON.stringify(people) === JSON.stringify(guests)) return
+/** The people of a room sit down at the table, by seat. Null: they have left, and it is this device's own again. With `two`, only those are at your table. */
+export function sitDown(people: Guest[] | null, you = 0, two: readonly [number, number] | null = null) {
+  if (you === seatOfMine && JSON.stringify([people, two]) === JSON.stringify([guests, pair])) return
   guests = people
   seatOfMine = you
+  pair = two
+  facing = people && two && two.map((seat) => people[seat])
   tell()
 }
-const atTable = (): (Person & { away?: Guest['away'] })[] => guests ?? alone
+const everyone = (): (Person & { away?: Guest['away'] })[] => guests ?? alone
+/** Everybody in the room, also those who play each other at another table. */
+export const useEveryone = () => useSyncExternalStore(subscribe, everyone, everyone)
+const atTable = () => facing ?? everyone()
 export const useAtTable = () => useSyncExternalStore(subscribe, atTable, atTable)
 
-export const mySeat = () => seatOfMine
+export const mySeat = () => (pair ? pair.indexOf(seatOfMine) : seatOfMine)
 export const personAt = (seat: number): Person => atTable()[seat] ?? NEWCOMER
 /** Whether the computer plays there, also for somebody who has been gone for too long. */
-export const isComputerAt = (seat: number): boolean => (guests ? guests[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)
+export const isComputerAt = (seat: number): boolean => (guests ? (facing ?? guests)[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)
 export const awayAt = (seat: number): Guest['away'] => atTable()[seat]?.away ?? null
 export const colorOf = (seat: number) => COLORS[personAt(seat).color]
 

@@ -1,0 +1,254 @@
+/* The board of a tournament of Warot, as in design/feel/warot-tournament.js. Sizes are in u, like the table. */
+
+/* Under the head to head, which slides in over it */
+.space {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  overflow: hidden;
+  isolation: isolate;
+}
+.space-inside {
+  position: relative;
+  height: 100%;
+  margin: 0 auto;
+}
+.board {
+  --deep: #05030a;
+  --plate: #12060a;
+  position: absolute;
+  inset: 0;
+  color: #fff6e6;
+  user-select: none;
+  touch-action: manipulation;
+}
+.board.armed { cursor: pointer; }
+/* A click counts beside it too, on a wide screen */
+.board.armed::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+}
+.board b { font-weight: 400; }
+.board h2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(3.4 * var(--u));
+  font: calc(7 * var(--u)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+  color: #ffb06a;
+  text-shadow: 0 calc(0.6 * var(--u)) 0 var(--deep);
+}
+.board-menu {
+  position: absolute;
+  right: calc(1.6 * var(--u));
+  top: calc(1.6 * var(--u));
+  min-height: 44px;
+  padding: 0 calc(2 * var(--f));
+  font-size: calc(2 * var(--f));
+}
+
+/* ---------- A row for everybody ---------- */
+.board-rows {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: calc(112 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: -50% 0;
+}
+.board-row {
+  position: absolute;
+  left: 0;
+  display: grid;
+  grid-template-columns: 6% auto 1fr 12% 17% auto;
+  align-items: center;
+  column-gap: calc(1.6 * var(--u));
+  width: 100%;
+  height: calc(var(--tall) * var(--u));
+  padding-right: calc(1.4 * var(--u));
+  background: #1a0a0e;
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) var(--deep), 0 0 0 calc(0.75 * var(--u)) color-mix(in srgb, var(--own) 42%, var(--plate));
+  transition: top 0.36s steps(9);
+}
+.board-row.mine {
+  background: color-mix(in srgb, var(--own) 17%, var(--plate));
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) var(--deep), 0 0 0 var(--u) var(--own);
+}
+.board-row.won { box-shadow: 0 0 0 calc(0.4 * var(--u)) var(--deep), 0 0 0 calc(1.2 * var(--u)) var(--gold); }
+.board-row.out > :not(.board-out) { filter: grayscale(1) brightness(0.55); }
+.board-row.plays { animation: board-plays 0.6s steps(4) infinite alternate; }
+@keyframes board-plays {
+  to { filter: brightness(1.35); }
+}
+.board-row .portrait { --size: calc((var(--tall) - 2) * var(--u)); }
+.board-place {
+  font: calc(4.4 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+  text-align: right;
+  color: color-mix(in srgb, var(--own) 60%, #fff6e6);
+}
+.board-name {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-width: 0;
+  font: calc(5 * var(--fits) * var(--u)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  color: var(--own);
+}
+.board-name .pixel-picture { flex: none; height: 0.7em; }
+.board-row.won .board-name .pixel-picture { color: var(--gold); }
+.board-wins,
+.board-cards {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  row-gap: calc(0.5 * var(--u));
+}
+.board-row [data-number] {
+  display: block;
+  font: calc(6.6 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+.board-row small {
+  font: calc(1.9 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+  color: #c9a08c;
+}
+.board-cards {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: calc(1.2 * var(--u));
+}
+.board-cards > i {
+  --card-w: calc(6.3 * var(--u));
+  grid-row: 1 / 3;
+}
+.board-cards > :not(i) { justify-self: start; }
+.board-tarots {
+  display: flex;
+  gap: calc(0.9 * var(--u));
+}
+.board-tarots > i {
+  flex: none;
+  width: calc(var(--tarot) * var(--u));
+  font-style: normal;
+}
+.board-tarots > .none {
+  aspect-ratio: 1 / 1.65;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #5a2c26;
+  opacity: 0.7;
+}
+/* As wide as the three places it stands in */
+.board-out {
+  width: calc((3 * var(--tarot) + 1.8) * var(--u));
+  font: calc(5.4 * var(--u)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+  color: #ff6a58;
+}
+
+/* ---------- Who meets whom ---------- */
+.board-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(2.2 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+}
+.meets {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+}
+.meet {
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.9 * var(--u)) calc(1.6 * var(--u));
+  background: #0a0508e0;
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #5a2c26;
+}
+.meet.mine { box-shadow: 0 0 0 calc(0.45 * var(--u)) #fff6e6; }
+.meet > i {
+  font: calc(3.4 * var(--u)) / 1 Alagard, DotGothic, serif;
+  color: #ffb06a;
+}
+.meet.plays > i { animation: board-plays 0.4s steps(3) infinite alternate; }
+.meet > em {
+  font: calc(2.9 * var(--u)) / 1 Alagard, DotGothic, serif;
+  color: #c9a08c;
+}
+.someone {
+  display: flex;
+  align-items: center;
+  gap: calc(1.1 * var(--u));
+}
+.meet > i ~ .someone { flex-direction: row-reverse; }
+.someone .portrait { --size: calc(7 * var(--u)); }
+.someone b {
+  font: calc(3 * var(--u)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  color: var(--own);
+}
+.board-goes {
+  min-height: 1em;
+  font: calc(2.5 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--deep);
+  animation: duel-goes 1.7s steps(7) infinite alternate;
+}
+
+/* ---------- A phone held sideways ---------- */
+.board.sideways h2 { top: var(--u); font-size: calc(4.6 * var(--u)); }
+.board.sideways .board-rows { width: calc(96 * var(--u)); }
+.board.sideways .board-row .portrait { --size: calc((var(--tall) - 0.8) * var(--u)); }
+.board.sideways .board-place { font-size: calc(3.2 * var(--u)); }
+.board.sideways .board-name { font-size: calc(3.8 * var(--fits) * var(--u)); }
+.board.sideways [data-number] { font-size: calc(4.6 * var(--u)); }
+.board.sideways small { font-size: calc(1.6 * var(--u)); }
+.board.sideways .board-cards > i { --card-w: calc(4.6 * var(--u)); }
+.board.sideways .board-out { font-size: calc(4 * var(--u)); }
+.board.sideways .board-foot { bottom: calc(0.9 * var(--u)); gap: calc(0.9 * var(--u)); }
+.board.sideways .someone .portrait { --size: calc(4.4 * var(--u)); }
+.board.sideways .someone b { font-size: calc(2.6 * var(--u)); }
+.board.sideways .meet { padding: calc(0.5 * var(--u)) calc(1.2 * var(--u)); }
+.board.sideways .board-goes { font-size: calc(1.9 * var(--f)); }
+/* The rows leave no room above them */
+.board.sideways .board-menu { top: auto; bottom: calc(1.6 * var(--u)); }
+
+/* ---------- And upright: the Tarots are on a second line ---------- */
+.board.upright h2 { top: calc(3 * var(--u)); font-size: calc(6.4 * var(--u)); }
+.board.upright .board-rows { width: calc(49 * var(--u)); }
+.board.upright .board-row {
+  grid-template-columns: 6% auto 1fr auto auto;
+  grid-template-rows: 1fr auto;
+  column-gap: calc(1.1 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.2 * var(--u)) calc(0.8 * var(--u)) 0;
+}
+.board.upright .board-place { font-size: calc(3.4 * var(--u)); }
+.board.upright .board-row .portrait { --size: calc(min(8, var(--tall) - 2) * var(--u)); }
+.board.upright .board-name { font-size: calc(4.2 * var(--fits) * var(--u)); }
+.board.upright [data-number] { font-size: calc(4.8 * var(--u)); }
+.board.upright small { font-size: calc(1.7 * var(--u)); }
+.board.upright .board-cards > i { --card-w: calc(4.4 * var(--u)); }
+.board.upright .board-tarots,
+.board.upright .board-out { grid-column: 3 / 6; }
+.board.upright .board-place,
+.board.upright .board-row .portrait { grid-row: 1 / 3; }
+.board.upright .board-out { font-size: calc(4 * var(--u)); text-align: left; }
+.board.upright .meets { flex-direction: column; gap: calc(1.4 * var(--u)); }
+.board.upright .someone .portrait { --size: calc(5 * var(--u)); }
+.board.upright .meet { padding: calc(0.7 * var(--u)) calc(1.2 * var(--u)); }
+/* Four players on a short one: everybody's name is in their row already */
+.board.short .meets { flex-direction: row; gap: calc(4 * var(--u)); }
+.board.short .someone b { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .board-row.plays,
+  .meet.plays > i,
+  .board-goes { animation: none; }
+}

@@ -59,7 +59,8 @@ function tell() {
     current = { id, status, why, news, game, password, you, table }
   }
   // Everyone at the table, as they were in this game.
-  sitDown(table && table.news.seats.map(({ person, away, kind }) => ({ ...person, away, isComputer: kind === 'computer' })), table ? (table.sight.view as unknown as { you: number }).you : 0)
+  const { you = 0, seats = null } = (table?.sight.view ?? {}) as unknown as { you?: number; seats?: [number, number] | null }
+  sitDown(table && table.news.seats.map(({ person, away, kind }) => ({ ...person, away, isComputer: kind === 'computer' })), you, seats)
   listeners.forEach((listener) => listener())
 }
 

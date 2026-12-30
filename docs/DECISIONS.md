@@ -120,6 +120,7 @@
 | 2026-12-29 | Tarot backs, both games: Only the word Tarot, no sword or other picture |
 | 2026-12-29 | The rows from "Names of computer players" down come with phase 10b. They win over older rows about the same thing |
 | 2026-12-30 | Warot, between rounds: picking a card and attaching perks is one screen and one wait. Slots are large and under their Tarot. A perk that fits an empty slot has an exclamation mark |
+| 2026-12-30 | Warot for three or four players is a tournament: rounds for two, everybody meets everybody in turn, and the board comes before every round. A table with three or more seats is called "Warot Tournament" |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -522,6 +523,28 @@ Where these differ from the notes of phase 10 above, these count: the first scre
 - Card size goes from 70% to 130% here. The slider on the table itself still goes further
 - Reset only sets back what that window shows
 - During a game, Menu has a Settings button that opens the same window
+
+### Phases 10c and 10d: small things chosen while building
+**Taroker's turns**
+- Glows are drawn in flat steps, like everything else
+- Cards that another player throws away fall behind the edge of the table and are not seen below it
+
+**One screen between rounds (Warot)**
+- Whoever lost says who goes first right after their own Ready
+- When both lost, Judgement waits until the other player has taken their card for Temperance
+- If the other player's Judgement discards one of your cards while you are choosing, a line on your screen says so
+- On phones the cards shrink until everything fits. A Tarot among the choices goes to the last row
+
+**Tournament (Warot)**
+- After a round everybody goes straight to their card choice. The head to head only comes with the next opponent, after the board
+- The log starts anew every round, because it is a new opponent. Computer players also forget the cards of whoever they played before
+- A round nobody won counts as lost by both when it comes to who goes first. An agreed draw does not
+- If the last two players in a round run out together, somebody who only looked on can win
+- A round between two computer players goes fast, because nobody watches it from the inside
+- While you are on the board before your own round it stands still, even if the others have begun
+- The board has a Menu button. On a phone held sideways it is at the bottom, because the rows need the room at the top
+- With four players on a short upright phone the names of who meets whom are left out. The pictures stay
+- Tournaments are only at a table for now, also against computer players alone. Singleplayer is a game for two, as before
 
 ## Open
 - Needed before star levels are added: Taroker question 7

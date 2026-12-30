@@ -120,7 +120,8 @@ function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: n
   useEffect(() => void (isFirst.current = false), [])
   return (
     <PageBox
-      name={GAME_INFO[game].name}
+      // From three players on, Warot is a tournament.
+      name={game === 'warot' && seats.length > 2 ? 'Warot Tournament' : GAME_INFO[game].name}
       color={GAME_COLORS[game]}
       className={isShort(screen) ? 'room short' : 'room'}
       onBack={onBack}

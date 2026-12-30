@@ -29,13 +29,15 @@ export function useStage(table: RefObject<HTMLElement | null>, { u, shape }: Scr
     }
     Object.assign(stage, { element: table.current, u, shape })
   }, [table, u, shape])
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    const own = table.current
+    return () => {
+      // The next table may be there already, before this one is gone.
+      if (stage.element !== own) return
       stage.element = null
       stopShows()
-    },
-    [],
-  )
+    }
+  }, [table])
 }
 
 export type Spot = [x: number, y: number]

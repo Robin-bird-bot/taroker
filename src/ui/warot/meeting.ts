@@ -9,8 +9,9 @@ export interface Meeting extends DuelInfo {
 }
 /** Everything it shows is known already: cards left when the round began and now, and the rounds won. */
 export function meetingOf(view: WarotScene): Meeting {
-  const { you, players, had, wins, winner, round } = view
-  const isFirst = round === 0
+  const { you, players, had, wins, winner, phase } = view
+  // Before a round, against somebody new. Otherwise a round has just ended.
+  const isFirst = phase === 'between'
   const both = <T,>(of: (seat: number) => T): [T, T] => [of(you), of(1 - you)]
   return {
     view,
