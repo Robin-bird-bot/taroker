@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react'
 
 /** The choices for each setting that has a few to pick from. */
 export const CHOICES = {
-  sound: ['off', 'low', 'normal', 'loud'],
   effects: ['full', 'calm', 'off'],
   speed: ['slow', 'normal', 'fast'],
   logView: ['all', 'fights'],
@@ -12,7 +11,9 @@ export const CHOICES = {
 
 export interface Settings {
   showCardText: boolean
-  sound: (typeof CHOICES.sound)[number]
+  /** How loud the music and the sounds are, from 0 to 100. */
+  music: number
+  sound: number
   /** full: everything. calm: fewer particles, no shaking, flashes or rays. off: results appear at once. */
   effects: (typeof CHOICES.effects)[number]
   speed: (typeof CHOICES.speed)[number]
@@ -34,7 +35,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, sound: 'normal', effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, music: 50, sound: 60, effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = 'taroker.settings'
 
@@ -42,7 +43,10 @@ const KEY = 'taroker.settings'
 export function parseSettings(saved: string | null): Settings {
   try {
     const data: unknown = JSON.parse(saved ?? '{}')
-    const from = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
+    const from = { ...(data && typeof data === 'object' ? data : {}) } as Record<string, unknown>
+    // Before phase 10b sounds had four steps.
+    from.sound = { off: 0, low: 25, normal: 60, loud: 100 }[String(from.sound)] ?? from.sound
+    for (const loud of ['music', 'sound']) if (!(Number(from[loud]) >= 0 && Number(from[loud]) <= 100)) delete from[loud]
     const keep = Object.entries(DEFAULTS).map(([key, value]) => {
       const choices: readonly unknown[] | undefined = CHOICES[key as keyof typeof CHOICES]
       const fits = choices ? choices.includes(from[key]) : typeof from[key] === typeof value
@@ -78,9 +82,10 @@ export function updateSettings(change: Partial<Settings>) {
   listeners.forEach((listener) => listener())
 }
 
-const subscribe = (listener: () => void) => {
+/** Tells whenever a setting has changed. Gives a way to stop that. */
+export const onSettings = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
 
-export const useSettings = () => useSyncExternalStore(subscribe, () => current, () => current)
+export const useSettings = () => useSyncExternalStore(onSettings, () => current, () => current)

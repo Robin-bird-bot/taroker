@@ -9,6 +9,7 @@ import type { TarokerView } from '../../games/taroker/view'
 import { asset } from '../assets'
 import { Card } from '../cards/Card'
 import { useDeckImages } from '../cards/looks'
+import { musicOfSky, useMusic } from '../feel/music'
 import { level, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { vividness } from '../feel/sky'
@@ -210,6 +211,10 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
     openHand: (hand) => setOpen({ hand }),
     closeAll: close,
   })
+  useMusic('table-taroker')
+  // It has already changed if the Constellation has just arrived.
+  const tier = data.sky?.tier
+  useEffect(() => void (tier && musicOfSky(tier)), [tier])
   const owner = open && 'hand' in open ? data.players.find(({ hands }) => hands.some(({ id }) => id === open.hand)) : undefined
   const hand = owner?.hands.find(({ id }) => open && 'hand' in open && id === open.hand)
 

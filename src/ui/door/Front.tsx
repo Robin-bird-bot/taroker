@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { GAME_INFO, GAMES, type Game } from '../../data'
 import { asset } from '../assets'
 import { level, wantsStillness } from '../feel/run'
+import { musicOfSide, playMusic } from '../feel/music'
 import { sound, wasTouched } from '../feel/sound'
 import { gameToReturnTo } from '../online'
 import { go, goBack, routeAt } from '../router'
@@ -178,6 +179,17 @@ export function Front({ game }: { game: Game | null }) {
     void follow()
   }, [game])
 
+  // On the way into a menu the side that was picked swells first.
+  const wasGame = useRef(game)
+  useEffect(() => {
+    const isPicked = game !== null && wasGame.current === null && level() > 0
+    wasGame.current = game
+    if (!isPicked) return game ? playMusic(`menu-${game}`) : musicOfSide(over)
+    musicOfSide(game)
+    const timer = setTimeout(() => playMusic(`menu-${game}`), SWELL)
+    return () => clearTimeout(timer)
+  }, [game])
+
   // From a window back to the menu: the character comes up again.
   useLayoutEffect(() => {
     if (!game || !level()) return
@@ -206,6 +218,7 @@ export function Front({ game }: { game: Game | null }) {
     if (isMoving.current || to === over || stage.menu || isAsleep) return
     setOver(to)
     if (to) sound.pick(to === 'warot' ? 1 : 3)
+    musicOfSide(to)
     void theWorld()?.go('line', to === 'warot' ? 0.455 : to === 'taroker' ? 0.545 : MIDDLE, 220)
   }
   const onMove = (event: PointerEvent<HTMLElement>) => {
@@ -247,6 +260,8 @@ export function Front({ game }: { game: Game | null }) {
     </main>
   )
 }
+/** How long the music of a side swells before the menu has its own, in milliseconds. */
+const SWELL = 1100
 const ringOf = (shape: Screen['shape']) => ({ ringAt: SPOTS[shape].ringAt, ringSize: SPOTS[shape].ringSize })
 /** Close to the line neither side is chosen. */
 function isNearLine({ clientX, clientY }: { clientX: number; clientY: number }, screen: Screen | null) {

@@ -1,5 +1,6 @@
 import type { Game } from '../../data'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useMusic } from '../feel/music'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { useSettings } from '../settings'
@@ -22,6 +23,7 @@ interface Props {
 export function Night({ title, game, hasRing = true, onBack, className = '', children }: Props) {
   const [box, screen] = useScreen()
   const { effects } = useSettings()
+  useMusic(game && `menu-${game}`)
   useBackdrop(behindWindow(game, hasRing), game)
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === 'Escape') onBack?.()

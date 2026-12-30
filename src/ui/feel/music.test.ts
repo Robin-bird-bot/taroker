@@ -1,0 +1,44 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+
+const played: string[] = []
+const tell: (() => void)[] = []
+let isAllowed = false
+vi.mock('./sound', () => ({ audio: () => (isAllowed ? {} : null), onAudio: (act: () => void) => void tell.push(act) }))
+vi.mock('./player', () => ({
+  playerFor: () => ({ play: (piece: string, mix: object) => void played.push(`${piece}: ${Object.keys(mix).join(' ')}`), stop: () => void played.push('stop'), setVolume() {}, duck() {}, unduck() {} }),
+}))
+const { playMusic, musicOfSide, musicOfSky } = await import('./music')
+const { updateSettings } = await import('../settings')
+
+beforeEach(() => void (played.length = 0))
+
+it('waits until the browser allows sound, and then plays what the screen wants by then', () => {
+  musicOfSide(null)
+  playMusic('menu-warot')
+  expect(played).toEqual([])
+  isAllowed = true
+  for (const each of tell) each()
+  expect(played).toEqual(['menu-warot: menu-warot'])
+})
+it('goes on when the next screen wants the same', () => {
+  playMusic('menu-warot')
+  expect(played).toEqual([])
+})
+it('grows with the Constellation, only at Taroker’s table, and starts small in the next game', () => {
+  musicOfSky('planet')
+  playMusic('table-taroker')
+  musicOfSky('planet')
+  musicOfSky('anomaly')
+  musicOfSky('basic')
+  playMusic('table-warot')
+  expect(played).toEqual(['table-taroker: table-taroker', 'table-taroker: table-taroker table-rising table-cosmic', 'table-taroker: table-taroker', 'table-warot: table-warot'])
+})
+it('is silent at 0, apart from the sounds, and comes back', () => {
+  updateSettings({ sound: 0 })
+  expect(played).toEqual([])
+  updateSettings({ music: 0 })
+  playMusic('menu-taroker')
+  expect(new Set(played)).toEqual(new Set(['stop']))
+  updateSettings({ music: 40 })
+  expect(played.at(-1)).toBe('menu-taroker: menu-taroker')
+})

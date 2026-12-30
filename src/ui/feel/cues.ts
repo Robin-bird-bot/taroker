@@ -1,4 +1,5 @@
 import { asset } from '../assets'
+import { duckMusic, unduckMusic } from './music'
 import { isSkipping, lasting, onSkip, onStop } from './run'
 import { speakers } from './sound'
 
@@ -103,6 +104,9 @@ export function cue(name: Cue, { v = 1, rate = 1, lands = 0 } = {}): Playing {
       loudness.disconnect()
     }
     source.start(Math.max(0, asked), late < 0.03 ? 0 : late)
+    // The music behind everything makes room for the longer ones.
+    const long = (recording.duration - Math.max(0, late)) / rate
+    if (recording.duration > 2.4) duckMusic(long - 0.6)
   })
   return mine
 }
@@ -115,6 +119,9 @@ export const starCue = (i: number, stars: number) =>
 
 /** How long all music takes to fade when the player skips. */
 const FADE = 200
-const quiet = () => [...playing].forEach((each) => each.stop(FADE))
+const quiet = () => {
+  if (playing.size > 0) unduckMusic()
+  for (const each of [...playing]) each.stop(FADE)
+}
 onSkip(quiet)
 onStop(quiet)

@@ -3,7 +3,7 @@ import { FanSize } from './table/FanSize'
 import { sound } from './feel/sound'
 import { CHOICES, updateSettings, useSettings, type Settings } from './settings'
 
-const LABELS = { sound: 'Sound', effects: 'Effects', speed: 'Speed' } as const
+const LABELS = { effects: 'Effects', speed: 'Speed' } as const
 const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
 
 function Choice({ name }: { name: keyof typeof LABELS }) {
@@ -29,13 +29,26 @@ function Choice({ name }: { name: keyof typeof LABELS }) {
   )
 }
 
+function Volume({ name, label }: { name: 'music' | 'sound'; label: string }) {
+  const now = useSettings()[name]
+  return (
+    <div className="setting">
+      <label className="fan-size">
+        <span>{label}</span>
+        <input type="range" min={0} max={100} step={5} value={now} onChange={(event) => (updateSettings({ [name]: Number(event.target.value) }), name === 'sound' && sound.pick(3))} />
+      </label>
+    </div>
+  )
+}
+
 /** Every setting. On its own screen, and in the menu during a game. */
 export function SettingsList() {
   const { showCardText } = useSettings()
   const shape = useScreenShape()
   return (
     <>
-      <Choice name="sound" />
+      <Volume name="music" label="Music" />
+      <Volume name="sound" label="Sounds" />
       <Choice name="effects" />
       <Choice name="speed" />
       <div className="setting">

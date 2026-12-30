@@ -7,6 +7,7 @@ import type { WarotView } from '../../games/warot/view'
 import { asset } from '../assets'
 import { useDeckImages } from '../cards/looks'
 import { EmberSpace } from '../door/Backdrop'
+import { useMusic } from '../feel/music'
 import { stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, hasShown, sayReady, sendMove, type OnTable } from '../online'
@@ -165,6 +166,7 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
   /** What is over the table: a panel, or all of a player's Tarots. */
   const [open, setOpen] = useState<{ panel: PanelName } | { tarots: Side } | null>(null)
   const people = useAtTable()
+  useMusic('table-warot')
   const { view: given } = source
   const newest: WarotScene = useMemo(() => withNames(given), [given, people])
   /** Before the game, and after every round but the last. The table stays as it is behind it, even if the game has gone on. */

@@ -3,11 +3,10 @@ import { isSkipping, later } from './run'
 
 /*
  * Every sound but one kind, made on the spot from simple waves and noise. The music of the rare Constellations is
- * recorded: see cues.ts.
+ * recorded: see cues.ts. So is what plays behind everything: music.ts.
  * `v` is loudness, `at` is when it starts, in seconds, and `to` is the pitch it slides to.
  */
 
-const VOLUME = { off: 0, low: 0.25, normal: 0.6, loud: 1 }
 /** More than this at once only sounds muddy, and slows a phone down. */
 const MOST_VOICES = 70
 
@@ -23,7 +22,7 @@ export const wasTouched = () => touched
 export function listenForSound() {
   const wake = () => {
     touched = true
-    if (settings().sound === 'off') return
+    if (settings().sound === 0 && settings().music === 0) return
     if (!context) {
       if (typeof AudioContext === 'undefined') return
       context = new AudioContext()
@@ -32,6 +31,7 @@ export function listenForSound() {
       out = context.createGain()
       out.connect(limiter)
       limiter.connect(context.destination)
+      context.addEventListener('statechange', tell)
     }
     if (context.state !== 'running') context.resume().catch(() => {})
   }
@@ -44,14 +44,20 @@ export function listenForSound() {
   })
 }
 
-/** Where recorded music goes, at the chosen loudness. Null while there may be no sound. */
+/** Runs whenever the browser starts to allow sound. */
+const waiting = new Set<() => void>()
+const tell = () => audio() && waiting.forEach((each) => each())
+export const onAudio = (act: () => void) => void waiting.add(act)
+/** What everything is heard through. Null while there may be no sound. */
+export const audio = () => (context?.state === 'running' ? context : null)
+/** Where recorded cues go, at the chosen loudness. Null while there may be no sound. */
 export function speakers(): { context: AudioContext; volume: number } | null {
-  const volume = VOLUME[settings().sound]
+  const volume = settings().sound / 100
   return context && context.state === 'running' && volume > 0 ? { context, volume } : null
 }
 
 function ready(): { context: AudioContext; out: GainNode } | null {
-  const volume = VOLUME[settings().sound]
+  const volume = settings().sound / 100
   if (!context || !out || context.state !== 'running' || volume === 0 || isSkipping() || voices > MOST_VOICES) return null
   out.gain.value = volume
   return { context, out }

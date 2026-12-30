@@ -5,6 +5,7 @@ import { kick, redSide, shake } from '../feel/moves'
 import type { Person } from '../../engine/people'
 import { burst, confetti, emblemRain, paperRain, ring, rise, twinkles, WHITE } from '../feel/particles'
 import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
+import { duckMusic } from '../feel/music'
 import { sound } from '../feel/sound'
 import { comeUp, Podium } from './Podium'
 import type { Screen } from './screen'
@@ -153,6 +154,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
     const goesOn = () => (won && !isGame ? twinkles(word) : emblemRain(champions, isUpright))
     if (shown.current) return goesOn()
     shown.current = true
+    duckMusic(isGame ? 5.5 : 2.6, 0.3)
     let stop = () => {}
     let isOver = false
     const end = () => {

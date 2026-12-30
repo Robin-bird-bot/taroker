@@ -2,6 +2,7 @@ import type { ConstellationId } from '../../../games/taroker/constellations'
 import { isCue, loadCues, type Cue } from '../../feel/cues'
 import { shake } from '../../feel/moves'
 import { burst, ring } from '../../feel/particles'
+import { musicOfSky } from '../../feel/music'
 import { alive, dress, drop, frames, isSkipping, level, mix, move, nap, prop, skippable, speed, undress } from '../../feel/run'
 import { drawStars } from '../../feel/sky'
 import { isRare, loadSky } from '../../feel/skies'
@@ -45,6 +46,7 @@ const PATIENCE = 900
  */
 export async function reveal(id: ConstellationId, show: () => void, roll = 0) {
   const table = stage.element
+  musicOfSky(skyCard(id).tier)
   if (!table || !level()) {
     show()
     return nap(300)

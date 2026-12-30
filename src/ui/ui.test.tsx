@@ -74,7 +74,7 @@ describe('settings', () => {
     for (const bad of [null, '', 'oops', '[]', 'null', '{"showCardText":"no"}']) expect(parseSettings(bad)).toEqual(DEFAULTS)
   })
   it('read back what was saved', () => {
-    const saved = { ...DEFAULTS, showCardText: false, sound: 'loud' as const, effects: 'calm' as const, speed: 'fast' as const, fanSize: 1.4 }
+    const saved = { ...DEFAULTS, showCardText: false, music: 0, sound: 100, effects: 'calm' as const, speed: 'fast' as const, fanSize: 1.4 }
     expect(parseSettings(JSON.stringify(saved))).toEqual(saved)
   })
   it('ignore a choice that does not exist, and keep the rest', () => {
@@ -83,7 +83,7 @@ describe('settings', () => {
   it('offer sound, effects, speed, fan size and card text', () => {
     const html = renderToStaticMarkup(<SettingsScreen />)
     for (const label of ['Sound', 'Effects', 'Speed', 'Fan size', 'Show card text']) expect(html).toContain(label)
-    for (const [group, count] of [['Sound', 4], ['Effects', 3], ['Speed', 3]] as const) {
+    for (const [group, count] of [['Effects', 3], ['Speed', 3]] as const) {
       const choices = html.slice(html.indexOf(`aria-label="${group}"`)).split('</div>')[0]
       expect(choices.match(/<button/g)).toHaveLength(count)
       expect(choices.match(/aria-pressed="true"/g)).toHaveLength(1)
