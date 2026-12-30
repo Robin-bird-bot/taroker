@@ -46,6 +46,11 @@ They start again at midnight UTC, which is 4 in the afternoon in California in w
 
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
 
+## What was learned
+- The address is `https://taroker.taroker.workers.dev`. `npm run deploy` puts a new version there. It cuts connections for a moment, so never during a test
+- An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
+- A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
+
 ## Without Cloudflare: this computer as the server
 For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run wifi` builds the game, prints an address such as `http://192.168.1.20:8787`, and serves the app and the rooms from this computer.
 - Everyone opens that address, also on this computer, so that the QR code and Copy Link lead to the right place

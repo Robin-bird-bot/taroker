@@ -160,13 +160,13 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 
 ## Phase 10: Multiplayer
 See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.
-On 29 December 2026 everything down to Warot was built and tested on Wyatt's computer. The lines are ticked once they are online, which needs Wyatt's Cloudflare account.
-- [ ] The game as it is, at an address everyone can open
-- [ ] The 22 characters and the front door
-- [ ] Rooms: friends join by code, link or QR code
-- [ ] Taroker online
-- [ ] Coming back after losing the connection; the computer fills in
-- [ ] Warot online
+Online since 29 December 2026 at https://taroker.taroker.workers.dev.
+- [x] The game as it is, at an address everyone can open
+- [x] The 22 characters and the front door
+- [x] Rooms: friends join by code, link or QR code
+- [x] Taroker online
+- [x] Coming back after losing the connection; the computer fills in
+- [x] Warot online
 - [ ] Matching with strangers only if wanted later
 
 ## Phase 11: Taroker campaign
