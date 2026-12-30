@@ -18,6 +18,10 @@ describe('the list of open tables', () => {
     expect(tablesOf(more, 'taroker')).toMatchObject([{ door: 'door-a', people: [{}, {}] }])
     expect(tablesOf(put(more, 'aaaaaaaaaa', null, 6, 'other'), 'taroker')).toEqual([])
   })
+  it('puts the tables that are being played below those that wait', () => {
+    const played = put(put(two, 'aaaaaaaaaa', table({ isPlayed: true }), 5, 'other'), 'cccccccccc', table(), 6, 'door-c')
+    expect(tablesOf(played, 'taroker').map(({ door, isPlayed }) => [door, isPlayed])).toEqual([['door-c', undefined], ['door-a', true]])
+  })
   it('is the same list when nothing is new', () => {
     expect(put(two, 'aaaaaaaaaa', table(), 5, 'other')).toBe(two)
     expect(put(two, 'cccccccccc', null, 5, 'other')).toBe(two)

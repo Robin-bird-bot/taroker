@@ -37,7 +37,7 @@ export function Room({ id, page }: { id: string; page?: RoomPage }) {
   const game = isThis ? online.game : null
   const back = () => goBack(game ? { screen: 'game', game } : { screen: 'menu' })
   // There is no way in any more. The others that are open come next.
-  const isShut = refusal === 'full' || refusal === 'started' || refusal === 'no-room'
+  const isShut = refusal === 'full' || refusal === 'no-room'
   useEffect(() => {
     if (!isShut || !game) return
     sound.drop()

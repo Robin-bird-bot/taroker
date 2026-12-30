@@ -86,6 +86,10 @@ export class Connection {
     this.dial()
   }
 
+  /** They are at the table, but without a seat. */
+  get isWatching(): boolean {
+    return this.news !== null && this.you < 0
+  }
   /** False while there is no connection. Nothing is kept for later: by then it might mean something else. */
   say(message: ToRoom): boolean {
     if (this.status !== 'here') return false
@@ -122,7 +126,7 @@ export class Connection {
     this.timer = setTimeout(() => this.lose(), SLOW)
     const isThis = () => this.line === line
     line.onopen = () => {
-      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version } satisfies ToRoom))
+      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version, ...(this.isWatching && { watch: true }) } satisfies ToRoom))
     }
     line.onmessage = ({ data }) => {
       if (isThis()) this.hear(String(data))

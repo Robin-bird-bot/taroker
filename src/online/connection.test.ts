@@ -151,16 +151,18 @@ describe('a connection to a room', () => {
   })
   it('stays away when it is refused, and when it leaves', () => {
     const far = new Far()
-    const all = ['a', 'b', 'c', 'd', 'e'].map((tab) => {
+    // Four sit down, eight look on, and then there is no room for anyone.
+    const all = [...'abcdefghijklm'].map((tab) => {
       const each = connect(far, tab)
       vi.advanceTimersByTime(50)
       return each.connection
     })
     vi.advanceTimersByTime(20_000)
-    expect([all[4].status, all[4].why, far.dialled]).toEqual(['refused', 'full', 5])
+    expect([all[4].status, all[4].you, all[11].you]).toEqual(['here', -1, -8])
+    expect([all[12].status, all[12].why, far.dialled]).toEqual(['refused', 'full', 13])
     all[1].leave()
     vi.advanceTimersByTime(20_000)
-    expect([all[1].status, far.dialled]).toEqual(['left', 5])
+    expect([all[1].status, far.dialled]).toEqual(['left', 13])
     expect(all[0].news!.seats.filter(({ kind }) => kind === 'person').length).toBe(3)
     expect(CLOSED_FOR_GOOD).not.toBe(CLOSED_FOR_NOW)
   })

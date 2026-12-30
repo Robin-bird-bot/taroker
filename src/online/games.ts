@@ -2,7 +2,7 @@ import type { Game } from '../data'
 import type { Outcome } from '../engine/game'
 import { random, type Seed } from '../engine/random'
 import { choosing, placing, thinking } from '../engine/thinking'
-import type { Seat } from '../engine/turns'
+import { WATCHER, type Seat } from '../engine/turns'
 import { freePlaces } from '../games/taroker/altar'
 import * as tarokerBots from '../games/taroker/bots'
 import { createGame as createTaroker, MAX_PLAYERS, MIN_PLAYERS, taroker, type TarokerAction } from '../games/taroker/rules'
@@ -39,10 +39,12 @@ export interface OnlineGame<State, Memory> {
   readSettings(from: unknown): unknown
   create(names: string[], seed: Seed, settings: unknown): State
   apply(state: State, action: SentAction): Outcome<State>
-  /** `watched` is the round of a tournament that this person looks into, if they may. */
+  /** `seat` can be `WATCHER`. `watched` is the round of a tournament that this person looks into, if they may. */
   viewFor(state: State, seat: Seat, watched: number | null): { log: unknown[] }
   /** Whose cards somebody sees who has nothing to do right now but looks on. Empty when they do not. */
   watches(state: State, seat: Seat, watched: number | null): Seat[]
+  /** What only goes on after a round, and anybody at the table can do. Null when there is no such thing right now. */
+  next(state: State): SentAction | null
   /** Seats of players the game itself brings along, behind those of the table. Nobody can sit there, and the computer plays them. */
   extras(state: State): Seat[]
   waitingFor(state: State): Seat[]
@@ -92,7 +94,8 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
   create: (names, seed, settings) => createTaroker(names, seed, settings as GameSettings),
   apply: (state, action) => taroker.applyAction(state, action as TarokerAction),
   viewFor: (state, seat) => taroker.viewFor(state, seat),
-  watches: () => [],
+  watches: ({ players }, seat) => (seat === WATCHER ? players.map((_, i) => i) : []),
+  next: ({ phase }) => (phase === 'roundEnd' ? { type: 'nextRound', seat: 0 } : null),
   extras: () => [],
   waitingFor: taroker.waitingFor,
   isOver: ({ phase }) => phase === 'gameOver',
@@ -137,6 +140,8 @@ const ANY_WAR = {
   seats: [2, MOST] as const,
   computers: 1,
   readSettings: () => null,
+  // The head to head comes in between, and a tournament has a board.
+  next: () => null,
   raisable: () => 0,
   anytime: ['askDraw'],
   timer: () => 0,
@@ -150,7 +155,7 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   create: ([one, two], seed) => createWarot([one, two], seed),
   apply: (state, action) => warot.applyAction(state, action as WarotAction),
   viewFor: (state, seat) => warot.viewFor(state, seat),
-  watches: () => [],
+  watches: (_, seat) => (seat === WATCHER ? [0, 1] : []),
   extras: () => [],
   waitingFor: warot.waitingFor,
   isOver: ({ phase }) => phase === 'gameOver',

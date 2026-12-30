@@ -1,8 +1,9 @@
 import { GAMES, type Game } from '../data'
 import { anyCharacter, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
+import { WATCHER } from '../engine/turns'
 import { lucky, ONLINE, type SentAction } from './games'
-import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
+import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, eyeAt, MOST_WATCHERS, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
 
 /*
  * A room, as plain data and plain code. Something happens, `step` says what the room is like then, what to tell whom and
@@ -29,6 +30,13 @@ interface Sitting {
   hasLeft?: true
   /** In a tournament, the round they look into while they wait. The game says whether they may. */
   watches?: number | null
+}
+/** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches'> {
+  link: string
+  /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
+  sent: number
+  shown: number
 }
 interface Thinking {
   about: string
@@ -60,10 +68,11 @@ export interface Room {
   id: string
   game: Game
   seats: Sitting[]
+  watchers: Watching[]
   settings: unknown
   /** For whoever comes by the list of open tables. Empty: there is none. */
   password: string
-  /** How many have joined, and how many games have begun here. */
+  /** How many have joined, with a seat or without, and how many games have begun here. */
   joins: number
   games: number
   /** The last time anybody did anything. */
@@ -112,6 +121,8 @@ export const FORGOTTEN = 24 * 60 * 60_000
 const AWAKE = 30 * 60_000
 /** How long a computer player thinks at most in a round without a person in it, as long as nobody watches. The others only see on the board how it goes. */
 const UNSEEN = 250
+/** How long whoever watches looks at how a round ended, when nobody plays who could go on from there. */
+export const LOOKS = 8_000
 /** A device reports by itself that the time ran out, with what was picked. So the room waits a little longer than that. */
 const GRACE = 1_500
 /** More moves than this in one go, with nobody else to wait for, would mean that something is stuck. */
@@ -121,6 +132,7 @@ export const newRoom = (id: string, game: Game, settings: unknown, now: number, 
   id,
   game,
   seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>((seats) => [...seats, spareComputer(seats, chances(seed ^ seats.length))], []),
+  watchers: [],
   settings: ONLINE[game].readSettings(settings),
   password: '',
   joins: 0,
@@ -137,15 +149,17 @@ const isGone = ({ lostAt }: Sitting, now: number) => lostAt !== null && now - lo
 /** Whether the computer plays here, now. */
 const isPlayed = (seat: Sitting, now: number) => seat.kind === 'computer' || isGone(seat, now)
 
-function hostOf({ seats }: Room, now: number): number {
-  const first = (some: (seat: Sitting) => boolean) =>
-    seats.reduce((best, seat, i) => (seat.kind === 'person' && some(seat) && (best < 0 || seat.joined < seats[best].joined) ? i : best), -1)
-  const here = first((seat) => !isGone(seat, now))
-  return here >= 0 ? here : first(() => true)
+/** Where the host is: a seat, or a watcher. Null when there is nobody at all. */
+function hostOf({ seats, watchers }: Room, now: number): number | null {
+  const people = [
+    ...seats.flatMap((seat, i) => (seat.kind === 'person' ? [{ joined: seat.joined, place: i, isHere: !isGone(seat, now) }] : [])),
+    ...watchers.map(({ joined }, i) => ({ joined, place: eyeAt(i), isHere: true })),
+  ].sort((a, b) => Number(b.isHere) - Number(a.isHere) || a.joined - b.joined)
+  return people[0]?.place ?? null
 }
 
 function newsOf(room: Room, now: number): RoomNews {
-  const { id, game, settings, play, password } = room
+  const { id, game, settings, play, password, watchers } = room
   const isPlaying = play !== null && !ONLINE[game].isOver(play.state)
   return {
     id,
@@ -156,7 +170,9 @@ function newsOf(room: Room, now: number): RoomNews {
     table: play && room.games,
     // A computer player always is.
     ready: play?.meeting ? room.seats.map((seat, i) => isPlayed(seat, now) || play.meeting!.ready[i]) : null,
-    host: hostOf(room, now),
+    host: hostOf(room, now) ?? 0,
+    watchers: play ? [] : watchers.map(({ person }) => person),
+    eyes: watchers.length,
     seats: room.seats.map((seat): RoomSeat => ({
       person: seat.person,
       kind: seat.kind,
@@ -196,17 +212,22 @@ function settleCharacters({ seats }: Room, luck: () => number) {
     if (seat.kind === 'computer' && others.includes(seat.person.character)) seat.person = { ...seat.person, character: anyCharacter(luck(), others) }
   })
 }
-/** A table is open while it waits for people, somebody is there, and there is room for one more. A computer player gives up its seat. */
+/**
+ * A table is open while it waits for people, somebody is there, and there is room for one more. A computer player gives up its
+ * seat. While its game goes on it can be watched. Between the two, when a game is over and not everybody is back, it is neither.
+ */
 function listingOf(room: Room, now: number): Listing | null {
-  const { game, seats, play, password } = room
-  const size = ONLINE[game].seats[1]
+  const { game, seats, play, password, watchers } = room
+  const size = play ? seats.length : ONLINE[game].seats[1]
   const people = seats.filter((seat) => seat.kind === 'person' && !isGone(seat, now))
-  const host = seats[hostOf(room, now)]
-  if (play || !host || people.length >= size || !people.some(({ link }) => link)) return null
-  const faceOf = ({ person: { character, color } }: Sitting) => ({ character, color })
-  // The host first, and then as they came.
-  const inOrder = [host, ...people.filter((seat) => seat !== host).sort((a, b) => a.joined - b.joined)]
-  return { game, host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password }
+  const at = hostOf(room, now)
+  const isAnyoneHere = watchers.length > 0 || people.some(({ link }) => link)
+  if (at === null || !isAnyoneHere || (play ? ONLINE[game].isOver(play.state) || watchers.length >= MOST_WATCHERS : people.length >= size)) return null
+  const host = at < 0 ? watchers[eyeAt(at)] : seats[at]
+  const faceOf = ({ person: { character, color } }: Pick<Sitting, 'person'>) => ({ character, color })
+  // The host first, if they play, and then as they came.
+  const inOrder = people.sort((a, b) => Number(b === host) - Number(a === host) || a.joined - b.joined)
+  return { game, host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password, ...(play && { isPlayed: true as const }) }
 }
 
 /** The log of a view from the first line that is new or not the same as before. */
@@ -249,7 +270,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     return { room: null, isChanged: false, send, close, wakeAt: null, listing: null }
   }
 
-  let room: Room | null = { ...before, seats: before.seats.map((seat) => ({ ...seat })), play: before.play && { ...before.play } }
+  let room: Room | null = { ...before, seats: before.seats.map((seat) => ({ ...seat })), watchers: before.watchers.map((each) => ({ ...each })), play: before.play && { ...before.play } }
   const rules = ONLINE[room.game]
   // Not the numbers the cards come from.
   const luck = chances(chance.seed ^ 0x5a17e)
@@ -268,6 +289,13 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     if (why !== 'move') close.push({ link, code: CLOSED_FOR_GOOD })
   }
   const seatOn = (link: string) => room!.seats.findIndex((seat) => seat.link === link)
+  /** Every connection there is, with a seat or without. */
+  const links = () => [...room!.seats, ...room!.watchers].flatMap(({ link }) => link ?? [])
+  const blink = (isGoing: (link: string) => boolean) => {
+    const { watchers } = room!
+    room!.watchers = watchers.filter(({ link }) => !isGoing(link))
+    if (room!.watchers.length < watchers.length) isChanged = true
+  }
   const lose = (seat: Sitting, lostAt = now) => {
     Object.assign(seat, { link: null, lostAt })
     isChanged = true
@@ -277,6 +305,9 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   const everyone = (play: Play) => [...room!.seats.keys(), ...rules.extras(play.state)]
   /** Whether the computer plays there. */
   const isComputer = (seat: number) => !room!.seats[seat] || isPlayed(room!.seats[seat], now)
+  /** Nobody plays but the computer. Then the game waits for nobody, but whoever watches wants to see how each round ended. */
+  const isUnattended = () => room!.seats.every((seat) => isPlayed(seat, now))
+  const looksUntil = (play: Play) => (isUnattended() ? Math.max(...play.movedAt) + LOOKS : now)
 
   // ---------- The game ----------
 
@@ -299,7 +330,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   /** Goes on once everyone is ready. While nobody is here it waits, like everything else. */
   function goOn(play: Play) {
     const { seats } = room!
-    if (!play.meeting?.ready.every((isReady, i) => isReady || isPlayed(seats[i], now)) || !seats.some(({ link }) => link)) return
+    if (!play.meeting?.ready.every((isReady, i) => isReady || isPlayed(seats[i], now)) || links().length === 0 || now < looksUntil(play)) return
     play.meeting = null
     isChanged = true
     const next = rules.meets(play.state)?.then
@@ -331,7 +362,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     }
     meet(room!.play)
     notice(room!.play)
-    room!.seats.forEach(({ link }) => link && fresh.add(link))
+    for (const each of room!.watchers) {
+      delete each.watches
+      Object.assign(each, { sent: 1, shown: 0 })
+    }
+    links().forEach((link) => fresh.add(link))
     isChanged = true
   }
   const luckFrom = (play: Play) => {
@@ -341,8 +376,13 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   }
 
   /** Everybody who looks into the round of these players, and whether their device has shown everything. */
-  const watching = (play: Play, near: number[]): boolean[] =>
-    room!.seats.flatMap(({ link, watches = null }, seat) => (link && rules.watches(play.state, seat, watches).some((each) => near.includes(each)) ? [play.shown[seat] >= play.sent[seat]] : []))
+  const watching = (play: Play, near: number[]): boolean[] => {
+    const looks = (seat: number, watches: number | null = null) => rules.watches(play.state, seat, watches).some((each) => near.includes(each))
+    return [
+      ...room!.seats.flatMap(({ link, watches }, seat) => (link && looks(seat, watches) ? [play.shown[seat] >= play.sent[seat]] : [])),
+      ...room!.watchers.flatMap(({ watches, shown, sent }) => (looks(WATCHER, watches) ? [shown >= sent] : [])),
+    ]
+  }
 
   /** Lets the computer players and the turn timer do everything that is due, and finds out when the next thing is. */
   function carryOn(play: Play): number | null {
@@ -352,10 +392,21 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       next = null
       const { seats } = room!
       // When nobody is here the room waits.
-      if (rules.isOver(play.state) || play.meeting || !seats.some(({ link }) => link)) {
+      const isHere = links().length > 0
+      if (rules.isOver(play.state) || play.meeting || !isHere) {
         play.thinking = play.thinking.map(() => null)
         play.clocks = play.clocks.map(() => null)
-        return null
+        return play.meeting && isHere && isUnattended() ? looksUntil(play) : null
+      }
+      // Usually somebody at the table goes on from the end of a round.
+      const nextRound = isUnattended() ? rules.next(play.state) : null
+      if (nextRound) {
+        if (now < looksUntil(play)) return looksUntil(play)
+        const result = rules.apply(play.state, nextRound)
+        if (!result.ok) return null
+        change(play, result.state)
+        notice(play)
+        continue
       }
       const waiting = rules.waitingFor(play.state)
       const lateAt = (seat: number) => play.movedAt[seat] + LONGEST_SHOW
@@ -371,11 +422,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         const thought = played ? rules.thought(play.state, seat, 0, isAlone) : null
         // Without a person in the round, the computer players leave time to look for whoever watches them. People never wait for that.
         const eyes = thought && isAlone ? watching(play, near) : []
-        const looksUntil = Math.max(...near.map((each) => play.movedAt[each] ?? 0)) + LONGEST_SHOW
-        const notShown = thought ? [...near.filter((each) => !isShown(each)).map(lateAt), ...eyes.filter((hasSeen) => !hasSeen && now < looksUntil).map(() => looksUntil)] : []
+        const eyesUntil = Math.max(...near.map((each) => play.movedAt[each] ?? 0)) + LONGEST_SHOW
+        const notShown = thought ? [...near.filter((each) => !isShown(each)).map(lateAt), ...eyes.filter((hasSeen) => !hasSeen && now < eyesUntil).map(() => eyesUntil)] : []
         let thinking = play.thinking[seat] ?? null
         if (thinking?.about !== thought?.about) {
-          thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone && eyes.length === 0 ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
+          thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone && eyes.length === 0 && !isUnattended() ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
           isChanged = true
         }
         if (thinking && thinking.from === null && (notShown.length === 0 || (thinking.time === 0 && eyes.length === 0))) {
@@ -408,7 +459,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
 
       if (acts !== null) {
         const seat: number = acts
-        const wasSeen = seats.map(({ link, watches }, i) => (link ? JSON.stringify(viewOf(room!.game, play.state, i, watches)) : ''))
+        const seenNow = () => [
+          ...seats.map(({ link, watches }, i) => (link ? JSON.stringify(viewOf(room!.game, play.state, i, watches)) : '')),
+          ...room!.watchers.map(({ watches }) => JSON.stringify(viewOf(room!.game, play.state, WATCHER, watches))),
+        ]
+        const wasSeen = seenNow()
         const { state, memory } = rules.play(play.state, seat, play.memories[seat]!.memory, play.luck)
         luckFrom(play)
         play.memories = put(play.memories, seat, { memory })
@@ -416,7 +471,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         change(play, state, { by: seat })
         notice(play)
         // If nobody can see any of it, it goes straight on: a pause would tell them that something happened.
-        const isSecret = seats.every(({ link, watches }, i) => !link || JSON.stringify(viewOf(room!.game, play.state, i, watches)) === wasSeen[i])
+        const isSecret = seenNow().every((text, i) => text === wasSeen[i])
         const thought = isSecret && rules.waitingFor(play.state).includes(seat) ? rules.thought(play.state, seat, 0, false) : null
         if (thought) play.thinking = put(play.thinking, seat, { about: thought.about, time: 0, from: now })
         continue
@@ -488,15 +543,28 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       Object.assign(known, { link, tab, lostAt: null })
       if (!room!.play) Object.assign(known, { person: { ...person, color: known.person.color }, wanted: person.color })
     } else {
-      if (isPlaying()) return refuse(link, 'started')
-      // The game is over and somebody new comes: everyone else is back in the room as well.
-      endGame()
-      const place = placeFor()
-      if (place < 0) return refuse(link, 'full')
+      // The same window again, before the room has heard that its old connection is gone.
+      const eye = room!.watchers.find(({ key }) => key === message.key)
+      if (eye?.tab === tab) {
+        close.push({ link: eye.link, code: CLOSED_FOR_GOOD })
+        Object.assign(eye, { link, person })
+        return void welcome(link)
+      }
+      // The game is over and somebody new comes: everyone else is back in the room as well. Whoever only looked on waits for them.
+      if (message.watch !== true) endGame()
+      // Whoever comes too late, or finds no seat, looks on.
+      const place = message.watch === true || isPlaying() ? -1 : placeFor()
+      if (place < 0 && room!.watchers.length >= MOST_WATCHERS) return refuse(link, 'full')
       room!.joins++
+      const joined = room!.joins
+      if (place < 0) room!.watchers.push({ person, key: chance.key, tab, link, joined, sent: 0, shown: 0 })
       // With a new key: whoever sat here before cannot come back to this seat.
-      seats[place] = { kind: 'person', person, wanted: person.color, key: chance.key, tab, link, lostAt: null, joined: room!.joins }
+      else seats[place] = { kind: 'person', person, wanted: person.color, key: chance.key, tab, link, lostAt: null, joined }
     }
+    welcome(link)
+  }
+  /** They are told everything. */
+  function welcome(link: string) {
     if (!room!.play) settle()
     fresh.add(link)
     room!.usedAt = now
@@ -520,24 +588,48 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       if (!room!.play) settle()
     }
     isChanged = true
-    if (!seats.some(({ kind }) => kind === 'person')) room = null
+    closeIfEmpty()
+  }
+  /** Without any people the table is gone. */
+  function closeIfEmpty() {
+    if (room!.watchers.length === 0 && !room!.seats.some(({ kind }) => kind === 'person')) room = null
   }
 
   function receive(link: string, message: unknown) {
     if (!isObject(message)) return refuse(link, 'move')
     const seat = seatOn(link)
-    if (message.type === 'hello') return seat < 0 ? hello(link, message) : undefined
+    const eye = room!.watchers.findIndex((each) => each.link === link)
+    if (message.type === 'hello') return seat < 0 && eye < 0 ? hello(link, message) : undefined
     // Whoever has not said hello, or has lost the seat, has to begin again.
-    if (seat < 0) return void close.push({ link, code: CLOSED_FOR_NOW })
-    const isHost = hostOf(room!, now) === seat
+    if (seat < 0 && eye < 0) return void close.push({ link, code: CLOSED_FOR_NOW })
+    const isHost = hostOf(room!, now) === (seat < 0 ? eyeAt(eye) : seat)
     const isWaiting = room!.play === null
-    const { seats } = room!
+    const { seats, watchers } = room!
     if (message.type !== 'pong' && message.type !== 'shown' && message.type !== 'raised') room!.usedAt = now
     switch (message.type) {
       case 'person': {
         if (!isWaiting) return
-        const person = readPerson(message.person, seats[seat].person)
-        Object.assign(seats[seat], { person: { ...person, color: seats[seat].person.color }, wanted: person.color })
+        const person = readPerson(message.person, (seats[seat] ?? watchers[eye]).person)
+        if (seat < 0) watchers[eye].person = person
+        else Object.assign(seats[seat], { person: { ...person, color: seats[seat].person.color }, wanted: person.color })
+        settle()
+        isChanged = true
+        return
+      }
+      case 'stand': {
+        if (!isWaiting || seat < 0 || watchers.length >= MOST_WATCHERS) return refuse(link, 'move')
+        const { person, wanted, key, tab, joined } = seats[seat]
+        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0 })
+        seats[seat] = spare()
+        settle()
+        isChanged = true
+        return
+      }
+      case 'sit': {
+        const place = isWaiting && seat < 0 ? placeFor() : -1
+        if (place < 0) return refuse(link, 'move')
+        const [{ person, key, tab, joined }] = watchers.splice(eye, 1)
+        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined }
         settle()
         isChanged = true
         return
@@ -567,11 +659,11 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (!isHost || !isWaiting || seats.length < rules.seats[0]) return refuse(link, 'move')
         return begin()
       case 'action':
-        return act(link, seat, message)
+        return seat < 0 ? refuse(link, 'move') : act(link, seat, message)
       case 'ready': {
         const { play } = room!
         const { number } = message
-        if (!play?.meeting || typeof number !== 'number' || number < play.meeting.from || number > play.number || play.meeting.ready[seat]) return
+        if (seat < 0 || !play?.meeting || typeof number !== 'number' || number < play.meeting.from || number > play.number || play.meeting.ready[seat]) return
         play.meeting = { ...play.meeting, ready: play.meeting.ready.with(seat, true) }
         isChanged = true
         return
@@ -579,34 +671,38 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       case 'raised': {
         const { play } = room!
         const { number, places } = message
-        const holds = play ? rules.raisable(play.state, seat) : 0
+        const holds = play && seat >= 0 ? rules.raisable(play.state, seat) : 0
         const isPlace = (place: unknown) => Number.isInteger(place) && (place as number) >= 0 && (place as number) < holds
-        if (!play || typeof number !== 'number' || number < play.since[seat] || number > play.number || !Array.isArray(places) || places.length > holds || !places.every(isPlace)) return
+        if (!play || seat < 0 || typeof number !== 'number' || number < play.since[seat] || number > play.number || !Array.isArray(places) || places.length > holds || !places.every(isPlace)) return
         // Passed on as it is, and not kept anywhere.
         const raised = [...new Set(places as number[])].sort((a, b) => a - b)
-        for (const each of seats) if (each.link && each.link !== link) send.push({ link: each.link, message: { type: 'raised', seat, places: raised } })
+        for (const each of links()) if (each !== link) send.push({ link: each, message: { type: 'raised', seat, places: raised } })
         return
       }
       case 'shown': {
         const { play } = room!
         const { number } = message
-        if (!play || typeof number !== 'number' || number > play.number || number <= play.shown[seat]) return
-        play.shown = play.shown.with(seat, number)
+        if (!play || typeof number !== 'number' || number > play.number || number <= (seat < 0 ? watchers[eye].shown : play.shown[seat])) return
+        if (seat < 0) watchers[eye].shown = number
+        else play.shown = play.shown.with(seat, number)
         isChanged = true
         return
       }
       case 'watch': {
         const { round } = message
         if (!room!.play || (round !== null && !Number.isInteger(round))) return
-        seats[seat].watches = round as number | null
+        ;(seat < 0 ? watchers[eye] : seats[seat]).watches = round as number | null
         isChanged = true
         return
       }
       case 'again':
-        return endGame()
+        // Whoever has played goes back first, and those who watched go with them.
+        return seat < 0 && !isUnattended() ? undefined : endGame()
       case 'leave':
         close.push({ link, code: CLOSED_FOR_GOOD })
-        return leave(seat)
+        if (seat >= 0) return leave(seat)
+        blink((each) => each === link)
+        return closeIfEmpty()
       case 'pong':
         return
       default:
@@ -620,8 +716,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   else if (input.type === 'closed') {
     const seat = seatOn(input.link)
     if (seat >= 0) lose(room.seats[seat])
+    blink((link) => link === input.link)
   } else if (input.type === 'awake') {
     for (const seat of room.seats) if (seat.link && !input.links.includes(seat.link)) lose(seat)
+    blink((link) => !input.links.includes(link))
   } else {
     for (const { link, heardAt } of input.quiet) {
       close.push({ link, code: CLOSED_FOR_NOW })
@@ -629,8 +727,9 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       // Their half minute began with the last sign of life.
       if (seat >= 0) lose(room.seats[seat], heardAt)
     }
+    blink((link) => input.quiet.some((each) => each.link === link))
     if (now >= room.usedAt + FORGOTTEN) {
-      for (const { link } of room.seats) if (link) refuse(link, 'no-room')
+      for (const link of links()) refuse(link, 'no-room')
       room = null
     }
   }
@@ -644,12 +743,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const next = carryOn(room.play)
     if (next !== null) wakes.push(next)
   }
-  const isAnyoneHere = room.seats.some(({ link }) => link)
+  const isAnyoneHere = links().length > 0
   if (isAnyoneHere) for (const seat of room.seats) if (seat.lostAt !== null && !isGone(seat, now)) wakes.push(seat.lostAt + PATIENCE)
   if (isAnyoneHere && now < room.usedAt + AWAKE) {
     if (now >= room.pingAt) {
       room.pingAt = now + PING_EVERY
-      for (const { link } of room.seats) if (link) send.push({ link, message: { type: 'ping' } })
+      for (const link of links()) send.push({ link, message: { type: 'ping' } })
     }
     wakes.push(room.pingAt)
   }
@@ -664,26 +763,35 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     room.told = told
     isChanged = true
   }
-  room.seats.forEach(({ link, key }, you) => {
+  const tellNews = (link: string | null, key: string, you: number) => {
     if (link && (isNews || fresh.has(link))) send.push({ link, message: { type: 'room', room: news, you, key, ...(you === news.host && { password }) } })
-  })
+  }
+  room.seats.forEach(({ link, key }, seat) => tellNews(link, key, seat))
+  room.watchers.forEach(({ link, key }, i) => tellNews(link, key, eyeAt(i)))
   const { play } = room
   const old = before.play && before.games === room.games ? before.play : null
   if (play) {
-    play.sent = play.sent.map((sent, seat) => {
-      const { link, watches } = room!.seats[seat]
-      if (!link || (play.state === old?.state && !fresh.has(link) && watches === before.seats[seat].watches)) return sent
+    /** Sends somebody how things stand now, if anything is different for them. False if not. */
+    const tellView = (link: string | null, seat: number, watches: number | null = null, watched: number | null = null, canAct = false, left: number | null = null): boolean => {
+      if (!link || (play.state === old?.state && !fresh.has(link) && watches === watched)) return false
       const view = viewOf(room!.game, play.state, seat, watches)
-      const was = old && !fresh.has(link) ? viewOf(room!.game, old.state, seat, before.seats[seat].watches) : null
+      const was = old && !fresh.has(link) ? viewOf(room!.game, old.state, seat, watched) : null
       // Nothing is different for them, and what they do next still counts.
-      if (was && play.since[seat] === old!.since[seat] && JSON.stringify(was) === JSON.stringify(view)) return sent
+      if (was && !canAct && JSON.stringify(was) === JSON.stringify(view)) return false
       const from = was ? newLines(was.log, view.log) : 0
-      const clock = play.clocks[seat]
-      const left = clock?.from != null ? Math.max(0, clock.from + rules.timer(room!.settings) * 1000 - now) : null
       send.push({ link, message: { type: 'view', number: play.number, game: room!.games, view: { ...view, log: view.log.slice(from) }, from, left } })
       isChanged = true
-      return play.number
+      return true
+    }
+    play.sent = play.sent.map((sent, seat) => {
+      const { link, watches } = room!.seats[seat]
+      const clock = play.clocks[seat]
+      const left = clock?.from != null ? Math.max(0, clock.from + rules.timer(room!.settings) * 1000 - now) : null
+      return tellView(link, seat, watches, before.seats[seat]?.watches, play.since[seat] !== old?.since[seat], left) ? play.number : sent
     })
+    for (const each of room.watchers) {
+      if (tellView(each.link, WATCHER, each.watches, before.watchers.find(({ link }) => link === each.link)?.watches)) each.sent = play.number
+    }
   }
   return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now) }
 }

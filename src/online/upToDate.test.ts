@@ -60,6 +60,15 @@ it('gives a tournament of 30 December its losses, and whoever rested then waits 
   hub.play()
   expect(tournament.viewFor(hub.room!.play!.state as TournamentState, 0).stage).toBe('over')
 })
+it('lets people watch at a table from before anybody could', () => {
+  const hub = between()
+  const { watchers: _, ...old } = JSON.parse(JSON.stringify(hub.room)) as Room
+  expect(upToDate(old as Room)).toEqual(hub.room)
+  hub.room = upToDate(old as Room)
+  expect(hub.join('late')).toMatchObject({ you: -1, refusals: [] })
+  hub.play()
+  expect((hub.room!.play!.state as WarotState).phase).toBe('gameOver')
+})
 it('leaves everything else alone', () => {
   const { room } = between()
   expect(upToDate(room!)).toBe(room)

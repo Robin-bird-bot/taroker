@@ -2,6 +2,7 @@
 import type { Game } from '../data'
 import { NEWCOMER, type Person } from '../engine/people'
 import { random, type Seed } from '../engine/random'
+import { WATCHER } from '../engine/turns'
 import * as tarokerBots from '../games/taroker/bots'
 import type { TarokerView } from '../games/taroker/view'
 import * as warotBots from '../games/warot/bots'
@@ -9,7 +10,7 @@ import { roundId, type TournamentView } from '../games/warot/tournament'
 import * as tournamentBots from '../games/warot/tournamentBots'
 import type { WarotView } from '../games/warot/view'
 import { ONLINE } from './games'
-import { QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
+import { eyeAt, QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
 import { newRoom, step, type Listing, type Room } from './room'
 
 /** What the table is called in its address. */
@@ -24,7 +25,7 @@ export function tarokerBrain(seed: Seed): Brain {
   return (seen) => {
     const view = seen as TarokerView
     const { you, phase, pending, players, turn } = view
-    if (phase === 'gameOver') return null
+    if (phase === 'gameOver' || view.watching) return null
     if (phase === 'roundEnd') return { type: 'nextRound' }
     if (phase === 'themes') return view.themes ? null : { type: 'themes', themes: tarokerBots.chooseThemes(seed) }
     const isMine = pending ? pending.seat === you : phase === 'rituals' ? players[you].isChoosing : turn === you
@@ -56,7 +57,7 @@ export function warotBrain(seed: Seed): Brain {
       return thought.action
     }
     const view = seen as WarotView
-    if (!isAsked(view)) return null
+    if (view.watching || !isAsked(view)) return null
     if (view.pending?.type === 'look') return { type: 'seen' }
     memory = warotBots.watch(memory, view)
     const thought = warotBots.chooseMove(view, memory)
@@ -179,9 +180,9 @@ export class Hub {
     this.connect(device)
     return device
   }
-  connect(device: Device) {
+  connect(device: Device, isWatching = false) {
     device.link = `link-${++this.links}`
-    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '' })
+    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '', ...(isWatching && { watch: true }) })
   }
   cut(device: Device, isSilent = false) {
     const { link } = device
@@ -213,13 +214,13 @@ export class Hub {
   }
 
   /** The round this device looks into, in a tournament. */
-  watchedBy = ({ you }: Device): number | null => this.room?.seats[you]?.watches ?? null
+  watchedBy = ({ you }: Device): number | null => (you < 0 ? this.room?.watchers[eyeAt(you)] : this.room?.seats[you])?.watches ?? null
   /** What the room thinks this device should see. */
-  truth = (device: Device) => JSON.parse(JSON.stringify(ONLINE[this.room!.game].viewFor(this.room!.play!.state, device.you, this.watchedBy(device)))) as { log: unknown[] }
+  truth = (device: Device) => JSON.parse(JSON.stringify(ONLINE[this.room!.game].viewFor(this.room!.play!.state, Math.max(device.you, WATCHER), this.watchedBy(device)))) as { log: unknown[] }
 
   /** A device looks at what it has, shows it, thinks, and makes its move. Things go wrong on the way. */
   private live(device: Device) {
-    if (device.hasLeft || device.refusals.includes('started')) return
+    if (device.hasLeft) return
     const again = () => this.live(device)
     const isBad = (chance: number) => this.luck() < chance
     if (!device.link) {
@@ -237,7 +238,7 @@ export class Hub {
     const { ready } = device.room ?? {}
     if (ready) {
       // Sometimes it is looked at for a while.
-      if (!ready[device.you] && isBad(0.6)) this.say(device, { type: 'ready', number })
+      if (device.you >= 0 && !ready[device.you] && isBad(0.6)) this.say(device, { type: 'ready', number })
     }
     const move = !ready && device.view && (device.acted < number || wasRefused) ? device.brain(device.view, wasRefused) : null
     if (move) {
@@ -252,7 +253,7 @@ export class Hub {
     if (seen?.pairs && isBad(seen.stage === 'waiting' ? 0.4 : 0.05)) {
       this.say(device, { type: 'watch', round: isBad(0.2) ? null : roundId(seen.round!, Math.floor(this.luck() * seen.pairs.length)) })
     }
-    const others = this.devices.filter((other) => other !== device && !other.hasLeft)
+    const others = this.devices.filter((other) => other !== device && !other.hasLeft && other.you >= 0)
     if (isBad(weather.leaves) && others.length > 0) {
       device.hasLeft = true
       return this.say(device, { type: 'leave' })

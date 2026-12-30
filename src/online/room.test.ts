@@ -7,7 +7,7 @@ import type { TarokerView } from '../games/taroker/view'
 import type { WarotState } from '../games/warot/state'
 import { Hub, ID, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import { ID_LENGTH, ID_LETTERS, isRoomId, isSamePassword, typedPassword, type FromRoom } from './messages'
-import { FORGOTTEN, isInGame, lettersFrom, PATIENCE } from './room'
+import { FORGOTTEN, isInGame, lettersFrom, LOOKS, PATIENCE } from './room'
 
 /** A computer player has no name but that of its character, which is another one every time. */
 const names = (hub: Hub) => hub.devices.find(({ room }) => room)!.room!.seats.map(({ person, kind }) => (kind === 'computer' ? '-' : person.name))
@@ -56,12 +56,13 @@ describe('sitting down', () => {
     expect(names(hub)).toEqual(['Wyatt', '-', '-', '-'])
     expect(hub.devices[0]).toMatchObject({ you: 0, room: { host: 0, id: ID, isPlaying: false, isLocked: false } })
   })
-  it('puts friends where the computer players were, and says so when it is full', () => {
+  it('puts friends where the computer players were, and lets whoever comes when it is full look on', () => {
     const hub = new Hub('taroker', 1)
     for (const name of ['Wyatt', 'Sam', 'Jules', 'Kim']) hub.join(name)
     expect(names(hub)).toEqual(['Wyatt', 'Sam', 'Jules', 'Kim'])
     const late = hub.join('Lee')
-    expect(late).toMatchObject({ refusals: ['full'], link: null, room: null })
+    expect(late).toMatchObject({ refusals: [], you: -1, room: { eyes: 1, watchers: [{ name: 'Lee' }] } })
+    expect(names(hub)).toEqual(['Wyatt', 'Sam', 'Jules', 'Kim'])
   })
   it('makes a new seat when there is room for one', () => {
     const hub = new Hub('taroker', 1)
@@ -88,9 +89,9 @@ describe('sitting down', () => {
     hub.say(host, { type: 'seat', change: 'add' })
     expect(names(hub)).toEqual(['Wyatt', 'Sam', 'Jules', '-'])
     hub.join('Kim')
-    expect(hub.join('Lee').refusals).toEqual(['full'])
+    expect(hub.join('Lee')).toMatchObject({ you: -1, refusals: [] })
   })
-  it('refuses everyone once the game has begun', () => expect(playing().join('Late').refusals).toEqual(['started']))
+  it('gives nobody a seat once the game has begun', () => expect(playing().join('Late')).toMatchObject({ you: -1, refusals: [] }))
   it('knows no other rooms', () => {
     const hub = new Hub('taroker', 1)
     hub.room = null
@@ -189,7 +190,7 @@ describe('coming back', () => {
   it('is not possible without it', () => {
     const hub = playing()
     hub.cut(hub.devices[1])
-    expect(hub.join('Sam').refusals).toEqual(['started'])
+    expect(hub.join('Sam').you).toBe(-1)
     // Nobody is ever told the key of anyone else.
     const [host, sam] = hub.devices
     expect(JSON.stringify([host.room, host.view])).not.toContain(sam.key)
@@ -221,7 +222,8 @@ describe('coming back', () => {
     expect(first.link).not.toBeNull()
     hub.say(first, { type: 'start' })
     const third = hub.join('Wyatt')
-    expect(third.refusals).toEqual(['started'])
+    expect(third.you).toBe(-1)
+    hub.cut(third)
     // With the key of a seat it takes that seat over, and the first window is told.
     third.key = first.key
     hub.connect(third)
@@ -255,7 +257,7 @@ describe('a player without a connection', () => {
     hub.say(sam, { type: 'leave' })
     expect(host.room!.seats[1]).toMatchObject({ kind: 'computer', away: 'played', person: { name: 'P1' } })
     hub.connect(sam)
-    expect(sam.refusals).toEqual(['started'])
+    expect(sam).toMatchObject({ you: -1, refusals: [] })
   })
   it('when nobody is there, everything waits', () => {
     const hub = playing(2)
@@ -573,7 +575,7 @@ describe('on the list of open tables', () => {
     hub.say(host, { type: 'leave' })
     expect(hub.listing).toMatchObject({ host: { name: 'Sam' }, people: [{ character: 9, color: 0 }] })
   })
-  it('it is there while there is room, and until it begins', () => {
+  it('it is there while there is room, and once it has begun it can be watched', () => {
     const hub = new Hub('taroker', 1)
     const [host] = ['A', 'B', 'C'].map((name) => hub.join(name))
     expect(hub.listing?.people.length).toBe(3)
@@ -581,8 +583,9 @@ describe('on the list of open tables', () => {
     expect(hub.listing).toBeNull()
     hub.say(last, { type: 'leave' })
     expect(hub.listing).not.toBeNull()
+    expect(hub.listing!.isPlayed).toBeUndefined()
     hub.say(host, { type: 'start' })
-    expect(hub.listing).toBeNull()
+    expect(hub.listing).toMatchObject({ isPlayed: true, size: 4, people: [{}, {}, {}] })
   })
   it('it is not when nobody is there, and is again when they come back', () => {
     const hub = new Hub('warot', 1)
@@ -600,6 +603,163 @@ describe('on the list of open tables', () => {
     expect(hub.listing).toBeNull()
     hub.say(one, { type: 'again' })
     expect(hub.listing?.people.length).toBe(2)
+  })
+})
+
+describe('watching', () => {
+  const people = (device: Device) => device.room!.seats.filter(({ kind }) => kind === 'person').map(({ person }) => person.name)
+  const watchers = (device: Device) => device.room!.watchers.map(({ name }) => name)
+
+  it('begins with giving up the seat, and a computer player sits down there', () => {
+    const hub = new Hub('taroker', 1)
+    const [host, sam] = [hub.join('Wyatt'), hub.join('Sam')]
+    hub.say(sam, { type: 'stand' })
+    expect(sam).toMatchObject({ you: -1, refusals: [], room: { eyes: 1, host: 0 } })
+    expect([people(host), watchers(host), names(hub)]).toEqual([['Wyatt'], ['Sam'], ['Wyatt', '-', '-', '-']])
+    hub.say(sam, { type: 'sit' })
+    expect([sam.you, people(host), watchers(host), host.room!.eyes]).toEqual([1, ['Wyatt', 'Sam'], [], 0])
+  })
+  it('leaves the host the host, who can also start from there', () => {
+    const hub = new Hub('taroker', 1)
+    const [host, sam] = [hub.join('Wyatt'), hub.join('Sam')]
+    hub.say(host, { type: 'stand' })
+    expect([host.you, host.room!.host, sam.room!.host]).toEqual([-1, -1, -1])
+    hub.say(sam, { type: 'start' })
+    expect(sam.room!.isPlaying).toBe(false)
+    hub.say(host, { type: 'settings', settings: { wins: 2 } })
+    expect(sam.room!.settings).toMatchObject({ wins: 2 })
+    hub.say(host, { type: 'start' })
+    expect([sam.room!.isPlaying, viewOf(host).watching, viewOf(sam).watching]).toEqual([true, true, undefined])
+  })
+  it('ends with a new seat if the table has room for one, and not at a table full of people', () => {
+    const hub = new Hub('taroker', 1)
+    const [host, sam] = [hub.join('Wyatt'), hub.join('Sam')]
+    hub.say(sam, { type: 'stand' })
+    for (const seat of [3, 2, 1]) hub.say(host, { type: 'seat', change: seat })
+    const seats = host.room!.seats.length
+    hub.say(sam, { type: 'sit' })
+    expect([sam.you >= 0, host.room!.seats.length >= seats]).toEqual([true, true])
+    hub.say(sam, { type: 'stand' })
+    for (const name of ['A', 'B', 'C']) hub.join(name)
+    hub.say(sam, { type: 'sit' })
+    expect(sam).toMatchObject({ you: -1, refusals: ['move'] })
+  })
+  it('shows whoever comes too late the open cards, and never a hand', () => {
+    const hub = playing()
+    const late = hub.join('Late')
+    expect(viewOf(late)).toMatchObject({ watching: true, hand: [], tarots: [], themes: null, nextCards: [] })
+    expect(late.view!.log.length).toBeGreaterThan(0)
+    // The others see that somebody looks on, but not who.
+    expect(hub.devices[0].room).toMatchObject({ eyes: 1, watchers: [] })
+    expect(JSON.stringify(hub.devices[0].room)).not.toContain('Late')
+  })
+  it('lets nobody move, sit down or get up in the middle of a game', () => {
+    const hub = playing()
+    const [host, , late] = [...hub.devices, hub.join('Late')]
+    untilTurn(hub, 0)
+    const before = JSON.stringify(stateOf(hub))
+    for (const message of [{ type: 'action', number: late.number, action: tarokerBrain(1)(host.view!) }, { type: 'sit' }, { type: 'start' }, { type: 'settings', settings: { wins: 1 } }] as const) hub.say(late, message)
+    hub.say(host, { type: 'stand' })
+    hub.say(late, { type: 'raised', number: late.number, places: [0] })
+    hub.say(late, { type: 'again' })
+    expect(JSON.stringify(stateOf(hub))).toBe(before)
+    expect([late.you, host.you, late.refusals.length > 0]).toEqual([-1, 0, true])
+  })
+  it('holds up nothing, and whoever loses the connection is gone', () => {
+    const quick = playing()
+    const slow = playing()
+    slow.join('Late')
+    // Never shows anything, and is not there after a while.
+    for (const hub of [quick, slow]) {
+      untilTurn(hub, 0)
+      hub.wait(10_000)
+    }
+    expect(stateOf(slow).log.length).toBeGreaterThanOrEqual(stateOf(quick).log.length)
+    const late = slow.devices[2]
+    slow.cut(late)
+    expect(slow.devices[0].room!.eyes).toBe(0)
+    expect(slow.devices[0].room!.seats.every(({ away }) => away !== 'lost')).toBe(true)
+  })
+  it('notices a watcher who has gone quiet', () => {
+    const hub = playing()
+    hub.cut(hub.join('Late'), true)
+    expect(hub.devices[0].room!.eyes).toBe(1)
+    hub.wait(25_000)
+    expect(hub.devices[0].room!.eyes).toBe(0)
+  })
+  it('goes on after a lost connection, and does not lead to a seat', () => {
+    const hub = new Hub('taroker', 1)
+    const [, sam] = [hub.join('Wyatt'), hub.join('Sam')]
+    hub.say(sam, { type: 'stand' })
+    hub.cut(sam)
+    hub.connect(sam, true)
+    expect([sam.you, hub.room!.watchers.length]).toEqual([-1, 1])
+    // Also before the room has heard that the old connection is dead.
+    hub.cut(sam, true)
+    hub.connect(sam, true)
+    expect([sam.you, hub.room!.watchers.length]).toEqual([-1, 1])
+  })
+  it('has room for eight', () => {
+    const hub = playing()
+    for (let i = 0; i < 8; i++) expect(hub.join(`W${i}`)).toMatchObject({ you: -1 - i, refusals: [] })
+    expect(hub.listing).toBeNull()
+    expect(hub.join('Ninth')).toMatchObject({ refusals: ['full'], link: null })
+    hub.say(hub.devices[2], { type: 'leave' })
+    expect([hub.devices[3].you, hub.listing?.isPlayed]).toEqual([-1, true])
+  })
+  it.each(['taroker', 'warot'] as const)('leads back to the table with everyone when a game of %s is over', (game) => {
+    const hub = new Hub(game, 3, { wins: 1 })
+    const brain = game === 'taroker' ? tarokerBrain : warotBrain
+    const [one, two, three] = [0, 1, 2].map((i) => hub.join(`P${i}`, {}, brain(i)))
+    if (three.you >= 0) hub.say(three, { type: 'stand' })
+    if (game === 'warot') while (one.room!.seats.length > 2) hub.say(one, { type: 'seat', change: one.room!.seats.length - 1 })
+    hub.say(one, { type: 'start' })
+    hub.play()
+    expect(three.view).toEqual(hub.truth(three))
+    // Whoever watched cannot send the players away from the end of their game.
+    hub.say(three, { type: 'again' })
+    expect(hub.room!.play).not.toBeNull()
+    hub.say(two, { type: 'again' })
+    expect(three.room).toMatchObject({ isPlaying: false, table: null, watchers: [{ name: 'P2' }] })
+  })
+  it.each(['taroker', 'warot'] as const)('works without anybody who plays: a game of %s goes on by itself', (game) => {
+    const hub = new Hub(game, 3, { wins: 2 })
+    const one = hub.join('One')
+    hub.say(one, { type: 'stand' })
+    if (game === 'warot') expect(one.room!.seats.length).toBe(2)
+    hub.say(one, { type: 'start' })
+    hub.play()
+    expect(one.view).toEqual(hub.truth(one))
+    expect(one.view!.log.filter((entry) => (entry as { type: string }).type === 'round').length).toBeGreaterThan(1)
+    hub.say(one, { type: 'again' })
+    expect(one.room).toMatchObject({ isPlaying: false, host: -1 })
+    // And when nobody looks any more, the table is gone.
+    hub.say(one, { type: 'leave' })
+    expect(hub.room).toBeNull()
+  })
+  it('gives time to look at how a round ended when nobody plays', () => {
+    const hub = new Hub('taroker', 3, { wins: 3 })
+    const one = hub.join('One')
+    hub.say(one, { type: 'stand' })
+    hub.say(one, { type: 'start' })
+    const until = (phase: string) => {
+      for (let i = 0; i < 5000 && stateOf(hub).phase !== phase; i++) {
+        hub.next()
+        hub.say(one, { type: 'shown', number: one.number })
+      }
+      expect(stateOf(hub).phase).toBe(phase)
+    }
+    until('roundEnd')
+    hub.wait(LOOKS - 500)
+    expect(stateOf(hub).phase).toBe('roundEnd')
+    hub.wait(1000)
+    expect(stateOf(hub).phase).not.toBe('roundEnd')
+  })
+  it('keeps the table on the list with a host who watches', () => {
+    const hub = new Hub('taroker', 1)
+    const host = hub.join('Wyatt', { character: 2, color: 4 })
+    hub.say(host, { type: 'stand' })
+    expect(hub.listing).toEqual({ game: 'taroker', host: { name: 'Wyatt', character: 2, color: 4 }, people: [], size: 4, password: '' })
   })
 })
 

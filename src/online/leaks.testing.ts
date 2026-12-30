@@ -1,6 +1,7 @@
 /** Shared by the tests: whole online games in which everything that is sent is looked through. Spread over several files, which run side by side. */
 import { expect, it } from 'vitest'
 import type { Game } from '../data'
+import { WATCHER } from '../engine/turns'
 import { anySettings } from '../games/taroker/testing'
 import type { TarokerState } from '../games/taroker/state'
 import { wildPlayer } from '../games/taroker/wild.testing'
@@ -40,17 +41,27 @@ function leaks(game: Game, first: number, last: number, size: number) {
       }
       if (message.type !== 'view' || !hub.room?.play) return
       looked++
-      if ((message.view as { duel?: { watching?: true } }).duel?.watching) watched++
+      const { watching, duel } = message.view as { watching?: true; duel?: { watching?: true } }
+      if (watching || duel?.watching) watched++
+      const seat = Math.max(device.you, WATCHER)
+      // What goes out is really the view of a watcher, and not that of a player.
+      if (seat === WATCHER && JSON.stringify({ ...message.view, log: 0 }) !== JSON.stringify({ ...hub.truth(device), log: 0 })) found.add('a watcher gets something else')
       const { state } = hub.room.play
-      const versions = 'entrants' in (state as object) ? [markTournament(state as TournamentState, device.you, hub.watchedBy(device))] : game === 'warot' ? [markWarot(state as WarotState, device.you)] : [markTaroker(state as TarokerState, device.you), markHands(state as TarokerState, device.you)]
-      for (const version of versions) for (const mark of marksIn(JSON.stringify(ONLINE[game].viewFor(version, device.you, hub.watchedBy(device))))) found.add(`${mark}, ${(state as { phase: string }).phase}, ${(state as TarokerState).pending?.type}`)
+      const versions = 'entrants' in (state as object) ? [markTournament(state as TournamentState, seat, hub.watchedBy(device))] : game === 'warot' ? [markWarot(state as WarotState, seat)] : [markTaroker(state as TarokerState, seat), markHands(state as TarokerState, seat)]
+      for (const version of versions) for (const mark of marksIn(JSON.stringify(ONLINE[game].viewFor(version, seat, hub.watchedBy(device))))) found.add(`${mark}, ${(state as { phase: string }).phase}, ${(state as TarokerState).pending?.type}`)
     }
     hub.devices.forEach((device) => (device.acted = 0))
+    // Somebody looks on from the start, and somebody else comes too late to play.
+    const early = hub.join('early')
+    if (early.you >= 0) hub.say(early, { type: 'stand' })
+    while (hub.room!.seats.length > size) hub.say(hub.devices[0], { type: 'seat', change: hub.room!.seats.findLastIndex(({ kind }) => kind === 'computer') })
     hub.say(hub.devices[0], { type: 'start' })
+    hub.join('late')
+    expect(hub.devices.slice(-2).map(({ you }) => you)).toEqual([-1, -2])
     hub.play()
   }
   expect(looked).toBeGreaterThan(100)
-  if (game === 'warot' && size > 2) expect(watched).toBeGreaterThan(50)
+  expect(watched).toBeGreaterThan(50)
   return [...found]
 }
 

@@ -274,7 +274,6 @@ export const NO_SERVER = 'No connection. Try again in a moment'
 export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
   'no-room': 'That table is gone',
   full: 'That table is full',
-  started: 'That game has already started',
   version: 'There is a newer version. Load this page again',
   elsewhere: 'You are playing in another window',
 }

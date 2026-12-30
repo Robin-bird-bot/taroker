@@ -148,7 +148,9 @@ describe('the server at Cloudflare', () => {
     expect(await cloud.server.isPlayedBy(device.key!)).toBe(false)
     await say({ type: 'start' })
     await vi.advanceTimersByTimeAsync(1)
-    expect([hall.tables, await cloud.server.isPlayedBy(device.key!), await cloud.server.isPlayedBy('other')]).toEqual([[], true, false])
+    // From now on it can only be watched, and still not without the password.
+    expect(hall.tables).toMatchObject([{ host: { name: 'Sam' }, isLocked: true, isPlayed: true }])
+    expect([await cloud.server.isPlayedBy(device.key!), await cloud.server.isPlayedBy('other')]).toEqual([true, false])
     let last = -1
     let longest = 0
     let since = Date.now()

@@ -94,7 +94,8 @@ describe('a tournament at a table', () => {
     expect(viewOf(one).duel!.turns).toBe(gameOf(hub, 2).turns)
     expect(viewOf(one).log).toEqual(JSON.parse(JSON.stringify(warot.watch(gameOf(hub, 2)).log)))
     // Nobody is told, and nobody waits for them.
-    expect(JSON.stringify([three.view, three.room])).not.toContain('watch')
+    expect(JSON.stringify(three.view)).not.toContain('watch')
+    expect(three.room).toMatchObject({ watchers: [], eyes: 0 })
     hub.say(one, { type: 'watch', round: null })
     expect(viewOf(one)).toMatchObject({ stage: 'waiting', duel: null, log: [] })
   })

@@ -20,13 +20,17 @@ export const isSamePassword = (one: string, two: string) => typedPassword(one).t
 export type ToRoom =
   /**
    * The first thing every connection says. `key` is the secret of the seat it had before. `tab` tells one window from
-   * another: the same window that comes back takes its seat over from its own old connection.
+   * another: the same window that comes back takes its seat over from its own old connection. `watch`: it only looked on
+   * when the connection went, and does not want a seat now.
    */
-  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string }
+  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true }
   /** They changed their name, character or colour. */
   | { type: 'person'; person: Person }
   /** The host adds a computer player, or takes the one in this seat away. */
   | { type: 'seat'; change: 'add' | number }
+  /** Before a game: gives up their own seat to look on, or takes one again. */
+  | { type: 'stand' }
+  | { type: 'sit' }
   | { type: 'settings'; settings: unknown }
   /** The host sets one for the list of open tables, or takes it away. */
   | { type: 'password'; password: string }
@@ -40,7 +44,7 @@ export type ToRoom =
    * part of the game: the room only passes it on, and drops it when it comes too late.
    */
   | { type: 'raised'; number: number; places: number[] }
-  /** In a tournament: the round somebody who waits wants to look into, by its name, or null for the board. */
+  /** In a tournament: the round somebody who waits or has no seat wants to look into, by its name, or null for the board. */
   | { type: 'watch'; round: number | null }
   /** Everything up to this view has been shown. */
   | { type: 'shown'; number: number }
@@ -60,6 +64,10 @@ export interface RoomNews {
   id: string
   game: Game
   seats: RoomSeat[]
+  /** Who looks on without a seat. Empty during a game: then nobody is told more than how many there are. */
+  watchers: Person[]
+  eyes: number
+  /** A seat, or below zero somebody without one: see `eyeAt`. */
   host: number
   /** Taroker's settings, for the next game. */
   settings: unknown
@@ -71,10 +79,14 @@ export interface RoomNews {
   /** Who is ready for what comes next, by seat. Null while the game does not wait for that. */
   ready: boolean[] | null
 }
+/** Watchers are numbered as well, as if they had seats: the first is -1, the next -2, and so on. */
+export const eyeAt = (place: number) => -1 - place
+/** So many can watch at one table. */
+export const MOST_WATCHERS = 8
 export type Refusal =
   | 'no-room'
+  /** There is not even room for another watcher. */
   | 'full'
-  | 'started'
   /** This window has another version than the server. */
   | 'version'
   /** Another window has taken over this seat. */
@@ -114,7 +126,7 @@ export const CLOSED_FOR_NOW = 4002
 // ---------- The list of open tables ----------
 
 type Face = Pick<Person, 'character' | 'color'>
-/** What anybody may see of a table that waits for people. */
+/** What anybody may see of a table that waits for people, or that can be watched. */
 export interface OpenTable {
   /** Whoever wants in knocks here. It says nothing about the address of the table. */
   door: string
@@ -124,6 +136,8 @@ export interface OpenTable {
   people: Face[]
   size: number
   isLocked: boolean
+  /** They are playing already. Whoever comes now looks on. */
+  isPlayed?: true
 }
 export type ToLobby = { type: 'knock'; door: string; password?: string } | { type: 'pong' }
 export type FromLobby =

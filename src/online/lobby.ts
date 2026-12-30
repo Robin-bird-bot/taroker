@@ -30,9 +30,9 @@ export function put(lobby: Lobby, id: string, listing: Listing | null, now: numb
   return isSame(before.listing, listing) && alive.length === lobby.length && now - before.saidAt < FORGOTTEN / 4 ? lobby : alive.map((entry) => (entry === before ? { ...entry, listing, saidAt: now } : entry))
 }
 
-/** What everyone sees who looks for a table of this game. */
+/** What everyone sees who looks for a table of this game: those that wait for people, and below them those that are being played. */
 export const tablesOf = (lobby: Lobby, game: Game): OpenTable[] =>
-  lobby.filter(({ listing }) => listing.game === game).map(({ door, listing: { password, ...listing } }) => ({ ...listing, door, isLocked: password !== '' }))
+  lobby.filter(({ listing }) => listing.game === game).sort((a, b) => Number(a.listing.isPlayed ?? false) - Number(b.listing.isPlayed ?? false)).map(({ door, listing: { password, ...listing } }) => ({ ...listing, door, isLocked: password !== '' }))
 
 /** Somebody wants in. */
 export function knock(lobby: Lobby, door: unknown, password: unknown): FromLobby {

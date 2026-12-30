@@ -5,9 +5,10 @@ import type { Room } from './room'
 /**
  * A room as it was stored, in the form it has now. A game can still be going on while a new version is put online.
  * - Until 30 December 2026 there was one time for the whole table, and in Warot taking a card and placing perks were two steps.
- * - The version of 30 December had somebody rest in a tournament, and counted no losses.
+ * - The version of 30 December had somebody rest in a tournament, and counted no losses. Nobody could watch.
  */
-export function upToDate(stored: Room): Room {
+export function upToDate(older: Room): Room {
+  const stored = (older.watchers as unknown) ? older : { ...older, watchers: [] }
   const { play } = stored
   if (!play) return stored
   let { state, movedAt } = play
