@@ -465,11 +465,18 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
   )
 }
 
-function MiddleMessage({ message: { text, answers, timer }, top, paused, onAnswer }: { message: Message; top: number; paused: boolean; onAnswer: (id: string) => void }) {
+function MiddleMessage({ message: { text, answers, timer, isWaiting }, top, paused, onAnswer }: { message: Message; top: number; paused: boolean; onAnswer: (id: string) => void }) {
   if (!text && answers.length === 0) return null
   return (
     <div className="say" style={{ top: u(top) }}>
       {text && <span>{text}</span>}
+      {isWaiting && (
+        <span className="dots" role="status" aria-label="Waiting for the other player">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
       {timer !== null && (
         <span className="time" role="timer" aria-label="Time to look">
           <i style={{ animationDuration: `${timer}ms`, animationPlayState: paused ? 'paused' : 'running' }} onAnimationEnd={() => onAnswer(answers[0].id)} />

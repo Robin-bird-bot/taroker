@@ -12,7 +12,7 @@ import { namedOf } from './log'
 import { NO_MANA } from './mana'
 import { attach, deletePerk, deleteTarot, fits, isDecided, JUDGED, mustConfirm, slotsOf, startAttaching, take } from './picks'
 import { PERKS } from './perks'
-import { beforeTheGame, betweenRounds, busyBetween, endRound, stepDone } from './rounds'
+import { beforeTheGame, betweenRounds, busyBetween, endRound, isSettled, stepDone } from './rounds'
 import {
   DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
@@ -51,6 +51,7 @@ export type WarotAction =
   /** Judgement: which of the top cards of the other deck is discarded, or null for none. */
   | { type: 'judge'; seat: Seat; card: string | null }
   | { type: 'pick'; seat: Seat; option: number }
+  /** Puts a spare perk in a slot, or one of the cards to pick from. That takes it. */
   | { type: 'attach'; seat: Seat; perk: string; tarot: TarotId; slot: number }
   /** Which perk keeps a number they both want. */
   | { type: 'keep'; seat: Seat; perk: 'old' | 'new' }
@@ -194,13 +195,14 @@ function between(state: WarotState, step: Step, action: Exclude<WarotAction, { t
   if (step.type === 'first' && action.type === 'first') {
     return action.first === 0 || action.first === 1 ? allowed(stepDone({ ...state, turn: action.first }, seat)) : refused('Pick one of the two players.')
   }
-  return step.type === 'arrange' ? arrange(state, step.attaching, action) : refused('Something else comes first.')
+  return step.type === 'arrange' ? arrange(state, step, action) : refused('Something else comes first.')
 }
 
-function arrange(state: WarotState, attaching: Attaching | null, action: Exclude<WarotAction, { type: 'nextRound' }>): Outcome<WarotState> {
+function arrange(state: WarotState, step: Extract<Step, { type: 'arrange' }>, action: Exclude<WarotAction, { type: 'nextRound' }>): Outcome<WarotState> {
   const { seat } = action
   const player = state.players[seat]
-  const attachingNow = (now: Attaching | null) => withPlayer(state, seat, { todo: [{ type: 'arrange', attaching: now }, ...player.todo.slice(1)] })
+  const { options, attaching } = step
+  const attachingNow = (now: Attaching | null) => withPlayer(state, seat, { todo: [{ ...step, attaching: now }, ...player.todo.slice(1)] })
   /** Asks the next thing about a perk, or puts it in its slot. */
   const goOn = (now: Attaching) =>
     allowed(isDecided(now) && !mustConfirm(player, now) ? attach(attachingNow(null), seat, now) : attachingNow(now))
@@ -212,6 +214,14 @@ function arrange(state: WarotState, attaching: Attaching | null, action: Exclude
     return refused('Decide about this perk first.')
   }
   switch (action.type) {
+    case 'pick': {
+      if (!options) return refused('You have taken a card already.')
+      const offer = options[action.option]
+      if (!offer) return refused('Pick one of the cards.')
+      const next = take(state, seat, offer)
+      // After a Tarot there may be nothing left to decide.
+      return allowed('tarot' in offer && isSettled(next.players[seat]) ? stepDone(next, seat) : next)
+    }
     case 'attach': {
       const started = startAttaching(player, action.perk, action.tarot, action.slot)
       return typeof started === 'string' ? refused(started) : goOn(started)
@@ -221,6 +231,7 @@ function arrange(state: WarotState, attaching: Attaching | null, action: Exclude
     case 'deleteTarot':
       return deleteTarot(state, seat, action.tarot)
     case 'ready':
+      if (options) return refused('Take a card first.')
       return player.tarots.length > MAX_TAROTS ? refused(`You can only keep ${MAX_TAROTS} Tarots.`) : allowed(stepDone(state, seat))
     default:
       return refused('You are still arranging your perks.')
@@ -332,15 +343,18 @@ function stepActions(state: WarotState, seat: Seat, step: Step): WarotAction[] {
         return [...answers, { type: 'cancel', seat }]
       }
       const perks = [...player.spare, ...player.tarots.flatMap((owned) => owned.perks.filter((perk) => perk !== null))]
+      const options = step.options ?? []
+      const loose = [...options.flatMap((offer) => ('perk' in offer ? [offer.perk] : [])), ...player.spare]
       return [
-        ...player.spare.flatMap((perk) =>
+        ...options.map((_, option): WarotAction => ({ type: 'pick', seat, option })),
+        ...loose.flatMap((perk) =>
           player.tarots.flatMap(({ id }) =>
             slotsOf(id).flatMap((_, i): WarotAction[] => (fits(perk.id, id, i) ? [{ type: 'attach', seat, perk: perk.key, tarot: id, slot: i }] : [])),
           ),
         ),
         ...perks.map(({ key }): WarotAction => ({ type: 'deletePerk', seat, perk: key })),
         ...player.tarots.map(({ id }): WarotAction => ({ type: 'deleteTarot', seat, tarot: id })),
-        ...(player.tarots.length <= MAX_TAROTS ? [{ type: 'ready' as const, seat }] : []),
+        ...(!step.options && player.tarots.length <= MAX_TAROTS ? [{ type: 'ready' as const, seat }] : []),
       ]
     }
   }

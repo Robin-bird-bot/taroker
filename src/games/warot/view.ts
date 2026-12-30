@@ -7,9 +7,9 @@ import { logFor, numbersFor, shownFor, type LogEntry, type Shown } from './log'
 import type { Cost } from './mana'
 import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
-import { findPerk, isDecided, JUDGED, ranksKept, replaced } from './picks'
+import { findPerk, isDecided, JUDGED, loosePerk, ranksKept, replaced } from './picks'
 import type { WarotAction } from './rules'
-import { other, type Cause, type From, type Lane, type Mana, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
+import { other, type Cause, type From, type Lane, type Mana, type Offer, type OwnedTarot, type Pending, type Perk, type PerkId, type Step, type TarotId, type WarotState } from './state'
 import { costOf } from './tasks'
 import { USES, useProblem, type Aim } from './uses'
 
@@ -61,7 +61,7 @@ export type SeenStep =
   | { type: 'takeBack'; cards: Held[] }
   | { type: 'judge'; cards: Held[] }
   | Extract<Step, { type: 'pick' | 'first' }>
-  | { type: 'arrange'; attaching: SeenAttaching | null }
+  | { type: 'arrange'; options: Offer[] | null; attaching: SeenAttaching | null }
 export interface SeenAttaching {
   perk: Perk
   tarot: TarotId
@@ -153,10 +153,10 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
   if (step.type === 'takeBack') return { type: 'takeBack', cards: player.lost }
   if (step.type === 'judge') return { type: 'judge', cards: state.players[other(seat)].deck.slice(0, JUDGED) }
   if (step.type !== 'arrange') return step
-  const { attaching } = step
-  if (!attaching) return { type: 'arrange', attaching: null }
+  const { options, attaching } = step
+  if (!attaching) return { type: 'arrange', options, attaching: null }
   const { tarot, slot, asks, answers } = attaching
-  const perk = findPerk(player, attaching.perk)!
+  const perk = loosePerk(player, attaching.perk)!
   const asked = asks[answers.length]
   let ask: SeenAttaching['ask'] = null
   if (asked) {
@@ -164,7 +164,7 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
     const given = asks.filter((other, i) => other.old === asked.old && answers[i] === 'new').length
     ask = { rank: asked.rank, old, oldIsLast: old.ranks.length - given === 1, newIsLast: ranksKept(perk, attaching).length === 1 }
   }
-  return { type: 'arrange', attaching: { perk, tarot, slot, ask, destroys: isDecided(attaching) ? replaced(player, attaching) : null } }
+  return { type: 'arrange', options, attaching: { perk, tarot, slot, ask, destroys: isDecided(attaching) ? replaced(player, attaching) : null } }
 }
 
 function handUse(state: WarotState, seat: Seat, held: Held): HeldCard['use'] {

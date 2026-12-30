@@ -54,7 +54,8 @@ describe.each(FANS)('the fan on a %s screen, at %d times its size', (shape, scal
           for (const from of [LOW, { raised: true, hot: null }, { raised: true, hot: 0 }]) {
             const once = at(shown, from, point)
             const twice = at(shown, once, point)
-            expect(twice, `${count} cards at ${point.x}, ${point.y}`).toBe(once)
+            // A message for each of these many points would take longer than the check itself.
+            if (twice !== once) expect(twice, `${count} cards at ${point.x}, ${point.y}`).toBe(once)
           }
         }
       }

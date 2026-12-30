@@ -17,8 +17,7 @@ import { useScreen, type Screen } from '../table/screen'
 import { placingTime, thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
 import { CardsScreen } from './between/CardsScreen'
-import { PickScreen } from './between/PickScreen'
-import { TarotsScreen } from './between/TarotsScreen'
+import { PerkScreen } from './between/PerkScreen'
 import { Duel } from './Duel'
 import { tarotInfo } from './info'
 // The table layout. To swap it, change this one line to another component from ./layouts.
@@ -243,10 +242,6 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
 function Between({ data, screen, round, you, act, onMenu }: { data: TableData; screen: Screen; round: number; you: number; act: WarotSource['act']; onMenu: () => void }) {
   const { step, players } = data
   const shared = { screen, onMenu }
-  if (step?.type === 'pick') {
-    const key = [round, ...step.options.map(({ tarot, perk }) => tarot?.id ?? perk?.key)].join()
-    return <PickScreen key={key} title={step.title} options={step.options} player={players.you} onTake={(option) => act({ type: 'pick', seat: you, option })} {...shared} />
-  }
   if (step?.type === 'cards') {
     const take = (card: string | null) => {
       if (step.id === 'judge') act({ type: 'judge', seat: you, card })
@@ -255,7 +250,7 @@ function Between({ data, screen, round, you, act, onMenu }: { data: TableData; s
     return <CardsScreen key={step.id} step={step} onTake={take} {...shared} />
   }
   if (step?.type === 'arrange') {
-    return <TarotsScreen title="Tarots and perks" player={players.you} arranging={step} onArrange={(action) => act({ ...action, seat: you })} {...shared} />
+    return <PerkScreen key={round} title={step.title} player={players.you} arranging={step} onArrange={(action) => act({ ...action, seat: you })} {...shared} />
   }
   return null
 }
@@ -267,5 +262,5 @@ function Owned({ side, data, actions, screen, onClose }: { side: Side; data: Tab
     onClose()
     actions.useTarot(tarot)
   }
-  return <TarotsScreen title={side === 'you' ? 'Your Tarots' : player.name} player={player} screen={screen} uses={side === 'you' ? data.uses : []} onUse={use} onClose={onClose} />
+  return <PerkScreen title={side === 'you' ? 'Your Tarots' : player.name} player={player} screen={screen} uses={side === 'you' ? data.uses : []} onUse={use} onClose={onClose} />
 }

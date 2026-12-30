@@ -68,9 +68,10 @@ export type Step =
   | { type: 'takeBack' }
   /** Judgement: look at the top of the other deck, and discard one card or none. */
   | { type: 'judge' }
+  /** Your first Tarot, before the first round. */
   | { type: 'pick'; options: Offer[] }
-  /** Put perks on Tarots and delete some, until you say you are ready. */
-  | { type: 'arrange'; attaching: Attaching | null }
+  /** Take one of the cards, put perks on Tarots and delete some, until you say you are ready. `options` is null once a card is taken. */
+  | { type: 'arrange'; options: Offer[] | null; attaching: Attaching | null }
   /** The loser of a round picks who goes first in the next. */
   | { type: 'first' }
 export const STEPS = ['takeBack', 'judge', 'pick', 'arrange', 'first'] as const

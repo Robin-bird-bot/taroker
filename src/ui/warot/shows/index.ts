@@ -193,7 +193,8 @@ async function betweenRounds(t: Telling, news: LogEntry[]) {
   const { to, sideOf } = t
   for (const entry of news) {
     const isCard = entry.type === 'tookBack' || (entry.type === 'judged' && entry.card !== null)
-    if (!isCard) continue
+    // You are still choosing something yourself, and it stays on the screen. There it says what happened.
+    if (!isCard || (entry.seat !== to.you && to.step)) continue
     // The screen it was picked on is gone, so that the table can be seen. The card is on its way until the show is over.
     const seat = entry.type === 'tookBack' ? entry.seat : 1 - entry.seat
     const [was, is] = [t.scene().players[seat], to.players[seat]]

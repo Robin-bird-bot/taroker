@@ -99,7 +99,7 @@ describe('a bot', () => {
   })
   it('puts a perk on a Tarot where it fits, then goes on', () => {
     const between: WarotState = { ...table({ tarots: ['justice'] }, {}), phase: 'between' }
-    between.players[0] = { ...between.players[0], spare: [{ key: 'x', id: 'strong', ranks: ['9'] }], todo: [{ type: 'arrange', attaching: null }] }
+    between.players[0] = { ...between.players[0], spare: [{ key: 'x', id: 'strong', ranks: ['9'] }], todo: [{ type: 'arrange', options: null, attaching: null }] }
     expect(choices(between)[0]).toMatchObject({ type: 'attach', perk: 'x', tarot: 'justice' })
     between.players[0] = { ...between.players[0], spare: [] }
     expect(choices(between)[0]).toMatchObject({ type: 'ready' })

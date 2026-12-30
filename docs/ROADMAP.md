@@ -179,6 +179,15 @@ See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, 
 - [x] 5. Music
 - [x] 6. Gallery, settings, shop
 
+## Phases 10c and 10d: smaller improvements, and a Warot tournament
+See `docs/phases/phase-10d.md`. The brief of phase 10c has not arrived in the project yet; what it asks for is in `docs/FEEL.md` and `docs/rules/WAROT.md`.
+- [x] 1. The Magician in the browser tab, with nothing behind them
+- [x] 2. The first screen's characters stand low enough that no edge shows
+- [x] 3. Keys for the hand in both games
+- [x] 4. Taroker: whose turn it is shows all over the table
+- [x] Phase 10d: picking a card and placing perks is one screen and one wait (Warot)
+- [ ] 5. Warot tournament for three and four players
+
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign
 Designed with Wyatt when they get close. One idea to start from: the Fool's journey, with each of the 22 tarots as an opponent who bends the rules in their own way.

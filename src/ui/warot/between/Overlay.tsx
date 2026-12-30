@@ -40,12 +40,15 @@ export function Overlay({ label, screen, className = '', onMenu, onEscape, onCli
   )
 }
 
+/** More than three lines on a phone held upright, and the few that are longer still. */
+const LONG = 105
+const LONGEST = 170
 /** What the card being looked at does, below the cards. */
 export function Caption({ title, text }: { title?: string; text?: string }) {
   return (
     <div className="caption" aria-live="polite">
       {title && <b>{plainText(title)}</b>}
-      {text && <span>{plainText(text)}</span>}
+      {text && <span className={text.length > LONGEST ? 'longest' : text.length > LONG ? 'long' : undefined}>{plainText(text)}</span>}
     </div>
   )
 }

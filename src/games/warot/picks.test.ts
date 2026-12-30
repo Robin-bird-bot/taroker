@@ -9,7 +9,7 @@ function arranging(tarots: [TarotId, ...(string | null)[]][], spare: string[]): 
   const over = act(seen(act(table({ lanes: ['KS'] }, { lanes: ['3C'] }), attack(0, 0))), { type: 'nextRound' })
   const owned = tarots.map(([id, ...perks]): OwnedTarot => ({ id, perks: slotsOf(id).map((_, i) => (perks[i] ? perk(perks[i]) : null)) }))
   const players = over.players.map((player, seat) =>
-    seat === 0 ? { ...player, tarots: owned, spare: spare.map(perk), todo: [{ type: 'arrange' as const, attaching: null }] } : { ...player, todo: [{ type: 'arrange' as const, attaching: null }, { type: 'first' as const }] },
+    seat === 0 ? { ...player, tarots: owned, spare: spare.map(perk), todo: [{ type: 'arrange' as const, options: null, attaching: null }] } : { ...player, todo: [{ type: 'arrange' as const, options: null, attaching: null }, { type: 'first' as const }] },
   )
   return { ...over, players }
 }
@@ -108,6 +108,79 @@ describe('putting a perk on a Tarot', () => {
   it('is not possible during a round', () => {
     const state = act(arranging([['justice', null]], ['strong 9']), { type: 'ready', seat: 0 }, { type: 'ready', seat: 1 }, { type: 'first', seat: 1, first: 0 })
     expect(refuse(state, attach('strong 9', 'justice'))).not.toBe('allowed')
+  })
+})
+
+describe('taking a card and placing perks, in one step', () => {
+  /** You can still take one of these, and the other player one of theirs. */
+  const choosing = (tarots: [TarotId, ...(string | null)[]][], spare: string[], ...offers: string[]): WarotState => {
+    const state = arranging(tarots, spare)
+    const offer = (name: string) => ((TAROT_IDS as readonly string[]).includes(name) ? { tarot: name as TarotId } : { perk: perk(name) })
+    return { ...state, players: state.players.map((player, seat) => ({ ...player, todo: player.todo.map((step) => (step.type === 'arrange' ? { ...step, options: (seat === 0 ? offers : ['strong 4']).map(offer) } : step)) })) }
+  }
+  const pick = (option: number, seat = 0): WarotAction => ({ type: 'pick', seat, option })
+  const ready = (seat = 0): WarotAction => ({ type: 'ready', seat })
+  const options = (state: WarotState) => {
+    const step = state.players[0].todo[0]
+    return step.type === 'arrange' ? step.options : 'done'
+  }
+
+  it('puts one of the choices straight into a slot, which takes it', () => {
+    const state = act(choosing([['justice', null]], ['mine 5'], 'strong 9', 'manic 8'), attach('strong 9', 'justice'))
+    expect([on(state), spare(state), options(state)]).toEqual([[['strong 9']], ['mine 5'], null])
+    expect(state.log.slice(-2)).toMatchObject([{ type: 'took', seat: 0 }, { type: 'attached', seat: 0 }])
+    expect(refuse(state, pick(0))).toBe('You have taken a card already.')
+    expect(refuse(state, attach('manic 8', 'justice'))).toBe('You do not have that.')
+  })
+  it('takes a card for good', () => {
+    const state = act(choosing([['justice', null]], [], 'strong 9', 'manic 8'), pick(1))
+    expect([spare(state), options(state)]).toEqual([['manic 8'], null])
+    for (const action of [pick(0), pick(1), { type: 'cancel', seat: 0 } as const]) expect(refuse(state, action)).not.toBe('allowed')
+    expect(spare(act(state, { type: 'deletePerk', seat: 0, perk: 'manic 8' }))).toEqual([])
+  })
+  it('takes nothing when the question about two perks is cancelled', () => {
+    const state = choosing([['sun', 'strong 7', null], ['justice', 'strong 5']], [], 'mine 7 8', 'manic 9')
+    const asking = act(state, attach('mine 7 8', 'justice'))
+    expect(warot.viewFor(asking, 0).step).toMatchObject({ attaching: { perk: { id: 'mine' }, ask: { rank: '7', old: { id: 'strong' } } } })
+    expect(act(asking, { type: 'cancel', seat: 0 })).toEqual(state)
+    // And when the perk in the slot is not to be destroyed after all.
+    const destroying = act(asking, keep('new'))
+    expect(warot.viewFor(destroying, 0).step).toMatchObject({ attaching: { ask: null, destroys: { ranks: ['5'] } } })
+    expect(act(destroying, { type: 'cancel', seat: 0 })).toEqual(state)
+    expect(on(act(destroying, { type: 'confirm', seat: 0 }))).toEqual([[null, null], ['mine 7 8']])
+  })
+  it('lets you attach and delete before you take one, but not be ready', () => {
+    const state = choosing([['justice', null]], ['strong 9', 'mine 5'], 'manic 8')
+    expect(refuse(state, ready())).toBe('Take a card first.')
+    expect(legalActions(state, 0).some(({ type }) => type === 'ready')).toBe(false)
+    const after = act(state, attach('strong 9', 'justice'), { type: 'deletePerk', seat: 0, perk: 'mine 5' })
+    expect([on(after), spare(after), options(after)]).toEqual([[['strong 9']], [], [{ perk: perk('manic 8') }]])
+    // What is only offered cannot be deleted.
+    expect(refuse(after, { type: 'deletePerk', seat: 0, perk: 'manic 8' })).toBe('You do not have that perk.')
+  })
+  it('makes you ready by itself after a Tarot, unless something is left to do', () => {
+    const done = (state: WarotState) => state.players[0].todo.length === 0
+    expect(done(act(choosing([['justice', null]], [], 'sun'), pick(0)))).toBe(true)
+    expect(done(act(choosing([['justice', null]], ['strong 9'], 'sun'), pick(0)))).toBe(false)
+    expect(done(act(choosing([['justice', null]], [], 'strong 9'), pick(0)))).toBe(false)
+    const four = act(choosing([['justice', null], ['moon'], ['star']], [], 'sun'), pick(0))
+    expect(refuse(four, ready())).toBe('You can only keep 3 Tarots.')
+  })
+  it('never holds up the other player, and it does not matter who is ready first', () => {
+    const state = choosing([['justice', null]], [], 'strong 9')
+    const [mine, theirs] = [[pick(0), ready()], [pick(0, 1), ready(1), { type: 'first', seat: 1, first: 1 } as const]]
+    // Each goes through all of theirs while the other has not begun.
+    expect(warot.waitingFor(act(state, ...mine))).toEqual([1])
+    expect(warot.waitingFor(act(state, ...theirs))).toEqual([0])
+    const [one, two] = [act(state, ...mine, ...theirs), act(state, ...theirs, ...mine)]
+    expect(one).toMatchObject({ phase: 'placing', round: 2, turn: 1 })
+    expect({ ...two, log: [] }).toEqual({ ...one, log: [] })
+    const taken = act(state, pick(0), pick(0, 1), ready(1), theirs[2])
+    expect(act(taken, ready())).toEqual(act(state, pick(0), pick(0, 1), ready(), ready(1), theirs[2]))
+  })
+  it('never shows the other player what you can take', () => {
+    const state = choosing([['justice', null]], [], 'strong 9')
+    expect(JSON.stringify(warot.viewFor(state, 1))).not.toContain('strong 9')
   })
 })
 

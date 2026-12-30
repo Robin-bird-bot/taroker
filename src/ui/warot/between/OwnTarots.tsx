@@ -1,60 +1,86 @@
 import type { CSSProperties } from 'react'
-import type { Shape } from '../../table/screen'
-import { offerTitle, type PerkInfo, type TarotInfo } from '../info'
-import { PerkCard } from '../pieces/Perk'
-import { TarotCard } from '../pieces/TarotCard'
-
-/** What is being looked at: a Tarot, a perk in one of its slots, or a perk that is not on a Tarot. */
-export type Chosen = { tarot: string } | { tarot: string; slot: number } | { perk: string }
-
-/** How wide the cards are, in u: the Tarots, four of them, and the perks below. */
-const WIDE: Record<Shape, [tarot: number, four: number, perk: number]> = { computer: [19, 17, 11], sideways: [10.6, 10, 6.2], upright: [14.4, 11, 9.6] }
+import { Card } from '../../cards/Card'
+import { fitsIn, offerTitle, perkTitle, type PerkInfo, type TarotInfo } from '../info'
+import { PerkCard, SlotPicture } from '../pieces/Perk'
+import { fitsEmpty, isSame, type Chosen } from './chosen'
+import { slotWidth, type Sizes } from './sizes'
 
 interface Props {
   tarots: TarotInfo[]
   spare: PerkInfo[]
-  shape: Shape
-  chosen?: Chosen | null
-  /** Its places light up. */
-  trying?: PerkInfo | null
-  /** Only its free places. */
-  freeOnly?: boolean
+  sizes: Sizes
+  chosen: Chosen | null
+  /** Every slot it can go into has a frame, also the ones that are taken. */
+  trying: PerkInfo | null
+  /** Perks that fit an empty slot have an exclamation mark. */
+  hasMarks: boolean
   onChoose: (chosen: Chosen) => void
 }
+export const inUnits = (wide: number) => ({ '--wide': wide.toFixed(2) }) as CSSProperties
+/** What pointing at something tells about it. */
+export const about = (at: Chosen) => ({ 'data-about': JSON.stringify(at) })
 
-/** A player's Tarots in a row, with the perks that are not on one below them. */
-export function OwnTarots({ tarots, spare, shape, chosen, trying, freeOnly, onChoose }: Props) {
-  const [three, four, perkWidth] = WIDE[shape]
-  const width = tarots.length > 3 ? four : three
-  const isOn = (at: Chosen) => JSON.stringify(at) === JSON.stringify(chosen)
+const SUITS = { any: 'Any', swords: 'Swords', pentagrams: 'Pentagrams', cups: 'Cups', wands: 'Wands' }
+
+/** A player's Tarots in a row with their slots below them, and the perks that are not in one. */
+export function OwnTarots({ tarots, spare, sizes, chosen, trying, hasMarks, onChoose }: Props) {
   return (
-    <>
-      <div className="own-tarots" style={{ '--wide': width } as CSSProperties}>
+    <div className="own">
+      <div className={`own-tarots of-${tarots.length}`}>
         {tarots.length === 0 && <span className="dim">No Tarots</span>}
-        {tarots.map((tarot) => (
-          <div key={tarot.id} className={`own-tarot ${isOn({ tarot: tarot.id }) ? 'on' : ''}`} data-own={tarot.id}>
-            <button className="own-open" aria-label={tarot.name} aria-pressed={isOn({ tarot: tarot.id })} onClick={() => onChoose({ tarot: tarot.id })} />
-            <TarotCard tarot={tarot} showText trying={trying} freeOnly={freeOnly} onSlot={(slot) => onChoose({ tarot: tarot.id, slot })} />
-          </div>
-        ))}
+        {tarots.map((tarot) => {
+          const at: Chosen = { tarot: tarot.id }
+          return (
+            <div key={tarot.id} className={`own-tarot ${isSame(at, chosen) ? 'on' : ''}`} data-own={tarot.id} style={inUnits(sizes.place)} {...about(at)}>
+              <button className="own-face" style={inUnits(sizes.tarot)} aria-label={tarot.name} aria-pressed={isSame(at, chosen)} data-moves={tarot.id} onClick={() => onChoose(at)}>
+                <Card item={{ kind: 'tarot', id: tarot.id, tarot: tarot.tarot }} game="warot" showText decorative />
+              </button>
+              <div className="own-slots">
+                {tarot.slots.map((slot, i) => {
+                  const here: Chosen = { tarot: tarot.id, slot: i }
+                  const fits = trying !== null && fitsIn(trying, tarot.id, i)
+                  return (
+                    <button
+                      key={i}
+                      className={`own-slot ${slot.perk ? 'full' : ''} ${fits ? 'fits' : ''} ${isSame(here, chosen) ? 'on' : ''}`}
+                      style={inUnits(slotWidth(sizes, tarot.slots.length))}
+                      data-slot={i}
+                      data-moves={`${tarot.id} ${i}`}
+                      aria-label={`${tarot.name}, slot ${i + 1}: ${slot.perk ? perkTitle(slot.perk) : 'empty'}`}
+                      aria-pressed={isSame(here, chosen)}
+                      {...(slot.perk && about(here))}
+                      onClick={() => onChoose(here)}
+                    >
+                      <SlotPicture slot={slot} />
+                      <small aria-hidden="true">{slot.perk ? slot.perk.name : SUITS[slot.takes]}</small>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
       </div>
       {spare.length > 0 && (
-        <div className="own-perks" style={{ '--wide': perkWidth } as CSSProperties}>
-          {spare.map((perk) => (
-            <button key={perk.key} className={`own-perk ${isOn({ perk: perk.key }) ? 'on' : ''}`} aria-label={offerTitle({ perk })} aria-pressed={isOn({ perk: perk.key })} onClick={() => onChoose({ perk: perk.key })}>
-              <PerkCard perk={perk} />
-            </button>
-          ))}
+        <div className="own-perks">
+          {spare.map((perk) => {
+            const at: Chosen = { perk: perk.key }
+            return (
+              <button key={perk.key} className={`own-perk ${isSame(at, chosen) ? 'on' : ''}`} style={inUnits(sizes.perk)} data-moves={perk.key} aria-label={offerTitle({ perk })} aria-pressed={isSame(at, chosen)} {...about(at)} onClick={() => onChoose(at)}>
+                <PerkCard perk={perk} />
+                {hasMarks && fitsEmpty(perk, tarots) && <Mark />}
+              </button>
+            )
+          })}
         </div>
       )}
-    </>
+    </div>
   )
 }
-/** The perk that was chosen, wherever it is. */
-export const chosenPerk = (chosen: Chosen | null, tarots: TarotInfo[], spare: PerkInfo[]): PerkInfo | null => {
-  if (!chosen) return null
-  if ('perk' in chosen) return spare.find(({ key }) => key === chosen.perk) ?? null
-  return 'slot' in chosen ? (tarots.find(({ id }) => id === chosen.tarot)?.slots[chosen.slot]?.perk ?? null) : null
-}
-export const chosenTarot = (chosen: Chosen | null, tarots: TarotInfo[]): TarotInfo | null =>
-  chosen && 'tarot' in chosen ? (tarots.find(({ id }) => id === chosen.tarot) ?? null) : null
+
+/** This perk could go into an empty slot right now. */
+export const Mark = () => (
+  <i className="fits-mark" role="img" aria-label="Fits an empty slot">
+    !
+  </i>
+)

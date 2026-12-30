@@ -119,6 +119,7 @@
 | 2026-12-29 | Warot, card backs: The stone back with a sword in the colour of whoever owns the card |
 | 2026-12-29 | Tarot backs, both games: Only the word Tarot, no sword or other picture |
 | 2026-12-29 | The rows from "Names of computer players" down come with phase 10b. They win over older rows about the same thing |
+| 2026-12-30 | Warot, between rounds: picking a card and attaching perks is one screen and one wait. Slots are large and under their Tarot. A perk that fits an empty slot has an exclamation mark |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -251,7 +252,9 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 **Mana and picks**
 - Coloured mana is spent before white. White mana that does not fit turns one of your coloured ones white
 - What Ash picks, and the perks not yet on a Tarot, can be seen by both
-- Between rounds: Temperance, Judgement, the picks, placing perks, the loser says who goes first, then the cards are dealt
+- Between rounds, each at their own pace: Temperance, Judgement, taking a card and placing perks, and the loser says who goes first right after they are ready. Then the cards are dealt
+- When both lost, one takes a card back with Temperance before the other looks at that deck with Judgement
+- If Judgement discards one of your cards while you are still choosing, your screen stays and says so
 
 ### Warot: picked while building phase 5b
 Small gaps in the rules, filled with the simplest option. Each is easy to change.

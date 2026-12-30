@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Rank } from '../../../engine/cards'
 import { plainText } from '../../cards/PixelTarot'
-import { fitsIn, perkTitle, type PerkInfo, type SlotInfo, type TarotInfo } from '../info'
+import { perkTitle, type PerkInfo, type SlotInfo, type TarotInfo } from '../info'
 import { art, maskOf, rankShape, SUIT_LINES } from './art'
 import '../../feel/pixels.css'
 import './pieces.css'
@@ -58,31 +58,13 @@ export function SlotPicture({ slot: { takes, perk } }: { slot: SlotInfo }) {
   )
 }
 
-interface SlotsProps {
-  tarot: TarotInfo
-  /** A perk looking for a place: the slots it fits light up. */
-  trying?: PerkInfo | null
-  /** Only the ones that are still empty. */
-  freeOnly?: boolean
-  onSlot?: (slot: number) => void
-}
 /** The slots along the bottom edge of a Tarot. */
-export function TarotSlots({ tarot: { id, slots, name }, trying, freeOnly = false, onSlot }: SlotsProps) {
-  return (
-    <div className={`tarot-slots of-${slots.length}`}>
-      {slots.map((slot, i) => {
-        const isLit = !!trying && fitsIn(trying, id, i) && !(freeOnly && slot.perk)
-        const look = `tarot-slot ${isLit ? 'fits' : ''}`
-        return onSlot ? (
-          <button key={i} className={look} data-slot={i} aria-label={`${name}, slot ${i + 1}: ${slot.perk ? perkTitle(slot.perk) : 'empty'}`} onClick={() => onSlot(i)}>
-            <SlotPicture slot={slot} />
-          </button>
-        ) : (
-          <span key={i} className={look} data-slot={i}>
-            <SlotPicture slot={slot} />
-          </span>
-        )
-      })}
-    </div>
-  )
-}
+export const TarotSlots = ({ tarot: { slots } }: { tarot: TarotInfo }) => (
+  <div className={`tarot-slots of-${slots.length}`}>
+    {slots.map((slot, i) => (
+      <span key={i} className="tarot-slot" data-slot={i}>
+        <SlotPicture slot={slot} />
+      </span>
+    ))}
+  </div>
+)

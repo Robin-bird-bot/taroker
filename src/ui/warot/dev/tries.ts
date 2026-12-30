@@ -191,6 +191,6 @@ export const picks = (won: boolean) => (state: WarotState) => betweenRounds({ ..
 export function twoPerks(state: WarotState): WarotState {
   const [shield, bolster]: Perk[] = [{ key: `test-${++made}`, id: 'shield', ranks: ['5', '8'] }, { key: `test-${++made}`, id: 'bolster', ranks: ['4', '5', '8'] }]
   const [priestess, fool] = [newTarot('high-priestess'), newTarot('fool')]
-  const next = you(yourTurn(state), () => ({ tarots: [{ ...priestess, perks: priestess.perks.map((_, i) => (i === 0 ? shield : null)) }, fool], spare: [bolster], todo: [{ type: 'arrange', attaching: null }] }))
+  const next = you(yourTurn(state), () => ({ tarots: [{ ...priestess, perks: priestess.perks.map((_, i) => (i === 0 ? shield : null)) }, fool], spare: [bolster], todo: [{ type: 'arrange', options: null, attaching: null }] }))
   return { ...next, phase: 'between' }
 }

@@ -93,21 +93,30 @@ export function offers(state: WarotState, seat: Seat, count: number): [Offer[], 
   return [shuffled, { ...next, seed }]
 }
 
-/** Gives a player the card they picked. */
+/** Gives a player the card they picked. The others are gone. */
 export function take(state: WarotState, seat: Seat, offer: Offer): WarotState {
-  const { tarots, spare } = state.players[seat]
+  const { tarots, spare, todo } = state.players[seat]
   const change = 'tarot' in offer ? { tarots: [...tarots, newTarot(offer.tarot)] } : { spare: [...spare, offer.perk] }
-  return note(withPlayer(state, seat, change), { type: 'took', seat, offer })
+  const left = todo.map((step) => (step.type === 'arrange' ? { ...step, options: null } : step))
+  return note(withPlayer(state, seat, { ...change, todo: left }), { type: 'took', seat, offer })
 }
 
 // ---- putting perks on Tarots
 
+/** The cards a player can still take after a round. */
+const offered = ({ todo: [step] }: Player) => (step?.type === 'arrange' ? (step.options ?? []) : [])
+export const offerWith = (player: Player, key: string) => offered(player).find((offer) => 'perk' in offer && offer.perk.key === key)
 const attachedPerks = ({ tarots }: Player) => tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null))
 export const findPerk = (player: Player, key: string) => [...player.spare, ...attachedPerks(player)].find((perk) => perk.key === key)
+/** A perk that can go into a slot: a spare one, or one of the cards to take. */
+export function loosePerk(player: Player, key: string): Perk | undefined {
+  const offer = offerWith(player, key)
+  return offer && 'perk' in offer ? offer.perk : player.spare.find((perk) => perk.key === key)
+}
 
-/** Starts putting a spare perk in a slot. Nothing changes until everything that has to be decided about it is. */
+/** Starts putting a perk in a slot. Nothing changes until everything that has to be decided about it is. */
 export function startAttaching(player: Player, key: string, tarot: TarotId, slot: number): Attaching | string {
-  const perk = player.spare.find((spare) => spare.key === key)
+  const perk = loosePerk(player, key)
   const on = player.tarots.find(({ id }) => id === tarot)
   if (!perk || !on || !(slot in on.perks)) return 'You do not have that.'
   if (!fits(perk.id, tarot, slot)) return 'That perk does not fit there.'
@@ -128,10 +137,15 @@ export const replaced = (player: Player, { tarot, slot }: Attaching) => player.t
 export const isDecided = ({ asks, answers }: Attaching) => answers.length === asks.length
 /** Does its owner still have to agree that the perk in its slot is destroyed? */
 export const mustConfirm = (player: Player, attaching: Attaching) =>
-  isDecided(attaching) && replaced(player, attaching) !== null && ranksKept(findPerk(player, attaching.perk)!, attaching).length > 0
+  isDecided(attaching) && replaced(player, attaching) !== null && ranksKept(loosePerk(player, attaching.perk)!, attaching).length > 0
 
-/** Puts the perk in its slot, once everything is decided. A perk with no numbers left is destroyed, the new one too. */
-export function attach(state: WarotState, seat: Seat, attaching: Attaching): WarotState {
+/**
+ * Puts the perk in its slot, once everything is decided. A perk with no numbers left is destroyed, the new one too.
+ * If it is one of the cards to take, this takes it.
+ */
+export function attach(before: WarotState, seat: Seat, attaching: Attaching): WarotState {
+  const offer = offerWith(before.players[seat], attaching.perk)
+  const state = offer ? take(before, seat, offer) : before
   const player = state.players[seat]
   const perk = findPerk(player, attaching.perk)!
   const { asks, answers, tarot, slot } = attaching

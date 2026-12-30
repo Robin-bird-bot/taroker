@@ -234,12 +234,6 @@
 .slot-ranks.of-3 { font-size: 11.5cqw; }
 .slot-ranks .orbit { --r: 7cqw; }
 .slot-ranks.of-3 .orbit { --r: 7.8cqw; }
-/* A perk that is being placed fits here */
-.tarot-slot.fits { animation: fits 0.9s steps(6) infinite alternate; }
-@keyframes fits {
-  from { filter: brightness(1.1); }
-  to { filter: brightness(1.9); scale: 1.12; }
-}
 
 /* ---------- Mana ---------- */
 .mana {
@@ -252,6 +246,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .orbit { animation-play-state: paused; animation-delay: 0s !important; }
-  .tarot-slot.fits { animation: none; filter: brightness(1.5); }
   .rider { animation: none !important; }
 }

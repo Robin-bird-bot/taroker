@@ -452,6 +452,31 @@ describe('head to head in Warot', () => {
     expect([one, two].map(({ view }) => (view as unknown as WarotState).phase)).toEqual(['between', 'between'])
     expect(ready(one)).toBeNull()
   })
+  it('after a round nobody waits before they are ready, also with a slow connection', () => {
+    const [hub, one, two] = meeting()
+    for (const device of [one, two]) sayReady(hub, device)
+    untilRoundEnd(hub, [one, two])
+    for (const device of [one, two]) sayReady(hub, device)
+    const todo = (seat: number) => warotState(hub).players[seat].todo.length
+    /** One goes through everything while the other still looks at the first view of it. */
+    const numbers = [one.number, two.number]
+    const finish = (device: Device, number?: number) => {
+      const seat = device.you
+      for (let i = 0; i < 60 && todo(seat) > 0; i++) {
+        const move = device.brain(device.view!)
+        expect(move).not.toBeNull()
+        hub.say(device, { type: 'action', number: number ?? device.number, action: move })
+        number = undefined
+      }
+      expect(todo(seat)).toBe(0)
+    }
+    finish(one)
+    expect([warotState(hub).phase, warotState(hub).round]).toEqual(['between', 1])
+    expect(two.view).toMatchObject({ phase: 'between' })
+    finish(two, numbers[1])
+    expect([one.refusals, two.refusals]).toEqual([[], []])
+    expect([warotState(hub).phase, warotState(hub).round]).toEqual(['placing', 2])
+  })
   it('a word that comes too late counts for nothing, and an odd one does no harm', () => {
     const [hub, one, two] = meeting()
     const { number } = one

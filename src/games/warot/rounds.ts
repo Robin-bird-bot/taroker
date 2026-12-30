@@ -121,9 +121,9 @@ export function beforeTheGame(state: WarotState): WarotState {
 }
 
 /**
- * What everyone does after a round. The loser first gets whatever their Tarots give for losing, then both pick a
- * card and put their perks on their Tarots, and then the loser picks who goes first. If nobody won, both lost,
- * and a coin flip decides who goes first.
+ * What everyone does after a round, each at their own pace. The loser first gets whatever their Tarots give for
+ * losing. Everyone takes a card, puts perks on Tarots and says when they are ready. Then the loser picks who goes
+ * first. If nobody won, both lost, and a coin flip decides who goes first.
  */
 export function betweenRounds(state: WarotState): WarotState {
   let next: WarotState = { ...state, phase: 'between' }
@@ -131,7 +131,7 @@ export function betweenRounds(state: WarotState): WarotState {
     const hasLost = seat !== state.winner
     const [options, after] = offers(next, seat, hasLost ? LOSER_PICKS_FROM : WINNER_PICKS_FROM)
     const gifts = hasLost ? state.players[seat].tarots.flatMap(({ id }) => TAROTS[id].lostRound?.(state, seat) ?? []) : []
-    const todo: Step[] = [...gifts, { type: 'pick', options }, { type: 'arrange', attaching: null }]
+    const todo: Step[] = [...gifts, { type: 'arrange', options, attaching: null }]
     if (hasLost && state.winner !== null) todo.push({ type: 'first' })
     next = withPlayer(after, seat, { todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
   }
@@ -140,19 +140,19 @@ export function betweenRounds(state: WarotState): WarotState {
   return { ...next, seed, turn: first }
 }
 
-/** Whose steps come first. Players on the same kind of step do it at the same time. */
+/**
+ * Everyone who still has something to do. Nobody waits for what the other does, with one exception: when both lost,
+ * one takes a card back before the other may look at that deck.
+ */
 export function busyBetween(state: WarotState): Seat[] {
-  const order = state.players.map(({ todo }) => (todo.length > 0 ? STEPS.indexOf(todo[0].type) : Infinity))
-  const now = Math.min(...order)
-  return now === Infinity ? [] : [0, 1].filter((seat) => order[seat] === now)
+  const now = state.players.map(({ todo }) => todo[0]?.type)
+  return [0, 1].filter((seat) => now[seat] !== undefined && !(now[seat] === 'judge' && now[1 - seat] === 'takeBack'))
 }
 
-const hasToArrange = ({ spare, tarots }: Player) => spare.length > 0 || tarots.length > MAX_TAROTS
+/** With this there is nothing left to put anywhere or to delete. */
+export const isSettled = ({ spare, tarots }: Player) => spare.length === 0 && tarots.length <= MAX_TAROTS
 /** This player has done their first step. Deals the next round once nobody has anything left to do. */
 export function stepDone(state: WarotState, seat: Seat): WarotState {
-  const player = state.players[seat]
-  let todo = player.todo.slice(1)
-  if (todo[0]?.type === 'arrange' && !hasToArrange(player)) todo = todo.slice(1)
-  const next = withPlayer(state, seat, { todo })
+  const next = withPlayer(state, seat, { todo: state.players[seat].todo.slice(1) })
   return busyBetween(next).length > 0 ? next : deal(next)
 }

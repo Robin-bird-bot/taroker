@@ -109,6 +109,8 @@ export interface Message {
   answers: { id: string; label: string; isDanger?: boolean }[]
   /** Time to look at cards: a bar that runs down in this many milliseconds, and then gives the first answer. */
   timer: number | null
+  /** You are done, and wait for the other player: three dots. */
+  isWaiting?: boolean
 }
 
 /** A perk on its way to a slot, with a question about it. */
@@ -120,11 +122,21 @@ export interface Attaching {
   ask: { rank: string; old: PerkInfo; new: PerkInfo; ifOld: string; ifNew: string } | null
   destroys: PerkInfo | null
 }
+/** Taking one of the cards, or your first Tarot, and placing perks. */
+export interface ArrangeInfo {
+  type: 'arrange'
+  title: string
+  /** Null once a card is taken. */
+  options: OfferInfo[] | null
+  attaching: Attaching | null
+  mustDelete: boolean
+  /** What the other player did to you meanwhile. */
+  news: string | null
+}
 /** Something to do between rounds, on a screen of its own. */
 export type StepInfo =
-  | { type: 'pick'; title: string; options: OfferInfo[] }
   | { type: 'cards'; id: 'takeBack' | 'judge'; title: string; button: string; canSkip: boolean; cards: { id: string; item: AnyCard; name: string }[] }
-  | { type: 'arrange'; attaching: Attaching | null; mustDelete: boolean }
+  | ArrangeInfo
 
 export interface HandCard extends FanCard {
   card: TableCard
@@ -438,7 +450,7 @@ const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, it
 function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
   switch (step.type) {
     case 'pick':
-      return { type: 'pick', title: step.options.every((offer) => 'tarot' in offer) ? 'Choose a Tarot' : 'Choose one', options: step.options.map(offerInfo) }
+      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, news: null }
     case 'takeBack': {
       const strong = (held: Held) => ('rank' in held.card ? ORDER.indexOf(held.card.rank) : -1)
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
@@ -447,8 +459,14 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
       return { type: 'cards', id: 'judge', title: `${ownerOf(view.players[1 - view.you].name)} next cards`, button: 'Discard', canSkip: true, cards: heldCards(step.cards) }
     case 'arrange': {
       const { attaching } = step
-      const mustDelete = view.players[view.you].tarots.length > MOST_TAROTS
-      if (!attaching) return { type: 'arrange', attaching: null, mustDelete }
+      const shared = {
+        type: 'arrange' as const,
+        title: step.options ? 'Choose one' : 'Tarots and perks',
+        options: step.options ? step.options.map(offerInfo) : null,
+        mustDelete: view.players[view.you].tarots.length > MOST_TAROTS,
+        news: judgement(view),
+      }
+      if (!attaching) return { ...shared, attaching: null }
       const perk = perkInfo(attaching.perk)
       const ask = attaching.ask && {
         rank: attaching.ask.rank,
@@ -457,13 +475,18 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
         ifOld: `${perk.name} ${attaching.ask.newIsLast ? 'is destroyed' : `loses ${attaching.ask.rank}`}`,
         ifNew: `${perkInfo(attaching.ask.old).name} ${attaching.ask.oldIsLast ? 'is destroyed' : `loses ${attaching.ask.rank}`}`,
       }
-      return { type: 'arrange', mustDelete, attaching: { perk, tarot: attaching.tarot, slot: attaching.slot, ask, destroys: attaching.destroys && perkInfo(attaching.destroys) } }
+      return { ...shared, attaching: { perk, tarot: attaching.tarot, slot: attaching.slot, ask, destroys: attaching.destroys && perkInfo(attaching.destroys) } }
     }
     default:
       return null
   }
 }
 const MOST_TAROTS = 3
+/** The card that the other player's Judgement took out of your deck just now. */
+function judgement({ log, you, players }: WarotView): string | null {
+  const last = log.slice(log.findLastIndex(({ type }) => type === 'roundEnd')).find((entry) => entry.type === 'judged' && entry.seat !== you)
+  return last?.type === 'judged' && last.card ? `${ownerOf(players[last.seat].name)} Judgement discarded your ${cardName(asItem(last.card))}.` : null
+}
 const ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 
 function ending(view: WarotView): EndingInfo | null {
@@ -481,7 +504,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   if (view.say !== undefined) return say(view.say)
   if (phase === 'between') {
     if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }] })
-    return say(step ? '' : `${rival} is choosing`)
+    return step ? say('') : say('Ready', { isWaiting: true })
   }
   const isMine = pending && 'seat' in pending ? pending.seat === you : pending?.type === 'look' && pending.seats.includes(you)
   switch (pending?.type) {

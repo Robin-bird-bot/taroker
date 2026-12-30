@@ -325,6 +325,8 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
     ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && (on ?? 'lovers') === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
   const scoreOffer = (offer: Offer) => ('tarot' in offer ? (me.tarots.length < MAX_TAROTS ? 0.8 : 0.1) : scorePerk(offer.perk))
 
+  /** The cards it can take now. */
+  const options = (step && 'options' in step && step.options) || []
   const score = (action: WarotAction): number => {
     switch (action.type) {
       case 'play': {
@@ -386,9 +388,11 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
         return card ? worth(card) : 0.1
       }
       case 'pick':
-        return step?.type === 'pick' ? scoreOffer(step.options[action.option]) : 0
+        // First of all, so that it can be put on a Tarot like the others.
+        return 1 + scoreOffer(options[action.option])
       case 'attach': {
-        const perk = me.spare.find(({ key }) => key === action.perk)!
+        const perk = me.spare.find(({ key }) => key === action.perk)
+        if (!perk) return -10
         const isFree = !me.tarots.find(({ id }) => id === action.tarot)!.perks[action.slot]
         return isFree ? 0.5 - 0.25 * clashes(perk, action.tarot) : -0.5
       }
@@ -410,7 +414,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   }
 
   let { seed } = memory
-  const guess = view.phase === 'placing' ? 0.5 : step?.type === 'pick' ? 0.3 : 0.08
+  const guess = view.phase === 'placing' ? 0.5 : options.length > 0 ? 0.3 : 0.08
   let best = { action: actions[0], score: -Infinity }
   for (const action of actions) {
     let luck: number

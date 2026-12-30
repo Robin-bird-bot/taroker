@@ -307,13 +307,14 @@ describe('Hanged Man', () => {
 describe('Temperance and Judgement', () => {
   it('Temperance: after losing a round, any card of your discard goes under your deck', () => {
     const state = lose({ tarots: ['temperance'], lost: ['QS'], hand: ['4S'] })
-    expect(warot.waitingFor(state)).toEqual([0])
+    // The winner does not wait for that.
+    expect(warot.waitingFor(state)).toEqual([0, 1])
     expect(warot.viewFor(state, 0).step).toMatchObject({ type: 'takeBack' })
     const queen = state.players[0].lost.find((held) => held.card === state.players[0].lost[0].card)!
     const back = act(state, { type: 'takeBack', seat: 0, card: queen.key })
     expect(names(back.players[0].deck).at(-1)).toBe('swords-Q')
     expect(names(back.players[0].lost)).toEqual(['swords-3', 'swords-4'])
-    expect(back.players[0].todo[0].type).toBe('pick')
+    expect(back.players[0].todo[0].type).toBe('arrange')
   })
   it('Judgement: shows the top 3 of the winner’s deck. One may go, or none', () => {
     const state = lose({ tarots: ['judgement'] }, { deck: ['9W', '8W', '7W', '6W'] })
@@ -330,14 +331,14 @@ describe('Temperance and Judgement', () => {
     const over = seen(act(table({ lanes: ['3S'], deck: [], tarots: ['temperance'] }, { lanes: ['KC'] }), attack(0, 0)))
     expect(over.phase).toBe('gameOver')
     const winner = act(seen(act(table({ lanes: ['KS'], tarots: ['temperance', 'judgement'] }, { lanes: ['3C'] }), attack(0, 0))), { type: 'nextRound' })
-    expect(winner.players[0].todo.map(({ type }) => type)).toEqual(['pick', 'arrange'])
+    expect(winner.players[0].todo.map(({ type }) => type)).toEqual(['arrange'])
   })
   it('work for both when nobody wins the round, and both pick from 5', () => {
     const both: Side = { lanes: ['7S'], tarots: ['temperance', 'judgement'] }
     const state = act(seen(act(table(both, both), attack(0, 0), { type: 'tie', seat: 0, choice: 'die' })), { type: 'nextRound' })
     for (const { todo } of state.players) {
-      expect(todo.map(({ type }) => type)).toEqual(['takeBack', 'judge', 'pick', 'arrange'])
-      expect(todo.find((step) => step.type === 'pick')!.options).toHaveLength(5)
+      expect(todo.map(({ type }) => type)).toEqual(['takeBack', 'judge', 'arrange'])
+      expect(todo.find((step) => step.type === 'arrange')!.options).toHaveLength(5)
     }
     // Everyone takes their card back before anyone looks at a deck.
     const one = act(state, { type: 'takeBack', seat: 0, card: state.players[0].lost[0].key })
@@ -345,7 +346,7 @@ describe('Temperance and Judgement', () => {
   })
   it('Judgement never touches the last card of a deck', () => {
     const state = act(seen(act(table({ lanes: ['7S'], tarots: ['judgement'] }, { lanes: ['7P'], deck: ['9C'] }), attack(0, 0), { type: 'tie', seat: 0, choice: 'die' })), { type: 'nextRound' })
-    expect(state.players[0].todo[0].type).toBe('pick')
+    expect(state.players[0].todo[0].type).toBe('arrange')
   })
 })
 

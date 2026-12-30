@@ -13,9 +13,9 @@ const begin = (seed: number) => act(createGame(['You', 'Ash'], seed), { type: 'p
 const toFirst = (state: WarotState): WarotState => {
   let now = act(state, { type: 'nextRound' })
   for (;;) {
-    const [seat] = warot.waitingFor(now)
-    if (now.phase !== 'between' || now.players[seat].todo[0].type === 'first') return now
-    now = act(now, now.players[seat].todo[0].type === 'pick' ? { type: 'pick', seat, option: 0 } : { type: 'ready', seat })
+    const seat = now.phase === 'between' ? warot.waitingFor(now).find((each) => now.players[each].todo[0].type !== 'first') : undefined
+    if (seat === undefined) return now
+    now = act(now, legalActions(now, seat).some(({ type }) => type === 'pick') ? { type: 'pick', seat, option: 0 } : { type: 'ready', seat })
   }
 }
 
