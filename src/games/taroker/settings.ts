@@ -103,6 +103,24 @@ export function settingsProblem(settings: GameSettings): string | null {
   return null
 }
 
+/** Reads settings that came from somewhere else. Whatever is missing, damaged or not allowed is as normal, and nothing else is kept. */
+export function readSettings(from: unknown): GameSettings {
+  let settings = STANDARD
+  if (!from || typeof from !== 'object') return settings
+  for (const name of Object.keys(STANDARD) as (keyof GameSettings)[]) {
+    const value = (from as Partial<GameSettings>)[name]
+    if (value === undefined || value === null) continue
+    const changed = { ...settings, [name]: name === 'sky' ? onlySky(value as SkySettings) : value }
+    try {
+      if (!settingsProblem(changed)) settings = changed
+    } catch {
+      // Not settings at all.
+    }
+  }
+  return settings
+}
+const onlySky = ({ way, level, kinds, own }: SkySettings): SkySettings => ({ way, level, kinds, own })
+
 /** The Rituals that are in this game. Without Burdens, those that only make sense with them are not. */
 export const ritualsIn = ({ rituals, ritualsOff, burdens }: GameSettings): RitualId[] =>
   rituals ? RITUAL_IDS.filter((id) => !ritualsOff.includes(id) && !(burdens === 'off' && RITUALS[id].aboutBurdens)) : []

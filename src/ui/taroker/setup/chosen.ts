@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { MAX_PLAYERS, MIN_PLAYERS } from '../../../games/taroker/rules'
-import { settingsProblem, STANDARD, type GameSettings } from '../../../games/taroker/settings'
+import { readSettings, settingsProblem, STANDARD, type GameSettings } from '../../../games/taroker/settings'
 
 /*
  * What was chosen on the setup screen. It is remembered on this device, and a game that is going on keeps what it
@@ -19,27 +19,12 @@ const KEY = 'taroker.setup'
 export function parseChosen(saved: string | null): Chosen {
   try {
     const from = JSON.parse(saved ?? '{}') as Partial<Chosen> | null
-    let settings = STANDARD
-    for (const name of Object.keys(STANDARD) as (keyof GameSettings)[]) {
-      const value = from?.settings?.[name]
-      if (value === undefined || value === null) continue
-      const changed = { ...settings, [name]: value }
-      if (!problemWith(changed)) settings = changed
-    }
     const seats = from?.seats
-    return { seats: typeof seats === 'number' && Number.isInteger(seats) && seats >= MIN_PLAYERS && seats <= MAX_PLAYERS ? seats : NORMAL.seats, settings }
+    return { seats: typeof seats === 'number' && Number.isInteger(seats) && seats >= MIN_PLAYERS && seats <= MAX_PLAYERS ? seats : NORMAL.seats, settings: readSettings(from?.settings) }
   } catch {
     return NORMAL
   }
 }
-function problemWith(settings: GameSettings) {
-  try {
-    return settingsProblem(settings)
-  } catch {
-    return 'Not settings at all'
-  }
-}
-
 // Some browsers block storage in private windows. The choices are then simply forgotten when the page is closed.
 function read(): string | null {
   try {

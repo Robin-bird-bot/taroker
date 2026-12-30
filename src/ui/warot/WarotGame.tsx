@@ -6,12 +6,12 @@ import type { WarotState } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
 import { asset } from '../assets'
 import { useDeckImages } from '../cards/looks'
-import { lasting, stopShows } from '../feel/run'
+import { stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { goBack } from '../router'
 import { useAtTable, withNames } from '../table/people'
 import { useScreen, type Screen } from '../table/screen'
-import { thinkingTime } from '../table/think'
+import { placingTime, thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
 import { CardsScreen } from './between/CardsScreen'
 import { PickScreen } from './between/PickScreen'
@@ -29,8 +29,6 @@ import { useTable } from './useTable'
 import './warot.css'
 import '../feel/tarots.css'
 
-/** The bot puts its opening card down shortly after each of yours. */
-const placingTime = () => lasting(380 + Math.random() * 420)
 /** Long enough to read two cards, if their show was cut short. */
 const READ_PAUSE = 2200
 

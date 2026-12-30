@@ -11,6 +11,7 @@ import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/sc
 import { ALTAR_PLACES, hasAltar, placesIn } from '../../games/taroker/settings'
 import { tarotOf, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
+import { timeFor } from '../../games/taroker/timeUp'
 import type { TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
 import type { EndingInfo } from '../table/Ending'
@@ -368,7 +369,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     banners: view.phase === 'themes' && view.themes === null ? { themes: THEME_TEXTS, chosen: themes } : null,
     altar: altar(view, seen, closed),
     places: placesFor(view),
-    timer: view.settings.timer > 0 ? { seconds: view.settings.timer, turn: turnOf(view) } : null,
+    timer: view.settings.timer > 0 ? { seconds: view.settings.timer, turn: timeFor(view) } : null,
     circle: circle(view),
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: handsOf(view) },
@@ -379,15 +380,6 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     canDiscard: hasSecondHand ? ready : ready && !isTarotOnly && plan.along.length === 0 && (view.hand.length === 0 || (cards.length > 0 && you.discardsLeft > 0)),
     isBusy: busy,
   }
-}
-
-/** What your time is running for: the altar, this step of your turn, or a question that comes at another time. */
-function turnOf({ you, players, round, tiebreak, phase, pending, turn, log }: TarokerScene): string | null {
-  const { isChoosing, played, handsLeft, discardsLeft } = players[you]
-  const isMine = phase === 'playing' && turn === you
-  if (pending ? pending.seat === you && !isMine : false) return `asked ${round} ${tiebreak} ${log.length}`
-  if (phase === 'rituals' && !pending) return isChoosing ? `altar ${round} ${tiebreak}` : null
-  return isMine && (!pending || pending.seat === you) ? `turn ${round} ${tiebreak} ${played.length} ${handsLeft} ${discardsLeft}` : null
 }
 
 /** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */

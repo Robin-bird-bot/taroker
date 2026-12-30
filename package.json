@@ -7,8 +7,8 @@
     "dev": "vite",
     "phone": "vite --host",
     "test": "vitest run",
-    "check": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit && tsc --noEmit -p server",
+    "build": "npm run check && vite build",
     "preview": "vite preview --host",
     "online": "npm run build && wrangler dev",
     "deploy": "npm test && npm run build && wrangler deploy"

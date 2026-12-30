@@ -51,3 +51,12 @@ export function whenTimeIsUp(state: TarokerState, seat: Seat, wanted: TarokerAct
   }
   return null
 }
+
+/** What a player's time is running for: the altar, this step of their turn, or a question that comes at another time. */
+export function timeFor({ you, players, round, tiebreak, phase, pending, turn, log }: Pick<TarokerView, 'you' | 'players' | 'round' | 'tiebreak' | 'phase' | 'pending' | 'turn' | 'log'>): string | null {
+  const { isChoosing, played, handsLeft, discardsLeft } = players[you]
+  const isMine = phase === 'playing' && turn === you
+  if (pending ? pending.seat === you && !isMine : false) return `asked ${round} ${tiebreak} ${log.length}`
+  if (phase === 'rituals' && !pending) return isChoosing ? `altar ${round} ${tiebreak}` : null
+  return isMine && (!pending || pending.seat === you) ? `turn ${round} ${tiebreak} ${played.length} ${handsLeft} ${discardsLeft}` : null
+}

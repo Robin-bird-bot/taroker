@@ -1,0 +1,92 @@
+/**
+ * Shared by the tests: does anything reach a device that its player may not know? Every hidden thing in a game gets a mark, and
+ * then the marks are looked for in what would be sent. What counts as hidden is written down here once more, on purpose
+ * without a look at how the games do it.
+ */
+import type { TableCard } from '../games/taroker/cards'
+import type { LogEntry as TarokerEntry, Player, TarokerState } from '../games/taroker/state'
+import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
+import type { LogEntry as WarotEntry } from '../games/warot/log'
+import type { WarotState } from '../games/warot/state'
+
+const MARK = '§secret'
+let count = 0
+/** The same card with a mark that says where it was. */
+const marked = <Thing extends object>(where: string, thing: Thing): Thing => ({ ...thing, mark: `${MARK} ${where} ${count++}` })
+const all = <Thing extends object>(where: string, things: readonly Thing[]): Thing[] => things.map((thing) => marked(where, thing))
+
+/** Everything in a game of Taroker that `seat` may not know. */
+export function markTaroker(state: TarokerState, seat: number): TarokerState {
+  const { pending, phase, log } = state
+  const isOpen = phase === 'roundEnd' || phase === 'gameOver'
+  const asked = pending?.seat === seat ? pending : null
+  /** Cards on top of someone's draw pile that are being shown to this player. */
+  const shownOf = (whose: number) => (asked?.type === 'cards' && asked.from === whose ? asked.count : 0)
+  const began = log.findLastIndex(({ type }) => type === 'round')
+  const played = (player: Player, whose: number) =>
+    player.played.map((hand) => (hand.faceDown && whose !== seat && !isOpen ? { ...hand, cards: hand.cards.map((each) => ({ ...each, card: marked('face down', each.card) })) } : hand))
+  const players = state.players.map((player, whose): Player => {
+    const mine = whose === seat
+    const draw = player.draw.map((card, i) => (i < shownOf(whose) || (mine && asked) ? card : mine && player.active.length > 0 && i < 8 ? card : marked('draw pile', card)))
+    const common = { draw, played: played(player, whose), tarotDeck: player.tarotDeck.map((id) => `${id}${MARK} deck` as typeof id) }
+    if (mine) return { ...player, ...common, hand: player.hand.map((card) => (card.marks?.blind ? marked('blind', card) : card)), aside: all('own aside', player.aside), away: all('own away', player.away) }
+    return {
+      ...player,
+      ...common,
+      hand: all('hand', player.hand),
+      discards: all('discards', player.discards),
+      aside: all('aside', player.aside),
+      away: all('away', player.away),
+      kept: player.kept.map(() => `${MARK} kept`),
+      sky: { ...player.sky, held: player.sky.held.map(() => `${MARK} held`) },
+    }
+  })
+  const line = (entry: TarokerEntry, at: number): TarokerEntry => {
+    if (!('seat' in entry) || entry.seat === seat) return entry
+    if (entry.type === 'discard') return { ...entry, cards: all('log discard', entry.cards), ...(entry.unseen && { unseen: { [`${MARK} unseen`]: MARK } }) }
+    if (entry.type === 'play') {
+      const isDown = entry.hand.faceDown && at > began && !isOpen
+      return { ...entry, ...(entry.unseen && { unseen: { [`${MARK} unseen`]: MARK } }), hand: isDown ? { ...entry.hand, name: `${MARK} name`, cards: entry.hand.cards.map((each) => ({ ...each, card: marked('log face down', each.card) })) } : entry.hand }
+    }
+    if ('own' in entry && entry.own) {
+      const own = { ...entry.own, cards: all('log own', (entry.own as { cards?: TableCard[] }).cards ?? []), note: `${MARK} own` }
+      return { ...entry, own } as TarokerEntry
+    }
+    return entry
+  }
+  const secrets = pending && pending.seat !== seat && 'options' in pending ? { ...pending, options: pending.options.map(() => `${MARK} option`), ...('memo' in pending && { memo: [`${MARK} memo`] }) } : pending
+  return { ...state, players, log: log.map(line), pending: secrets as TarokerState['pending'] }
+}
+/** The names of others' Tarots, and what is on their altar, cannot carry a mark without upsetting the rules. So these are given names that only they have. */
+export function markHands(state: TarokerState, seat: number): TarokerState {
+  if (state.pending?.seat === seat) return state
+  return {
+    ...state,
+    players: state.players.map((player, whose) => (whose === seat ? player : { ...player, tarots: player.tarots.map((id) => `${id}~${MARK}` as typeof id), usedRituals: [], themes: player.themes && ([MARK] as never) })),
+  }
+}
+
+/** Everything in a game of Warot that `seat` may not know. */
+export function markWarot(state: WarotState, seat: number): WarotState {
+  const { pending, phase } = state
+  const held = (where: string, list: readonly Held[]) => list.map((each) => ({ ...each, card: marked(where, each.card) }))
+  const players = state.players.map((player, whose) => {
+    const judges = phase === 'between' && state.players[seat].todo[0]?.type === 'judge' && whose !== seat
+    const deck = player.deck.map((each, i) => (judges && i < 5 ? each : { ...each, card: marked('deck', each.card) }))
+    if (whose === seat) return { ...player, deck }
+    return { ...player, deck, hand: held('hand', player.hand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
+  })
+  const line = (entry: WarotEntry): WarotEntry => {
+    if (!('seat' in entry) || entry.seat === seat) return entry
+    if (entry.type === 'draw') return { ...entry, cards: entry.cards.map((card) => card && marked('log draw', card)) }
+    if (entry.type === 'play' && !entry.open && entry.card) return { ...entry, card: marked('log play', entry.card) }
+    if (entry.type === 'marked' && entry.card) return { ...entry, card: marked('log marked', entry.card) }
+    if (entry.type === 'armed') return { ...entry, card: marked('log armed', entry.card) }
+    return entry
+  }
+  const quiet = pending?.type === 'choice' && pending.seat !== seat ? { ...pending, what: `${MARK} what` as never } : pending
+  return { ...state, players, log: state.log.map(line), pending: quiet }
+}
+
+/** Every mark in a text, without the number, so that the same leak is listed once. */
+export const marksIn = (text: string) => [...new Set([...text.matchAll(/§secret ?([a-z ]*)/g)].map(([, where]) => where.trim() || 'name'))]
