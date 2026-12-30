@@ -162,6 +162,12 @@
   height: 100%;
 }
 
+.pixel-picture {
+  display: inline-block;
+  width: auto;
+  height: 1em;
+}
+
 /* ---------- The fan ---------- */
 .fan-area {
   position: absolute;

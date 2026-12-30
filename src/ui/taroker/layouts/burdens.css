@@ -15,14 +15,14 @@
 }
 .picture-button:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); }
 
-/* A badge for each Burden, over the lower edge of the portrait */
+/* A badge for each Burden, over the lower part of the portrait */
 .badges {
   --z: calc(2.75 * var(--u));
   position: absolute;
   z-index: 4;
-  left: -10%;
-  right: -10%;
-  bottom: calc(-0.5 * var(--z));
+  left: 0;
+  right: 0;
+  bottom: calc(0.7 * var(--u));
   display: flex;
   justify-content: center;
   gap: calc(0.32 * var(--u));
@@ -55,8 +55,9 @@
   background: #0a0810;
 }
 .sideways .badges { --z: calc(1.75 * var(--u)); }
-/* Upright the name is right under the portrait, so they stand at the top of it */
-.upright .badges { --z: calc(1.95 * var(--u)); top: calc(0.3 * var(--u)); bottom: auto; }
+/* Upright they stand above the portrait on the right. Their Rituals are on the left there */
+.upright .badges { --z: calc(1.95 * var(--u)); left: auto; right: calc(0.8 * var(--u)); bottom: calc(100% + 0.1 * var(--u)); }
+.upright .picture { align-self: stretch; display: flex; justify-content: center; }
 :is(.sideways, .upright) .badges b { font-size: calc(1.05 * var(--f)); }
 
 .suit-mark.swords { color: #ffffff; }

@@ -1,91 +1,69 @@
 import { useEffect, type CSSProperties } from 'react'
 import { GAME_INFO, GAMES, TAROTS, type Game } from '../data'
+import { nameOf } from '../engine/people'
 import { Card } from './cards/Card'
-import { Lettering } from './Lettering'
-import { go } from './router'
+import { Night, useRollOpen } from './door/Night'
+import { sound } from './feel/sound'
+import { go, type Route } from './router'
 import { forgetDropped, useDroppedSaves } from './saves'
-import * as taroker from './taroker/store'
-import * as warot from './warot/store'
+import { COLORS, useMyPeople } from './table/people'
+import { Portrait } from './table/Portrait'
 
-const FANS: Record<Game, string[]> = {
-  taroker: ['high-priestess', 'magician', 'fool'],
-  warot: ['death', 'justice', 'world'],
-}
+const FANS: Record<Game, number[]> = { taroker: [18, 1, 19], warot: [7, 16, 13] }
+const GAME_COLORS: Record<Game, string> = { taroker: '#6f8fe8', warot: '#d9554a' }
 
-/** The stepped line where the two halves meet, running from top right to bottom left. */
-const STEPS = 12
-const steps = Array.from({ length: STEPS }, (_, i) => ({
-  in: `calc(var(--stair) * ${STEPS - 1 - i})`,
-  from: `${(i / STEPS) * 100}%`,
-  to: `${((i + 1) / STEPS) * 100}%`,
-}))
-const down = steps.map((step) => `${step.in} ${step.from}, ${step.in} ${step.to}`).join(', ')
-/** The same line lying down, for when the halves are above each other. */
-const across = steps.map((step) => `${step.from} ${step.in}, ${step.to} ${step.in}`).join(', ')
-const seam = {
-  '--stairs': `polygon(${down}, 100% 100%, 100% 0)`,
-  '--stairs-across': `polygon(${across}, 100% 100%, 0 100%)`,
-} as CSSProperties
-
-function Fan({ game }: { game: Game }) {
-  return (
-    <div className="fan" aria-hidden="true">
-      {FANS[game].map((id) => {
-        const tarot = TAROTS[game].find((card) => card.id === id)!
-        return <Card key={id} item={{ kind: 'tarot', id, tarot }} game={game} showText={false} decorative />
-      })}
-    </div>
-  )
-}
-
+/** The first screen: both games, who you are, and a way into a friend's room. */
 export function MainMenu() {
-  const canContinue = { taroker: taroker.useCanContinue(), warot: warot.useCanContinue() }
-  const dropped = useDroppedSaves()
   // The message has been read once this screen is left.
   useEffect(() => () => forgetDropped(), [])
-  const play = (game: Game, isNew: boolean) => {
-    // Taroker has settings to choose first, and its game goes on until the new one begins. Warot deals at once.
-    if (game === 'taroker') return go({ screen: 'play', game, ...((isNew || !canContinue.taroker) && { setup: 'all' }) })
-    if (isNew) warot.leaveGame()
-    go({ screen: 'play', game })
+  return <Night title="Taroker and Warot">{() => <FrontDoor />}</Night>
+}
+
+function FrontDoor() {
+  const box = useRollOpen<HTMLDivElement>()
+  const [you] = useMyPeople()
+  const dropped = useDroppedSaves()
+  const to = (route: Route) => () => {
+    sound.pick(3)
+    go(route)
   }
   return (
-    <main className="menu">
-      <h1 className="sr-only">Taroker and Warot</h1>
-      <div className="halves" style={seam}>
+    <div ref={box} className="door">
+      <div className="door-games">
         {GAMES.map((game) => (
-          <section key={game} className={`half ${game}`}>
-            <Lettering as="h2" className="half-name" parts={[`${game}/_game`]} label={GAME_INFO[game].name} />
-            <p className="half-subtitle">{GAME_INFO[game].subtitle}</p>
-            <p className="half-line">{GAME_INFO[game].line}</p>
-            <Fan game={game} />
-            <div className="half-play">
-              <button className="btn btn-main" onClick={() => play(game, false)}>
-                {canContinue[game] ? 'Continue' : 'Play'}
-                <span className="sr-only"> {GAME_INFO[game].name}</span>
-              </button>
-              {canContinue[game] && (
-                <button className="btn" onClick={() => play(game, true)}>
-                  New game<span className="sr-only"> of {GAME_INFO[game].name}</span>
-                </button>
-              )}
-            </div>
-          </section>
+          <button key={game} className="door-game" style={{ '--c': GAME_COLORS[game] } as CSSProperties} onClick={to({ screen: 'how', game })}>
+            <b>{GAME_INFO[game].name}</b>
+            <span className="door-cards" aria-hidden="true">
+              {FANS[game].map((number, i) => {
+                const tarot = TAROTS[game][number]
+                return (
+                  <span key={tarot.id} style={{ rotate: `${(i - 1) * 7}deg`, translate: `0 ${Math.abs(i - 1) * 4}%` }}>
+                    <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game={game} showText={false} decorative />
+                  </span>
+                )
+              })}
+            </span>
+          </button>
         ))}
       </div>
+      <div className="door-pair">
+        <button className="door-small" style={{ '--c': COLORS[you.color] } as CSSProperties} onClick={to({ screen: 'you' })}>
+          <Portrait person={you} />
+          <b>{nameOf(you)}</b>
+        </button>
+        <button className="door-small" style={{ '--c': '#3fc79a' } as CSSProperties} onClick={to({ screen: 'join' })}>
+          <b>Join a Room</b>
+        </button>
+      </div>
       {dropped.length > 0 && (
-        <p className="menu-note" role="status">
+        <p className="door-note" role="status">
           Your saved game of {dropped.map((game) => GAME_INFO[game].name).join(' and ')} was from an older version and could not be kept.
         </p>
       )}
-      <nav className="menu-bar">
-        <button className="btn" onClick={() => go({ screen: 'cards', game: 'taroker', set: 'tarots' })}>
-          Cards
-        </button>
-        <button className="btn" onClick={() => go({ screen: 'settings' })}>
-          Settings
-        </button>
+      <nav className="door-more">
+        <button onClick={to({ screen: 'cards', game: 'taroker', set: 'tarots' })}>Cards</button>
+        <button onClick={to({ screen: 'settings' })}>Settings</button>
       </nav>
-    </main>
+    </div>
   )
 }

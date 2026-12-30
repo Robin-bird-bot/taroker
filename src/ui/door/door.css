@@ -1,0 +1,218 @@
+/* The front door and the room, as in design/feel/front-door-and-room.css. It uses the sky, windows and buttons of the
+   setup screen. */
+
+.door {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+  width: calc(112 * var(--u));
+}
+.door-games,
+.door-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(2 * var(--u));
+}
+.setup :is(.door-game, .door-small) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--c) 13%, #0d0e19);
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) color-mix(in srgb, var(--c) 62%, #0d0e19), 0 0 0 calc(0.35 * var(--u)) #05050b;
+  text-transform: none;
+}
+.setup .door-game {
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  height: calc(46 * var(--u));
+  padding: calc(2 * var(--u));
+}
+.setup .door-small {
+  gap: calc(2 * var(--u));
+  height: calc(12.4 * var(--u));
+}
+:is(.door-game, .door-small) > b {
+  color: color-mix(in srgb, var(--c) 35%, #fff6e6);
+  font: calc(7 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.door-small > b { font-size: calc(3.6 * var(--f)); }
+.door-small .portrait {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+}
+.door-cards { display: flex; justify-content: center; }
+.door-cards > span {
+  --card-w: 100%;
+  width: calc(11.5 * var(--u));
+  margin: 0 calc(-0.6 * var(--u));
+}
+.door-more {
+  display: flex;
+  justify-content: center;
+  gap: calc(1.4 * var(--u));
+}
+.setup .door-more button {
+  position: relative;
+  padding: calc(1.1 * var(--f)) calc(1.8 * var(--f));
+}
+.setup .door-more button::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2)) 0;
+}
+.door-note {
+  text-align: center;
+  font: calc(1.65 * var(--f)) / 1.35 DotGothic, monospace;
+  color: var(--dim);
+}
+.door > header {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.door > header .setup-back { position: absolute; left: 0; }
+.door h2 {
+  color: #fff6e6;
+  font: calc(6 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+
+/* People at a table without a game: the edge under them is all there is of it */
+.seated {
+  display: flex;
+  justify-content: center;
+  border-bottom: calc(0.7 * var(--u)) solid color-mix(in srgb, var(--c) 62%, #0d0e19);
+}
+.seated .sitter { margin: 0 calc(-2.2 * var(--u)); }
+.setup .sitter { background: none; }
+
+.setup.sideways .door { gap: calc(1.4 * var(--u)); width: calc(101 * var(--u)); }
+.setup.sideways .door-game { height: calc(24 * var(--u)); gap: calc(1.6 * var(--u)); }
+.setup.sideways .how .door-game { height: calc(27 * var(--u)); }
+.setup.sideways .door-game > b { font-size: calc(4.2 * var(--f)); }
+.setup.sideways .door-cards > span { width: calc(7.6 * var(--u)); }
+.setup.sideways .door-small { height: calc(8.4 * var(--u)); }
+.setup.sideways .door-small > b { font-size: calc(2.8 * var(--f)); }
+.setup.sideways .door-small .portrait { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
+.setup.sideways .door h2 { font-size: calc(4 * var(--f)); }
+
+.setup.upright .door { width: calc(48.9 * var(--u)); }
+.setup.upright .door-games { grid-template-columns: minmax(0, 1fr); }
+.setup.upright .door-game {
+  flex-direction: row;
+  justify-content: space-between;
+  height: calc(28 * var(--u));
+  padding: 0 calc(2.4 * var(--u));
+}
+.setup.upright .door-game > b { font-size: calc(4.6 * var(--f)); }
+.setup.upright .door-cards > span { width: calc(8 * var(--u)); }
+.setup.upright .door-small > b { font-size: calc(2.7 * var(--f)); }
+.setup.upright .door-small .portrait { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
+.setup.upright .how .door-game {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--u);
+  height: calc(30 * var(--u));
+}
+.setup.upright .how .door-game > b { font-size: calc(3.9 * var(--f)); }
+.setup.upright .how > header { gap: calc(1.4 * var(--u)); }
+.setup.upright .how > header .setup-back { position: relative; justify-self: start; }
+.setup.upright .seated .sitter { margin: 0 calc(-1.8 * var(--u)); }
+
+/* ---------- You, and choosing a character ---------- */
+.your-name {
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  text-transform: uppercase;
+}
+.your-name input {
+  flex: 1;
+  min-width: 0;
+  padding: calc(1.1 * var(--f)) calc(1.2 * var(--f));
+  border: 0;
+  background: #07070f;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--edge);
+  color: var(--paper);
+  /* A phone zooms in on a field with letters smaller than this */
+  font: max(16px, calc(3 * var(--f))) / 1 Alagard, DotGothic, serif;
+}
+.your-name input:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); }
+.your-name input::placeholder { color: #6d7196; }
+.who-picker {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2.4 * var(--u));
+}
+.who-now {
+  position: sticky;
+  top: 0;
+  flex: 0 0 calc(27 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+}
+.who-now > b {
+  color: var(--c);
+  font: calc(2.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.seat-edge { border-bottom: calc(0.6 * var(--u)) solid var(--c); }
+.who-colors { display: flex; gap: var(--u); }
+.setup .who-colors button {
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+  background: var(--k);
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
+}
+.setup .who-colors button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 calc(0.9 * var(--u)) var(--paper); }
+.setup .who-now .setup-choices button { padding: calc(0.9 * var(--f)) calc(1 * var(--f)); font-size: calc(1.3 * var(--f)); }
+.who-all {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: calc(1.1 * var(--u));
+  padding: calc(0.6 * var(--u));
+}
+.setup .who-all button { background: none; box-shadow: none; }
+.who-all .portrait { width: 100%; height: auto; aspect-ratio: 1; }
+.setup .who-all button[aria-pressed='true'] { outline: calc(0.45 * var(--u)) solid var(--paper); }
+.sideways .who-now { flex-basis: calc(21 * var(--u)); gap: var(--u); }
+.setup.sideways .who-colors button { width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); }
+.sideways .who-all { grid-template-columns: repeat(8, 1fr); gap: calc(0.8 * var(--u)); }
+.upright .who-picker { flex-direction: column; align-items: center; }
+.upright .who-now { position: static; flex-basis: auto; }
+.upright .who-all { grid-template-columns: repeat(5, 1fr); width: 100%; }
+
+/* ---------- The code of a room ---------- */
+.code {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: calc(1.4 * var(--u));
+}
+.code i {
+  display: grid;
+  place-items: center;
+  width: calc(11 * var(--u));
+  height: calc(13 * var(--u));
+  background: #07070f;
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--edge);
+  color: #fff6e6;
+  font: calc(9 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+.code i.on { box-shadow: inset 0 0 0 calc(0.45 * var(--u)) var(--c); }
+.code.wrong i { box-shadow: inset 0 0 0 calc(0.45 * var(--u)) #ff5648; }
+.code.busy i { opacity: 0.6; }
+.code input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.join .setup-page { padding: calc(5 * var(--u)) 0 calc(2.4 * var(--u)); }
+.sideways .join .setup-page { padding: calc(1.4 * var(--u)) 0 0; }
+.join .door-note { min-height: calc(1.35 * 1.65 * var(--f)); }
+.upright .code i { width: calc(9.4 * var(--u)); height: calc(11.4 * var(--u)); font-size: calc(7.6 * var(--u)); }
+.setup.upright .how h2 { font-size: calc(5 * var(--f)); }

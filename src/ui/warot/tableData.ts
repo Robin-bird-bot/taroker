@@ -9,12 +9,14 @@ import type { WarotAction } from '../../games/warot/rules'
 import { asItem, cardName, type AnyCard } from '../cards/catalogue'
 import type { FanCard } from '../table/Fan'
 import { inOrder } from '../table/order'
+import type { Person } from '../../engine/people'
+import { awayAt, colorOf, personAt, type Guest } from '../table/people'
 import type { EndingInfo } from '../table/Ending'
 import type { Screen } from '../table/screen'
 import { changeInfo, offerInfo, perkInfo, perkName, tarotInfo, tarotName, type ChangeInfo, type OfferInfo, type PerkInfo, type TarotInfo } from './info'
 import { lookText, PLAIN, type CardLook } from './pieces/looks'
 import { newest } from './logData'
-import { COLORS, endReason, fightText, laneName, lastShown, theCard } from './words'
+import { endReason, fightText, laneName, lastShown, theCard } from './words'
 
 /*
  * Everything a Warot table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
@@ -80,6 +82,10 @@ export interface TableLane {
 export interface TablePlayer {
   name: string
   color: string
+  /** Which character they are, for their portrait. */
+  person: Person
+  /** Online: their connection is gone, or the computer plays for them because of that. */
+  away: Guest['away']
   isTurn: boolean
   cardsInHand: number
   cardsInDeck: number
@@ -344,7 +350,9 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     const lost = extra?.lane === 'lost' && extra.side === (seat === you ? 'you' : 'them') ? view.players[seat].lost.slice(0, -1) : view.players[seat].lost
     return {
       name,
-      color: COLORS[seat],
+      color: colorOf(seat),
+      person: personAt(seat),
+      away: awayAt(seat),
       isTurn: view.phase === 'playing' && view.turn === seat,
       cardsInHand,
       cardsInDeck,

@@ -7,6 +7,11 @@ const SETUP_PAGES = ['players', 'rules', 'tarots', 'rituals', 'sky'] as const
 export type SetupPage = (typeof SETUP_PAGES)[number]
 export type Route =
   | { screen: 'menu' }
+  /** Alone or with friends. */
+  | { screen: 'how'; game: Game }
+  /** Your name and character. */
+  | { screen: 'you' }
+  | { screen: 'join' }
   | { screen: 'settings' }
   /** With `setup`, Taroker's settings for a new game: all windows, or the page of one of them. */
   | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
@@ -16,7 +21,8 @@ const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 
 export function parseRoute(hash: string): Route {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'settings') return { screen }
+  if (screen === 'settings' || screen === 'you' || screen === 'join') return { screen }
+  if (screen === 'how' && isGame(game)) return { screen, game }
   if (screen === 'play' && isGame(game)) return game === 'taroker' && set === 'setup' ? { screen, game, setup: SETUP_PAGES.find((page) => page === card) ?? 'all' } : { screen, game }
   if (screen === 'cards') {
     return {
@@ -31,7 +37,8 @@ export function parseRoute(hash: string): Route {
 
 export function routePath(route: Route): string {
   if (route.screen === 'menu') return '#/'
-  if (route.screen === 'settings') return '#/settings'
+  if (route.screen === 'settings' || route.screen === 'you' || route.screen === 'join') return `#/${route.screen}`
+  if (route.screen === 'how') return `#/how/${route.game}`
   if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')
   return ['#/cards', route.game, route.set, route.card].filter(Boolean).join('/')
 }

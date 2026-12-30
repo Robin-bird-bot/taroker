@@ -1,4 +1,7 @@
 import { lazy, Suspense } from 'react'
+import { How } from './door/How'
+import { Join } from './door/Join'
+import { You } from './door/You'
 import { Gallery } from './Gallery'
 import { MainMenu } from './MainMenu'
 import { useRoute } from './router'
@@ -24,6 +27,12 @@ function Screen() {
   switch (route.screen) {
     case 'menu':
       return <MainMenu />
+    case 'how':
+      return <How game={route.game} onFriends={() => {}} />
+    case 'you':
+      return <You />
+    case 'join':
+      return <Join onCode={async () => 'There is no such room'} />
     case 'play':
       return route.game === 'taroker' ? <TarokerGame setup={route.setup} /> : <WarotGame />
     case 'cards':

@@ -4,9 +4,6 @@ import type { Spared } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
 import { playingCardName } from '../cards/catalogue'
 
-/** By seat: you purple, Ash orange. */
-export const COLORS = ['#b98aff', '#e8843c']
-
 const LANE_NAMES = ['left', 'middle', 'right']
 /** "left lane". With four lanes there is no middle, so they are numbered. */
 export const laneName = (lane: number, count: number) => (count === 3 ? `${LANE_NAMES[lane]} lane` : `lane ${lane + 1}`)

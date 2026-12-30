@@ -6,6 +6,7 @@ import { costOf } from '../../../games/warot/tasks'
 import { USES } from '../../../games/warot/uses'
 import type { HeldCard, SeenCard } from '../../../games/warot/view'
 import { inkOf, piecesOf, poof } from '../../feel/blasts'
+import { leanIn } from '../../feel/emblem'
 import { burnHand, drawIn, float, kick, mend, popTop, putDown, shake } from '../../feel/moves'
 import { ring } from '../../feel/particles'
 import { begin, dress, frames, level, move, nap, settle, soft } from '../../feel/run'
@@ -17,7 +18,7 @@ import { flip, fly } from './clash'
 import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
 import { perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
-import { cardIn, handPose, inFan, isEnded, laneOf, light, LINES, ownedTarot, pileOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
+import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
 
 /*
  * What happened in Warot, played out on the table. Each show gets the view from before a move and the one after it,
@@ -159,7 +160,8 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
     case 'play': {
       const pose = entry.seat === to.you ? handPose(t) : theirHand()
       t.show(t.outcome())
-      await putDown(laneOf(sideOf(entry.seat), entry.lane), pose, LINES[sideOf(entry.seat)])
+      if (entry.seat !== to.you) leanIn(find('.rival .portrait'), sideColor('them'))
+      await putDown(laneOf(sideOf(entry.seat), entry.lane), pose, sideColor(sideOf(entry.seat)))
       if (entry.seat === to.you) await entrance(t, [entry.lane])
       return true
     }
@@ -287,7 +289,7 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
     if (lane < 0) continue
     const pose = side === 'you' ? handPose(t) : theirHand()
     t.show(to.phase === 'playing' ? t.outcome() : to)
-    begin(putDown(laneOf(side, lane), pose, LINES[side]))
+    begin(putDown(laneOf(side, lane), pose, sideColor(side)))
   }
   if (to.phase !== 'playing') return
   // Both sides are ready: every card knocks on the table once, and the round begins.
@@ -306,7 +308,7 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
     sound.thud(lane * 2, 0.8)
     shake(0.9)
   }
-  ring(tableMiddle(), LINES.you, 90, 2)
+  ring(tableMiddle(), sideColor('you'), 90, 2)
   await nap(200)
   await entrance(t, lanes)
   const turn = news.findIndex(({ type }) => type === 'turn')

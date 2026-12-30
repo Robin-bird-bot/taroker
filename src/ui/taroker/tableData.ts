@@ -20,7 +20,8 @@ import type { Screen } from '../table/screen'
 import { nextWantOf, tarotWants, WANTS_PLAYER, wantsOf } from './wants'
 import { choice, face, pointing, ritualWorker, skyWorker, tarotFace, type NamedCard, type TableChoice, type Worker } from './choices'
 import { burdenInfo, burdenLines, lookOf, type BurdenInfo, type BurdenLine, type CardLook } from './burdens'
-import { COLORS } from './colors'
+import type { Person } from '../../engine/people'
+import { awayAt, colorOf, personAt, type Guest } from '../table/people'
 import { handInOrder } from './handOrder'
 import { canHide, isSky, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type PowerId, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
@@ -92,6 +93,10 @@ export interface TablePlayer {
   name: string
   /** Each player has their own colour, on their portrait and their hands. */
   color: string
+  /** Which character they are, for their portrait. */
+  person: Person
+  /** Online: their connection is gone, or the computer plays for them because of that. */
+  away: Guest['away']
   score: number
   /** Rounds won, one star each. */
   wins: number
@@ -156,7 +161,7 @@ export interface CircleData {
   label: string
   /** Everyone is ready, and what they picked is being shown. */
   isShowing: boolean
-  seats: { seat: number; name: string; color: string; isYou: boolean; isReady: boolean; isPicker: boolean; rituals: RitualInPlay[] }[]
+  seats: { seat: number; name: string; color: string; person: Person; isYou: boolean; isReady: boolean; isPicker: boolean; rituals: RitualInPlay[] }[]
 }
 
 /** The five themes, while you choose which of them go in your Tarot deck. */
@@ -307,7 +312,9 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       gains: gains.map(({ ritual, sky, points }) => (ritual === undefined ? { key: sky, name: skyCard(sky).name, points } : { key: `${ritual}`, name: ritualName(ritual), ritual: ritualCard(ritual), points })),
       burdens: burdenInfo(view.players[seat]),
       trouble: burdenLines(view.players[seat]),
-      color: COLORS[seat],
+      color: colorOf(seat),
+      person: personAt(seat),
+      away: awayAt(seat),
       hands: played.map((hand, index) => tableHand(view, seat, index, hand)),
       isYou: seat === view.you,
       isTurn: !isOver && ((view.phase === 'rituals' || view.phase === 'themes') && !view.pending ? view.players[seat].isChoosing : (view.pending?.seat ?? view.turn) === seat),
@@ -432,7 +439,8 @@ function circle(view: TarokerScene): CircleData | null {
     seats: seats.map((seat) => ({
       seat,
       name: players[seat].name,
-      color: COLORS[seat],
+      color: colorOf(seat),
+      person: personAt(seat),
       isYou: seat === you,
       isReady: !players[seat].isChoosing,
       isPicker: view.picker === seat,
@@ -507,7 +515,7 @@ function ending(view: TarokerScene): EndingInfo | null {
   if (seats.length === 0) return { won: null, isGame, note: more, ...(isGame && { isNobody: true as const }) }
   const nameOf = (seat: number) => players[seat].name
   const winners = seats.map((seat) => ({
-    seat, name: nameOf(seat), color: COLORS[seat], score: players[seat].score, stars: Math.min(goal, players[seat].wins),
+    seat, name: nameOf(seat), color: colorOf(seat), score: players[seat].score, stars: Math.min(goal, players[seat].wins),
     // A tiebreak decides the game, and gives no star. After the last round, whoever is ahead may not have won it.
     fresh: last?.type === 'roundEnd' ? Math.max(0, last.given[seat]) : 0,
   }))

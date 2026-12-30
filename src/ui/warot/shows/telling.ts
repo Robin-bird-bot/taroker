@@ -12,10 +12,11 @@ import { later, level, move, soft } from '../../feel/run'
 import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
+import { colorOf, mySeat } from '../../table/people'
 import type { Lane, Side, Spot as LanePlace, WarotScene } from '../tableData'
 
-/** You are purple, Ash is orange. */
-export const LINES: Record<Side, string> = { you: '#b98aff', them: '#e8843c' }
+/** The colour of the player on that side. */
+export const sideColor = (side: Side) => colorOf(side === 'you' ? mySeat() : 1 - mySeat())
 
 export const laneOf = (side: Side, lane: LanePlace) => find(`[data-key="${side}-${lane}"]`)!
 export const pileOf = (side: Side, kind: 'deck' | 'lost') => find(`[data-pile="${side}-${kind}"]`)

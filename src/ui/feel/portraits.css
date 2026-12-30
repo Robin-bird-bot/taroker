@@ -1,0 +1,92 @@
+/* The people at the table, as in design/feel/portraits.css. */
+
+.square-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: no-repeat 0 0 / 2200% 700%;
+  image-rendering: pixelated;
+}
+
+/* The sheet has a row for the body, for the head, and two for loose parts. Everything moves by whole pixels of the picture */
+.portrait.sitter {
+  position: relative;
+  width: var(--wide);
+  height: var(--tall);
+  border: 0;
+  clip-path: inset(-80% -60% 0 -60%); /* they lean in behind the edge of the table */
+}
+.folk { position: absolute; inset: 0; }
+.folk > i {
+  position: absolute;
+  inset: 0;
+  background: var(--sheet) no-repeat var(--across) 0 / 2200% 2800%;
+  image-rendering: pixelated;
+}
+.folk > i:nth-child(1) { background-position-y: calc(var(--row) / 27 * 100%); }
+.folk > i:nth-child(2) {
+  background-position-y: calc((var(--row) + 1) / 27 * 100%);
+  animation: folk-head 3.8s steps(1) var(--wait) infinite;
+}
+.folk > i:nth-child(3) {
+  background-position-y: calc((var(--row) + 2) / 27 * 100%);
+  animation: folk-part 3.2s steps(1) calc(var(--wait) - 1s) infinite;
+}
+.folk > i:nth-child(4) {
+  background-position-y: calc((var(--row) + 3) / 27 * 100%);
+  animation: folk-part 3.6s steps(1) calc(var(--wait) - 2.4s) infinite;
+}
+@keyframes folk-head {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 calc(-1 * var(--pixel)); }
+}
+@keyframes folk-part {
+  0%, 100% { translate: 0 0; }
+  25%, 75% { translate: 0 calc(-1 * var(--pixel)); }
+  50% { translate: 0 calc(-2 * var(--pixel)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folk > i { animation: none; }
+}
+.still .folk > i { animation: none; }
+
+/* A Burden only shows on the character, so it is cut out with the shape of the four parts */
+.folk-burdens {
+  --cut: var(--sheet) var(--across);
+  position: absolute;
+  inset: 0;
+  mask:
+    var(--cut) 0% / 2200% 2800% no-repeat, var(--cut) 3.7037% / 2200% 2800% no-repeat,
+    var(--cut) 7.40741% / 2200% 2800% no-repeat, var(--cut) 11.1111% / 2200% 2800% no-repeat;
+  image-rendering: pixelated;
+}
+.folk-burdens .on-face {
+  inset: auto;
+  left: 50%;
+  bottom: 0;
+  width: var(--tall);
+  height: var(--tall);
+  translate: -50% 0;
+}
+
+/* An outline that follows the character: whose turn it is, and who can be aimed at */
+.outlined .folk {
+  --o: calc(0.24 * var(--u));
+  filter: drop-shadow(var(--o) 0 0 var(--around)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--around)) drop-shadow(0 calc(-1 * var(--o)) 0 var(--around));
+}
+/* Nobody is there just now */
+.away .folk { filter: grayscale(1) brightness(0.42); }
+
+/* Their own little picture rises beside them when they play a hand */
+.emblem {
+  position: fixed;
+  z-index: 40;
+  background: no-repeat 0 0 / 2200% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.emblem-bit {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+}

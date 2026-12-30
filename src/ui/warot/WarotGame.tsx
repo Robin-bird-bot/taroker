@@ -9,6 +9,7 @@ import { useDeckImages } from '../cards/looks'
 import { lasting, stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { goBack } from '../router'
+import { useAtTable, withNames } from '../table/people'
 import { useScreen, type Screen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -80,7 +81,8 @@ function Playing({ state, order }: { state: WarotState; order: string[] }) {
   const [box, screen] = useScreen()
   /** What is over the table: a panel, or all of a player's Tarots. */
   const [open, setOpen] = useState<{ panel: PanelName } | { tarots: Side } | null>(null)
-  const latest: WarotScene = useMemo(() => warot.viewFor(state, YOU), [state])
+  const people = useAtTable()
+  const latest: WarotScene = useMemo(() => withNames(warot.viewFor(state, YOU)), [state, people])
   const { view, busy } = useShow(latest, playWarot)
 
   // The bot waits until everything has been shown, and while something covers the table, so no move is missed.

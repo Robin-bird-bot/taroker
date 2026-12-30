@@ -27,7 +27,7 @@ export function Circle({ circle, screen, onLook }: { circle: CircleData; screen:
       <i className="circle-ring" style={{ ...boxStyle(layout.circle), backgroundImage: `url("${ritualArt('circle')}")` }} />
       <i className="circle-portal" style={{ ...boxStyle(layout.portal), backgroundImage: `url("${ritualArt('orb')}")` }} />
       <ul>
-        {circle.seats.map(({ seat, name, color, isYou, isReady, isPicker, rituals }) => {
+        {circle.seats.map(({ seat, name, color, person, isYou, isReady, isPicker, rituals }) => {
           const index = others.findIndex((other) => other.seat === seat)
           const [x, y] = isYou ? layout.you : layout.others[index]
           return (
@@ -38,7 +38,7 @@ export function Circle({ circle, screen, onLook }: { circle: CircleData; screen:
               style={{ '--c': color, '--item': u(layout.item), '--size': u(layout.portrait), left: u(x), top: u(y) } as CSSProperties}
             >
               <span className="circle-player">
-                <Portrait />
+                <Portrait person={person} />
                 <b>{name}</b>
                 <i className="circle-dots" role="img" aria-label={isReady ? 'Ready' : 'Still choosing'}>
                   <u />

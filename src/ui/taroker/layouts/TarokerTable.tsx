@@ -11,7 +11,8 @@ import { LOW } from '../../table/fanLayout'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { Pile } from '../../table/Pile'
-import { screenStyle } from '../../table/screen'
+import { PixelPicture } from '../../table/PixelPicture'
+import { screenStyle, type Screen } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
 import { thumb, useThumb } from '../../table/thumb'
 import { TurnTimer } from '../../table/TurnTimer'
@@ -225,9 +226,9 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {data.sky && <TableSky key={data.sky.id} sky={data.sky} number={data.skyNumber} screen={screen} />}
       {data.sky && data.sky.border !== 'plain' && <TableBorder key={`border-${data.sky.id}`} sky={data.sky} screen={screen} />}
       <ul className="seats" style={place}>
-        {players.map((player) => {
+        {players.map((player, i) => {
           const key = `seat-${player.seat}`
-          return <Seat key={player.seat} player={player} target={aiming?.targets.includes(key) ? key : undefined} isHot={isHot(key)} onLook={look} />
+          return <Seat key={player.seat} player={player} place={i} screen={screen} target={aiming?.targets.includes(key) ? key : undefined} isHot={isHot(key)} onLook={look} />
         })}
       </ul>
       <div ref={table} onScroll={() => showAsked()} className={`columns ${goesOnHands ? 'aiming' : ''}`} style={{ ...place, top: u(AREA[screen.shape].top), bottom: u(AREA[screen.shape].bottom) }}>
@@ -444,14 +445,17 @@ function targetBoxes(unit: number): Box[] {
   })
 }
 
-function Seat({ player, target, isHot, onLook }: { player: TablePlayer; target?: string; isHot: boolean; onLook: OnLook }) {
-  const { name, color, score, wins, goal, won, rituals, burdens, trouble, isYou, isTurn, isWinner, isOut } = player
-  const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot'].filter(Boolean).join(' ')
+function Seat({ player, place, screen, target, isHot, onLook }: { player: TablePlayer; place: number; screen: Screen; target?: string; isHot: boolean; onLook: OnLook }) {
+  const { name, color, score, wins, goal, won, rituals, away, isYou, isTurn, isWinner, isOut } = player
+  const classes = ['seat', isYou && 'you', isTurn && 'turn', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot', away === 'lost' && 'away', (isTurn || isWinner || target) && 'outlined'].filter(Boolean).join(' ')
   return (
     <li data-seat={player.seat} data-target={target} className={classes} style={{ '--c': color } as CSSProperties}>
-      <Picture name={name} burdens={burdens} why={trouble} onLook={onLook} />
+      <Picture player={player} place={place} screen={screen} onLook={onLook} />
       <div className="who">
-        <h2>{name}</h2>
+        <h2>
+          <span>{name}</span>
+          {away && <PixelPicture name={away === 'lost' ? 'plug' : 'chip'} label={away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
+        </h2>
         <b className="seat-score">{score}</b>
         <Wins name={name} wins={wins} goal={goal} won={won} onLook={onLook} />
         {/* Yours are at the bottom left, where they are larger */}

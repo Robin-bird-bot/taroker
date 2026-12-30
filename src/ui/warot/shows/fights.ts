@@ -16,7 +16,7 @@ import { fightText } from '../words'
 import { breakUp, clearShades, driveOn, flip, fly, strike, toBase, unflip, weight } from './clash'
 import { flash } from './drawing'
 import { hang, rollDice, scales } from './tarots'
-import { cardIn, flare, laneOf, light, LINES, pileOf, tableMiddle, theirHand, type Telling } from './telling'
+import { cardIn, flare, laneOf, light, sideColor, pileOf, tableMiddle, theirHand, type Telling } from './telling'
 
 /* Fights, from the arrow to the last piece on the pile. */
 
@@ -42,7 +42,7 @@ export async function sendJustice(t: Telling, seat: number) {
   const top = topOf(pileOf(side, 'lost'))
   t.change({ ...t.to, say: seat === t.to.you ? undefined : '' })
   const from = top ? { x: top.middle[0], y: top.middle[1], wide: top.wide, lean: 0, tall: 1.4 } : theirHand()
-  await putDown(laneOf(side, 'lost'), from, LINES[side])
+  await putDown(laneOf(side, 'lost'), from, sideColor(side))
 }
 
 /** Two cards meet: everything up to the moment when it is clear who dies. */
@@ -78,7 +78,7 @@ async function clash(t: Telling, { seat, lane, target }: Meeting & { lane: LaneP
   }
 
   const wasAimed = isYou && aimedFor() > 120
-  if (!wasAimed) aimAt(mover, hit, isYou ? LINES.you : '#ff5a4a')
+  if (!wasAimed) aimAt(mover, hit, isYou ? sideColor('you') : '#ff5a4a')
   await nap(!isYou ? 650 : wasAimed ? 60 : window.matchMedia('(hover: none)').matches ? 460 : 150)
   aimOff()
   sound.flick()

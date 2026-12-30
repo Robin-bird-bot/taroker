@@ -12,7 +12,6 @@ import { isTarot } from './picks'
 /** The person at this device. Everyone else at the table is a bot for now. */
 export const YOU = 0
 const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
-export const opponentNames = (count: number) => NAMES.slice(1, count + 1)
 
 /** What is kept on the device. Raise the version when any of it changes shape. */
 interface Saved {

@@ -9,7 +9,8 @@ import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
 import { FACE } from '../burdens'
-import { COLORS } from '../colors'
+import { colorOf, personAt } from '../../table/people'
+import { squareStyle } from '../../table/Portrait'
 import { burdenArt } from '../pieces'
 import type { TarokerScene } from '../tableData'
 import { burdenName, themeCard } from '../words'
@@ -148,10 +149,17 @@ export async function receive(scene: TarokerScene, set: SetScene, notes: Note[])
   const whole = prop('receiving', table)
   const columns = seats.map((seat, i) => {
     const box = document.createElement('div')
-    box.style.cssText = `left:${u(width / 2 + (i - seats.length / 2) * column)};top:${u(top)};width:${u(column)};--c:${COLORS[seat]};--banner:${u(banner)};--portrait:${picture}`
+    box.style.cssText = `left:${u(width / 2 + (i - seats.length / 2) * column)};top:${u(top)};width:${u(column)};--c:${colorOf(seat)};--banner:${u(banner)};--portrait:${picture}`
     const cloth = document.createElement('i')
     cloth.className = 'banner-figure'
-    const face = portrait(seat)?.cloneNode(true) as HTMLElement
+    // Their square picture, already with the Burden that shows on them now.
+    const face = document.createElement('div')
+    face.className = 'portrait'
+    const square = document.createElement('i')
+    square.className = 'square-face'
+    const { backgroundImage, backgroundPosition } = squareStyle(personAt(seat))
+    Object.assign(square.style, { backgroundImage, backgroundPosition })
+    face.append(square, ...[...(portrait(seat)?.querySelectorAll('.on-face.on') ?? [])].map((layer) => layer.cloneNode(true)))
     const what = document.createElement('p')
     box.append(cloth, face, what)
     whole.append(box)

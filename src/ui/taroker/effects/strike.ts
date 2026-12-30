@@ -11,7 +11,7 @@ import { dress, drop, isSkipping, level, move, nap, undress } from '../../feel/r
 import { dot, within } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
-import { COLORS } from '../colors'
+import { colorOf } from '../../table/people'
 import { rollScore } from '../scoring'
 import { handKey } from '../spots'
 import { type TarokerScene } from '../tableData'
@@ -80,7 +80,7 @@ export async function strike(from: TarokerScene, to: TarokerScene, set: SetScene
   hold(target)
 
   // ---- The arrow, and the card flies over
-  const color = isYou ? YOURS : owner === seat ? COLORS[seat] : THEIRS
+  const color = isYou ? YOURS : owner === seat ? colorOf(seat) : THEIRS
   aimTo([tarotStart.x, tarotStart.y], middle(target.row), color)
   await nap(isYou ? 160 : 620)
   const box = target.row.getBoundingClientRect()

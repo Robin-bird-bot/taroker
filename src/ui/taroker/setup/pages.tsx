@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { RITUALS as RITUAL_TEXTS, TAROTS } from '../../../data'
 import { RITUALS } from '../../../games/taroker/rituals'
 import {
@@ -7,10 +7,11 @@ import {
 import type { MajorId, RitualId } from '../../../games/taroker/state'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
+import { COLORS, useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
-import { COLORS } from '../colors'
+import type { Screen } from '../../table/screen'
+import { WhoPicker } from '../../door/WhoPicker'
 import { RitualItem } from '../layouts/Rituals'
-import { opponentNames } from '../store'
 import { choose, chooseSeats, chosen, useChosen } from './chosen'
 import { Pick, refuse, Step } from './controls'
 
@@ -20,24 +21,48 @@ const byOne = (name: keyof typeof LIMITS) => (by: number) => choose({ [name]: ch
 
 // ---------- Players ----------
 
-export function PlayersPage() {
+export function PlayersPage({ screen }: { screen: Screen }) {
   const { seats } = useChosen()
+  const people = useMyPeople()
+  /** Whose character is being chosen: 0 is you. */
+  const [who, setWho] = useState<number | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => void (list.current!.scrollTop = 0), [who])
   return (
-    <div className="setup-page">
-      <Step label="Players" shown={seats} onStep={(by) => chooseSeats(seats + by)} />
-      <ul className="setup-bots">
-        {opponentNames(seats - 1).map((name, i) => (
-          <li key={name} style={{ '--c': COLORS[i + 1] } as CSSProperties}>
-            <Portrait />
-            <b>{name}</b>
-            <div className="setup-later">
-              <Later label="Difficulty" choices={['Easy', 'Normal', 'Hard']} />
-              <Later label="Behavior" choices={['Careful', 'Balanced', 'Bold']} />
-            </div>
-            <em>Later</em>
-          </li>
-        ))}
-      </ul>
+    <div ref={list} className="setup-page">
+      {who === null ? (
+        <>
+          <Step label="Players" shown={seats} onStep={(by) => chooseSeats(seats + by)} />
+          <ul className="setup-bots">
+            {people.slice(0, seats).map((person, i) => (
+              <li key={i} style={{ '--c': COLORS[person.color] } as CSSProperties}>
+                <button className="setup-face" aria-label={i === 0 ? 'Choose your character' : `Choose a character for ${person.name}`} onClick={() => (sound.pick(3), setWho(i))}>
+                  <Portrait person={person} />
+                </button>
+                <b>{i === 0 ? 'You' : person.name}</b>
+                {i === 0 ? (
+                  <i>{TAROTS.taroker[person.character].name}</i>
+                ) : (
+                  <>
+                    <div className="setup-later">
+                      <Later label="Difficulty" choices={['Easy', 'Normal', 'Hard']} />
+                      <Later label="Behavior" choices={['Careful', 'Balanced', 'Bold']} />
+                    </div>
+                    <em>Later</em>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <WhoPicker index={who} screen={screen} />
+          <button className="setup-done" onClick={() => (sound.drop(), setWho(null))}>
+            Done
+          </button>
+        </>
+      )}
     </div>
   )
 }

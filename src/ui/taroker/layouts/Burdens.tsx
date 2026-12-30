@@ -1,8 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { MARKS } from '../../feel/particles'
-import { Portrait, Silhouette } from '../../table/Portrait'
+import { Sitter } from '../../table/Portrait'
 import { FACE, type BurdenInfo, type BurdenLine, type CardLook } from '../burdens'
 import { lookedAt, type OnLook } from '../looking'
+import type { TablePlayer } from '../tableData'
+import type { Screen, Shape } from '../../table/screen'
 import { burdenArt } from '../pieces'
 import { listed, themeCard } from '../words'
 
@@ -30,11 +32,14 @@ export const SuitMark = ({ suit }: { suit: NonNullable<BurdenInfo['suit']> }) =>
   </svg>
 )
 
+/** How high the characters at the table are, in u. They end where the table begins. */
+const TALL: Record<Shape, number> = { computer: 16.76, sideways: 9.95, upright: 11.2 }
+
 /** How long each Burden around a portrait shows before the next one, in milliseconds. */
 const TURN = 2600
 
 /** A player's picture with what burdens them. Pointing at it, or tapping it, says what that does. */
-export function Picture({ name, burdens, why, onLook }: { name: string; burdens: BurdenInfo[]; why: BurdenLine[]; onLook: OnLook }) {
+export function Picture({ player: { name, person, burdens, trouble }, place, screen, onLook }: { player: TablePlayer; place: number; screen: Screen; onLook: OnLook }) {
   const [turn, setTurn] = useState(0)
   const count = burdens.length
   useEffect(() => {
@@ -45,12 +50,9 @@ export function Picture({ name, burdens, why, onLook }: { name: string; burdens:
   const said = listed(burdens.map(({ name: burden, stacks }) => (stacks > 1 ? `${burden} x${stacks}` : burden)))
   return (
     <span className="picture">
-      <Portrait>
-        <Silhouette />
-        {burdens.map(({ id }, i) => (
-          <i key={id} className={`on-face burden-${id} ${i === turn % count ? 'on' : ''}`} style={picture(FACE[id])} />
-        ))}
-      </Portrait>
+      <Sitter person={person} tall={TALL[screen.shape]} u={screen.u} place={place}>
+        {count > 0 && burdens.map(({ id }, i) => <i key={id} className={`on-face burden-${id} ${i === turn % count ? 'on' : ''}`} style={picture(FACE[id])} />)}
+      </Sitter>
       {count > 0 && (
         <>
           <span className="badges" aria-hidden="true">
@@ -62,7 +64,7 @@ export function Picture({ name, burdens, why, onLook }: { name: string; burdens:
               </span>
             ))}
           </span>
-          <button className="picture-button" aria-label={`${name}: ${said}`} {...lookedAt({ why }, onLook)} />
+          <button className="picture-button" aria-label={`${name}: ${said}`} {...lookedAt({ why: trouble }, onLook)} />
         </>
       )}
     </span>

@@ -3,7 +3,7 @@ import { float, kick } from '../../feel/moves'
 import { level, move, nap } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { middle } from '../../feel/stage'
-import { COLORS } from '../colors'
+import { colorOf } from '../../table/people'
 import { rollScore } from '../scoring'
 import { handKey } from '../spots'
 import type { TarokerScene } from '../tableData'
@@ -61,7 +61,7 @@ export async function turnHandsUp(from: TarokerScene, to: TarokerScene, set: Set
         move(card, [{ scale: '0 1.05', filter: 'brightness(2.2)' }, { scale: '1 1', filter: 'none' }], 200, { delay: j * 40, fill: 'backwards' })
         sound.turn(j)
       })
-      burst(middle(place.row), { n: 18, colors: [COLORS[seat], WHITE], speed: 2.2, up: 0.8, life: 28, spread: place.row.offsetWidth * 0.7 })
+      burst(middle(place.row), { n: 18, colors: [colorOf(seat), WHITE], speed: 2.2, up: 0.8, life: 28, spread: place.row.offsetWidth * 0.7 })
       kick(place.score, 1.4, 280)
       await nap(420)
       if (!isNew) continue

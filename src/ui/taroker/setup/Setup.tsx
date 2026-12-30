@@ -1,24 +1,22 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { RITUALS, TAROTS } from '../../../data'
 import { STANDARD, type GameSettings } from '../../../games/taroker/settings'
 import { Card } from '../../cards/Card'
+import { BackButton, Night, PageBox } from '../../door/Night'
 import { level, move } from '../../feel/run'
 import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { go, goBack, goOn, type SetupPage } from '../../router'
-import { useSettings } from '../../settings'
+import { useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
-import { screenStyle, useScreen, type Shape } from '../../table/screen'
+import type { Screen, Shape } from '../../table/screen'
 import { Star } from '../../table/Star'
-import { COLORS } from '../colors'
 import { RitualItem } from '../layouts/Rituals'
-import { Stars } from '../layouts/Sky'
 import { newGame, useCanContinue } from '../store'
 import { skyCard } from '../words'
 import { choose, chooseSeats, chosen, NORMAL, useChosen } from './chosen'
 import { PlayersPage, RitualsPage, RulesPage, TarotsPage } from './pages'
 import { SkyPage } from './SkyPage'
-import './setup.css'
 
 /*
  * Before a game: six windows over a quiet starry sky. Each opens its own page, and Ready begins the game. A game that
@@ -38,7 +36,7 @@ const WINDOWS: Window[] = [
   { id: 'sky', name: 'Constellations', color: '#6f8fe8' },
   { id: 'ready', name: 'Ready', color: '#3fc79a' },
 ]
-const PAGES: Record<SetupPage, () => ReactNode> = { players: PlayersPage, rules: RulesPage, tarots: TarotsPage, rituals: RitualsPage, sky: SkyPage }
+const PAGES: Record<SetupPage, (props: { screen: Screen }) => ReactNode> = { players: PlayersPage, rules: RulesPage, tarots: TarotsPage, rituals: RitualsPage, sky: SkyPage }
 /** Which settings each page is about. */
 const ABOUT: Record<SetupPage, (keyof GameSettings)[]> = {
   players: [],
@@ -47,23 +45,10 @@ const ABOUT: Record<SetupPage, (keyof GameSettings)[]> = {
   rituals: ['rituals', 'ritualsOff', 'picks', 'picksAfterLoss', 'places', 'locked'],
   sky: ['sky'],
 }
-/** The colour of the stars behind it. */
-const NIGHT = 230
-
 export function Setup({ page }: { page: SetupPage | null }) {
-  const [box, screen] = useScreen()
-  const { effects } = useSettings()
   const isGoing = useCanContinue()
   const back = () => goBack(page ? { screen: 'play', game: 'taroker', setup: 'all' } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'menu' })
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape') back()
-  })
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => onEscape(event)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
+  const windows = useRef<HTMLDivElement>(null)
   const leaving = useRef(false)
   const start = () => {
     if (leaving.current) return
@@ -74,55 +59,35 @@ export function Setup({ page }: { page: SetupPage | null }) {
       newGame(seats - 1, settings)
       goOn({ screen: 'play', game: 'taroker' })
     }
-    if (level() && box.current) move(box.current, [{ opacity: 1 }, { opacity: 0 }], 260, { easing: 'steps(6)', fill: 'forwards' }).onfinish = begin
+    const room = windows.current?.closest('.table-room')
+    if (level() && room) move(room, [{ opacity: 1 }, { opacity: 0 }], 260, { easing: 'steps(6)', fill: 'forwards' }).onfinish = begin
     else begin()
   }
-  const goBackSound = () => {
-    sound.drop()
-    back()
-  }
-
   return (
-    <main className={`taroker-setup ${effects === 'off' ? 'still' : ''}`}>
-      <h1 className="sr-only">A new game of Taroker</h1>
-      {screen && <Stars hue={NIGHT} screen={screen} />}
-      <div ref={box} className="table-room">
-        {screen && (
-          <div className={`setup ${screen.shape}`} style={screenStyle(screen)}>
-            {page ? (
-              <Page key={page} page={page} onBack={goBackSound} />
-            ) : (
-              <>
-                <BackButton onBack={goBackSound} />
-                <Windows
-                  shape={screen.shape}
-                  onOpen={(id) => {
-                    if (id === 'ready') return start()
-                    sound.pick(3)
-                    go({ screen: 'play', game: 'taroker', setup: id })
-                  }}
-                />
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </main>
+    <Night title="A new game of Taroker" onBack={back}>
+      {(screen) =>
+        page ? (
+          <Page key={page} page={page} screen={screen} onBack={back} />
+        ) : (
+          <>
+            <BackButton onBack={back} />
+            <Windows
+              list={windows}
+              shape={screen.shape}
+              onOpen={(id) => {
+                if (id === 'ready') return start()
+                sound.pick(3)
+                go({ screen: 'play', game: 'taroker', setup: id })
+              }}
+            />
+          </>
+        )
+      }
+    </Night>
   )
 }
 
-const ARROW = 'M3 0h1v1h-1zM2 1h2v1h-2zM1 2h2v1h-2zM0 3h7v1h-7zM1 4h2v1h-2zM2 5h2v1h-2zM3 6h1v1h-1z'
-const BackButton = ({ onBack }: { onBack: () => void }) => (
-  <button className="setup-back" onClick={onBack}>
-    <svg viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true">
-      <path d={ARROW} fill="currentColor" />
-    </svg>
-    Back
-  </button>
-)
-
-function Windows({ shape, onOpen }: { shape: Shape; onOpen: (id: Window['id']) => void }) {
-  const list = useRef<HTMLDivElement>(null)
+function Windows({ list, shape, onOpen }: { list: RefObject<HTMLDivElement | null>; shape: Shape; onOpen: (id: Window['id']) => void }) {
   // They slide in from both sides, one after another.
   useLayoutEffect(() => {
     if (!level()) return
@@ -151,15 +116,12 @@ const FEW_SKIES = (['leo', 'orion', 'scorpius'] as const).map(skyCard)
 /** What a window shows beside its name. */
 function Pictures({ of, shape }: { of: Window['id']; shape: Shape }) {
   const { seats, settings } = useChosen()
+  const people = useMyPeople()
   const isWide = shape === 'computer'
   switch (of) {
     case 'players':
       // You are last at the table.
-      return [...COLORS.slice(1, seats), COLORS[0]].map((color) => (
-        <span key={color} style={{ '--c': color } as CSSProperties}>
-          <Portrait />
-        </span>
-      ))
+      return [...people.slice(1, seats), people[0]].map((person) => <Portrait key={person.color} person={person} />)
     case 'rules':
       return Array.from({ length: Math.min(5, settings.wins) }, (_, i) => <Star key={i} on />)
     case 'tarots':
@@ -186,14 +148,9 @@ function Outline({ sky }: { sky: (typeof FEW_SKIES)[number] }) {
   return <canvas ref={canvas} className="px" />
 }
 
-function Page({ page, onBack }: { page: SetupPage; onBack: () => void }) {
+function Page({ page, screen, onBack }: { page: SetupPage; screen: Screen; onBack: () => void }) {
   const Contents = PAGES[page]
   const { name, color } = WINDOWS.find(({ id }) => id === page)!
-  const box = useRef<HTMLDivElement>(null)
-  // The page rolls open from its middle.
-  useLayoutEffect(() => {
-    if (level()) move(box.current!, [{ scale: '1 .2', opacity: 0.3 }, { scale: '1 1', opacity: 1 }], 150, { easing: 'steps(5)' })
-  }, [])
   /** Starting over also closes whatever is open on the page. */
   const [resets, setResets] = useState(0)
   const reset = () => {
@@ -202,16 +159,14 @@ function Page({ page, onBack }: { page: SetupPage; onBack: () => void }) {
     if (page === 'players') chooseSeats(NORMAL.seats)
     choose(Object.fromEntries(ABOUT[page].map((setting) => [setting, STANDARD[setting]])))
   }
+  const again = (
+    <button className="setup-reset" onClick={reset}>
+      Reset
+    </button>
+  )
   return (
-    <section ref={box} className={`box setup-box ${page}`} style={{ '--c': color } as CSSProperties} aria-label={name}>
-      <header>
-        <BackButton onBack={onBack} />
-        <h2>{name}</h2>
-        <button className="setup-reset" onClick={reset}>
-          Reset
-        </button>
-      </header>
-      <Contents key={resets} />
-    </section>
+    <PageBox name={name} color={color} className={page} onBack={onBack} right={again}>
+      <Contents key={resets} screen={screen} />
+    </PageBox>
   )
 }

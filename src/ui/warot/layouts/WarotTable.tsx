@@ -9,7 +9,8 @@ import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
 import { Pile } from '../../table/Pile'
-import { Portrait } from '../../table/Portrait'
+import { PixelPicture } from '../../table/PixelPicture'
+import { Sitter } from '../../table/Portrait'
 import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
 import { screenStyle } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
@@ -215,11 +216,14 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
             )
           )
         })}
-        <div className="rival-portrait" style={{ '--portrait': places.portrait } as CSSProperties}>
-          <Portrait />
+        <div className={`rival-portrait ${them.isTurn ? 'outlined' : ''} ${them.away === 'lost' ? 'away' : ''}`} style={{ top: u(places.top) }}>
+          <Sitter person={them.person} tall={places.portrait} u={screen.u} />
         </div>
         <div className="rival-name">
-          <h2>{them.name}</h2>
+          <h2>
+            {them.name}
+            {them.away && <PixelPicture name={them.away === 'lost' ? 'plug' : 'chip'} label={them.away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
+          </h2>
           <p className={upright ? 'dim' : 'sr-only'}>
             {them.cardsInDeck} left, {them.cardsInHand} in hand
           </p>

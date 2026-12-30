@@ -16,7 +16,7 @@ import type { Lane } from '../tableData'
 import { flip, fly, toBase, unflip } from './clash'
 import { shieldUp } from './fights'
 import { entrance } from './tarots'
-import { cardIn, flare, handPose, laneOf, LINES, pileOf, theirHand, type Telling } from './telling'
+import { cardIn, flare, handPose, laneOf, sideColor, pileOf, theirHand, type Telling } from './telling'
 
 /*
  * What each perk looks like when it does something. One without an entry here only says its name. For the other
@@ -69,7 +69,7 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
     const pose = handPose(t)
     const element = laneOf('you', lane!)
     t.show(t.outcome())
-    begin(putDown(element, pose, LINES.you))
+    begin(putDown(element, pose, sideColor('you')))
     sound.whoosh()
     await nap(260)
     flare(element, 'subterfuge')
@@ -80,7 +80,7 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
     const pose = isYou ? handPose(t) : theirHand()
     const element = laneOf(t.sideOf(seat), lane!)
     t.show(t.outcome())
-    begin(putDown(element, pose, LINES[t.sideOf(seat)]))
+    begin(putDown(element, pose, sideColor(t.sideOf(seat))))
     await nap(420)
     if (isYou) await entrance(t, [lane!])
   },
@@ -266,7 +266,7 @@ export async function spin(t: Telling, seat: number, lane: Lane) {
     await nap(ms)
   }
   sound.magic()
-  ring(at, LINES.you, 44, 2)
+  ring(at, sideColor('you'), 44, 2)
   ring(at, WHITE, 28)
   burst(at, { n: 34, colors: SHOWN_COLORS, speed: 3, up: 1.2, mark: isYou && card && !isJoker(card) ? card.suit : null, life: 38, spread: wide * 0.6 })
   move(cardIn(element), [{ filter: 'brightness(2.2)' }, { filter: 'none' }], 300)
@@ -274,7 +274,7 @@ export async function spin(t: Telling, seat: number, lane: Lane) {
   toBase(element)
   await nap(225)
   sound.land(0.8)
-  ripple(element, LINES.you, 0.6)
+  ripple(element, sideColor('you'), 0.6)
 }
 
 /** A copy turns over once more, and is the real card again. */

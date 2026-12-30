@@ -17,8 +17,8 @@ export const AREA: Record<Shape, { top: number; bottom: number }> = {
  * `apart` is how far apart its cards are if there is room, as a share of a card.
  */
 const COLUMN: Record<Shape, { left: number; across: number; widest: number; spare: number; card: number; apart: number }> = {
-  computer: { left: 5, across: 134, widest: 33.5, spare: 4.6, card: 0, apart: 0.8 },
-  sideways: { left: 3, across: 102, widest: 25.5, spare: 3, card: 5.6, apart: 0.62 },
+  computer: { left: 7.6, across: 129.4, widest: 33.5, spare: 4.6, card: 0, apart: 0.8 },
+  sideways: { left: 7, across: 94.4, widest: 25.5, spare: 3, card: 5.6, apart: 0.62 },
   upright: { left: 1.3, across: 49.4, widest: 18, spare: 1.3, card: 4.7, apart: 0.62 },
 }
 /** On a computer: how many hands fit, and the height of a hand's name and the space around it. */

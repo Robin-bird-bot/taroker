@@ -35,15 +35,15 @@ interface Sizes {
 }
 const SIZES: Record<Shape, Sizes> = {
   computer: {
-    top: 16, bottom: 20, side: 25, pitch: 18.6, across: 93, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 14, back: 8, pile: 8.4,
+    top: 16, bottom: 20, side: 25, pitch: 18.6, across: 93, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 16.76, back: 8, pile: 8.4,
     tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 },
   },
   sideways: {
-    top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, across: 66, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 8.4, back: 5.4, pile: 5,
+    top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, across: 66, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 9.95, back: 5.4, pile: 5,
     tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 },
   },
   upright: {
-    top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, across: 50.4, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11, back: 5, pile: 5,
+    top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, across: 50.4, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11.9, back: 5, pile: 5,
     tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 },
   },
 }

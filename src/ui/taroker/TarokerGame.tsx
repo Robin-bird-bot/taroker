@@ -12,6 +12,7 @@ import { fetchPictures } from '../feel/shapes'
 import { vividness } from '../feel/sky'
 import { fetchThemePictures } from './effects/themeShow'
 import { go, goBack, type SetupPage } from '../router'
+import { useAtTable, withNames } from '../table/people'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -80,7 +81,8 @@ function Playing({ id, state, order, closed }: { id: number; state: TarokerState
   const [box, screen] = useScreen()
   /** What is over the table: a panel, or a played hand by its id. */
   const [open, setOpen] = useState<{ panel: PanelName } | { hand: string } | null>(null)
-  const latest: TarokerScene = useMemo(() => sceneOf(taroker.viewFor(state, YOU)), [state])
+  const people = useAtTable()
+  const latest: TarokerScene = useMemo(() => sceneOf(withNames(taroker.viewFor(state, YOU))), [state, people])
   // With themes to choose, the first round is dealt after that. Without, it is dealt as soon as the table is there.
   const { view, busy } = useShow(latest, playTaroker, () => (isUnseen(id) && !latest.isUndealt ? undealt(latest) : null))
   useEffect(seen, [])

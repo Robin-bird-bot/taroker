@@ -7,7 +7,7 @@ import { begin, dress, drop, level, mix, move, nap, prop, undress } from '../../
 import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
-import { COLORS } from '../colors'
+import { colorOf } from '../../table/people'
 import { circleLayout } from '../layouts/circlePlaces'
 import type { TarokerScene } from '../tableData'
 import { ritualName } from '../words'
@@ -48,7 +48,7 @@ export async function readyUp(seat: number) {
   if (!portrait || !disc) return
   sound.pick(3)
   if (!level()) return
-  const color = COLORS[seat]
+  const color = colorOf(seat)
   const from = middle(portrait)
   const to = middle(disc)
   kick(portrait, 1.2, 260)
@@ -102,7 +102,7 @@ export async function showPicked(from: TarokerScene, to: TarokerScene, set: SetS
   }
   const { u } = stage
   const { spots, wide, top } = inTheMiddle(ids.length, from.inRound.filter((other) => other !== from.you).length)
-  const color = COLORS[seat]
+  const color = colorOf(seat)
   const name = prop('circle-who')
   name.textContent = to.players[seat].name
   name.style.cssText = `--c:${color};left:${middle(find('.circle-ring')!)[0]}px;top:${top}px;font-size:${shownAt(stage.shape === 'computer' ? 3.6 : 2.8)}px`

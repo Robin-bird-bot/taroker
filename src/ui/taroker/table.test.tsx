@@ -21,7 +21,7 @@ import type { Selection } from './picks'
 import { orderFor } from './handOrder'
 import { sceneOf } from './sight'
 import { scoreLines, tableData, type PanelName, type TableActions, type TableData } from './tableData'
-import { COLORS } from './colors'
+import { colorOf } from '../table/people'
 import { jokerName, result } from './words'
 import { runningTotals } from './scoring'
 
@@ -67,7 +67,7 @@ const yours = (hand: PlayingCard[], change: Partial<TarokerState['players'][0]> 
 describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
   it('shows four players with you last, and seven cards and three Tarots', () => {
     const html = draw(dataOf(dealt(NAMES, 3)), shape)
-    expect([...html.matchAll(/<h2>(\w+)<\/h2>/g)].map((match) => match[1])).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
+    expect([...html.matchAll(/<h2><span>(\w+)<\/span><\/h2>/g)].map((match) => match[1])).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
     expect(html.match(/class="fan-card/g)).toHaveLength(10)
     expect(html).toMatch(/aria-label="Playing cards".*aria-label="Tarots"/)
   })
@@ -210,7 +210,7 @@ describe('the end of a round', () => {
     const data = dataOf({ ...done, log, winners, players: done.players.map((player, seat) => ({ ...player, wins: winners.includes(seat) ? 2 : 1 })) })
     expect(data.ending).toMatchObject({ won, isGame: false, note })
     expect(data.ending?.who).toBe(who)
-    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: COLORS[seat], score: data.players.find((player) => player.seat === seat)?.score, stars: 2, fresh: 1 })))
+    expect(data.ending?.winners).toEqual(winners.map((seat) => ({ seat, name: NAMES[seat], color: colorOf(seat), score: data.players.find((player) => player.seat === seat)?.score, stars: 2, fresh: 1 })))
     expect(data.players.filter((player) => player.isWinner)).toHaveLength(winners.length)
     const html = draw(data)
     expect(html).toContain(`aria-label="${won ? 'Round won' : `${who} won the round`}"`)

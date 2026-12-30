@@ -6,13 +6,14 @@ import { tarotOf } from '../../games/taroker/state'
 import { stepPoints } from '../../games/taroker/scoring'
 import { inkOf } from '../feel/blasts'
 import { faceOfCard } from '../feel/cards'
+import { leanIn } from '../feel/emblem'
 import { burnHand, kick, popTop, poseOf, throwTo, type Pose } from '../feel/moves'
 import { burst, ring, SUIT_COLORS, WHITE } from '../feel/particles'
 import { level, nap, settle, skippable } from '../feel/run'
 import { sound } from '../feel/sound'
 import { find, middle, stage } from '../feel/stage'
 import type { Play } from '../table/useShow'
-import { COLORS } from './colors'
+import { colorOf } from '../table/people'
 import { playAlone, showAnswer } from './effects/alone'
 import { foldBanners } from './effects/banners'
 import { altarMoved, arrive, leaveAltar, rise } from './effects/altar'
@@ -29,7 +30,7 @@ import { afterEach, keptCards } from './effects/steps'
 import { awake } from './effects/themed'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { strikes } from './effects/strikes'
-import { faceOf, fanCard, inFan, markedFace, onTable, pile, tarotFace, without, withPlayer, type SetScene } from './effects/table'
+import { faceOf, fanCard, inFan, markedFace, onTable, pile, portrait, tarotFace, without, withPlayer, type SetScene } from './effects/table'
 import { handKey } from './spots'
 import { newPlace } from './layouts/altarPlaces'
 import { isAtAltar, stillChoosing, type TarokerScene } from './tableData'
@@ -301,6 +302,7 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
     note: '',
   }
   set(scene)
+  leanIn(portrait(seat), colorOf(seat))
   const place = onTable(id)
   if (isYou) {
     if (lost.length > 0) scene = await toDiscards(scene, set, lost)
@@ -433,7 +435,7 @@ function celebrate(seat: number) {
   const portrait = player?.querySelector('.portrait')
   if (!player || !portrait || !level()) return
   const at = middle(portrait)
-  ring(at, COLORS[seat], 60, 3)
-  burst(at, { n: 46, colors: [COLORS[seat], WHITE], speed: 3.4, up: 1, life: 44, size: 3, spread: portrait.clientWidth })
+  ring(at, colorOf(seat), 60, 3)
+  burst(at, { n: 46, colors: [colorOf(seat), WHITE], speed: 3.4, up: 1, life: 44, size: 3, spread: portrait.clientWidth })
   kick(portrait, 1.14, 260)
 }

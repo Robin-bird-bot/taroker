@@ -13,7 +13,7 @@ import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { Lane, Side } from '../tableData'
 import { flip, unflip } from './clash'
 import { drawCrescent, drawMoon, drawScales, drawSun, drawWhirlpool, drawWreath, hellfire } from './drawing'
-import { FACE_DOWN, inFan, laneOf, light, lineOf, LINES, ownedTarot, pileOf, sparks, theirHand, type Telling } from './telling'
+import { FACE_DOWN, inFan, laneOf, light, lineOf, sideColor, ownedTarot, pileOf, sparks, theirHand, type Telling } from './telling'
 
 /* What each Tarot looks like as it does something. For the other player only the Tarot lights up, unless everyone may see it. */
 
@@ -313,7 +313,7 @@ export async function raise(t: Telling, { seat, lane, out }: Extract<LogEntry, {
     begin(go(gone, pile.middle, { wide: pile.wide, ms: 300, arc: 5 }).then(() => (drop(gone.box), popTop(pileOf(side, 'lost')))))
   }
   t.change({ players: t.to.players })
-  await putDown(element, from, LINES[side])
+  await putDown(element, from, sideColor(side))
   await nap(120)
 }
 

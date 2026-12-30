@@ -3,7 +3,7 @@ import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
 import type { TarotId } from '../../games/taroker/state'
 import type { LogLine } from '../table/Panel'
-import { COLORS } from './colors'
+import { colorOf } from '../table/people'
 import { suitName } from '../cards/catalogue'
 import { burdenName, listed, plural, rankWord, result, ritualName, skyCard, tarotName, withArticle } from './words'
 
@@ -163,7 +163,7 @@ export function message(view: TarokerScene): string {
 
 /** Discards are face down, so the log only ever says how many. */
 export function logLines(view: TarokerScene): LogLine[] {
-  const who = (seat: number) => ({ name: nameOf(view, seat), color: COLORS[seat] })
+  const who = (seat: number) => ({ name: nameOf(view, seat), color: colorOf(seat) })
   const lines: LogLine[] = []
   let round = 0
   let isTiebreak = false

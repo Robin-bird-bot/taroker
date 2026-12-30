@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { STANDARD, TIERS } from '../../../games/taroker/settings'
 import { choose, chooseSeats, chosen, NORMAL, parseChosen } from './chosen'
+import { screenFor } from '../../table/screen'
 import { PlayersPage, RitualsPage, RulesPage, TarotsPage } from './pages'
 import { SkyPage } from './SkyPage'
 
@@ -39,7 +40,7 @@ describe('what was chosen', () => {
 describe('the pages', () => {
   it('show a line for every computer player, whose choices come later', () => {
     chooseSeats(3)
-    const html = draw(<PlayersPage />)
+    const html = draw(<PlayersPage screen={screenFor(1440, 900)} />)
     expect(['Ash', 'Vesper', 'Rook'].map((name) => html.includes(name))).toEqual([true, true, false])
     expect(count(html, /disabled=""/g)).toBe(12)
   })
