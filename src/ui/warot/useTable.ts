@@ -3,7 +3,7 @@ import type { WarotAction } from '../../games/warot/rules'
 import type { TarotId } from '../../games/warot/state'
 import { sound } from '../feel/sound'
 import { thumb } from '../table/thumb'
-import { act, arrangeHand } from './store'
+import type { WarotSource } from './source'
 import {
   aimAction, chooseAction, handAction, nextLane, NOTHING, tableData, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
 } from './tableData'
@@ -12,7 +12,7 @@ import {
 export function useTable(
   view: WarotScene,
   busy: boolean,
-  order: string[],
+  { order, act, arrange }: Pick<WarotSource, 'order' | 'act' | 'arrange'>,
   others: Pick<TableActions, 'openPanel' | 'openTarots' | 'next'>,
 ): { data: TableData; actions: TableActions } {
   const turn = [view.round, view.phase, view.turns, view.pending?.type].join()
@@ -64,7 +64,7 @@ export function useTable(
     data: tableData(view, selection, order, busy),
     actions: {
       ...others,
-      arrange: arrangeHand,
+      arrange,
       pick: (id) => {
         if (busy) return
         if (answers) return answer(answers(view, { card: id }))

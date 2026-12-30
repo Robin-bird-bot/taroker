@@ -18,6 +18,7 @@ import { useStayAwake } from './stayAwake'
 import { chooseFor } from '../taroker/setup/chosen'
 import { Setup } from '../taroker/setup/Setup'
 import { TarokerInRoom } from '../taroker/TarokerGame'
+import { WarotInRoom } from '../warot/WarotGame'
 import { Join } from './Join'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
@@ -68,7 +69,7 @@ function Game({ table }: { table: OnTable }) {
   useEffect(() => askFirst(ask), [])
   return (
     <>
-      {table.news.game === 'taroker' ? <TarokerInRoom table={table} onLeave={ask} /> : null}
+      {table.news.game === 'taroker' ? <TarokerInRoom table={table} onLeave={ask} /> : <WarotInRoom table={table} onLeave={ask} />}
       {isLeaving && <LeaveQuestion screen={screenFor(window.innerWidth, window.innerHeight)} onStay={() => setLeaving(false)} onLeave={() => goOn({ screen: 'menu' })} />}
     </>
   )
