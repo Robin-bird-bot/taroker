@@ -1,0 +1,11 @@
+// How the game goes online at Cloudflare. What it means and how to use it: docs/ONLINE.md
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "taroker",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist",
+    // Any other address, such as a room's /KWTZ, opens the app as well.
+    "not_found_handling": "single-page-application"
+  }
+}
