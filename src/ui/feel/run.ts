@@ -144,7 +144,10 @@ export const skipDone = () => void (skipping = false)
 /** Lets a press anywhere jump to the end, for as long as `show` runs. */
 export async function skippable<T>(show: () => Promise<T>): Promise<T> {
   const key = (event: KeyboardEvent) => {
-    if (event.key === ' ' || event.key === 'Enter' || event.key === 'Escape') skipShow()
+    if (event.key !== ' ' && event.key !== 'Enter' && event.key !== 'Escape') return
+    skipShow()
+    // The space bar then does nothing else, unless it presses a button.
+    if (event.key === ' ' && !(event.target instanceof Element && event.target.closest('button'))) event.preventDefault()
   }
   // The press that started it is over once the next frame is drawn.
   const listen = setTimeout(() => {

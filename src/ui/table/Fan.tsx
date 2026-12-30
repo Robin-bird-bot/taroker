@@ -8,6 +8,7 @@ import {
   besideFan, cardAt, FAN, follow, gapAt, LOW, onButton, PART, pastEnd, placeButton, placeCard, placeGlow, raisedSize, spread, tallness,
   type FanButton, type Fanned, type FanSize, type FanState, type Point,
 } from './fanLayout'
+import { isTaken, kindsAfter, type Kinds } from './keys'
 import { moveTo, moveToGap } from './order'
 import { taken } from './press'
 import { HandIcon, RoundButton } from './RoundButton'
@@ -67,6 +68,8 @@ interface Props {
   onArrange: (ids: string[]) => void
   /** Something covers the table. */
   covered: boolean
+  /** Something else is going on, such as an ending, so the keys that switch parts of the hand on and off do nothing. */
+  isIdle?: boolean
   /** What the round button for the special cards is called: "Tarots" or "Items". */
   specialName?: string
   /** Cards picked with a finger leave the hand, and stand in a row above it. */
@@ -108,20 +111,23 @@ const NOTCH = 40
  * Mouse: pointing raises it, a click picks a card, dragging moves one.
  * Finger: holding it down and sliding looks through the cards. The last one stays in focus. Tapping that one picks it,
  * dragging one up takes it out, and a tap elsewhere lowers the hand.
- * Keyboard: Tab to it, then the arrow keys and Enter. Shift and an arrow key moves a card.
+ * Keyboard: Tab to it, then the arrow keys and Enter. Shift and an arrow key moves a card. Without Tab, the keys in
+ * keys.ts show and hide the two kinds of cards.
  *
  * A card dragged with the mouse stays where it is. A glowing line shows the gap it would go into.
  */
-export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, specialName = '', takesOut = false, sinks = false, onLift, lowersOnPick, aim, onTwice, over, onHot }: Props) {
+export function Fan({ game, screen, cards, state, onState, onPick, onArrange, covered, isIdle = false, specialName = '', takesOut = false, sinks = false, onLift, lowersOnPick, aim, onTwice, over, onHot }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const { fanSize: scale, straight } = useSettings()
   const { shape } = screen
   const isThumb = useThumb()
   const [offset, setOffset] = useState(0)
-  const [show, setShow] = useState({ playing: true, special: true })
+  const [show, setShow] = useState<Kinds>({ playing: true, special: true })
   /** The card being dragged, the gap it would go into, and whether it is held at an end of a long hand. */
   const [held, setHeld] = useState<Dragged | null>(null)
-  const isShown = (card: FanCard) => (card.special ? show.special : show.playing)
+  const bothKinds = cards.some((card) => card.special) && cards.some((card) => !card.special)
+  /** With only one kind there are no buttons to bring it back with, so it always shows. */
+  const isShown = (card: FanCard) => !bothKinds || (card.special ? show.special : show.playing)
   /** Taken out of the hand by a finger, into the row above it. */
   const isAbove = (card: FanCard) => isThumb && takesOut && card.picked
 
@@ -156,7 +162,6 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     { id: 'playing', name: 'Playing cards', side: -1 as const, back: 'playing' as const },
     { id: 'special', name: specialName, side: 1 as const, back: 'tarots' as const },
   ] as const
-  const bothKinds = cards.some((card) => card.special) && cards.some((card) => !card.special)
   const buttons: FanButton[] = [
     ...(bothKinds ? kinds.map(({ id, side }) => ({ id, side, row: 0 })) : []),
     ...(cards.length > 0 ? [{ id: 'layout', side: -1 as const, row: specialName ? 2 : 0 }] : []),
@@ -428,11 +433,33 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     return () => window.clearInterval(timer)
   }, [end])
 
+  const switchTo = (next: Kinds) => {
+    // Switching a part off also puts its picked cards back.
+    for (const card of cards) if (card.picked && !(card.special ? next.special : next.playing)) onPick(card.id)
+    sound.flick(0.9)
+    setShow(next)
+    setOffset(0)
+  }
+  const onSwitch = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (covered || isIdle || held || !bothKinds || isTaken(event)) return
+    const next = kindsAfter(event.key, show)
+    if (!next) return
+    event.preventDefault()
+    switchTo(next)
+    if (live.current.raised) change({ raised: true, hot: null })
+  })
+
   const onLeave = useEffectEvent((event: PointerEvent) => {
     if (event.pointerType !== 'touch' && !dragging.current) change(LOW)
   })
+  /** A button that was clicked does not keep the keys to itself. */
+  const freeKeys = () => {
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && focused.matches('button, input[type="range"]') && box.current?.closest('.table')?.contains(focused)) focused.blur()
+  }
   /** A press on the fan must not also open a hand on the table behind it. */
   const onClick = useEffectEvent((event: MouseEvent) => {
+    if (event.detail > 0) window.setTimeout(freeKeys)
     if (!swallow.current || event.detail === 0) return
     swallow.current = false
     event.stopPropagation()
@@ -458,16 +485,19 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
     const leave = (event: PointerEvent) => onLeave(event)
     const click = (event: MouseEvent) => onClick(event)
     const wheel = (event: WheelEvent) => onWheel(event)
+    const key = (event: globalThis.KeyboardEvent) => onSwitch(event)
     const names = Object.keys(on) as (keyof typeof on)[]
     names.forEach((name) => window.addEventListener(name, on[name]))
     page.addEventListener('pointerleave', leave)
     window.addEventListener('click', click, true)
     window.addEventListener('wheel', wheel, { passive: true })
+    window.addEventListener('keydown', key)
     return () => {
       names.forEach((name) => window.removeEventListener(name, on[name]))
       page.removeEventListener('pointerleave', leave)
       window.removeEventListener('click', click, true)
       window.removeEventListener('wheel', wheel)
+      window.removeEventListener('keydown', key)
     }
   }, [])
 
@@ -493,9 +523,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
   }
 
   const toggle = (kind: 'playing' | 'special') => {
-    // Switching a part off also puts its picked cards back.
-    if (show[kind]) for (const card of cards) if (card.picked && !!card.special === (kind === 'special')) onPick(card.id)
-    setShow({ ...show, [kind]: !show[kind] })
+    switchTo({ ...show, [kind]: !show[kind] })
     change({ raised: true, hot: null })
   }
 

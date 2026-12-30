@@ -104,6 +104,8 @@ Phones have no hover, so nothing may depend on it.
 
 The finger's way is in `docs/TABLES.md` under "Phone controls". A round button switches the hand between a fan and straight rows. It is remembered, and holds for both games.
 
+The keyboard also shows and hides the two parts of your hand, in both games. **A** or the left arrow: the playing cards on and off. **D** or the right arrow: the Tarots (Warot: the items) on and off. **Space**: only the playing cards, only the others, both again. Hiding a part puts its picked cards back. While something is being shown, Space skips it instead. Nothing happens at the altar, in a window or at the end of a round. Once a card has the focus (Tab), the arrow keys go from card to card as before. Code: `src/ui/table/keys.ts`.
+
 From the keyboard, Shift and an arrow key moves a card. Dragging is never the only way to do anything in the game.
 
 ## Clear for everyone

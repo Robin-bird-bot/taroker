@@ -329,6 +329,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         }}
         onArrange={actions.arrange}
         covered={covered || choice !== null}
+        isIdle={data.ending !== null || altar !== null || data.circle !== null || data.banners !== null}
         specialName="Tarots"
         takesOut
         onLift={setReach}
