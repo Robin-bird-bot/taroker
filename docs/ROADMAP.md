@@ -188,6 +188,14 @@ See `docs/phases/phase-10d.md`. The brief of phase 10c has not arrived in the pr
 - [x] Phase 10d: picking a card and placing perks is one screen and one wait (Warot)
 - [x] 5. Warot tournament for three and four players
 
+## Phase 10e: the Reaper, watching, and a fuller tournament board
+See `docs/phases/phase-10e.md`.
+- [x] 1. With an odd number of players nobody rests: the one left over plays the Reaper
+- [x] 2. The board: wins, losses, cards left, and every Tarot with its perks
+- [x] 3. A sign for what everybody is doing: fighting, choosing, ready
+- [x] 4. Watching the other round of a tournament while you wait
+- [x] 5. Joining a table to watch, in both games
+
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign
 Designed with Wyatt when they get close. One idea to start from: the Fool's journey, with each of the 22 tarots as an opponent who bends the rules in their own way.

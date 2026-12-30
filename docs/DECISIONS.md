@@ -121,6 +121,9 @@
 | 2026-12-29 | The rows from "Names of computer players" down come with phase 10b. They win over older rows about the same thing |
 | 2026-12-30 | Warot, between rounds: picking a card and attaching perks is one screen and one wait. Slots are large and under their Tarot. A perk that fits an empty slot has an exclamation mark |
 | 2026-12-30 | Warot for three or four players is a tournament: rounds for two, everybody meets everybody in turn, and the board comes before every round. A table with three or more seats is called "Warot Tournament" |
+| 2026-12-30 | Warot tournament, odd number of players: Nobody rests. The odd one plays the Reaper, a black Death with as many cards, Tarots and perks as they have |
+| 2026-12-30 | Warot tournament, board: Wins, losses, cards left, Tarots with their perks |
+| 2026-12-30 | Watching: Tables that are being played can be watched, in both games. In a tournament you can watch the other round while you wait. Only what both players can see is shown |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -540,11 +543,27 @@ Where these differ from the notes of phase 10 above, these count: the first scre
 - The log starts anew every round, because it is a new opponent. Computer players also forget the cards of whoever they played before
 - A round nobody won counts as lost by both when it comes to who goes first. An agreed draw does not
 - If the last two players in a round run out together, somebody who only looked on can win
-- A round between two computer players goes fast, because nobody watches it from the inside
+- A round between two computer players goes fast, unless somebody watches it
 - While you are on the board before your own round it stands still, even if the others have begun
 - The board has a Menu button. On a phone held sideways it is at the bottom, because the rows need the room at the top
 - With four players on a short upright phone the names of who meets whom are left out. The pictures stay
 - Tournaments are only at a table for now, also against computer players alone. Singleplayer is a game for two, as before
+
+### Phase 10e: small things chosen while building
+**The Reaper and the board (Warot)**
+- A tournament is over once every round of that turn is done. So the last player with cards can still lose to the Reaper in it, and then it is a draw
+- What somebody chooses between rounds stays hidden until the next round begins, also after they are Ready
+- While you choose, the others' small portraits stand beside the Menu button
+
+**Watching**
+- Two computer players wait for a watcher's screen before each move, 8 seconds at most. People never do
+- When only computer players are left, rounds and the end of a game go on after 8 seconds
+- Whoever watches a round or a game sees the result for about 4 seconds more after the players have gone on
+- Whoever watches can also open the log (Taroker), the poker hands and the Constellation
+- A table with 8 watchers is not on the list
+- Whoever watches and loads the page again before the game gets a seat again if one is free
+- If a host who only watches loses the connection, the next person is the host
+- At a table of Taroker that is being played, the list shows the people and leaves out the computer players
 
 ## Open
 - Needed before star levels are added: Taroker question 7
