@@ -36,8 +36,30 @@ Small hands stay quick so turns do not drag.
 - **Looking through the fan** (both games): every card the pointer or finger passes makes a short, soft flick with a note, low on the left and high on the right, so running across the hand sounds like fanning a deck
 - **Picking cards:** a soft note that rises with each card. When the selection becomes Two Pair or better, a short chime and a nudge of the hand's name
 - **Discarding:** the cards spin over to the discard pile one after another and the pile grows as each lands. Then new ones are drawn
-- **Opponents:** a quieter version of about a second, in their own column. Big hands still get a slam
+- **Opponents:** see "Taroker: whose turn, and what the others do". Big hands still get a slam
 - **Winning a round:** the winner's portrait bursts in their colour and their round marker drops in, together with the ending below
+
+## Taroker: whose turn, and what the others do
+Code: `design/feel/turns-and-keys.js`. Pictures: `design/phase-10c/`. All times at normal speed.
+
+**Whose turn** (`turnLook`, `whose`), from the first turn of a round until its last hand is on the table:
+- Everyone else's portrait goes dark (brightness 50%, colour 80%). Names and scores stay as they are
+- A light in the player's colour lies on the table's top edge under them, 1 u high, glowing down onto the table and slowly breathing
+- The box above Play and Discard says "Your turn" or "Tower's turn" in that player's colour whenever no cards are picked. On your turn it has a light frame. A long name makes the letters smaller, never cut off
+- Your own cards are dimmed while others play, and bright again as soon as you raise them to look
+
+**It comes round to you** (`yourTurn`): "Your turn" lands across the middle of the table on a dark band with two lines in your colour, 1.25 seconds. Two bells, and a wave goes through your cards from left to right. **Nothing waits for it:** you can already pick cards. Not when nobody else played in between.
+
+**What the others do.** Same for computer players and people:
+1. **The hand comes up:** the backs of their cards rise from behind the table's edge in front of their portrait, a little fan in as many cards as they hold, each with an edge in their colour. Card width 27% of the portrait's width
+2. **Thinking:** a computer player waits 0.33 to 0.65 seconds here, on top of the thinking time below if you have that. One time in three it raises a card and puts it back
+3. **Picking:** every card they pick rises out of the fan, one after another, 95 ms apart
+4. **Discarding:** the picked cards tip over and fall behind the table's edge, spinning, face down. A small sign "Discard" in their colour, 0.95 seconds. New cards come up from below. What was thrown away is never shown
+5. **Playing:** the picked cards leave the fan one by one, 88 ms apart, fly to their place in 0.3 seconds, turn over on the way, grow a little in the air and land with a knock. A hand played face down does not turn over. Then the hand's name and score as before. On phones the table first scrolls to where they will land
+6. **Done:** the rest of the fan sinks behind the table
+- "No hand" on the same sign when they cannot play
+- A computer player's turn takes about 3 seconds, a second more for each discard, and longer when they use a Tarot
+- Calm: the same. Off: no fan and no sign on the table, the hand simply appears; dimming, light and the box stay
 
 ## Constellations and Tarots
 Open the prototype, press Test, and choose any Constellation or Tarot. The code is in `design/feel/tarots-and-constellations.js`, with its pictures in `sprites.js`. Pictures of every Tarot are in `design/tarots/`.
@@ -221,6 +243,18 @@ Many reuse the Taroker versions above. Keep them short: the player is waiting fo
 - **Picking cards:** the backs fly in, turn over one by one, and the chosen one flies to your Tarots while the others burn away
 - With calm effects the films stand still and the big shows are shortened. With effects off only the results show
 
+## Picking a card and placing perks (Warot)
+One screen between rounds, `kit` in `design/feel/warot-tarots-perks-and-log.js`, sizes in `sizes`. Pictures: `design/phase-10d/`.
+
+- **"Choose one":** the three or five cards on top, below them your Tarots with their slots, and your loose perks beside or under them. On a sideways phone the choices are on the left. Cards come up face down and turn over one after another, as before
+- **Slots are large and stand under their Tarot,** no longer on its edge. An empty one shows its suit's sign, a full one the perk's number; on a computer also the suit's or the perk's name below. On a computer 9.4 u while choosing and 12.4 u afterwards, sideways 6.2 and 8.4, upright 7.4 and 9.6, smaller where a Tarot has three
+- **Exclamation mark:** a yellow square on the corner of every perk, among the choices and among the loose ones, that fits a slot that is **empty right now**. It hops a little every second. It goes away as soon as no such slot is left. Not on Tarots, not on perks that could only replace another
+- **Picking a perk** lights every slot it can go into with a yellow frame, full ones too. A click there puts it in: ring, sparks, a small clash
+- **Take:** the other cards burn away, yours flies down to the rest, and your Tarots and slots grow into the free room. A perk that fits an empty slot is picked already, so the next click places it
+- Name and full text of whatever is picked or pointed at stand above the buttons. That space is always there, so nothing moves
+- Delete, the question about two perks on one number, and "Delete a Tarot" with four of them stay as they were
+- Off: no movement, marks and frames stay
+
 ## Piles, both games
 - Each pile is a stack seen straight on and tilted back, with the card edges showing along the bottom. It gets shorter and taller with the number of cards in it
 - The top card lifts and hovers when the pointer is over the pile
@@ -241,6 +275,26 @@ Between pressing Singleplayer or Start and the first Tarot choice, and again aft
 **Going on:** "Click to continue" as in the endings; clicks before that do nothing. The halves slide apart and the table is behind them. In multiplayer the click means ready: a Ready sign in the player's colour stands at the table's edge, three dots until the other one is ready too (`rules/MULTIPLAYER.md`).
 
 Off: everything at once, without movement. Turning the phone draws it again with the numbers where they are.
+
+## Tournament board (Warot, three or four players)
+Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tournament". Code: `design/feel/warot-tournament.js` (`board`). Pictures: `design/phase-10c/board-*`.
+
+**What it shows,** over Warot's red space: "Round 4" at the top, a row for each player, and below them who meets whom.
+- **A row:** place, square portrait, name, rounds won, cards left beside a card back in their colour, and their Tarots in three places. Your own row is brighter and has a full frame. On an upright phone the Tarots are on a second line
+- **Order:** players who are out come last; then most rounds won; then most cards left
+- **Out:** grey, with "Out" where the Tarots were
+- **Below:** each pair as two portraits with "vs" between them, yours first and in a light frame. Who rests is beside them: "Sun rests", "You rest"
+- Perks are not shown
+
+**What happens:** the rows fly in from both sides. The numbers run from what the board showed last time to what they are now: cards tick down one by one with a puff, rounds won jump up with a coin. Then the rows change places. Somebody who is now out flashes and turns grey. Then the pairs land, and "Click to continue".
+
+**While others are still playing** (you finished early, you rest, or you are out): the same board with their rows breathing and their cards left going down live. It goes on when the last pair has finished.
+
+**After the click** the head to head comes in over it. It shows both players' rounds won in the whole tournament, and the cards tick up from 0 because it is a new opponent.
+
+**At the end:** "Sam won" or "You won", a gold frame and a crown for the winner, and the winner's bang. The click leads back to the table.
+
+Calm: the same. Off: the finished board at once.
 
 ## Endings, both games
 | | Text | With it |

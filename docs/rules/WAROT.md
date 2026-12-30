@@ -3,7 +3,7 @@
 From Wyatt, 26 December 2026. Numbers in **[?n]** point to an open question at the bottom.
 
 ## Goal
-Take rounds until the other player has no cards left in their deck. Two players.
+Take rounds until the other player has no cards left in their deck. Two players. With three or four it is a tournament of rounds between two, see "Tournament" below.
 
 ## Setup
 Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards from it to be their deck for the game.
@@ -55,6 +55,21 @@ Using a Joker that is your last card in play loses you the round.
 
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
+## Tournament
+Three or four players, from Wyatt, 30 December 2026. Lines marked **[assumed]** are not his yet; see `../phases/phase-10c.md`.
+
+- **Every round is an ordinary round between two players.** With four there are always two rounds going on at the same time
+- **Everybody meets everybody in turn.** Four players: 1-2 and 3-4, then 1-3 and 2-4, then 1-4 and 2-3, then again from the start
+- **Three players:** one of them rests each round and it goes round. Resting costs no cards and gives none to pick **[assumed]**
+- **What is yours stays with you** from opponent to opponent: your deck, the cards you lost, Tarots, perks
+- After a round both pick a card as always: the winner 1 of 3, the loser 1 of 5
+- **Board:** before every round everyone sees all players' rounds won, cards left and active Tarots (`../FEEL.md`, "Tournament board"). This is the only thing you learn about a round you were not in
+- The next round begins when all rounds of this one are over
+- **Out:** whoever has no cards left at the end of a round. The others go on. The pairs are then made again: those who have met least often meet next, and with three left the one who has rested least often rests
+- **The last player with cards wins** the tournament **[assumed]**. If the last two run out in the same round, it is a draw
+- Everyone picks their first Tarot before the first board **[assumed]**
+- **Who goes first:** in the first round a coin. After that the player who lost their last round picks; if both lost or neither did, a coin **[assumed]**
+
 ## Memory
 Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels, and no ranks or numbers in the log.
 
@@ -105,7 +120,10 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - A Tarot with a use has a Use button with its mana cost on hover (in the window on touch). It is dimmed when it cannot be used.
 - A perk with two or three numbers shows them turning slowly round the centre of the circle, always upright.
 - Overlays, numbers and marks on a card stay hidden until the card has landed in the hand.
-- The pick between rounds has a button that switches between the choices and the player's own Tarots, slots and unattached perks. Free slots that fit the chosen perk light up.
+- **Between rounds (Wyatt, 30 December):** picking a card and attaching perks is **one step on one screen**. Each player takes one card, may attach, move out and delete as they like, before and after taking, and presses Ready. Both do this at the same time; the only wait is after Ready
+  - A perk among the choices can be put straight into a slot that fits. That takes it. Taking is final; cancelling the question about two perks on one number takes nothing
+  - Ready is possible once a card is taken and there are no more than three Tarots
+  - If a Tarot was taken and there are no loose perks, the player is Ready by themselves
 
 **The log (Wyatt, 27 December):**
 - Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Hermit", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.
