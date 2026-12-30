@@ -11,7 +11,7 @@ Decided with Wyatt, 29 December 2026. Both games. Look and clicks: the front doo
 On screen it is always called a table. In the code, and in the rest of this file where it helps, a table with its people is a room.
 
 - **Open tables:** every table of this game that is waiting for people. Each has the host's name ("Sam's Table") and portrait, the game, a small square portrait for everyone sitting there, and an empty square for every free seat. Touching it sits you down. The list changes by itself while you look at it. Newest at the bottom. With nothing open it says "No open tables yet"
-- A table is on the list while its game has not begun, someone is connected, and at least one seat is free. A computer player's seat counts as free. It comes back on the list when a game has ended and everyone is back at the table
+- A table is on the list while its game has not begun, someone is connected, and at least one seat is free. A computer player's seat counts as free. It comes back on the list when a game has ended and everyone is back at the table. **Tables that are being played stay on the list too,** below the open ones, darker and with a yellow eye: touching them lets you watch, see "Watching"
 - **QR code and Copy Link** are on the table itself, for people who do not have the address yet. Both lead straight to that table: `<address>/t/<id>`, with ten random letters and numbers that nobody has to read or type. There is no code to type anywhere
 - **Password:** standard off. The host can type one at the table, up to 12 characters without spaces, any time before the start. The list then shows a lock, and touching the table asks for the password. Capital letters make no difference. A wrong one shakes and empties the box. The QR code and the link go in without it, because the host gave them. People who are already sitting stay
 - The password is a party password and is shown as plain letters while typing. It is only ever sent to the host. The list says that there is one, never what it is
@@ -19,7 +19,7 @@ On screen it is always called a table. In the code, and in the rest of this file
 - **Seats:** Taroker 2 to 4, Warot 2 to 4. A new Taroker table begins with three computer players, a new Warot table with one. From three seats on a Warot table is called "Warot Tournament" (`WAROT.md`). In Warot a new person takes the computer player's place first, then a new seat, until four sit there. Everyone sits at the table with their table portrait. Seats without a person are computer players, shown dark with a small chip. They are called after their character (`../TABLES.md`, "Names") and never have the character of somebody at the table; if that person arrives later, the computer player becomes someone else. The host can add and remove them. A person who joins takes the place of a computer player, or a new seat if there is one
 - **The host** is whoever made the table: a small crown. Only the host changes the settings and the password, and starts. The others can open the settings and look, with every button dead. If the host leaves, the person who joined next becomes host
 - **Two people can be the same character.** Colours are different for everyone: you get your own colour if it is free, otherwise the next free one, for that table only
-- Someone who comes too late, by the list or by a link, sees "That table is full", "That game has already started" or "That table is gone", and then the list
+- Someone who comes too late, by the list or by a link, comes in as a watcher when the table is full or the game has started. Only "That table is gone" leads back to the list
 - When a game ends, Play Again brings everyone back to the same table with the same settings and password
 
 ## During a game
@@ -28,11 +28,24 @@ On screen it is always called a table. In the code, and in the rest of this file
 - **Everyone chooses at once** at the altar and on the theme screen, as in the rules. You only see who is still choosing. The game goes on when the last one is done
 - **Warot starts and goes on only when both are ready.** Before the first Tarot choice and after every round both see the head to head screen (`../FEEL.md`). A click says "I am ready": a small Ready sign appears on that player's side, on both devices. When both are ready it goes on for both at the same moment. A computer player is always ready. Someone who has lost their connection counts as ready once the computer plays for them. Nobody is hurried otherwise
 - **What others see of your hand (Taroker):** how many cards you hold and which **places** in your hand are raised, as you raise them (`../FEEL.md`, "Taroker: whose turn, and what the others do"). Only during your own turn. A device sends the places at most five times a second, with the number of the state they are for. This is not part of the game: the server passes it on without storing it, checks only that it is a list of places that exist, and drops it when it is late. **Never which cards they are, and never Tarots.** The places are those of your own order, so moving cards around tells nobody anything
-- **Warot Tournament:** two rounds run at the same time in one room. Everyone gets their own round, and of the others only what is on the board: rounds won, cards left, Tarots. Nobody ever gets another round's cards. The board waits for the slower round. A click on the board is only for your own screen; the head to head after it waits until both are ready, as always. A player who leaves is played on by the computer. Someone who is out may leave without anyone noticing
-- **Between Warot's rounds** both pick a card and place perks at the same time, on one screen, and wait for each other only once, after Ready (`WAROT.md`, "Between rounds"). You do not see what the other one is doing
+- **Warot Tournament:** two rounds run at the same time in one room. Everyone gets their own round, and of the others what is on the board: wins, losses, cards left, Tarots with their perks, and whether they are fighting, choosing or ready. While you wait you can watch the other round as a watcher, see "Watching". Nobody ever gets another round's hidden cards. Against the Reaper (`WAROT.md`) you play the computer. The board waits for the slower round. A click on the board is only for your own screen; the head to head after it waits until both are ready, as always. A player who leaves is played on by the computer. Someone who is out may leave without anyone noticing
+- **Between Warot's rounds** both pick a card and place perks at the same time, on one screen, and wait for each other only once, after Ready (`WAROT.md`, "Between rounds"). You see **that** the other one is still choosing, or is ready, never what (`../FEEL.md`, "Who is doing what")
 - Card backs show whose card it is: every device draws them in the owner's colour
 - **Computer players** run on the server and think as long as they do now
 - **Turn timer:** the server keeps the time (`SETUP.md`). It starts when that player's device has finished showing what came before, or after 8 seconds at most. It also runs while someone chooses in the middle of a turn. Standard: off. At a table without a timer nobody is ever forced to hurry, except when their connection is gone
+
+## Watching
+Wyatt, 30 December 2026. Both games.
+
+- **From the list:** touch a table with an eye. In a tournament you come to the board and can go into any round that is going on; in a Warot game of two and in Taroker you come straight to the table
+- **At a table before the start:** a row with an eye shows who is watching, as small portraits. **Watch** gives up your own seat: a computer player sits down there. **Take a Seat** takes a computer player's place, or a new seat if there is one; at a table full of people it is not there. The host stays host while watching **[assumed]**
+- A watcher stays until they leave. When the game ends they are back at the table with everyone and can sit down
+- **Nobody can sit down in the middle of a game,** a watcher neither
+- **The password** also applies to watchers from the list. The link and the QR code go in without it **[assumed]**
+- **A watcher sees only what every player of that round can see:** open cards, card backs, numbers, scores, Tarots and perks that are in use, what the log says to everyone. Never a hand, a face-down card, a deck, the next Constellation, or what somebody chooses, and the device is never sent it. Friends often sit in one room, and in a tournament the one who waits may meet these players next
+- **Watchers hold up nothing.** Nobody waits for them, and a watcher who loses the connection is simply gone
+- The players see an eye with the number of watchers. No names during the game
+- At most 8 watchers at a table **[assumed]**, so that a room stays small
 
 ## Losing the connection
 - The device tries again by itself, at once and then every few seconds. The table is dimmed with a plug and "Reconnecting". Coming back shows the game as it is now
@@ -42,4 +55,4 @@ On screen it is always called a table. In the code, and in the rest of this file
 - When nobody is connected the room waits. It is deleted 24 hours after the last action
 
 ## Not now
-Accounts, friends lists, matching with strangers, watching, joining in the middle of a game, chat, reactions, and carrying coins or decks online.
+Accounts, friends lists, matching with strangers, sitting down in the middle of a game, chat, reactions, and carrying coins or decks online.

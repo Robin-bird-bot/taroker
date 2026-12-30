@@ -13,7 +13,7 @@ Settled with Wyatt, 29 December 2026. Everything here works in `design/table-pro
 ## First screen
 - Split by a slanted line of starlight on one side and fire on the other. Taroker left with Moon, Magician and High Priestess; Warot right with Death, Devil and Chariot, all as table portraits. On an upright phone Taroker is above Warot
 - The titles are finished pictures: `public/art/menu/title-taroker.png` and `title-warot.png` (218 x 58 and 170 x 60, enlarged so that every pixel stays a sharp square). Two flat colours inside a bright outline. Do not rebuild them with a font
-- **There are no buttons.** The whole side is the button. The side under the mouse wakes up: full colours, characters come up a little (they stand a little low until then, so no edge ever shows below them), title grows, the line moves away from it. The other side goes dark
+- **There are no buttons.** The whole side is the button. The side under the mouse wakes up: full colours, characters come up a little (at rest they stand 1.1 u below the edge of the screen, so there is never a gap under them), title grows, the line moves away from it. The other side goes dark
 - **Near the line neither side is chosen:** within a tenth of the screen's width to the left and right of it both sides look the same and the music of both games is heard (`nearLine`). A click there still opens the side it lands on
 - **"Click to start"** ("Tap to start" on touch screens) covers it the first time, because a browser allows no sound before the first click. That click lights the screen, lifts the characters in and starts the music. Not shown again until the page is reloaded
 - **Choosing a side** (about a second, `choose`): the line sweeps across, the characters sink away, the title flies to its new place, the ring opens, the table and your own character rise, the two cards flip in from the sides. Back plays it in the other direction, faster (`split`)
@@ -57,8 +57,9 @@ A market stall that is closed: striped awning, dark shelves with shapes you can 
 Name, the 22 characters in your colour, how you will sit at the table, six colours, Player Color or Card Colors.
 
 ## Open tables, and the table
-- **Open Tables:** one wide row per table in the host's colour: the host's square portrait, "Sam's Table", the game in small capitals, a gold lock if there is a password, and a small square for every seat, filled or empty. New Table is at the top right
+- **Open Tables:** one wide row per table in the host's colour: the host's square portrait, "Sam's Table", the game in small capitals, a gold lock if there is a password, and a small square for every seat, filled or empty. New Table is at the top right. **A table that is being played** is darker, below the open ones, with a yellow eye and "Watch"; on an upright phone only the eye. Pictures: `design/phase-10e/list-*`
 - **Password:** a small window with the table's name, one box with a lock, and Join. On a phone the keyboard opens at once
 - **The table:** the QR code, beside it Copy Link and the host's password box: an open grey lock and "No password", or a closed gold lock and the word. The others only see the gold lock. Below it everyone sits at one long table, each piece of its edge in the player's colour, names underneath. A crown for the host, a chip for computer players, who are dark and grey. Whoever joins comes up from below the table
+- **Watchers:** a row with an eye, their small portraits, and a button: "Watch" while you have a seat, "Take a Seat" while you do not. Below the players; on a sideways phone at the right edge. Pictures: `design/phase-10e/table-*`
 - The host gets a green Start, the others three moving dots
 - **Lost connection:** that portrait turns grey and dark, with a plug beside the name; a chip once the computer plays for them. On your own screen a small window over the dimmed table: a plug, "Reconnecting", three dots

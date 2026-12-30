@@ -1,7 +1,7 @@
 
 /* ---------- the people at the table ---------- */
-:root{--folk:url(../../public/art/portraits/table-sheet.png)}
-.sqp{display:block;width:100%;height:100%;image-rendering:pixelated;background:url(../../public/art/portraits/square-sheet.png) no-repeat 0 0/2200% 700%}
+:root{--folk:url(TABLE_SHEET)}
+.sqp{display:block;width:100%;height:100%;image-rendering:pixelated;background:url(SQUARE_SHEET) no-repeat 0 0/2200% 700%}
 /* the sheet has a row for the body, the head and two rows of loose parts. One cell is 1/88 of the height, and everything moves in whole cells */
 .folk{position:absolute;inset:0;display:block}.folk>i{position:absolute;inset:0;image-rendering:pixelated;background:var(--folk) no-repeat var(--x) 0/2200% 2800%}
 .folk>i:nth-child(1){background-position:var(--x) calc(var(--r)/27*100%)}.folk>i:nth-child(2){background-position:var(--x) calc((var(--r) + 1)/27*100%);animation:idle1 3.8s steps(1) var(--w) infinite}.folk>i:nth-child(3){background-position:var(--x) calc((var(--r) + 2)/27*100%);animation:idle2 3.2s steps(1) calc(var(--w) - 1s) infinite}.folk>i:nth-child(4){background-position:var(--x) calc((var(--r) + 3)/27*100%);animation:idle2 3.6s steps(1) calc(var(--w) - 2.4s) infinite}
@@ -27,7 +27,7 @@ body.port #setup .wgr .gp,body.land #setup .wgr .gp{width:100%;height:auto}#setu
 .seg.coatp{display:flex;gap:calc(.5*var(--u))}#setup .wsee .seg.coatp button{padding:calc(.8*var(--f)) calc(1.1*var(--f));font-size:calc(1.35*var(--f))}
 /* laying down a hand: they lean in behind the table's edge, and a little picture of their own rises */
 .pic.at{clip-path:inset(-80% -60% 0 -60%)}.pic.at .folk,.pic.at .bdm{translate:0 var(--ln,0px)}
-.emb,.embit{position:absolute;pointer-events:none;z-index:40}.emb{background:url(../../public/art/portraits/emblem-sheet.png) no-repeat 0 0/2200% 100%;image-rendering:pixelated}
+.emb,.embit{position:absolute;pointer-events:none;z-index:40}.emb{background:url(EMBLEM_SHEET) no-repeat 0 0/2200% 100%;image-rendering:pixelated}
 
 /* a thin edge in the colour of their name, along the shape of the portrait. Whoever's turn it is has a light one around it, whoever can be aimed at a violet one */
 #stage .seat .folk,#foe .folk,#setup .hero .folk,#setup .rseat .folk,#setup .wsee .folk,.up_ .folk{--e:var(--ce,calc(.25*var(--u)));filter:drop-shadow(var(--e) 0 0 var(--bc)) drop-shadow(calc(-1*var(--e)) 0 0 var(--bc)) drop-shadow(0 calc(-1*var(--e)) 0 var(--bc))}

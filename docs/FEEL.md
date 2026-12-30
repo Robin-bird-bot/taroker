@@ -277,24 +277,51 @@ Between pressing Singleplayer or Start and the first Tarot choice, and again aft
 Off: everything at once, without movement. Turning the phone draws it again with the numbers where they are.
 
 ## Tournament board (Warot, three or four players)
-Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tournament". Code: `design/feel/warot-tournament.js` (`board`). Pictures: `design/phase-10c/board-*`.
+Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tournament". Code: `design/feel/warot-tournament.js` (`board`). Pictures: `design/phase-10e/board-*`.
 
 **What it shows,** over Warot's red space: "Round 4" at the top, a row for each player, and below them who meets whom.
-- **A row:** place, square portrait, name, rounds won, cards left beside a card back in their colour, and their Tarots in three places. Your own row is brighter and has a full frame. On an upright phone the Tarots are on a second line
-- **Order:** players who are out come last; then most rounds won; then most cards left
+- **A row:** place, square portrait, name, **wins** (white), **losses** (light red), cards left beside a card back in their colour, and their Tarots in three places, **each with its perks as small round signs beside it**, empty slots dark. Your own row is brighter and has a full frame. On an upright phone the Tarots are on a second line. Touching somebody's Tarots opens them large with their texts
+- **Order:** players who are out come last; then most wins; then fewest losses; then most cards left
 - **Out:** grey, with "Out" where the Tarots were
-- **Below:** each pair as two portraits with "vs" between them, yours first and in a light frame. Who rests is beside them: "Sun rests", "You rest"
-- Perks are not shown
+- **Below:** each pair as two portraits with "vs" between them, yours first and in a light frame. The Reaper stands there like anyone else
+- **What someone is doing** is a small sign on their portrait, see "Who is doing what"
 
-**What happens:** the rows fly in from both sides. The numbers run from what the board showed last time to what they are now: cards tick down one by one with a puff, rounds won jump up with a coin. Then the rows change places. Somebody who is now out flashes and turns grey. Then the pairs land, and "Click to continue".
+**What happens:** the rows fly in from both sides. The numbers run from what the board showed last time to what they are now: cards tick down one by one with a puff, wins and losses jump up with a coin. Then the rows change places. Somebody who is now out flashes and turns grey. Then the pairs land, and "Click to continue".
 
-**While others are still playing** (you finished early, you rest, or you are out): the same board with their rows breathing and their cards left going down live. It goes on when the last pair has finished.
+**While others are still playing** (you finished early, or you are out): the same board, with their cards left going down live. Below, every round that is still going on is a button with a yellow **Watch**. When the last one has finished and everyone has picked, it goes on by itself, also out of a round you are watching.
 
 **After the click** the head to head comes in over it. It shows both players' rounds won in the whole tournament, and the cards tick up from 0 because it is a new opponent.
 
 **At the end:** "Sam won" or "You won", a gold frame and a crown for the winner, and the winner's bang. The click leads back to the table.
 
 Calm: the same. Off: the finished board at once.
+
+## Who is doing what (Warot)
+Three small pixel signs: a **thought bubble** whose three dots come up one after another while someone picks a card and places perks; **crossed swords** while they fight; a green **check** when they are ready. Code: `doing`, `THINK` in `design/feel/warot-tournament.js`.
+
+- **On the board:** at the corner of each portrait
+- **While you choose yourself:** the others are at the top right as small portraits with their sign; in a game of two that is one portrait. Pictures: `design/phase-10e/thinking-while-you-choose-*`
+- **When you are done before a single opponent:** the table stays, the bubble is beside their portrait, and "Sam is choosing" stands across the middle. Pictures: `design/phase-10e/thinking-you-wait-*`
+- Nothing shows what they choose. Off: the dots stand still
+
+## The Reaper (Warot tournament)
+Death's portrait in black: coat and scythe nearly black with violet-gray light, a bone-white skull, a glint of red in both eyes. Name, frame and glow `#a9a2bd`. His cards have a black back with a dull sword. Pictures: `design/phase-10e/reaper-*`.
+
+- Files: `public/art/portraits/table/22-reaper.png`, `-body`, `-a` (head), `-b` (scythe), same size and movement as Death's; `square/22-reaper.png`; `public/art/playing/pixel/warot/back-black.png`
+- He is called "The Reaper", with "The". Everyone else goes without it
+- On the board his portrait lands with a dark bell instead of the usual knock (`SND.toll` in `feel.js`), and the same bell rings in the head to head
+- His half of the head to head is nearly black. The score there is yours against 0
+- His sign, wherever a character's small sign is used, is Death's skull
+
+## Watching a round
+Opened with Watch on the board, or by watching a Warot table. Code: `design/feel/watching.js`. Pictures: `design/phase-10e/watching-*`.
+
+- The ordinary table, seen from one side: both portraits with their hands as backs, the lanes, both players' cards left, wins and losses, and their Tarots with perks. Nobody is "You"
+- Cards come down face down. In an attack both turn over, the usual clash follows, and what survives is turned back
+- One button at the top left with an eye: **Back** to the board, or **Leave** for a spectator. Escape does the same
+- At the end "Sam won the round" stands across the middle for a moment, then the board comes back by itself
+- **Taroker:** the ordinary table with all players at the top. Hand, piles, altar and buttons are gone; in their place an eye, "Watching" and Leave. Rounds go on by themselves
+- **For the players:** a small eye with a number on the table's edge says how many are watching. Not there with nobody watching
 
 ## Endings, both games
 | | Text | With it |

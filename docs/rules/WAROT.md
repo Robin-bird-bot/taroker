@@ -60,15 +60,27 @@ Three or four players, from Wyatt, 30 December 2026. Lines marked **[assumed]** 
 
 - **Every round is an ordinary round between two players.** With four there are always two rounds going on at the same time
 - **Everybody meets everybody in turn.** Four players: 1-2 and 3-4, then 1-3 and 2-4, then 1-4 and 2-3, then again from the start
-- **Three players:** one of them rests each round and it goes round. Resting costs no cards and gives none to pick **[assumed]**
+- **An odd number of players:** nobody rests. The one left over plays against the Reaper, see below, and it goes round
 - **What is yours stays with you** from opponent to opponent: your deck, the cards you lost, Tarots, perks
 - After a round both pick a card as always: the winner 1 of 3, the loser 1 of 5
-- **Board:** before every round everyone sees all players' rounds won, cards left and active Tarots (`../FEEL.md`, "Tournament board"). This is the only thing you learn about a round you were not in
+- **Board:** before every round everyone sees all players' wins, losses, cards left, active Tarots and the perks on them (`../FEEL.md`, "Tournament board")
+- **Wins and losses** are counted for everyone. A round nobody wins counts for neither. They decide the order on the board, not the tournament
+- **While you wait** for another round to end you can watch it. You see only what both of its players can see (`MULTIPLAYER.md`, "Watching")
 - The next round begins when all rounds of this one are over
-- **Out:** whoever has no cards left at the end of a round. The others go on. The pairs are then made again: those who have met least often meet next, and with three left the one who has rested least often rests
+- **Out:** whoever has no cards left at the end of a round. The others go on. The pairs are then made again: those who have met least often meet next, and with three left the one who has faced the Reaper least often faces him
 - **The last player with cards wins** the tournament **[assumed]**. If the last two run out in the same round, it is a draw
 - Everyone picks their first Tarot before the first board **[assumed]**
 - **Who goes first:** in the first round a coin. After that the player who lost their last round picks; if both lost or neither did, a coin **[assumed]**
+
+### The Reaper
+A computer player who only shows up in a tournament with an odd number of players, to play the one who would have had nobody. Resting was unfair: whoever rested lost no cards.
+
+- **As strong as you are:** at the start of the round he has exactly as many cards as you have left, as many Tarots, and as many perks attached to them. Each of his perks works for as many ranks as one of yours. Which cards, Tarots and perks they are is random **[assumed]**
+- He is made new for every round. Nothing carries over from the last one
+- It is an ordinary round: you lose cards to him as to anyone, it counts as a win or a loss, and you pick a card afterwards **[assumed]**
+- He picks nothing afterwards, has no row on the board, and cannot win the tournament
+- With two players left he does not come any more **[assumed]**
+- **Who goes first** against him: as always; if you did not lose your last round, a coin
 
 ## Memory
 Remembering which cards have been seen is part of the game. Nothing on screen may show or hint at what a face-down card is once it has been turned back over: no labels, and no ranks or numbers in the log.
