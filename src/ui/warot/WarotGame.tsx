@@ -205,7 +205,10 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
           onClose={close}
           onOpen={(panel) => setOpen({ panel })}
           onNewGame={source.newGame ?? undefined}
-          onLeave={source.leave}
+          onLeave={() => {
+            close()
+            source.leave()
+          }}
         />
       )}
       {others({ isBusy: busy, isCovered: open !== null })}

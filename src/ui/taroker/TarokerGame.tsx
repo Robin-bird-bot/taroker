@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
+import { RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
+import { SKIES } from '../../data/skies'
 import { everyPlayingCard, SUITS } from '../../engine/cards'
 import { chooseMove, difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
@@ -25,7 +26,7 @@ import { SkyBehind } from './layouts/Sky'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { TarokerTable as Table } from './layouts/TarokerTable'
 import { TablePanel } from './Panels'
-import { burdenArt } from './pieces'
+import { burdenArt, skyArt } from './pieces'
 import { Setup } from './setup/Setup'
 import { isRearranged, playTaroker } from './shows'
 import { sceneOf, undealt } from './sight'
@@ -38,7 +39,10 @@ import './taroker.css'
 import '../feel/tarots.css'
 import '../feel/burdens.css'
 
-/** Fetches every card picture up front, so none pops in late on a slow connection. Only needed once per visit. */
+/** What can turn up later waits so long, so the first round's pictures are not held up. */
+const AFTER_THE_FIRST = 3000
+
+/** Fetches every picture up front, so none pops in late on a slow connection, or is missing without one. Only needed once per visit. */
 function usePictures() {
   const images = useDeckImages()
   useEffect(() => {
@@ -47,6 +51,11 @@ function usePictures() {
     for (const { id } of THEME_TEXTS) new Image().src = burdenArt(`figure-${id}`)
     fetchPictures()
     fetchThemePictures()
+    const timer = window.setTimeout(() => {
+      for (const { art } of RITUALS) new Image().src = asset(`art/${art}`)
+      for (const { figure } of SKIES) if (figure) for (const part of ['-shadow', '-figure'] as const) new Image().src = skyArt(figure, part)
+    }, AFTER_THE_FIRST)
+    return () => window.clearTimeout(timer)
   }, [])
 }
 
@@ -218,7 +227,10 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
           onClose={close}
           onOpen={(panel) => setOpen({ panel })}
           onNewGame={source.newGame ?? undefined}
-          onLeave={source.leave}
+          onLeave={() => {
+            close()
+            source.leave()
+          }}
         />
       )}
       {others({ isBusy: busy, isCovered: open !== null, scene: view })}

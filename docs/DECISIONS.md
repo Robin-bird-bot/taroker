@@ -456,6 +456,25 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - How strong each Constellation is, from 2,000 games: `docs/phases/phase-6c-results.md`
 
 ### Phase 10: small things chosen while building
+**Front door**
+- Cards and Settings are small buttons under the first screen. "Continue your game" is on the page with Alone and With Friends. The new design has no subtitles, so "Tarot Poker" and "Tarot War" are gone from the first screen
+- Warot has nothing to set up, so Alone starts a game at once
+- You can also change yourself in the Players page of the setup, and by tapping your own portrait in a room
+
+**The room**
+- On short upright phones the code and Copy Link stand beside the QR code, so that Start stays in sight
+- A host's settings in a room are remembered for their next one. Guests see them and cannot change them
+- Someone whose connection is gone in a waiting room keeps their seat. After 30 seconds it goes to somebody else, if it is needed. A host who comes back gets the crown back
+- Another window with the same person takes over their seat during a game. The old window says so
+
+**At the table**
+- The first press on Next Round moves the game on for everyone. Each device can go on looking at its own result for up to 8 seconds
+- "Reconnecting" appears after half a second, so a short hiccup does not show
+- A phone that goes silent without closing the page is noticed after about 20 seconds. The half minute until the computer plays counts from its last sign of life
+- The turn timer runs on while a connection is gone. Otherwise a reload would give more time
+- Menus and the log do not stop a game with others
+- The browser's Back asks first during a game. Somebody who opened the link and has done nothing else yet leaves the page with it, which counts as a lost connection: the link brings them back
+- Pictures and fonts are kept on the device for an hour (`public/_headers`), so nothing is missing while the connection is gone. A changed picture shows an hour later, the second time the page is loaded
 
 ## Open
 - Needed before star levels are added: Taroker question 7

@@ -160,6 +160,7 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 
 ## Phase 10: Multiplayer
 See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.
+On 29 December 2026 everything down to Warot was built and tested on Wyatt's computer. The lines are ticked once they are online, which needs Wyatt's Cloudflare account.
 - [ ] The game as it is, at an address everyone can open
 - [ ] The 22 characters and the front door
 - [ ] Rooms: friends join by code, link or QR code
