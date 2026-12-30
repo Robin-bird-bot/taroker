@@ -213,7 +213,7 @@ async function betweenRounds(t: Telling, news: LogEntry[]) {
 
 // ---------- Dealing and drawing ----------
 
-const backOf = () => find('[data-pile="you-deck"] img')?.getAttribute('src') ?? ''
+const backOf = (side: Side) => find(`[data-pile="${side}-deck"] img`)?.getAttribute('src') ?? ''
 /** A card in your hand before the Sun or the Moon has shown which one it picked. */
 const unmarked = (held: HeldCard): HeldCard => (held.open || held.hidden ? { ...held, open: false, hidden: false, numbers: null } : held)
 
@@ -231,8 +231,8 @@ async function dealRound(t: Telling, news: LogEntry[]) {
   const leave = (seat: number) => () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
   const theirs = theirCards().slice(from.players[1 - to.you].cardsInHand)
   await Promise.all([
-    drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf(), leave(to.you)),
-    theirs.length > 0 && drawIn(theirs.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf(), leave(1 - to.you)),
+    drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf('you'), leave(to.you)),
+    theirs.length > 0 && drawIn(theirs.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf('them'), leave(1 - to.you)),
   ])
 
   // The Tarots that do something as a round begins: the other player's first.
@@ -270,10 +270,10 @@ async function draw(t: Telling, seat: number, count: number) {
   if (side === 'you') {
     const had = new Set(from.hand.map(({ key }) => key))
     const cards = inFan().filter((element) => !had.has(element.dataset.card!))
-    return drawIn(cards.map((element) => ({ element })), pileOf('you', 'deck'), backOf(), leave)
+    return drawIn(cards.map((element) => ({ element })), pileOf('you', 'deck'), backOf('you'), leave)
   }
   const cards = theirCards().slice(from.players[seat].cardsInHand - to.players[seat].cardsInHand)
-  if (cards.length > 0) return drawIn(cards.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf(), leave)
+  if (cards.length > 0) return drawIn(cards.map((element) => ({ element, isBack: true })), pileOf('them', 'deck'), backOf('them'), leave)
   sound.draw(0)
   await nap(200)
 }

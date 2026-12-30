@@ -9,6 +9,7 @@ import type { WarotState } from '../../games/warot/state'
 import { isOpen } from '../../games/warot/cards'
 import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
 import { playingCardName } from '../cards/catalogue'
+import { sitDown, type Guest } from '../table/people'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
 import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
@@ -450,3 +451,31 @@ function offers(state: WarotState, action: WarotAction): boolean {
       return data.step !== null
   }
 }
+
+describe('the backs of the cards', () => {
+  it('have the colour of whoever owns the card, on both devices, all game long', () => {
+    const guests: Guest[] = [2, 5].map((color, seat) => ({ name: `P${seat}`, character: seat, color, inCardColors: false, away: null }))
+    const backs = (what: unknown) => [...JSON.stringify(what).matchAll(/"kind":"back"[^}]*?"owner":(\d)/g)].map(([, owner]) => Number(owner))
+    const every = (what: unknown) => JSON.stringify(what).match(/"kind":"back"/g)?.length ?? 0
+    const seen = [0, 0]
+    try {
+      playBotGame(11, (state) => {
+        for (const you of [0, 1]) {
+          sitDown(guests, you)
+          const data = tableData(warot.viewFor(state, you), NOTHING, [], false)
+          for (const side of ['you', 'them'] as const) {
+            const theirs = [data.players[side], ...[...data.lanes, data.extra].filter((lane) => lane?.side === side)]
+            const owner = guests[side === 'you' ? you : 1 - you].color
+            expect(backs(theirs)).toEqual(Array(every(theirs)).fill(owner))
+            seen[you] += every(theirs)
+          }
+          expect(every([data.hand, data.step])).toBe(0)
+          if (state.log.length % 40 === 0) expect(draw(data)).not.toMatch(/warot\/back\.png/)
+        }
+      })
+    } finally {
+      sitDown(null)
+    }
+    expect(Math.min(...seen)).toBeGreaterThan(200)
+  })
+})
