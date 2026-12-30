@@ -103,6 +103,22 @@
 | 2026-12-29 | Warot: after an agreed draw with an empty deck you play on as long as you have cards in your hand |
 | 2026-12-29 | Taroker: a setup screen before every game with six windows: Players, Game Rules, Tarots, Rituals, Constellations, Ready. Full rules in docs/rules/SETUP.md |
 | 2026-12-29 | Taroker: Constellation rarity models are called Set, Increasing, Ascending and Mixed, with four levels: Calm, Normal, Wild, Chaos |
+| 2026-12-29 | Names of computer players: Their Tarot without "The". Taroker: random to start, the player can change name, character and colour. Warot: a new random character and colour every game |
+| 2026-12-29 | First screen: Split by a slanted line, no buttons: clicking a side opens that game's main menu. "Click to start" the first time, because sound needs a click |
+| 2026-12-29 | Main menus: Singleplayer and Multiplayer as two Tarot cards, your own character behind a table, and Gallery, Shop, Settings. `MENUS.md` |
+| 2026-12-29 | Titles: Two flat colours inside a bright outline, chosen from twelve versions |
+| 2026-12-29 | Menu backgrounds: Taroker: stars and constellations. Warot: red space, embers and arrows raining down behind the characters. No flames, no mist |
+| 2026-12-29 | Warot's table background: The red space with embers. The table itself stays |
+| 2026-12-29 | Gallery: Every card from the start, nothing hidden |
+| 2026-12-29 | Shop: A closed stall until its own phase |
+| 2026-12-29 | Endings: The winner's portrait rises from the glare in Taroker. At the end of a game in both: winner in colour, everyone else grey, the winner's little picture rains down |
+| 2026-12-29 | Music: Made for the game. A piece for the first screen, each menu and each table; Taroker's grows with the Constellation. `MUSIC.md` |
+| 2026-12-29 | Portraits' edge: A thin edge in the colour of their name, along the shape at the table, as a frame on square ones |
+| 2026-12-29 | Warot, head to head: Before a game and between rounds: both characters across from each other, rounds won, cards left ticking up to 30 or down. The score is only for show. In multiplayer both must be ready to go on |
+| 2026-12-29 | Jokers, both games: A watching eye with a star in it instead of a skull |
+| 2026-12-29 | Warot, card backs: The stone back with a sword in the colour of whoever owns the card |
+| 2026-12-29 | Tarot backs, both games: Only the word Tarot, no sword or other picture |
+| 2026-12-29 | The rows from "Names of computer players" down come with phase 10b. They win over older rows about the same thing |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |

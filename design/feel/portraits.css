@@ -8,10 +8,8 @@
 @keyframes idle1{0%,100%{translate:0 0}50%{translate:0 calc(-1*var(--ce,1.13636%))}}@keyframes idle2{0%,100%{translate:0 0}25%,75%{translate:0 calc(-1*var(--ce,1.13636%))}50%{translate:0 calc(-2*var(--ce,1.13636%))}}
 @media (prefers-reduced-motion:reduce){.folk>i{animation:none!important}}
 /* they sit behind the table's top edge */
-.pic.at{position:relative;pointer-events:none}.seat .pic.at .folk{filter:none}
+.pic.at{position:relative;pointer-events:none}
 #stage .seat{align-items:flex-end;justify-content:flex-start;gap:0}#stage .seat .who{padding-bottom:calc(1.6*var(--u));margin-left:calc(-.4*var(--u));align-self:center;padding-bottom:0}
-#stage .seat.turn .folk{filter:drop-shadow(calc(.24*var(--u)) 0 0 #fbf1de) drop-shadow(calc(-.24*var(--u)) 0 0 #fbf1de) drop-shadow(0 calc(-.24*var(--u)) 0 #fbf1de)}
-#stage .seat.hot .folk{filter:drop-shadow(calc(.24*var(--u)) 0 0 #d9a7ff) drop-shadow(calc(-.24*var(--u)) 0 0 #d9a7ff) drop-shadow(0 calc(-.24*var(--u)) 0 #d9a7ff)}
 .pic.at .bdf{inset:auto;left:50%;bottom:0;width:var(--ph);height:var(--ph);translate:-50% 0}.pic.at .bdg{bottom:calc(.7*var(--u));z-index:4}
 body.port #stage .seat{flex-direction:column;align-items:center;justify-content:space-between}body.port #stage .seat .who{order:-1;margin:0;align-self:auto}body.port #stage .seat .pic{order:3}body.port #stage .seat>.relics{margin:0;position:absolute;top:calc(5.1*var(--u));bottom:auto;left:calc(.5*var(--u));justify-content:flex-start;z-index:3;order:4}body.port .pic.at .bdg{top:auto;bottom:calc(100% + .1*var(--u));left:auto;right:calc(.8*var(--u));translate:none;transform:none;width:auto}
 .bdm{position:absolute;inset:0;-webkit-mask:var(--folk) var(--mp) 0%/2200% 2800% no-repeat,var(--folk) var(--mp) 3.7037%/2200% 2800% no-repeat,var(--folk) var(--mp) 7.40741%/2200% 2800% no-repeat,var(--folk) var(--mp) 11.1111%/2200% 2800% no-repeat;mask:var(--folk) var(--mp) 0%/2200% 2800% no-repeat,var(--folk) var(--mp) 3.7037%/2200% 2800% no-repeat,var(--folk) var(--mp) 7.40741%/2200% 2800% no-repeat,var(--folk) var(--mp) 11.1111%/2200% 2800% no-repeat;image-rendering:pixelated}
@@ -22,7 +20,7 @@ body.port #stage .seat{flex-direction:column;align-items:center;justify-content:
 body.port #setup .whop{flex-direction:column;align-items:center}body.port #setup .wsee{position:static}body.port #setup .wgr{grid-template-columns:repeat(5,1fr);width:100%}body.land #setup .wsee{flex-basis:calc(21*var(--u));gap:calc(1*var(--u))}body.land #setup .wtab{width:calc(20*var(--u));height:calc(17.25*var(--u))}body.land #setup .wco button{width:calc(2.6*var(--u));height:calc(2.6*var(--u))}body.land #setup .wgr{grid-template-columns:repeat(8,1fr)}
 body:not(.port) #stage .seat .who{margin-left:calc(.5*var(--u))}body:not(.port) #stage .seat .w1{display:flex;flex-wrap:wrap;width:calc(13.6*var(--u));row-gap:calc(.9*var(--u))}body:not(.port) #stage .seat .wins{flex:0 0 100%}body.land #stage .seat .w1{width:calc(12*var(--u));row-gap:calc(.5*var(--u))}body.land #stage .seat .s{margin:0}
 /* Warot: the other player sits behind the battlefield */
-#foe .pic.at{position:absolute;box-shadow:none;background:none;--b:0px}#foe .lit .folk{filter:drop-shadow(calc(.24*var(--u)) 0 0 #fbf1de) drop-shadow(calc(-.24*var(--u)) 0 0 #fbf1de) drop-shadow(0 calc(-.24*var(--u)) 0 #fbf1de)}
+#foe .pic.at{position:absolute;box-shadow:none;background:none;--b:0px}
 body.port #setup .wgr .gp,body.land #setup .wgr .gp{width:100%;height:auto}#setup .wgr .gp.on{outline:calc(.45*var(--u)) solid #fbf1de}body.land #setup .wgr{grid-template-columns:repeat(8,1fr);gap:calc(.8*var(--u))}
 /* long names: the name has a line of its own, score and stars share the next */
 #stage .seat .n{max-width:100%;display:flex;align-items:center;white-space:nowrap}#stage .seat .pname{color:inherit;font:inherit;letter-spacing:inherit;margin:0;padding:0;overflow:hidden;text-overflow:ellipsis;min-width:0}body.port #stage .seat .n{justify-content:center}.seat .off_{flex:none}#stage .seat .n::after{flex:none}body:not(.port) #stage .seat .n{flex:0 0 100%}body:not(.port) #stage .seat .wins{flex:0 1 auto;align-self:center;margin-left:calc(1.2*var(--u))}body:not(.port) #stage .seat .w1{align-items:center;row-gap:calc(.55*var(--u))}body.land #stage .seat .w1{row-gap:calc(.25*var(--u))}body.land #stage .seat .wins{margin-left:calc(.7*var(--u))}
@@ -30,3 +28,8 @@ body.port #setup .wgr .gp,body.land #setup .wgr .gp{width:100%;height:auto}#setu
 /* laying down a hand: they lean in behind the table's edge, and a little picture of their own rises */
 .pic.at{clip-path:inset(-80% -60% 0 -60%)}.pic.at .folk,.pic.at .bdm{translate:0 var(--ln,0px)}
 .emb,.embit{position:absolute;pointer-events:none;z-index:40}.emb{background:url(../../public/art/portraits/emblem-sheet.png) no-repeat 0 0/2200% 100%;image-rendering:pixelated}
+
+/* a thin edge in the colour of their name, along the shape of the portrait. Whoever's turn it is has a light one around it, whoever can be aimed at a violet one */
+#stage .seat .folk,#foe .folk,#setup .hero .folk,#setup .rseat .folk,#setup .wsee .folk,.up_ .folk{--e:var(--ce,calc(.25*var(--u)));filter:drop-shadow(var(--e) 0 0 var(--bc)) drop-shadow(calc(-1*var(--e)) 0 0 var(--bc)) drop-shadow(0 calc(-1*var(--e)) 0 var(--bc))}
+#stage .seat.turn .folk,#foe .lit .folk,#stage .seat.hot .folk,.allgray #stage .seat.champ .folk,.allgray.foewon #foe .folk,#setup .hero.hv .folk,#setup .hero:focus-visible .folk{--o:#fbf1de;filter:drop-shadow(var(--e) 0 0 var(--bc)) drop-shadow(calc(-1*var(--e)) 0 0 var(--bc)) drop-shadow(0 calc(-1*var(--e)) 0 var(--bc)) drop-shadow(var(--e) 0 0 var(--o)) drop-shadow(calc(-1*var(--e)) 0 0 var(--o)) drop-shadow(0 calc(-1*var(--e)) 0 var(--o))}#stage .seat.hot .folk{--o:#d9a7ff}
+.sqp{box-shadow:inset 0 0 0 calc(.32*var(--u)) var(--bc)}#setup .wgr .sqp{box-shadow:none}

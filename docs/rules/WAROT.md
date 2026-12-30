@@ -17,6 +17,8 @@ Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards 
    Both players can also agree on a draw. Then nobody wins the round, the cards in play are discarded, and both keep the cards in their hand. For the next round they draw up to 7.
 5. If the loser has no cards left in their deck, they lose the game. Otherwise start the next round. The loser picks who goes first.
 
+Rounds won are counted for the head to head screen (`../FEEL.md`), but they decide nothing. Only running out of cards does.
+
 The first round's first turn is a coin flip. A player whose deck runs out in the middle of a round keeps playing until the round ends. A player who starts a round with fewer than 7 cards plays with what they have.
 
 A fourth lane on the right is used only when a special card allows more than 3 cards in play.
@@ -106,12 +108,12 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - The pick between rounds has a button that switches between the choices and the player's own Tarots, slots and unattached perks. Free slots that fit the chosen perk light up.
 
 **The log (Wyatt, 27 December):**
-- Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Ash", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.
+- Groups with a header: "Before the game", "Start of round 1", "Turn 1, You", "Turn 2, Hermit", "End of round 1". The background alternates from one group to the next, and a coloured edge shows whose turn it is.
 - A fight is shown as one side vs the other. Each side has the card (only its number and suit, not the whole card), its attack, its defense, what it started at, and every Tarot and perk that changed it with how much. The number that counted in the fight is bigger. Under it: who won, why, and what was lost.
 - The parts always add up to the numbers shown. They come from the same function as the numbers in play.
 - **A card of the other side that lived is hidden again.** The log then says "Face down again", with no name, no numbers, no perks, and no reason that would give it away. Cards that died are named. So are cards everyone can still see, such as a Glowing one. The player's own cards are always named
 - The same goes for a card that was never turned up, a Hidden card, cards seen with a Joker, and a card the other side brings back with Necromancer
-- One button shows only the fights. Another switches to a simple view: small text only, one line for each thing that happened, such as "Your 7 of Cups (16) beat Ash’s 8 of Cups (11)". The simple view is remembered. The log opens at the newest entry.
+- One button shows only the fights. Another switches to a simple view: small text only, one line for each thing that happened, such as "Your 7 of Cups (16) beat Hermit’s 8 of Cups (11)". The simple view is remembered. The log opens at the newest entry.
 
 **Putting cards down (Wyatt, 27 December):** double tap or double click a card in the hand and it goes to the free lane farthest to the left. In the opening one tap is enough: the card goes to the lane with the purple dashed outline. That is the farthest left free lane, unless the player clicked another free lane to make it next. After each card the outline goes back to the farthest left free lane. A quick double tap in the opening only puts one card down.
 

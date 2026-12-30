@@ -23,6 +23,8 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
+- `docs/MENUS.md`: first screen, main menus, gallery, settings, shop
+- `docs/MUSIC.md`: the music and how its parts fit together
 - `docs/rules/MULTIPLAYER.md`: rooms, seats, lost connections
 - `docs/ONLINE.md`: Cloudflare, what Wyatt does himself, how to put a new version online
 - `docs/FONTS.md`: which font goes where. Read before adding any heading

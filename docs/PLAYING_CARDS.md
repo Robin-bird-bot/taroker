@@ -12,15 +12,16 @@ Pixel art on a 100 x 140 grid, shape 5 : 7. **One flat colour per card**, no sha
 - **Warot Jack, Queen, King:** two figures turned to the side, split by a slanted sash with the suit's marks on it
 - **Taroker Ace:** the big suit symbol inside a ring of 11 marks, because it is worth 11
 - **Warot Ace:** a broken crown, because it beats every face card
-- **Jokers:** a skull, `joker-1.png` (red) and `joker-2.png` (black)
+- **Jokers:** a wide open eye with lashes all round and a four-pointed star as its pupil, the small eye in the corners. `joker-1.png` (red) and `joker-2.png` (black), the same in both games. Loose: `icons/joker.png`. (It was a skull until 29 December)
 
 The preview for Aces adds a line of text:
 - Taroker: "Worth 11. Plays before a 2 or after a King."
 - Warot: "Beats Jacks, Queens and Kings. Loses to every number card."
 
 ## Backs
-- `<game>/back.png`: playing cards. A pattern and border with an empty middle
-- `<game>/tarot-back.png`: tarots, 100 x 165. The word Tarot over the game's sword. `tarot-back-plain.png` has the word only. See `design/tarot-backs.png`
+- `taroker/back.png`: playing cards. A pattern and border with an empty middle
+- **`warot/back-<colour>.png`:** Warot's playing cards: the stone pattern with a glowing sword in the **colour of the player who owns the card**: `blue`, `red`, `yellow`, `green`, `purple`, `gray`. Everywhere a card is face down: hands, lanes, both piles, flying cards, the head to head screen. `warot/back.png` is the same without a sword, only for the small round button that shows and hides cards
+- `<game>/tarot-back.png`: tarots, 100 x 165. Only the word Tarot on the game's own pattern, no picture, in both games. `tarot-back-plain.png` is the same picture
 - The two are different so the decks can be told apart face down
 - Based on Wyatt's printed backs in `reference/card-backs/`
 

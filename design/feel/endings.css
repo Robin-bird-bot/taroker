@@ -1,0 +1,7 @@
+
+/* ---------- the winner comes up out of the glare ---------- */
+.pods{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}.pod{position:relative;display:block;flex:none;clip-path:inset(-60% -60% 0 -60%)}.up_{position:absolute;inset:0;display:block}.pcr{position:absolute;display:block;image-rendering:pixelated}
+.ray{position:absolute;background:repeating-conic-gradient(var(--pc) 0 7.5deg,transparent 0 22.5deg);-webkit-mask:radial-gradient(#000 20%,transparent 66%);mask:radial-gradient(#000 20%,transparent 66%);opacity:.3;animation:rays 18s steps(96) infinite linear}#end:not(.big) .ray{opacity:.16}@keyframes rays{to{rotate:360deg}}
+/* the end of a game: colour only where the winner sits */
+.allgray .seat:not(.champ),.allgray:not(.foewon) #foe .pic{filter:grayscale(1) brightness(.5)}.allgray #cols .hand{filter:grayscale(1) brightness(.55)}
+@media(prefers-reduced-motion:reduce){.ray{animation:none}}

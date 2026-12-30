@@ -66,7 +66,14 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 
 **Colours for names, frames and hands:** blue `#5b9bff`, red `#ff5648`, yellow `#f2b632`, green `#63c83e`, purple `#a583ff`, gray `#cfcfd8`. Nobody shares a colour. Choosing one that a computer player has swaps the two.
 
-Standard for computer players: Ash is the Magician in red, Vesper the High Priestess in green, Rook the Devil in blue. The player starts as the Tower in yellow.
+**The coloured edge:** every portrait has a thin edge in the player's colour. At the table it follows the shape of the character, one pixel of the picture wide, left, right and on top, not along the table. Square portraits have a frame. Whoever's turn it is has a second, light edge (`#fbf1de`) around the first; whoever a Tarot can be aimed at a violet one (`#d9a7ff`). None in the picker's 22 small squares.
+
+### Names
+- **Computer players are called after their Tarot, without "The":** Tower, World, Magician. High Priestess is Priestess and Wheel of Fortune is Wheel, so all fit in 12 letters. The old names Ash, Vesper and Rook are gone
+- **Taroker:** three random characters, never the player's own and never the same twice, in yellow, green and blue. New ones every time a game is set up, except where the player chose. On the Players page the player can change the character, the colour and the name of each: the name is a text box that shows the Tarot's name until something is typed. Choices are remembered; Reset goes back to random
+- **Warot:** someone new in every game: a random character other than the player's and the last one, in a random colour other than the player's. The player cannot choose
+- The player starts as the Magician in red. Texts about others say "their"
+- `PL`, `FOE`, `rollBots`, `newFoe` in `design/feel/portraits.js`
 
 **Icon in the browser tab:** the Magician. `public/favicon.ico`, `icon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`. Replace whatever `index.html` points to now:
 ```html
@@ -174,12 +181,5 @@ Rules and limits: `rules/SETUP.md`. Pictures: `design/phase-6c/setup-*.jpg`.
 - **Seven or more Rituals at the altar:** two rows on a computer with the words beside each. Four columns that scroll on a sideways phone. The list closes up on an upright phone
 - **Turn timer:** a thin bar right above the box over Play and Discard, or above Begin at the altar
 
-## The front door and the room
-Rules: `rules/MULTIPLAYER.md`. Pictures: `design/phase-10/`. It uses the starry sky, windows and buttons of the setup screen.
-- **First screen:** two large windows, Taroker and Warot, each with three of its Tarots. Under them your own square portrait and name, and Join a Room. On an upright phone the large windows are stacked
-- **Alone or With Friends:** your table portrait by itself, or three people at a table
-- **You:** name, the 22 characters in your colour, how you will sit at the table, six colours, Player Color or Card Colors
-- **Join a Room:** four boxes. On a phone the keyboard opens at once. The fourth letter joins, there is no button
-- **The room:** code, QR code and Copy Link in one row (on an upright phone the code gets a row of its own). Below it everyone sits at one long table, each piece of its edge in the player's colour, names underneath. A crown for the host, a chip for computer players, who are dark and grey. Whoever joins comes up from below the table
-- The host gets a green Start, the others three moving dots
-- **Lost connection:** that portrait turns grey and dark, with a plug beside the name; a chip once the computer plays for them. On your own screen a small window over the dimmed table: a plug, "Reconnecting", three dots
+## Menus and the table with friends
+See `MENUS.md` and `rules/MULTIPLAYER.md`.

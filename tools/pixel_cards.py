@@ -166,23 +166,22 @@ ICON=dict(cups=A("""
 .....###.........
 .....###.........
 ....#####........"""),joker=A("""
-....#########....
-..#############..
-.###############.
-.###############.
-#################
-#################
-###...#####...###
-##.....###.....##
-##.....###.....##
-###...##.##...###
-.######...######.
-..#####...#####..
-....#########....
-....#.##.##.#....
-....#.##.##.#....
-....#########....
-................."""))
+........#........
+..#.....#.....#..
+..##...###...##..
+...##.......##...
+.....#######.....
+...####...####...
+..###..###..###..
+.###..#####..###.
+###..###.###..###
+.###..#####..###.
+..###..###..###..
+...####...####...
+.....#######.....
+...##.......##...
+..##...###...##..
+..#.....#.....#.."""))
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(1,3,5))
 RED,BLUE,BLACK,PURPLE,PAPER=map(hx,('#c51108','#1053b2','#2a2532','#7a1fa8','#fbf1de'))
 COL=dict(taroker=dict(pentagrams=RED,cups=BLUE,swords=BLACK,wands=PURPLE),warot=dict(swords=RED,pentagrams=RED,cups=BLACK,wands=BLACK))
@@ -442,8 +441,29 @@ def card(r,suit,col,game):
         else: value(a,r,suit,col)
     else: lay(a,suit,int(r),col)
     return a
-def joker(col,k=3):
-    a=face(); border(a,col); corners(a,[(ICON['joker'],17,10)],col); middle(a,'joker',col,k); return a
+def eye():
+    """the Joker: a watching eye with a star in it, one colour"""
+    Hh,Ww=61,65; y,x=np.mgrid[0:Hh,0:Ww]; cx,cy=32,31; X=np.abs(x-cx); t=np.zeros((Hh,Ww),bool)
+    up=cy-17.5*np.cos(np.clip(X/30.5,0,1)*np.pi/2)**.9; lo=cy+15*np.cos(np.clip(X/30.5,0,1)*np.pi/2)**.95
+    inside=(y>=up)&(y<=lo)&(X<=30); iu=cy-13.2*np.cos(np.clip(X/27,0,1)*np.pi/2)**.95; il=cy+12*np.cos(np.clip(X/27,0,1)*np.pi/2); white=(y>iu)&(y<il)&(X<26)
+    t=inside&~white; r=np.hypot(x-cx,(y-cy+.6)); iris=(r<11.6)&(y>iu-1)&(y<il+1); t|=iris; t&=~((r<9.4)&(r>=8.0)&white)
+    # pupil: a four-pointed star left light
+    d=(X/2.6+np.abs(y-cy+.6)/7.2); st=(d<1)|((np.abs(y-cy+.6)/2.6+X/7.2)<1)
+    t&=~(st&(r<8))
+    # lashes above, short ones below
+    for a in(-62,-40,-20,0,20,40,62):
+        A=np.radians(a); L=(12 if a==0 else 10 if abs(a)==20 else 8.5); 
+        for k in np.arange(0,L,.25):
+            bx=cx+np.sin(A)*31*(.98); by=cy-17.5*np.cos(np.clip(abs(bx-cx)/30.5,0,1)*np.pi/2)**.9-2.6
+            px=bx+np.sin(A)*k; py=by-np.cos(A)*k*.98; w=max(0,1.35*(1-k/L)+.35)
+            t|=np.hypot(x-px,y-py)<=w
+    for a in(-42,-21,0,21,42):
+        A=np.radians(a); L=7 if a else 9
+        for k in np.arange(0,L,.25):
+            bx=cx+np.sin(A)*32; by=cy+15*np.cos(np.clip(abs(bx-cx)/30.5,0,1)*np.pi/2)**.95+2.6; w=max(0,1.2*(1-k/L)+.3); t|=np.hypot(x-(bx+np.sin(A)*k*.9),y-(by+np.cos(A)*k))<=w
+    return t
+def joker(col):
+    a=face(); border(a,col); corners(a,[(ICON['joker'],17,10)],col); put(a,eye(),50,70,col); return a
 def back_taroker():
     bg,arc,line=hx('#0d0d0f'),hx('#2c2c31'),hx('#fbf1de'); a=np.zeros((H,W,3),np.uint8); a[:]=bg
     oy=(-(H//2-10))%40; cx,cy=xx//20,(yy+oy)//20; u,v=xx%20+.5,(yy+oy)%20+.5; flat=(cx+cy)%2==0
@@ -509,6 +529,17 @@ def tarot_warot(icon=True):
     else:
         a[grow(txt,6)&((xx+yy)%2==0)]=d; a[grow(txt,3)]=d; a[txt]=hx('#dcb0ff')
     size(140); return a
+# Warot's playing cards: the stone back with a sword in the player's colour. Glow, sword, light side, shine, dark side
+SW={'blue':('#0f2a6b','#2356c4','#4c86f0','#b9d6ff','#173f96'),'red':('#5e0c14','#b81f28','#ee4038','#ffc0b0','#8c1520'),'yellow':('#6b3c04','#c47d12','#f2b632','#fff0b8','#935a0a'),'green':('#0d4a1c','#2b8a34','#5cc43c','#d2ffb0','#1d6828'),'purple':('#3b0f6b','#7422c4','#a24cf0','#dcb0ff','#5a16a0'),'gray':('#3c3f4a','#7e828e','#b8bbc6','#ffffff','#5c606c')}
+def back_sword(c):
+    size(140); a=back_warot(); d,m_,l,hi,dk=map(hx,SW[c]); y=15; k=1.0
+    pom=poly([(1,0),(5,5),(5,7),(3,11)],y); grip=poly([(3,11),(3,24)],y); gd=poly([(4,22),(9,25),(16,26),(16,31),(8,31),(4,34)],y); bl=poly([(5,34),(6,93),(6,95),(1,110)],y)
+    for sx in(-1,1): gd|=(np.abs(xx-49.5-sx*16)+np.abs(yy-(y+28))<5)
+    s=pom|grip|gd|bl; g1,g2=grow(s,3),grow(s,6); a[g2&((xx+yy)%2==0)]=d; a[g1]=d; a[s]=m_; lit=s&(xx<49); a[lit]=l; a[bl&(xx>=48)&(xx<52)]=m_; a[bl&(xx<46)]=l; a[bl&(xx>=46)&(xx<48)]=hi; a[bl&(xx>=52)]=dk
+    tip=bl&(yy>=y+94); a[tip&(xx<50)]=hi; a[tip&(xx>=50)]=m_
+    for q in(15,19,23): a[y+q-1,47:53]=m_; a[y+q-1,51:53]=d
+    a[pom&(xx<50)&(yy<y+6)]=hi; a[(np.abs(xx-49.5)+np.abs(yy-(y+28))<4)]=hi; a[(np.abs(xx-49.5)+np.abs(yy-(y+28))<4)&(xx>=50)]=l
+    return a
 def save(a,p,k=8):
     h=a.shape[0]; j,i=np.mgrid[0:h,0:W]; x=np.minimum(i,W-1-i); y=np.minimum(j,h-1-j); m=~((x+y<3)|((x==0)&(y<4))|((y==0)&(x<4)))
     im=Image.fromarray(np.dstack([a,m.astype(np.uint8)*255])).resize((W*k,h*k),0); im.quantize(16,method=Image.Quantize.FASTOCTREE).save(p)
@@ -520,8 +551,8 @@ if __name__=='__main__':
             for r in 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(): save(card(r,s,col,g),f'{OUT}{g}/{s}-{r}.png')
         save(joker(RED),f'{OUT}{g}/joker-1.png'); save(joker(BLACK),f'{OUT}{g}/joker-2.png')
         save({'taroker':back_taroker,'warot':back_warot}[g](),f'{OUT}{g}/back.png')
-        back={'taroker':tarot_taroker,'warot':tarot_warot}[g]
-        save(back(True),f'{OUT}{g}/tarot-back.png'); save(back(False),f'{OUT}{g}/tarot-back-plain.png')
+        if g=='warot': [save(back_sword(c),f'{OUT}{g}/back-{c}.png') for c in SW]
+        [save((tarot_taroker if g=='taroker' else tarot_warot)(False),f'{OUT}{g}/{n}.png') for n in('tarot-back','tarot-back-plain')]      # only the word
     os.makedirs(OUT+'icons')
     for n,m in ICON.items():      # white icons with see-through backgrounds, to colour as CSS masks
         t=np.kron(m,np.ones((16,16),bool)); Image.fromarray(np.dstack([np.full(t.shape+(3,),255,np.uint8),t.astype(np.uint8)*255])).save(f'{OUT}icons/{n}.png')

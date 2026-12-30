@@ -1,0 +1,38 @@
+# Music
+
+Made for this game; nobody else has rights to it. Wyatt likes it and may replace pieces later, so keep every file name in one list. Working version: `design/feel/music.js`. The scores that make the files are in `design/music/` (Python; only needed to change a piece).
+
+## The files
+`public/audio/music/`. Files of one piece have **exactly the same length and run together from the same moment**, so parts can be faded in and out at any time without a break.
+
+| Piece | Length | Files | Heard |
+|---|---|---|---|
+| First screen | 48 s | `first-base` | always |
+| | | `first-taroker`, `first-warot` | both softly, also while the mouse is near the line; the side you point at or pick comes forward, the other nearly goes away |
+| Taroker's menu | 64 s | `menu-taroker` | organ, far choir, a few bells |
+| Warot's menu | 48 s | `menu-warot` | low taiko drums, chanting men |
+| Taroker's table | 64 s | `table-taroker` | always, soft |
+| | | `table-rising` | strings and a firmer pulse |
+| | | `table-ascended` | full choir, great organ, drums |
+| | | `table-cosmic` | low horns, fast strings, heavy drums |
+| Warot's table | 320/7 s | `table-warot` | drums further away, a call now and then |
+
+**How loud each part is at Taroker's table** (Wyatt: more intense for the higher Constellations):
+
+| Constellation | taroker | rising | ascended | cosmic |
+|---|---|---|---|---|
+| basic | 0.8 | | | |
+| Rising | 0.7 | 0.62 | | |
+| Ascended | 0.45 | 0.5 | 0.72 | |
+| Planet, Anomaly | 0.3 | 0.36 | | 1.15 |
+
+The change takes about 3 seconds and happens while the new Constellation arrives. The next round's Constellation takes it back down.
+
+## Playing them
+- **The loop:** every file has 0.25 s of its other end on each side. Loop from 0.25 to 0.25 + the length in the table. An `<audio>` element leaves a gap; use Web Audio
+- Load a part when it is first needed. It then joins at the place where the others are: `(now - start) % length`. Let go of pieces that are over: decoded music takes about 25 MB of memory per part, which matters on phones. The four parts of Taroker's table are never all loaded unless they are all heard
+- **Going from place to place:** the old piece fades out in a second while the new one fades in. After picking a side on the first screen its part swells for about a second before the menu's piece starts. The setup screen, gallery, tables and settings keep the menu's piece going. Warot's head to head already has the table's piece
+- **Room for the big moments:** while a Constellation's own music plays (`public/audio/constellations/`) this music goes down to 14%, and during an ending to 30%. Then it comes back over two seconds
+- Its volume is separate from the sounds. At 0 nothing is loaded
+- It pauses when the page is hidden. Online, everyone hears their own; nothing about music is sent
+- No sound before the first click or key: `MENUS.md`, "First screen"

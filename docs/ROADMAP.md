@@ -145,10 +145,10 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 - [ ] Balance tool for both games: thousands of bot games, reporting which cards win too often or too rarely
 
 ## Phase 8: Full visual design
-- [ ] Final look for menus, tables, preview, win and loss screens
+- [ ] Final look for tables and preview. Menus, win and loss screens: moved to phase 10b
 - [x] Profile pictures: moved to phase 10
 - [ ] Tutorials for both games
-- [ ] Music and sound
+- [ ] Sound. Music: moved to phase 10b
 - [ ] Can be installed to a phone's home screen
 
 ## Phase 9: Shop and progress
@@ -167,7 +167,17 @@ Online since 29 December 2026 at https://taroker.taroker.workers.dev.
 - [x] Taroker online
 - [x] Coming back after losing the connection; the computer fills in
 - [x] Warot online
+- [ ] The list of open tables, passwords and links to a table, in place of the four-letter code (new in the phase 10b package)
 - [ ] Matching with strangers only if wanted later
+
+## Phase 10b: characters, menus, head to head, new cards, endings and music
+See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, then the rest in order.
+- [ ] 1. Characters, first screen, menus
+- [ ] 2. New cards
+- [ ] 3. Warot's head to head
+- [ ] 4. Endings
+- [ ] 5. Music
+- [ ] 6. Gallery, settings, shop
 
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign

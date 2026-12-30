@@ -133,7 +133,7 @@ Code: `design/feel/taroker-ritual-circle.js`, `taroker-burdens.js`, `taroker-the
 | Infected | A splash of ooze, and a glob that arcs over to the next card when it spreads. Three stages, worse as it loses more |
 | Cursed | The card bursts into runes and a different card stands there |
 
-**Winning:** light gathers, the new star fills and glows, and a copy flies to the stars beside the winner's name. If another player wins it says "Ash won the round" in Ash's colour, with the same glare.
+**Winning:** light gathers, the new star fills and glows, and a copy flies to the stars beside the winner's name. If another player wins it says "Tower won the round" in that player's colour, with the same glare.
 
 With effects off or reduced motion: no floating, no circle animation (players and their Rituals simply appear), and Burdens are shown but do not move.
 
@@ -174,7 +174,7 @@ Everything about looks and sound is in `rules/CONSTELLATIONS.md`, under "Look". 
 ## Warot Tarots and perks
 Many reuse the Taroker versions above. Keep them short: the player is waiting for their turn. The Tarot beside the table lights up first, then its effect happens.
 
-- **Never give a face-down card away.** For Ash, only the Tarot lights up. An effect on one of Ash's cards shows when that card is turned up
+- **Never give a face-down card away.** For the other player, only the Tarot lights up. An effect on one of their cards shows when that card is turned up
 - **When a card enters play:** Empress flowers and vines, Emperor crowns, Lovers hearts, the Strength lion (its full roar once a round), the Hermit's lantern when a number card is alone, and a small bolt in the Tower's lane
 
 | Tarot | What happens |
@@ -226,6 +226,22 @@ Many reuse the Taroker versions above. Keep them short: the player is waiting fo
 - The top card lifts and hovers when the pointer is over the pile
 - **Drawing:** cards leave the pile one at a time, turn over in the air and come down into their place in the fan, each with a sliding sound. Dealing a round works the same way
 
+## Head to head (Warot)
+Between pressing Singleplayer or Start and the first Tarot choice, and again after every round before the next choice of cards. Code: `design/feel/warot-head-to-head.js` (`duel`). Pictures: `design/phase-10/head-to-head-*`.
+
+**What it shows:** the screen split by the slanted line of the first screen, each half a dark sky in that player's colour. You on the left, the other player on the right, on an upright phone you below and they above. Large table portraits behind a table edge, the name, the pile of cards in the player's colour with **the number of cards they have left**, and between them the rounds each has won. The cards decide the game; the score is only for show.
+- **The right half is the left one in a mirror:** pile outside, number inside. On an upright phone the upper table hangs from the top of the screen, with its edge downwards
+- Fool, Chariot and Temperance on the left, Star and World on the right are turned round so that they look at the other player. Nobody else, and nobody on an upright phone
+
+**Before a game** (about 2.7 seconds): both halves slam together with sparks along the line; the characters run at each other, bump and settle; name and pile come up; the score 0 – 0 drops in; both numbers tick up from 0 to 30 in 1.2 seconds while cards fly onto the piles.
+
+**Between rounds,** after the click on "Round won" or "Round lost" (about 3 seconds): the halves slam together with the old numbers. The winner lunges and knocks the loser back, and their score goes up with a star's sound. Then both numbers tick down to what is left, and a card is thrown off the pile for each one. After a round nobody wins there is no lunge. Not after the last round: then the ending is enough.
+- Cards left is the pile, the hand and the table together. After a round everything has gone back into the pile or is lost, so then it is the pile
+
+**Going on:** "Click to continue" as in the endings; clicks before that do nothing. The halves slide apart and the table is behind them. In multiplayer the click means ready: a Ready sign in the player's colour stands at the table's edge, three dots until the other one is ready too (`rules/MULTIPLAYER.md`).
+
+Off: everything at once, without movement. Turning the phone draws it again with the numbers where they are.
+
 ## Endings, both games
 | | Text | With it |
 |---|---|---|
@@ -240,6 +256,14 @@ Many reuse the Taroker versions above. Keep them short: the player is waiting fo
 - Clicks before the words appear do nothing, so nobody skips it by accident. Working buttons such as Log still work, and closing a panel does not continue
 - Nobody wins: plain text, no stars, confetti or glare
 
+**In Taroker the winner comes up out of the glare,** after every round and at the end, also when it is you. Every Taroker ending with a winner has the glare in the winner's colour, your own too; "Round won" and "Victory" keep their coloured letters on it.
+- The winner's table portrait jumps up from behind the glare, a little too far, and settles. Large, with slow rays of their colour behind it, sparks at its foot and a thud. Several winners stand side by side
+- **At the end of a game** a gold crown drops onto their head, wherever that is: `HEADS` in `design/feel/feel.js` has the spot for all 22. It replaces the crown on the word and its rays
+
+**At the end of a game, in both games,** only the winner keeps their colours. Everyone else at the table and all played hands turn grey and dark, and the winner has a light edge. The winner's little picture (`portraits/emblem-sheet.png`) rains down until the player clicks, swaying as it falls and mostly beside the words. In Warot this is all that is new: "Victory" and "Defeat" stay as they were.
+
+Calm: a third of the rain, no jump. Off: the finished picture at once. Code: `endShow`, `podium`, `rise`, `hail`.
+
 ## Computer players
 They should feel like people and give the player time to follow. This is not in the prototype.
 - They stop to think before acting, for a slightly different time each turn: about 1 to 2.5 seconds, longer when they have more to weigh up
@@ -251,7 +275,7 @@ They should feel like people and give the player time to follow. This is not in 
 - **Fan size** changes only the raised fan, up to 180% on a computer and about 150% on phones. At rest it stays the same size. It may cover the table while raised. In Warot a big fan drops as soon as a card is picked, so the lanes can be reached. On an upright phone Play and Discard move up with it
 
 ## Settings
-- **Sound:** off, low, normal, loud
+- All settings and their steps: `MENUS.md`, "Settings". Music: `MUSIC.md`
 - **Effects:** Full, Calm (fewer particles, no shake, flash or rays) and Off (results appear at once)
 - **Speed:** slow, normal, fast
 - **Fan size:** see above
