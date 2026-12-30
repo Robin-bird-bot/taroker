@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Seat } from '../../engine/turns'
+import { WATCHER, type Seat } from '../../engine/turns'
 import { more } from '../../engine/watching.testing'
 import { chooseMove, chooseThemes, playBotGame } from './bots'
 import type { TableCard } from './cards'
@@ -125,7 +125,7 @@ describe('somebody who watches a game of Taroker', () => {
   it('has nothing of their own, and may do nothing', () => {
     everyStep(201, 206, (state) => {
       const view = taroker.watch(state)
-      expect(view).toMatchObject({ watching: true, you: 0, ...OWN })
+      expect(view).toMatchObject({ watching: true, you: WATCHER, ...OWN })
       if (view.pending?.type === 'pick') expect([view.pending.options, view.pending.cards]).toEqual([[], []])
     })
   }, 60_000)

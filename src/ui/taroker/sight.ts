@@ -1,5 +1,5 @@
 import { isBlind, keyOf, unseen, type TableCard } from '../../games/taroker/cards'
-import type { TarokerView } from '../../games/taroker/view'
+import type { PublicPlayer, TarokerView } from '../../games/taroker/view'
 import type { TarokerScene } from './tableData'
 
 /*
@@ -14,6 +14,14 @@ export function sceneOf({ blind, ...view }: TarokerView): TarokerScene {
   // While themes are chosen, nothing has been dealt and no Constellation revealed.
   return { ...view, hand, ...(view.phase === 'themes' && { isUndealt: true, isSkyHidden: true }) }
 }
+
+/** Whoever only watches has nothing of their own: no cards, no Rituals and no turns. */
+const NOBODY: PublicPlayer = {
+  name: '', wins: 0, constellations: [], score: 0, played: [], handsLeft: 0, discardsLeft: 0, lastTurn: null, turns: 0, cardsInHand: 0, cardsToDraw: 0,
+  tarotsInHand: 0, ritualsInHand: 0, aside: 0, isChoosing: false, active: [], gains: [], sky: { kind: null, grown: 0 }, burdens: [], owed: [],
+}
+/** You, as everyone sees you. */
+export const yourself = ({ players, you }: Pick<TarokerView, 'players' | 'you'>): PublicPlayer => players[you] ?? NOBODY
 
 /** The table just before a game that has no themes to choose: nothing has been dealt, and no Constellation revealed. */
 export const undealt = (scene: TarokerScene): TarokerScene => ({

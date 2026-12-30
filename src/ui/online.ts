@@ -40,8 +40,9 @@ let table: OnTable | null = null
 /** The room has gone on while this device still shows how a round or a game ended. */
 let held: OnTable | null = null
 let heldFor: ReturnType<typeof setTimeout> | undefined
-/** So long can anybody go on looking at a result after somebody else has pressed on. */
+/** So long can anybody go on looking at a result after somebody else has pressed on. For whoever only watches it goes on by itself then. */
 const LONGEST_LOOK = 8_000
+const WATCHED_LOOK = 4_200
 /** Next was pressed here, so nothing is held back until it has happened. */
 let goesOn = false
 /** A move is on its way. One at a time. */
@@ -70,6 +71,7 @@ const sameView = (one: Sight, two: Sight) => one.game === two.game && JSON.strin
 
 function lay(next: OnTable | null) {
   clearTimeout(heldFor)
+  heldFor = undefined
   held = null
   goesOn = false
   table = next
@@ -91,7 +93,10 @@ function onSight(sight: Sight) {
   const hasWaited = connection!.game === 'warot' && table !== null && phaseOf(table.sight) === 'roundEnd'
   const isLooking = table !== null && isResult(table.sight) && !goesOn && !hasWaited && (!isSameGame || phaseOf(sight) !== phaseOf(table.sight))
   if (isLooking && !isGap) {
-    if (!held) heldFor = setTimeout(() => (lay(held), tell()), LONGEST_LOOK)
+    if (!held) {
+      clearTimeout(heldFor)
+      heldFor = setTimeout(() => (lay(held), tell()), connection!.isWatching ? WATCHED_LOOK : LONGEST_LOOK)
+    }
     // A new game that has gone on a little in the meantime still has to be dealt.
     held = held?.sight.game === sight.game ? { ...next, id: held.id, isNew: held.isNew } : next
   } else lay(next)
@@ -162,7 +167,10 @@ export function enter(id: string) {
         }
         if (status === 'refused' && connection.why === 'version' && renew()) return
         // Everyone is back in the room. Only whoever is still looking at how the game ended stays a little longer.
-        if (news && news.table === null && table && !isResult(table.sight)) lay(null)
+        if (news && news.table === null && table) {
+          if (!isResult(table.sight)) lay(null)
+          else if (connection.isWatching) heldFor ??= setTimeout(() => (lay(null), tell()), WATCHED_LOOK)
+        }
         if (news && news.table === table?.sight.game && table && table.news !== news) table = { ...table, news }
         if (news && held && news.table === held.sight.game) held = { ...held, news }
         tell()
@@ -248,13 +256,14 @@ export function sayRaised(places: number[]) {
   else tellThem()
 }
 
-/** On from the end of a round or of a game. Everyone does this for themselves, and the first one moves the room on. */
+/** On from the end of a round or of a game. Everyone does this for themselves, and the first one who plays moves the room on. */
 export function goOnFromResult() {
   if (!table) return
   if (held) {
     lay(held)
     return tell()
   }
+  if (connection?.isWatching) return
   if (phaseOf(table.sight) !== 'gameOver') {
     goesOn = sendMove({ type: 'nextRound' })
     return

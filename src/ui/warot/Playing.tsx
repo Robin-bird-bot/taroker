@@ -73,7 +73,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   })
 
   const goBack = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.repeat || !wayOut || open) return
+    if (event.key !== 'Escape' || event.repeat || wayOut !== 'Back' || open) return
     event.preventDefault()
     leave()
   })

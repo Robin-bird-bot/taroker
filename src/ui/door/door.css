@@ -100,7 +100,13 @@
   font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
   text-transform: uppercase;
 }
-.open-table > .pixel-picture { flex: none; height: calc(3.4 * var(--f)); color: #f2b632; }
+.open-marks { display: flex; align-items: center; gap: calc(1.4 * var(--u)); color: #f2b632; }
+.open-marks > .pixel-picture { flex: none; height: calc(3.4 * var(--f)); }
+.open-watch { display: flex; align-items: center; gap: 0.4em; color: #ffd35a; font: calc(1.9 * var(--f)) / 1 Alagard, DotGothic, serif; }
+.open-watch .pixel-picture { flex: none; height: 1em; }
+.open-watch em { font-style: normal; }
+/* They play already: it can only be watched */
+.open-table.played .open-seats { opacity: 0.55; }
 .open-seats { display: flex; gap: calc(0.8 * var(--u)); }
 .open-seats > * { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
 .open-seats em { background: #07070f; box-shadow: inset 0 0 0 calc(0.3 * var(--u)) #33304a; }
@@ -112,7 +118,7 @@
 .open-table > .portrait { grid-area: face; }
 .open-table > b { grid-area: name; align-self: end; }
 .open-table > i { grid-area: game; align-self: start; }
-.open-table > .pixel-picture { grid-area: lock; }
+.open-marks { grid-area: lock; }
 .open-seats { grid-area: seats; }
 @media (hover: hover) {
   .setup .open-table:enabled:hover { filter: none; background: color-mix(in srgb, var(--c) 26%, var(--bg)); }
@@ -125,7 +131,10 @@
 .upright .open-table > .portrait { width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
 .upright .open-table > b { font-size: calc(2.7 * var(--f)); }
 .upright .open-table > i { align-self: center; }
-.upright .open-table > .pixel-picture { height: calc(2.6 * var(--f)); justify-self: end; }
+.upright .open-marks { justify-self: end; }
+.upright .open-marks > .pixel-picture { height: calc(2.6 * var(--f)); }
+.upright .open-watch { font-size: calc(2.4 * var(--f)); }
+.upright .open-watch em { display: none; }
 .upright .open-seats { gap: calc(0.5 * var(--u)); }
 .upright .open-seats > * { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
 .sideways .open-tables .setup-page { min-height: calc(20 * var(--u)); }
@@ -272,6 +281,57 @@
   font: calc(4.2 * var(--f)) / 1 Alagard, DotGothic, serif;
   text-shadow: 0 calc(0.25 * var(--u)) 0 #0d2a22;
 }
+/* Who only looks on, below the players */
+.room-watchers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.2 * var(--u));
+  min-height: calc(6 * var(--u));
+  color: #c9c2dd;
+}
+.room-watchers > .pixel-picture { flex: none; height: calc(3 * var(--f)); }
+.room-watchers ul { display: flex; gap: calc(1.2 * var(--u)); margin: 0; padding: 0; list-style: none; }
+.room-watchers li { position: relative; }
+.room-watchers .portrait { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
+.room-watchers li > .pixel-picture {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  height: calc(1.9 * var(--u));
+  translate: -50% -90%;
+  color: #f2b632;
+}
+.setup .watcher-you { position: relative; display: block; padding: 0; background: none; box-shadow: none; }
+.setup .room-watch {
+  position: relative;
+  padding: calc(0.9 * var(--f)) calc(1.6 * var(--f));
+  font: calc(1.8 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.setup :is(.watcher-you, .room-watch)::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2)) 0;
+}
+/* Held sideways there is only room above the last player */
+.sideways .room { position: relative; }
+.sideways .room-watchers {
+  --small: 4.4;
+  position: absolute;
+  z-index: 2;
+  right: calc(2.4 * var(--u));
+  top: calc(7.8 * var(--u));
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: calc(0.7 * var(--u)) calc(1.2 * var(--u));
+  min-height: 0;
+}
+.sideways .room-watchers:has(li:nth-child(4)) { --small: 2.8; }
+.sideways .room-watchers ul { flex-wrap: wrap; gap: calc(0.6 * var(--u)); max-width: calc(16 * var(--u)); }
+.sideways .room-watchers .portrait { width: calc(var(--small) * var(--u)); height: calc(var(--small) * var(--u)); }
+.sideways .room-watch { grid-column: 1 / -1; justify-self: center; }
+
 /* Whoever is not the host can look at the settings, and nothing else */
 .setup.look .setup-reset { visibility: hidden; }
 .setup.look .setup-page :is(button, input) { pointer-events: none; }
@@ -290,6 +350,7 @@
 .upright .qr { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
 .upright .room-seats { flex-wrap: wrap; row-gap: calc(1.6 * var(--u)); }
 .upright .room-seat { flex: 0 0 46%; }
+.upright .room-seat > b { font-size: calc(2.5 * var(--f)); }
 /* Not as high */
 .upright .short .qr { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
 .upright .short .ways-in { gap: calc(0.8 * var(--u)); }

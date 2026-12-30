@@ -163,7 +163,7 @@ export type PublicPending =
 /** What one player can see. */
 export interface TarokerView {
   settings: GameSettings
-  /** 0 for whoever only watches: from there they see the table. */
+  /** `WATCHER` for whoever only watches: then nobody here is you. */
   you: Seat
   /** They have no seat, and nothing here is their own. */
   watching?: true
@@ -294,7 +294,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   const began = state.log.findLastIndex(({ type }) => type === 'round')
   return {
     settings,
-    you: seat === WATCHER ? 0 : seat,
+    you: seat,
     ...(seat === WATCHER && { watching: true as const }),
     hand: you.hand.filter((card) => !isBlind(card)),
     blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),

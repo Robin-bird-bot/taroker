@@ -20,7 +20,7 @@ const GREEN = '#3fc79a'
 let reason = ''
 export const becauseOf = (text: string) => void (reason = text)
 
-/** Every table of a game that is waiting for people. With `door`, the password of one of them is asked for. */
+/** Every table of a game that is waiting for people, and below them those that can be watched. With `door`, the password of one of them is asked for. */
 export function Tables({ game, door }: { game: Game; door?: string }) {
   const tables = useTables(game)
   const [note, setNote] = useState(reason)
@@ -126,15 +126,24 @@ export function Tables({ game, door }: { game: Game; door?: string }) {
   )
 }
 
-function Row({ table: { game, host, people, size, isLocked }, onClick }: { table: OpenTable; onClick: () => void }) {
+function Row({ table: { game, host, people, size, isLocked, isPlayed }, onClick }: { table: OpenTable; onClick: () => void }) {
   return (
-    <button className="open-table" style={{ '--c': COLORS[host.color] } as CSSProperties} onClick={onClick}>
+    <button className={`open-table ${isPlayed ? 'played' : ''}`} style={{ '--c': COLORS[host.color] } as CSSProperties} onClick={onClick}>
       <Portrait person={host} />
       <b>{ownerOf(host.name)} Table</b>
       <i>{GAME_INFO[game].name}</i>
-      {isLocked && <PixelPicture name="lock" label="Password" />}
-      <span className="open-seats" role="img" aria-label={`${people.length} of ${size} seats taken`}>
-        {Array.from({ length: size }, (_, i) => (people[i] ? <Portrait key={i} person={people[i]} /> : <em key={i} />))}
+      <span className="open-marks">
+        {isLocked && <PixelPicture name="lock" label="Password" />}
+        {isPlayed && (
+          <span className="open-watch">
+            <PixelPicture name="eye" />
+            <em>Watch</em>
+          </span>
+        )}
+      </span>
+      <span className="open-seats" role="img" aria-label={isPlayed ? `${people.length} people playing` : `${people.length} of ${size} seats taken`}>
+        {/* An empty place would look like a free seat. */}
+        {Array.from({ length: isPlayed ? people.length : size }, (_, i) => (people[i] ? <Portrait key={i} person={people[i]} /> : <em key={i} />))}
       </span>
     </button>
   )

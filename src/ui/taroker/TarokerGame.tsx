@@ -209,6 +209,7 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
       stopShows()
       source.next()
     },
+    leave: source.leave,
     openPanel: (panel) => setOpen({ panel }),
     openHand: (hand) => setOpen({ hand }),
     closeAll: close,

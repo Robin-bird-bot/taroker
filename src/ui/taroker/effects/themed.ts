@@ -10,7 +10,7 @@ import { begin, dress, drop, level, move, nap, undress } from '../../feel/run'
 import { fadeOut } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { middle, stage, type Spot } from '../../feel/stage'
-import { sameCards } from '../sight'
+import { sameCards, yourself } from '../sight'
 import { handKey } from '../spots'
 import type { TarokerScene } from '../tableData'
 import { themeCard } from '../words'
@@ -199,10 +199,10 @@ export async function settle(from: TarokerScene, to: TarokerScene, set: SetScene
 
   // ---- Cards for you come last
   scene = {
-    ...withPlayer(scene, you, () => ({ cardsToDraw: to.players[you].cardsToDraw + fresh.length - coming.length })),
+    ...withPlayer(scene, you, () => ({ cardsToDraw: yourself(to).cardsToDraw + fresh.length - coming.length })),
     discards: to.discards,
     hand: same.flatMap(({ before, after }) => before ?? (known.has(after) ? after : [])),
-    players: scene.players.map((player, i) => (i === you ? { ...player, cardsToDraw: to.players[you].cardsToDraw + fresh.length - coming.length } : { ...player, cardsInHand: to.players[i].cardsInHand, cardsToDraw: to.players[i].cardsToDraw })),
+    players: scene.players.map((player, i) => (i === you ? { ...player, cardsToDraw: yourself(to).cardsToDraw + fresh.length - coming.length } : { ...player, cardsInHand: to.players[i].cardsInHand, cardsToDraw: to.players[i].cardsToDraw })),
   }
   if (coming.length > 0 || scene.discards !== from.discards) set(scene)
   for (const { card } of coming) dress(fanCard(keyOf(card)) ?? document.createElement('i'), { visibility: 'hidden' })
@@ -340,8 +340,8 @@ async function asleep(from: TarokerScene, set: SetScene): Promise<TarokerScene> 
 /** Celestial Hermit is over: what you did not play is thrown away, and your own hand comes back. */
 export async function awake(from: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
   const { you } = to
-  if (from.players[you].aside === 0 || to.players[you].aside > 0) return from
-  const count = from.players[you].aside
+  const count = yourself(from).aside
+  if (count === 0 || yourself(to).aside > 0) return from
   const start = fromPile('discard')
   let scene = await settle(from, { ...to, hand: [], players: from.players }, set, { seat: you, tarot: 'celestial-hermit' })
   const back = to.hand.slice(0, count)

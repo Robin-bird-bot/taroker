@@ -6,6 +6,7 @@ import type { TarotId } from '../../games/taroker/state'
 import type { LogLine } from '../table/Panel'
 import { colorOf } from '../table/people'
 import { suitName } from '../cards/catalogue'
+import { yourself } from './sight'
 import { burdenName, listed, plural, rankWord, result, ritualName, skyCard, tarotName, withArticle } from './words'
 
 /* What has happened, in words: on the table, in the log and for screen readers. Never a card that is hidden. */
@@ -151,7 +152,7 @@ export const waitingFor = (view: TarokerScene, seats: number[]) => `Waiting for 
 
 /** The last thing that happened, unless it is a hand, which shows itself. */
 export function message(view: TarokerScene): string {
-  if (view.phase === 'themes') return view.themes ? waitingFor(view, choosing(view)) : ''
+  if (view.phase === 'themes') return view.themes || view.watching ? waitingFor(view, choosing(view)) : ''
   if (view.phase !== 'playing' && view.phase !== 'rituals') return ''
   const last = thisRound(view).at(-1)
   if (last?.type === 'discard') return `${nameOf(view, last.seat)} discarded ${plural(last.count, 'card')}`
@@ -221,7 +222,7 @@ export function logLines(view: TarokerScene): LogLine[] {
 }
 
 export function spoken(view: TarokerScene): string {
-  if (view.phase === 'themes') return view.themes ? waitingFor(view, choosing(view)) : 'Choose the themes for your Tarot deck'
+  if (view.phase === 'themes') return view.themes || view.watching ? waitingFor(view, choosing(view)) : 'Choose the themes for your Tarot deck'
   if (view.phase === 'roundEnd' || view.phase === 'gameOver') return result(view)
   const last = thisRound(view).at(-1)
   const sky = skyCard(view.constellation)
@@ -229,7 +230,7 @@ export function spoken(view: TarokerScene): string {
   const said = last?.type === 'play' ? (last.hand.faceDown && last.hand.cards.length === 0 ? `${nameOf(view, last.seat)} played ${plural(last.hand.size, 'card')} face down` : `${nameOf(view, last.seat)} played ${withArticle(last.hand)} for ${last.hand.total}`) : !last || last.type === 'round' ? first : message(view)
   if (view.pending?.seat === view.you) return `${said}. Your choice`
   if (view.phase === 'rituals' && !view.pending) {
-    return view.players[view.you].isChoosing ? `${said}. Choose your Rituals` : waitingFor(view, choosing(view))
+    return yourself(view).isChoosing ? `${said}. Choose your Rituals` : waitingFor(view, choosing(view))
   }
   return `${said}. ${(view.pending?.seat ?? view.turn) === view.you ? 'Your turn' : `${nameOf(view, view.pending?.seat ?? view.turn)} is thinking`}`
 }

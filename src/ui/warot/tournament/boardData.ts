@@ -68,7 +68,7 @@ export function boardOf({ you, stage, round, rows: lines, pairs, champion }: Tou
 /** Whether what a room sends is a tournament, and not a game for two. */
 export const isTournament = (view: object): view is TournamentView => 'stage' in view
 /** Whether you have lost all your cards in a tournament that still goes on. */
-export const isOutOf = (view: object) => isTournament(view) && boardOf(view).rows[view.you].isOut
+export const isOutOf = (view: object) => isTournament(view) && boardOf(view).rows[view.you]?.isOut === true
 
 /** The board as it was left, for the new numbers to run on from. Before the first round nobody has anything yet. */
 export function boardBefore(now: BoardInfo, last: LastSeen | null): BoardInfo {

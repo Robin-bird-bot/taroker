@@ -10,6 +10,7 @@ import { handsFrom, legalHands, readingOf, type HandScore } from '../../games/ta
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { cannotAim, cannotJoin, noTarotsNow, settingNow, tarotRefusal, type Aim, type TarokerView } from '../../games/taroker/view'
+import { yourself } from './sight'
 import { handKey, spotKey } from './spots'
 
 /*
@@ -68,6 +69,7 @@ export function pickNext(view: TarokerView, { picked }: Selection, id: string): 
  */
 export function possibleHands(view: TarokerView, selection: Selection): { all: HandScore[]; playing: HandScore | undefined; isUnseen: boolean } {
   const cards = pickedCards(view, selection)
+  if (cards.length === 0) return { all: [], playing: undefined, isUnseen: false }
   const setting = settingNow(view)
   if (cards.some(isBlind)) return { all: [], playing: undefined, isUnseen: cards.length <= longest(readingOf(setting.works!, setting.empress, view.constellation)) }
   const all = handsFrom(cards, view.constellation, setting)
@@ -76,8 +78,9 @@ export function possibleHands(view: TarokerView, selection: Selection): { all: H
 
 /** The best of each kind of hand you could play right now, from all the cards you can see. */
 export function heldHands(view: TarokerView): Map<HandId, HandScore> {
-  const setting = settingNow(view)
   const best = new Map<HandId, HandScore>()
+  if (view.hand.length === 0) return best
+  const setting = settingNow(view)
   for (const { cards } of legalHands(view.hand, view.constellation, setting)) {
     // With a Joker the same cards can make more than one kind.
     for (const hand of handsFrom(cards.map(({ card }) => card), view.constellation, setting)) if (hand.total > (best.get(hand.hand)?.total ?? -Infinity)) best.set(hand.hand, hand)
@@ -150,7 +153,7 @@ function targetsOf(view: TarokerView, tarot: HeldTarot, selection: Selection): T
 }
 
 /** Whether hands can be played face down. */
-export const canHide = ({ players, you }: TarokerView) => having(worksOf(players[you].active), 'faceDown').length > 0
+export const canHide = (view: TarokerView) => having(worksOf(yourself(view).active), 'faceDown').length > 0
 
 // ---------- Card powers ----------
 

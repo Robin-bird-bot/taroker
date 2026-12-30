@@ -22,7 +22,7 @@ export function useTable(
   scene: TarokerScene,
   busy: boolean,
   { order, closed, act, arrange, runOut, turnOver }: Pick<TarokerSource, 'order' | 'closed' | 'act' | 'arrange' | 'runOut' | 'turnOver'>,
-  { closeAll, ...others }: Pick<TableActions, 'next' | 'openPanel' | 'openHand'> & { closeAll: () => void },
+  { closeAll, ...others }: Pick<TableActions, 'next' | 'leave' | 'openPanel' | 'openHand'> & { closeAll: () => void },
 ): { data: TableData; actions: TableActions } {
   const view = viewOf(scene)
   const [selection, setSelection] = useState(NOTHING)

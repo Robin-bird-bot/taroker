@@ -36,7 +36,7 @@ export interface CircleLayout {
   item: number
   portrait: number
   you: At
-  /** The others, in turn order after you. */
+  /** The others, in turn order after you. When four of them are here, you only watch, and the last sits where you would. */
   others: At[]
 }
 
@@ -47,7 +47,7 @@ export function circleLayout({ shape, height }: Pick<Screen, 'shape' | 'height'>
   const [x, y] = at(ring.middle)
   const { wide, portal, shown, item, portrait, left, top, right, you } = ring
   const high = (wide * 104) / 184
-  const seats = others === 1 ? [top] : others === 2 ? [left, right] : [left, top, right]
+  const seats = others === 1 ? [top] : others === 2 ? [left, right] : others === 3 ? [left, top, right] : [left, top, right, you]
   return {
     circle: { x: x - wide / 2, y: y - high / 2, wide, high },
     portal: { x: x - portal / 2, y: y - portal * 0.86, wide: portal, high: portal },
@@ -57,4 +57,4 @@ export function circleLayout({ shape, height }: Pick<Screen, 'shape' | 'height'>
   }
 }
 /** Whether a player has room beside them for their Rituals. Below them is the circle, or the edge of the screen. */
-export const isBeside = (shape: Shape, isYou: boolean, others: number, index: number) => isYou || (shape !== 'upright' && (others === 1 || (others === 3 && index === 1)))
+export const isBeside = (shape: Shape, isYou: boolean, others: number, index: number) => isYou || index === 3 || (shape !== 'upright' && (others === 1 || (others >= 3 && index === 1)))

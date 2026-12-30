@@ -32,6 +32,7 @@ import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
 import { strikes } from './effects/strikes'
 import { pickTheirs, tossTheirs } from './effects/theirs'
 import { faceOf, fanCard, inFan, markedFace, onTable, pile, portrait, tarotFace, without, withPlayer, type SetScene } from './effects/table'
+import { yourself } from './sight'
 import { handKey } from './spots'
 import { newPlace } from './layouts/altarPlaces'
 import { isAtAltar, stillChoosing, type TarokerScene } from './tableData'
@@ -53,7 +54,7 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
 
   let at = isNewRound ? to.log.findLastIndex(({ type }) => type === 'round') + 1 : from.log.length
   /** What you laid on the altar yourself is in play already, before the others are told about it. */
-  let known = from.altar.length + from.players[you].active.filter(({ waits }) => waits).length
+  let known = from.altar.length + yourself(from).active.filter(({ waits }) => waits).length
   const after = afterEach(from, to, at)
   let scene = from
   let rest: TarokerScene | undefined = undefined

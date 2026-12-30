@@ -348,6 +348,38 @@
   white-space: normal;
 }
 
+.tt .eyes { top: calc(100% - (var(--bottom) + 0.2) * var(--u)); }
+
+/* ---------- Whoever only watches ---------- */
+/* Everyone is at the top, and nothing down here is theirs */
+.tt.watched :is(.fan-area, .fan-size, .controls, .powers, .pile, .your-rituals, .rituals-button, .menu-button),
+.tt.watched :is(.fan-area, .controls, .pile) * { visibility: hidden; pointer-events: none; }
+.watching {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: calc(5 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  color: #c9c2dd;
+  font: calc(2.8 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.watching span { display: flex; align-items: center; gap: 0.5em; }
+.watching .pixel-picture { height: 1em; }
+.watching .tb {
+  min-height: 44px;
+  padding: calc(1 * var(--f)) calc(2.4 * var(--f));
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-transform: none;
+}
+.sideways .watching { bottom: calc(1.4 * var(--u)); flex-direction: row; justify-content: center; }
+/* It is there while the others choose their Rituals too. Held sideways, somebody sits in the middle then */
+.at-circle .watching { z-index: 31; }
+.sideways.at-circle .watching { right: auto; left: calc(2 * var(--u)); }
+
 /* ---------- Your buttons ---------- */
 .controls {
   position: absolute;
@@ -674,6 +706,8 @@
 .tt.upright .log-button { --x: 23.2; --y: 14.6; --w: 4.8; --h: 5.8; font-size: calc(1.3 * var(--f)); }
 .tt.upright .eye-button { --x: 28.4; --y: 14.6; --w: 4.8; --h: 5.8; }
 .tt.upright .menu-button { --x: 18; --y: 9.3; --w: 15.2; --h: 4.4; }
+/* Above the way out of whoever watches */
+.tt.upright.watched :is(.help-button, .log-button, .eye-button) { --y: 17.4; }
 
 /* ---------- A hand being scored ----------
    In the middle of the table, over everything on it. The words are outlined, with no blur. */

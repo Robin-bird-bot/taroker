@@ -104,11 +104,13 @@ function FromRoom({ table: { sight, news }, onLeave }: { table: OnTable; onLeave
   const source: WarotSource = {
     view,
     order: round === view.round ? order : [],
+    ...(view.watching && { wayOut: 'Leave' as const }),
     act: sendMove,
     arrange: (next) => setKept({ round: view.round, order: next }),
     waits: false,
     next: goOnFromResult,
-    ready: news.ready,
+    // Whoever only watches does not stand head to head with anyone.
+    ready: view.watching ? null : news.ready,
     goOn: () => void sayReady(),
     newGame: null,
     leave: onLeave,

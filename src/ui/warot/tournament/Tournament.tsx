@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nameOf } from '../../../engine/people'
+import { WATCHER } from '../../../engine/turns'
 import type { TournamentView } from '../../../games/warot/tournament'
 import type { WarotView } from '../../../games/warot/view'
 import { useMusic } from '../../feel/music'
@@ -80,7 +81,7 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
                 <Shown sight={sight} isBusy={false} />
               </>
             ) : (
-              <Board view={view} sight={sight} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onWatch={watch} onMenu={onMenu} />
+              <Board view={view} sight={sight} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onWatch={watch} onMenu={view.you === WATCHER ? onLeave : onMenu} />
             )
           }
         </Space>

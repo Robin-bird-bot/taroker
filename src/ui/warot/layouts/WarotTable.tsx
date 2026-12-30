@@ -5,6 +5,7 @@ import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
 import { Confirm } from '../../table/Confirm'
 import { Ending } from '../../table/Ending'
+import { Eyes } from '../../table/Eyes'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
@@ -203,6 +204,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut }: TableProp
     <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''}`} style={screenStyle(screen)} inert={covered}>
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
+        <Eyes />
       </div>
       {Array.from({ length: places.lanes }, (_, lane) => (
         <div key={lane} className={`lane-column ${lane === 1 ? 'light' : lane > 2 ? 'added' : ''}`} style={at(places.column(lane))} />

@@ -481,3 +481,23 @@
   .fan-glow::before,
   .fan-glow::after { animation: none; }
 }
+
+/* ---------- Watchers ---------- */
+/* On the edge of the table, near its left corner. Each table says how high that is */
+.eyes {
+  position: absolute;
+  z-index: 7;
+  left: 8%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  translate: -50% -50%;
+  padding: 0 calc(1.2 * var(--u));
+  background: var(--bg);
+  color: #c9c2dd;
+  font: calc(1.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+  pointer-events: none;
+}
+.eyes .pixel-picture { height: 0.9em; }
+.eyes b { color: #fff6e6; font-weight: 400; }
+.upright .eyes { left: 12.5%; }

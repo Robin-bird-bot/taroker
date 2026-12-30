@@ -8,7 +8,7 @@ import { level, move, nap } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { middle, stage } from '../../feel/stage'
 import { holds } from '../rituals'
-import { sameCards } from '../sight'
+import { sameCards, yourself } from '../sight'
 import type { TarokerScene } from '../tableData'
 import { flareOf, glowOf } from './items'
 import { goDark, openEyes } from './sight'
@@ -65,7 +65,7 @@ const [SCOUTING, CARDSMITH, SHAPESHIFT, NOBILITY, SHIFTING] = [75, 77, 78, 82, 2
 function turnedBy(scene: TarokerScene, before: TableCard, after: TableCard): RitualId | null {
   const mayBe = isJoker(before) || isJoker(after) ? [SHAPESHIFT] : before.rank !== after.rank ? [SCOUTING, NOBILITY] : [CARDSMITH, SHIFTING]
   const isScouted = !isJoker(before) && ['3', '5', '7', '9'].includes(before.rank)
-  const all = mayBe.filter((id) => scene.players[scene.you].active.some((active) => holds(active, id)))
+  const all = mayBe.filter((id) => yourself(scene).active.some((active) => holds(active, id)))
   return (isScouted ? all[0] : all.at(-1)) ?? null
 }
 /** You always see what a card was, and what it is now. */

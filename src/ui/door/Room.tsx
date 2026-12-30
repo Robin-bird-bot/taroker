@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import { GAME_INFO, type Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { ONLINE } from '../../online/games'
-import { typedPassword, type RoomNews, type RoomSeat } from '../../online/messages'
+import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews, type RoomSeat } from '../../online/messages'
 import type { GameSettings } from '../../games/taroker/settings'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
@@ -10,7 +10,7 @@ import { REFUSALS, say, takeOver, useOnline, type Online, type OnTable } from '.
 import { askFirst, go, goBack, goOn, type RoomPage } from '../router'
 import { COLORS, useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
-import { Sitter } from '../table/Portrait'
+import { Portrait, Sitter } from '../table/Portrait'
 import { LeaveQuestion } from '../table/LeaveQuestion'
 import { Reconnecting } from '../table/Reconnecting'
 import { screenFor, type Screen, type Shape } from '../table/screen'
@@ -64,22 +64,23 @@ export function Room({ id, page }: { id: string; page?: RoomPage }) {
   const { status, news, table } = online
   return (
     <>
-      {table ? <Game table={table} /> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
+      {table ? <Game table={table} isWatching={online.you < 0} /> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
       {status === 'lost' && <Reconnecting />}
     </>
   )
 }
 
-/** A game with everyone in the room. Leaving it is asked first, also when the browser's own Back is used. */
-function Game({ table }: { table: OnTable }) {
+/** A game with everyone in the room. Leaving it is asked first, also when the browser's own Back is used. Whoever only watches just goes. */
+function Game({ table, isWatching }: { table: OnTable; isWatching: boolean }) {
   const [isLeaving, setLeaving] = useState(false)
   useStayAwake()
-  const ask = () => setLeaving(true)
-  useEffect(() => askFirst(ask), [])
+  const leave = () => goOn({ screen: 'game', game: table.news.game })
+  const ask = () => (isWatching ? (sound.drop(), leave()) : setLeaving(true))
+  useEffect(() => (isWatching ? undefined : askFirst(() => setLeaving(true))), [isWatching])
   return (
     <>
       {table.news.game === 'taroker' ? <TarokerInRoom table={table} onLeave={ask} /> : <WarotInRoom table={table} onLeave={ask} />}
-      {isLeaving && <LeaveQuestion screen={screenFor(window.innerWidth, window.innerHeight)} isOut={isOutOf(table.sight.view)} onStay={() => setLeaving(false)} onLeave={() => goOn({ screen: 'game', game: table.news.game })} />}
+      {isLeaving && <LeaveQuestion screen={screenFor(window.innerWidth, window.innerHeight)} isOut={isOutOf(table.sight.view)} onStay={() => setLeaving(false)} onLeave={leave} />}
     </>
   )
 }
@@ -109,9 +110,12 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
 
 /** The ways in, and everyone at one long table. */
 function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: number; password: string; screen: Screen; onBack: () => void }) {
-  const { id, game, seats, host } = news
+  const { id, game, seats, host, watchers } = news
   const isHost = host === you
   const [least, most] = ONLINE[game].seats
+  const isWatching = you < 0
+  // A computer player gives up its seat.
+  const hasPlace = seats.length < most || seats.some(({ kind, away }) => kind === 'computer' || away === 'played')
   const open = (page: RoomPage) => {
     sound.pick(3)
     go({ screen: 'room', id, page })
@@ -156,6 +160,31 @@ function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: n
           </li>
         )}
       </ul>
+      <div className="room-watchers">
+        <PixelPicture name="eye" label="Watching" />
+        {watchers.length > 0 && (
+          <ul>
+            {watchers.map((person, i) => (
+              <li key={i} title={nameOf(person)}>
+                {host === eyeAt(i) && <PixelPicture name="crown" label="Host" />}
+                <span className="sr-only">{nameOf(person)}</span>
+                {you === eyeAt(i) ? (
+                  <button className="watcher-you" onClick={() => open('you')} aria-label="Change your name and character">
+                    <Portrait person={person} />
+                  </button>
+                ) : (
+                  <Portrait person={person} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {(isWatching ? hasPlace : watchers.length < MOST_WATCHERS) && (
+          <button className="room-watch" onClick={() => say({ type: isWatching ? 'sit' : 'stand' }) && sound.pick(4)}>
+            {isWatching ? 'Take a Seat' : 'Watch'}
+          </button>
+        )}
+      </div>
       {isHost ? (
         <button className="room-start" onClick={() => say({ type: 'start' }) && sound.pick(6)}>
           <b>Start</b>
@@ -268,8 +297,8 @@ function HostPassword({ password }: { password: string }) {
 /** How high everyone at the table is, in u. */
 const TALL: Record<Shape, number> = { computer: 23.3, sideways: 15.6, upright: 18.2 }
 /** A browser's bars leave an upright phone less high than it is. Then everything moves closer together, so that Start stays in sight. */
-const isShort = ({ shape, height }: Screen) => shape === 'upright' && height < 108
-const tallIn = (screen: Screen) => (isShort(screen) ? Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 53) / 2)) : TALL[screen.shape])
+const isShort = ({ shape, height }: Screen) => shape === 'upright' && height < 116
+const tallIn = (screen: Screen) => (isShort(screen) ? Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 60.8) / 2)) : TALL[screen.shape])
 
 function Seat({ seat, place, screen, isHost, isNew, onYou, onRemove }: { seat: RoomSeat; place: number; screen: Screen; isHost: boolean; isNew: boolean; onYou?: () => void; onRemove?: () => void }) {
   const { person, kind, away } = seat

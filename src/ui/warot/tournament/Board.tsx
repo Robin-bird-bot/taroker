@@ -1,4 +1,5 @@
 import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type RefObject } from 'react'
+import { WATCHER } from '../../../engine/turns'
 import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 import { isReaper, nameOf } from '../../../engine/people'
@@ -60,6 +61,7 @@ interface Props {
   onGoOn: () => void
   /** Into a round that is still going on. */
   onWatch: (round: number) => void
+  /** For whoever has no seat this is the way out. */
   onMenu: () => void
 }
 
@@ -86,7 +88,8 @@ export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, on
 
   /** Whose Tarots are shown large. */
   const [opened, setOpened] = useState<number | null>(null)
-  const isArmed = !busy && board.stage !== 'waiting'
+  // For whoever has no seat it goes on by itself.
+  const isArmed = !busy && board.stage !== 'waiting' && you !== WATCHER
   const goOn = useEffectEvent(() => {
     if (!isArmed || isCovered || opened !== null) return
     sound.ready(2)
@@ -200,13 +203,20 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
         <div className="board-goes">{isArmed && <button className="duel-go">{isTouch ? 'Tap' : 'Click'} to continue</button>}</div>
       </div>
       <button
-        className="tb quiet board-menu"
+        className={`tb quiet ${you === WATCHER ? 'way-out' : 'board-menu'}`}
         onClick={(event) => {
           event.stopPropagation()
           onMenu()
         }}
       >
-        Menu
+        {you === WATCHER ? (
+          <>
+            <PixelPicture name="eye" />
+            Leave
+          </>
+        ) : (
+          'Menu'
+        )}
       </button>
     </div>
   )

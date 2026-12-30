@@ -27,7 +27,7 @@ import { awayAt, colorOf, personAt, type Guest } from '../table/people'
 import { handInOrder } from './handOrder'
 import { canHide, isSky, pickedCards, planFor, possibleHands, powersFor, powerTargets, type Plan, type PowerId, type Selection } from './picks'
 import { inPlay, type RitualInPlay } from './rituals'
-import { viewOf } from './sight'
+import { viewOf, yourself } from './sight'
 import { openPlaces } from './layouts/altarPlaces'
 import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
@@ -180,6 +180,8 @@ export interface BannerData {
 export interface TableData {
   /** In turn order after you, with you last. */
   players: TablePlayer[]
+  /** You only look on. There is no hand here, and nothing to do but leave. */
+  isWatching: boolean
   /** Whose turn it is. Null while it is nobody's, as while cards are dealt. */
   turn: { seat: number; color: string; isYours: boolean } | null
   /** Set into the table's top line, before the Constellation's name: "Round 1". */
@@ -288,6 +290,8 @@ export interface TableActions {
   arrange: (ids: string[]) => void
   /** On to the next round, the tiebreak or another game. */
   next: () => void
+  /** For whoever only watches. */
+  leave: () => void
   openPanel: (panel: PanelName) => void
   /** Shows a played hand up close. */
   openHand: (id: string) => void
@@ -335,7 +339,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       isOut: !view.inRound.includes(seat),
     }
   })
-  const you = view.players[view.you]
+  const you = yourself(view)
   const yourTurn = playing && view.turn === view.you && !view.pending
   const ready = yourTurn && !busy
   const plan = planFor(seen, selection)
@@ -345,7 +349,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
   const noTarots = constellation(view.constellation).noTarots === true && !view.isSkyHidden
   const isPicked = (id: string) => selection.picked.includes(id)
   const works = worksOf(you.active)
-  const hasSecondHand = playing && canPlayMore(view)
+  const hasSecondHand = playing && !view.watching && canPlayMore(view)
   const targets = ready ? powerTargets(seen, selection) : null
   const hand = handInOrder(order, [
     ...view.hand.map((card): TableData['hand'][number] => ({
@@ -360,6 +364,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 
   return {
     players,
+    isWatching: view.watching === true,
     turn: isLive ? { seat: view.turn, color: colorOf(view.turn), isYours: view.turn === view.you } : null,
     round: roundName(view),
     sky: view.isSkyHidden ? null : skyCard(view.constellation),
@@ -379,10 +384,10 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
-    banners: view.phase === 'themes' && view.themes === null ? { themes: THEME_TEXTS, chosen: themes } : null,
+    banners: view.phase === 'themes' && view.themes === null && !view.watching ? { themes: THEME_TEXTS, chosen: themes } : null,
     altar: altar(view, seen, closed),
     places: placesFor(view),
-    timer: view.settings.timer > 0 ? { seconds: view.settings.timer, turn: timeFor(view) } : null,
+    timer: view.settings.timer > 0 ? { seconds: view.settings.timer, turn: view.watching ? null : timeFor(view) } : null,
     circle: circle(view),
     choice: choice(view),
     handsLeft: { left: you.handsLeft, of: handsOf(view) },
@@ -396,14 +401,14 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
 }
 
 /** How many Rituals you can have in play. More than the round allows only happens from the Test panel. */
-export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'settings'>) => Math.max(hasAltar(view.settings) ? placesIn(view) : 0, view.players[view.you].active.length)
+export const placesFor = (view: Pick<TarokerView, 'you' | 'players' | 'round' | 'settings'>) => Math.max(hasAltar(view.settings) ? placesIn(view) : 0, yourself(view).active.length)
 
 const isChoosingTime = ({ phase, pending, isUndealt, isSkyHidden }: TarokerScene) => phase === 'rituals' && !pending && !isUndealt && !isSkyHidden
 /** Whether the altar is up: you are choosing your Rituals, or what you chose is coming into play. */
-export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.isAltarDown && (view.players[view.you].isChoosing || view.entering !== undefined)
-/** You are ready, and these players are still choosing. */
+export const isAtAltar = (view: TarokerScene) => isChoosingTime(view) && !view.isAltarDown && (yourself(view).isChoosing || view.entering !== undefined)
+/** You are ready or only watch, and these players are still choosing. */
 export const stillChoosing = (view: TarokerScene): number[] =>
-  isChoosingTime(view) && !isAtAltar(view) && !view.players[view.you].isChoosing ? view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])) : []
+  isChoosingTime(view) && !isAtAltar(view) && !yourself(view).isChoosing ? view.players.flatMap(({ isChoosing }, seat) => (isChoosing ? [seat] : [])) : []
 
 function altar(view: TarokerScene, seen: TarokerView, closed: RitualId[]): AltarData | null {
   if (!isAtAltar(view)) return null
@@ -455,10 +460,12 @@ function circle(view: TarokerScene): CircleData | null {
 }
 
 /** How many hands your round has. With two in a turn there are more, and one turn fewer. */
-function handsOf({ players, you, handsPerRound }: TarokerScene): number {
-  const each = handsPerTurn(players[you])
+function handsOf(view: TarokerScene): number {
+  const { handsPerRound } = view
+  const you = yourself(view)
+  const each = view.watching ? 1 : handsPerTurn(view.players[view.you])
   // The Constellation or a Ritual can give more on the way.
-  return Math.max(players[you].handsLeft, handsPerRound > 1 ? handsPerRound * each - (each > 1 ? each : 0) : handsPerRound)
+  return Math.max(you.handsLeft, handsPerRound > 1 ? handsPerRound * each - (each > 1 ? each : 0) : handsPerRound)
 }
 
 function aiming(view: TarokerScene, plan: Plan, power: ReturnType<typeof powerTargets>, on: string | null, ready: boolean, busy: boolean): TableData['aiming'] {
@@ -515,16 +522,17 @@ function ending(view: TarokerScene): EndingInfo | null {
   const more = [isGame && champions.length === 0 ? '' : skySaid(view), view.tiebreakNext ? 'One more hand each to decide the game' : ''].filter(Boolean).join('. ')
   const last = view.log.findLast((entry) => entry.type === 'roundEnd')
   // A tiebreak that ends in another tie has no winner yet.
-  if (!isGame && tiebreak > 0) return { won: null, isGame, note: more }
+  const alone = view.watching && { goesOn: true as const }
+  if (!isGame && tiebreak > 0) return { won: null, isGame, note: more, ...alone }
   const seats = isGame ? champions : view.winners
-  if (seats.length === 0) return { won: null, isGame, note: more, ...(isGame && { isNobody: true as const }) }
+  if (seats.length === 0) return { won: null, isGame, note: more, ...alone, ...(isGame && { isNobody: true as const }) }
   const nameOf = (seat: number) => players[seat].name
   const winners = seats.map((seat) => ({
     seat, name: nameOf(seat), color: colorOf(seat), person: personAt(seat), score: players[seat].score, stars: Math.min(goal, players[seat].wins),
     // A tiebreak decides the game, and gives no star. After the last round, whoever is ahead may not have won it.
     fresh: last?.type === 'roundEnd' ? Math.max(0, last.given[seat]) : 0,
   }))
-  const shown = { isGame, winners, goal, ...(isGame && { champions: seats.map((seat) => personAt(seat).character) }) }
+  const shown = { isGame, winners, goal, ...alone, ...(isGame && { champions: seats.map((seat) => personAt(seat).character) }) }
   if (!seats.includes(you)) return { won: false, note: more, who: listed(seats.map(nameOf)), ...shown }
   const shared = seats.length > 1 && `Shared with ${listed(seats.filter((seat) => seat !== you).map(nameOf))}`
   return { won: true, note: [shared, more].filter(Boolean).join('. '), ...shown }

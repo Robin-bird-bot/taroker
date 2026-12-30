@@ -42,6 +42,8 @@ export interface EndingInfo {
   champions?: number[]
   /** How many stars take the game. */
   goal?: number
+  /** For whoever only watches: it goes on by itself, so there is nothing to click. */
+  goesOn?: true
 }
 
 interface Props extends EndingInfo {
@@ -86,7 +88,7 @@ const isOwnClick = (event: Event) => event.target instanceof Element && event.ta
  * Round won, Round lost, Victory or Defeat, across the middle of the table. It stays until the player clicks or taps
  * anywhere, once the words "Click to continue" have appeared. Turning the phone keeps it.
  */
-export function Ending({ won, isGame, isNobody, note, who, winners = [], champions = [], goal = 3, screen, y: middleOf, edge = 0, covered, onDone }: Props) {
+export function Ending({ won, isGame, isNobody, note, who, winners = [], champions = [], goal = 3, goesOn, screen, y: middleOf, edge = 0, covered, onDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const effects = level()
@@ -112,6 +114,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
 
   // The words "Click to continue" come up once the show has been seen.
   useEffect(() => {
+    if (goesOn) return
     const hasStars = winners.length > 0
     const wait = !effects ? 250 : isGame ? (won ? 2700 : 2300) : hasStars ? 1500 : 1000
     const timer = setTimeout(() => setReady(true), wait / speed())
@@ -306,9 +309,11 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
             ))}
           </ul>
         )}
-        <button className="ending-next" tabIndex={ready ? 0 : -1} onClick={goOn}>
-          {isTouch ? 'Tap' : 'Click'} to continue
-        </button>
+        {!goesOn && (
+          <button className="ending-next" tabIndex={ready ? 0 : -1} onClick={goOn}>
+            {isTouch ? 'Tap' : 'Click'} to continue
+          </button>
+        )}
       </div>
     </div>
   )

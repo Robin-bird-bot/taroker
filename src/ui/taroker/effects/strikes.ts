@@ -9,6 +9,7 @@ import { RUNES } from '../../feel/runes'
 import { dot, onCanvas } from '../../feel/shapes'
 import { sound } from '../../feel/sound'
 import { middle, stage } from '../../feel/stage'
+import { yourself } from '../sight'
 import { handKey } from '../spots'
 import type { TarokerScene } from '../tableData'
 import { signed } from '../words'
@@ -61,7 +62,7 @@ export async function strikes(scene: TarokerScene, to: TarokerScene, set: SetSce
   scene = await sicken(scene, to, set, all())
 
   // Sanguine cards feed their own suit and drain the others beside them.
-  const suit = burdenOf(to.players[to.you].burdens, 'corrupted')?.suit
+  const suit = burdenOf(yourself(to).burdens, 'corrupted')?.suit
   const gain = ({ before, after }: Struck) => amount(after, 'fed') - amount(before, 'fed') - (amount(after, 'bled') - amount(before, 'bled'))
   const touched = all().filter(({ before, after }) => amount(after, 'fed') !== amount(before, 'fed') || amount(after, 'bled') !== amount(before, 'bled'))
   if (touched.length > 0) {

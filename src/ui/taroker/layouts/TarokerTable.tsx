@@ -6,6 +6,7 @@ import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
 import { useSettings } from '../../settings'
 import { Confirm } from '../../table/Confirm'
+import { Eyes } from '../../table/Eyes'
 import { Ending } from '../../table/Ending'
 import { LOW } from '../../table/fanLayout'
 import { Fan, type Pointer } from '../../table/Fan'
@@ -55,7 +56,8 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   const { players, choices, prompt, aiming, choice, altar, turn } = data
   const { shape } = screen
   const columns = columnsFor(screen, players.length, Math.max(...players.map(({ hands }) => hands.length)), players.some(({ gains }) => gains.length > 0))
-  const you = players.find(({ isYou }) => isYou)!
+  /** Nobody's when you only watch. Then your side of the table stays empty. */
+  const yours = players.find(({ isYou }) => isYou)?.rituals ?? []
   const open = (panel: PanelName) => {
     setFan(LOW)
     actions.openPanel(panel)
@@ -215,7 +217,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
   return (
     <div
       ref={whole}
-      className={`table tt ${shape} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${data.ending?.champions ? 'all-grey' : ''} ${effects === 'off' ? 'still' : ''} ${turn ? (turn.isYours ? 'has-turn my-turn' : 'has-turn their-turn') : ''} ${isAiming ? 'aiming-now' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
+      className={`table tt ${shape} ${data.isWatching ? 'watched' : ''} ${choice ? 'choosing' : ''} ${altar ? 'at-altar' : ''} ${data.circle ? 'at-circle' : ''} ${data.banners ? 'with-banners' : ''} ${aiming?.by === 'ritual' ? 'powering' : ''} ${hasRow ? 'has-row' : ''} ${data.ending?.champions ? 'all-grey' : ''} ${effects === 'off' ? 'still' : ''} ${turn ? (turn.isYours ? 'has-turn my-turn' : 'has-turn their-turn') : ''} ${isAiming ? 'aiming-now' : ''} ${data.sky && data.sky.border !== 'plain' ? 'with-border' : ''}`}
       data-tier={data.sky?.tier}
       data-sky={data.sky?.id}
       style={{ ...screenStyle(screen), '--sk': data.sky?.hue, '--ss': data.sky?.saturation ?? 80, ...useLook() } as CSSProperties}
@@ -268,12 +270,12 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       </div>
 
       <ul className="your-rituals" aria-label="Your Rituals in play">
-        {you.rituals.map((held) => (
+        {yours.map((held) => (
           <li key={held.id}>
             <RitualSquare held={held} onLook={look} />
           </li>
         ))}
-        {Array.from({ length: Math.max(0, data.places - you.rituals.length) }, (_, i) => (
+        {Array.from({ length: Math.max(0, data.places - yours.length) }, (_, i) => (
           <li key={i} className="empty-place" />
         ))}
       </ul>
@@ -298,6 +300,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
         )}
       </button>
       {data.message && <p className="message">{data.message}</p>}
+      <Eyes />
       <p className="sr-only" aria-live="polite">
         {data.spoken}
       </p>
@@ -427,6 +430,17 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
           {!data.hasSecondHand && <Pips {...data.discardsLeft} shape="crosses" label="discards" />}
         </button>
       </div>
+      {data.isWatching && (
+        <div className="watching">
+          <span>
+            <PixelPicture name="eye" />
+            Watching
+          </span>
+          <button className="tb blue" onClick={actions.leave}>
+            Leave
+          </button>
+        </div>
+      )}
       {altar && <Altar altar={altar} sky={data.sky} screen={screen} ready={!covered && !data.isBusy} actions={actions} />}
       {aiming?.worker && !choice && <AtWork key={aiming.worker.name} worker={aiming.worker} screen={screen} avoid={() => targetBoxes(screen.u)} />}
       {data.banners && <Banners banners={data.banners} screen={screen} ready={!covered && !data.isBusy} actions={actions} onLook={look} />}

@@ -94,6 +94,10 @@
 .watched.upright .rival.them .rival-name { top: calc(5.8 * var(--u)); }
 .watched.upright .rival.you .rival-name { top: auto; bottom: calc(2.6 * var(--u)); }
 
+/* How many look on. Held sideways, the lower edge is behind the hand */
+.wt .eyes { top: 100%; }
+.wt.sideways .eyes { top: 0; }
+
 /* The one button there is */
 .way-out {
   position: absolute;

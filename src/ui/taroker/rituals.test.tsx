@@ -15,7 +15,7 @@ const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331),
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
-  take: nothing, pick: nothing, choose: nothing, play: nothing, timeUp: nothing, discard: nothing, arrange: nothing, next: nothing, openPanel: nothing, openHand: nothing,
+  take: nothing, pick: nothing, choose: nothing, play: nothing, timeUp: nothing, discard: nothing, arrange: nothing, next: nothing, leave: nothing, openPanel: nothing, openHand: nothing,
   aim: nothing, hold: nothing, answer: nothing, comesTo: () => null, turnDown: nothing, power: nothing, chooseThemes: nothing, place: nothing, takeBack: nothing, throwAway: nothing, turnOver: nothing, begin: nothing,
 }
 const picking = (picked: string[], more: Partial<Selection> = {}): Selection => ({ ...NOTHING, picked, ...more })

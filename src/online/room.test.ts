@@ -731,8 +731,10 @@ describe('watching', () => {
     hub.play()
     expect(one.view).toEqual(hub.truth(one))
     expect(one.view!.log.filter((entry) => (entry as { type: string }).type === 'round').length).toBeGreaterThan(1)
-    hub.say(one, { type: 'again' })
-    expect(one.room).toMatchObject({ isPlaying: false, host: -1 })
+    // Everyone is back at the table a little later.
+    expect(hub.room!.play).not.toBeNull()
+    hub.wait(LOOKS + 100)
+    expect(one.room).toMatchObject({ isPlaying: false, table: null, host: -1 })
     // And when nobody looks any more, the table is gone.
     hub.say(one, { type: 'leave' })
     expect(hub.room).toBeNull()

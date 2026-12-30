@@ -396,7 +396,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       if (rules.isOver(play.state) || play.meeting || !isHere) {
         play.thinking = play.thinking.map(() => null)
         play.clocks = play.clocks.map(() => null)
-        return play.meeting && isHere && isUnattended() ? looksUntil(play) : null
+        return isHere && isUnattended() ? looksUntil(play) : null
       }
       // Usually somebody at the table goes on from the end of a round.
       const nextRound = isUnattended() ? rules.next(play.state) : null
@@ -696,8 +696,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         return
       }
       case 'again':
-        // Whoever has played goes back first, and those who watched go with them.
-        return seat < 0 && !isUnattended() ? undefined : endGame()
+        // Whoever has played goes back, and those who watched go with them.
+        return seat < 0 ? undefined : endGame()
       case 'leave':
         close.push({ link, code: CLOSED_FOR_GOOD })
         if (seat >= 0) return leave(seat)
@@ -738,6 +738,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   const wakes: number[] = [room.usedAt + FORGOTTEN]
   // Whoever has been gone for too long is played by the computer from now on.
   if (room.play && room.seats.some((seat, i) => isPlayed(seat, now) && room!.play!.memories[i] === null)) notice(room.play)
+  // Nobody who played is there to go back to the room, only those who watched the computer players.
+  if (room.play && !isPlaying() && isUnattended() && links().length > 0 && now >= looksUntil(room.play)) endGame()
   if (room.play) {
     goOn(room.play)
     const next = carryOn(room.play)
