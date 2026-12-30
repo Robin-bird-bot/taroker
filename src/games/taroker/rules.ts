@@ -1,6 +1,6 @@
-import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
+import { allowed, refused, type GameRules, type Outcome, type Watchable } from '../../engine/game'
 import { takeCards } from '../../engine/piles'
-import type { Seat } from '../../engine/turns'
+import { WATCHER, type Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
 import { charge } from './burdens/stacks'
 import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
@@ -268,9 +268,10 @@ function apply(state: TarokerState, action: TarokerAction): Outcome<TarokerState
   }
 }
 
-export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> = {
+export const taroker: GameRules<TarokerState, TarokerAction, TarokerView> & Watchable<TarokerState, TarokerView> = {
   applyAction,
   viewFor,
+  watch: (state) => viewFor(state, WATCHER),
   waitingFor(state) {
     if (state.pending) return [state.pending.seat]
     if (state.phase === 'themes') return state.players.flatMap(({ themes }, seat) => (themes ? [] : [seat]))

@@ -1,5 +1,5 @@
 import { isJoker, RANKS, type Rank } from '../../engine/cards'
-import type { Seat } from '../../engine/turns'
+import { WATCHER, type Seat } from '../../engine/turns'
 import { isBlind, isFace, keyOf, type TableCard } from './cards'
 import { constellation, type Around, type ConstellationId } from './constellations'
 import { handSizeOf } from './drawing'
@@ -163,7 +163,10 @@ export type PublicPending =
 /** What one player can see. */
 export interface TarokerView {
   settings: GameSettings
+  /** 0 for whoever only watches: from there they see the table. */
   you: Seat
+  /** They have no seat, and nothing here is their own. */
+  watching?: true
   /** Your cards, in the order you keep them. Without those you cannot see. */
   hand: TableCard[]
   /** Those: the name each goes by, and its place among all your cards. What they are is not in here. */
@@ -273,18 +276,26 @@ function entryFor(entry: LogEntry, seat: Seat, isRunning: boolean): PublicLogEnt
   return { ...rest, on: { seat: on.seat, hand: on.hand } } satisfies RitualNote
 }
 
+/** Whoever only watches holds nothing. */
+const NO_ONE = {
+  wins: 0, hand: [], draw: [], discards: [], tarots: [], themes: null, tarotDeck: [], usedTarots: [], choosing: null, rituals: [], ritualDeck: [], usedRituals: [], active: [], sky: { grown: 0 },
+} satisfies Partial<Record<keyof Player, unknown>> as unknown as Player
+
+/** Everything somebody can see. `WATCHER` has no seat, and sees what lies open to everyone who plays. */
 export function viewFor(state: TarokerState, seat: Seat): TarokerView {
   const { dealer, round, tiebreak, inRound, phase, turn, soFar, winners, champions, pending, settings } = state
-  const { choosing: yours } = state.players[seat]
+  const own = seat === WATCHER ? NO_ONE : state.players[seat]
+  const { choosing: yours } = own
   // Once you have begun, what you laid on your altar is in play. Only you know that until everyone is ready.
-  const you: Player = yours?.isReady ? { ...state.players[seat], ...withAltarInPlay(state.players[seat], yours.altar) } : state.players[seat]
+  const you: Player = yours?.isReady ? { ...own, ...withAltarInPlay(own, yours.altar) } : own
   const isOpen = phase === 'roundEnd' || phase === 'gameOver'
   const hides = (other: Seat, hand: { faceDown?: true }) => hand.faceDown === true && other !== seat && !isOpen
   // Hands from before were turned over when their round ended.
   const began = state.log.findLastIndex(({ type }) => type === 'round')
   return {
     settings,
-    you: seat,
+    you: seat === WATCHER ? 0 : seat,
+    ...(seat === WATCHER && { watching: true as const }),
     hand: you.hand.filter((card) => !isBlind(card)),
     blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),
     themes: you.themes,
