@@ -45,3 +45,10 @@ Scripts: `npm run online` builds and runs everything on this computer (`wrangler
 They start again at midnight UTC, which is 4 in the afternoon in California in winter. Over a limit, rooms stop working until then; nothing is charged. Files: at most 20,000, each up to 25 MB.
 
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
+
+## Without Cloudflare: this computer as the server
+For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run wifi` builds the game, prints an address such as `http://192.168.1.20:8787`, and serves the app and the rooms from this computer.
+- Everyone opens that address, also on this computer, so that the QR code and Copy Link lead to the right place
+- If the Mac asks whether `node` may accept incoming connections: Allow
+- It works for as long as the command runs and the computer is awake. Ctrl+C ends it
+- Phones do not keep their screen lit here, because browsers only allow that at `https` addresses
