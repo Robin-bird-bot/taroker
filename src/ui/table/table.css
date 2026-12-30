@@ -154,7 +154,7 @@
   width: var(--size);
   height: var(--size);
   color: var(--c);
-  border: var(--b) solid var(--c);
+  border: var(--b) solid var(--own, var(--c));
 }
 .portrait > * {
   display: block;

@@ -45,7 +45,7 @@ describe('saving', () => {
     taroker.newGame(1, STANDARD, 3)
     warot.newGame(3)
     warot.leaveGame()
-    expect(Object.keys(kept)).toEqual(['taroker.game.taroker'])
+    expect(Object.keys(kept).filter((key) => key.startsWith('taroker.game.'))).toEqual(['taroker.game.taroker'])
   })
   it.each([
     ['an older version', '{"version":0,"data":{}}'],

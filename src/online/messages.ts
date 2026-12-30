@@ -6,10 +6,15 @@ import type { Person } from '../engine/people'
  * Nothing a device sends is trusted: `room.ts` reads each message as if anyone could have made it.
  */
 
-/** Four letters, none of them a vowel, so that a code never spells a word. Y looks too much like a V when it is read out. */
-export const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'
-export const CODE_LENGTH = 4
-export const isCode = (text: string) => text.length === CODE_LENGTH && [...text].every((letter) => CODE_LETTERS.includes(letter))
+/** What a table is called in its address, `/t/m4kq7wd2xv`. Nobody has to read or type it, and nobody can guess it. */
+export const ID_LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+export const ID_LENGTH = 10
+export const isRoomId = (text: string) => text.length === ID_LENGTH && [...text].every((letter) => ID_LETTERS.includes(letter))
+
+export const LONGEST_PASSWORD = 12
+/** A party password: no spaces, and short. Empty means that there is none. */
+export const typedPassword = (text: string) => [...text.normalize('NFC').replace(/\s/g, '')].slice(0, LONGEST_PASSWORD).join('')
+export const isSamePassword = (one: string, two: string) => typedPassword(one).toLowerCase() === typedPassword(two).toLowerCase()
 
 /** From a device. */
 export type ToRoom =
@@ -23,6 +28,8 @@ export type ToRoom =
   /** The host adds a computer player, or takes the one in this seat away. */
   | { type: 'seat'; change: 'add' | number }
   | { type: 'settings'; settings: unknown }
+  /** The host sets one for the list of open tables, or takes it away. */
+  | { type: 'password'; password: string }
   | { type: 'start' }
   /** `number` is that of the view it was made for. With `out`, their time ran out, and `action` is the hand they had picked. */
   | { type: 'action'; number: number; action: unknown; out?: true }
@@ -41,13 +48,15 @@ export interface RoomSeat {
 }
 /** What everyone in a room may know about it. */
 export interface RoomNews {
-  code: string
+  id: string
   game: Game
   seats: RoomSeat[]
   host: number
   /** Taroker's settings, for the next game. */
   settings: unknown
   isPlaying: boolean
+  /** Whether the list of open tables asks for a password. */
+  isLocked: boolean
   /** The number of the game that is on the table, also when it is over. Null once somebody has gone back to the room. */
   table: number | null
 }
@@ -64,13 +73,14 @@ export type Refusal =
 
 /** To a device. */
 export type FromRoom =
-  | { type: 'room'; room: RoomNews; you: number; key: string }
+  /** Only the host is ever told the password. */
+  | { type: 'room'; room: RoomNews; you: number; key: string; password?: string }
   /**
    * How things stand, for this player's eyes. Of the log only what is new or has changed is sent: `log` belongs behind the
    * first `from` lines that the device has already. `left` is what is left of their time, in milliseconds, if it runs already.
    */
   | { type: 'view'; number: number; game: number; view: { log: unknown[] }; from: number; left: number | null }
-  | { type: 'refused'; why: Refusal; text?: string }
+  | { type: 'refused'; why: Refusal; text?: string; game?: Game }
   | { type: 'ping' }
 
 /** The largest message a device may send, and how many in a second. */
@@ -85,3 +95,24 @@ export const QUIET = 19_000
 export const CLOSED_FOR_GOOD = 4001
 /** And when it may try again. */
 export const CLOSED_FOR_NOW = 4002
+
+// ---------- The list of open tables ----------
+
+type Face = Pick<Person, 'character' | 'color'>
+/** What anybody may see of a table that waits for people. */
+export interface OpenTable {
+  /** Whoever wants in knocks here. It says nothing about the address of the table. */
+  door: string
+  game: Game
+  host: Face & { name: string }
+  /** The people who sit there, and how many could in all. */
+  people: Face[]
+  size: number
+  isLocked: boolean
+}
+export type ToLobby = { type: 'knock'; door: string; password?: string } | { type: 'pong' }
+export type FromLobby =
+  | { type: 'tables'; tables: OpenTable[] }
+  /** Come in: this is the address. */
+  | { type: 'enter'; id: string }
+  | { type: 'closed'; why: 'password' | 'gone' }

@@ -1,3 +1,4 @@
+import { ownerOf } from '../../engine/people'
 import { isJoker, type PlayingCard } from '../../engine/cards'
 import { LASH_OUT } from '../../games/warot/fights'
 import type { FightEntry, LogEntry, ManaGain, Side as Fighter } from '../../games/warot/log'
@@ -137,7 +138,7 @@ function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   const notes = [
     whyOf(entry),
     ...(tie === 'die' ? [] : entry.lost.filter((shown) => !shown.back).map(fate)),
-    ...back.map(({ seat, card }) => `${capital(theCard(card))} went back to ${seat === view.you ? 'your' : `${view.players[seat].name}’s`} hand`),
+    ...back.map(({ seat, card }) => `${capital(theCard(card))} went back to ${seat === view.you ? 'your' : ownerOf(view.players[seat].name)} hand`),
     scout ? `${a.card ? capital(theCard(a.card)) : 'The attacker'} got away` : '',
     how === 'ranged' && winner !== 'attacker' && !shield && why !== 'missed' ? 'It attacked from the hand, so it is safe' : '',
     mine ? 'Its Mine killed the attacker too' : '',
@@ -145,7 +146,7 @@ function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   ].filter(Boolean)
 
   const owned = ({ whose, name, card, isDownAgain }: LogSide) => {
-    const its = whose === 'you' ? 'your' : `${name}’s`
+    const its = whose === 'you' ? 'your' : ownerOf(name)
     if (isDownAgain) return `${its} face-down card`
     return card ? `${its} ${bare(card)}` : 'a card you could not see'
   }
@@ -168,7 +169,7 @@ type PerkUsed = Extract<LogEntry, { type: 'perk' }>
 function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: PerkUsed): LogLine {
   const isYou = seat === view.you
   const who = view.players[seat].name
-  const your = isYou ? 'your' : `${who}’s`
+  const your = isYou ? 'your' : ownerOf(who)
   if (!perk) return { kind: 'line', text: `${who} used a perk in secret` }
   const info = perkInfo(perk)
   const [first, second] = cards.map(({ card }) => card)
@@ -179,7 +180,7 @@ function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: Perk
     backup: first ? `${capital(theCard(first))} took its place${place}` : `A card from ${your} hand took its place${place}`,
     knight: first && second ? `${capital(your)} ${bare(first)} became ${theCard(second)} for the round` : `A card in ${your} hand became a Queen for the round`,
     bodyguard: `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
-    demoralizing: `${isYou ? `${view.players[1 - seat].name}’s` : 'Your'} cards lose ${Math.abs(amount)} attack for 2 turns`,
+    demoralizing: `${isYou ? ownerOf(view.players[1 - seat].name) : 'Your'} cards lose ${Math.abs(amount)} attack for 2 turns`,
     shapeshifter: first && second ? `${capital(your)} ${bare(first)} became a copy of ${theCard(second)} for 2 turns` : `${capital(your)} card${place} became a copy of another`,
     devouring: `${capital(your)} Jack devoured ${theCard(first ?? null)} and got +${amount} attack and defense`,
     lamb: `${capital(your)} ${the(first)} is a lamb`,
@@ -190,7 +191,7 @@ function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: Perk
     'shield-pack': `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
     commander: first ? `${capital(your)} ${bare(first)} attacks as well` : `${who} sent another card to attack`,
     organize: `All of ${your} cards attack`,
-    intel: isYou ? `${who} looked at one of ${view.players[1 - seat].name}’s cards` : `${who} looked at one of your cards`,
+    intel: isYou ? `${who} looked at one of ${ownerOf(view.players[1 - seat].name)} cards` : `${who} looked at one of your cards`,
   }
   return { kind: 'line', text: texts[perk.id] ?? `${who} used ${info.name}`, perk: info, ...(seen.length > 0 && { cards: seen }) }
 }
@@ -202,7 +203,7 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
   const isYou = 'seat' in entry && entry.seat === view.you
   const who = 'seat' in entry ? view.players[entry.seat].name : ''
   const rival = view.players[1 - view.you].name
-  const yours = isYou ? 'your' : `${who}’s`
+  const yours = isYou ? 'your' : ownerOf(who)
   const tarot = (id: TarotInfo['id']) => tarotInfo({ id, perks: [] })
   switch (entry.type) {
     case 'took': {
@@ -227,7 +228,7 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
     case 'play':
       return line(`${who} played ${entry.card ? theCard(entry.card) : 'a card'} in lane ${entry.lane + 1}`, { cards: [entry.card] })
     case 'ability':
-      if (entry.ability === 'joker') return line(`${who} used a Joker and saw ${isYou ? `${rival}’s` : 'your'} cards`)
+      if (entry.ability === 'joker') return line(`${who} used a Joker and saw ${isYou ? ownerOf(rival) : 'your'} cards`)
       return entry.became ? line(`${who} used a 2. It became ${theCard(entry.became)}`, { cards: [entry.became] }) : line(`${who} used a 2 to change a card`)
     case 'armed':
       return line(`${who} armed ${theCard(entry.card)}`, { cards: [entry.card] })
@@ -256,7 +257,7 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
     case 'tookBack':
       return line(`${who} put ${theCard(entry.card.card)} back under ${isYou ? 'your' : 'the'} deck`, { tarot: tarot('temperance'), cards: [entry.card.card] })
     case 'judged':
-      return line(entry.card ? `${who} discarded ${isYou ? `${rival}’s` : 'your'} ${bare(entry.card)}` : `${who} discarded nothing`, {
+      return line(entry.card ? `${who} discarded ${isYou ? ownerOf(rival) : 'your'} ${bare(entry.card)}` : `${who} discarded nothing`, {
         tarot: tarot('judgement'),
         ...(entry.card && { cards: [entry.card] }),
       })

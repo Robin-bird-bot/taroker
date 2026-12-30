@@ -10,6 +10,7 @@ interface DurableObjectStorage {
 interface DurableObjectState {
   storage: DurableObjectStorage
   blockConcurrencyWhile(work: () => Promise<void>): Promise<void>
+  waitUntil(work: Promise<unknown>): void
   acceptWebSocket(socket: ServerSocket): void
   getWebSockets(): ServerSocket[]
   setWebSocketAutoResponse(pair: WebSocketRequestResponsePair): void

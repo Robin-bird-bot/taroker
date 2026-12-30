@@ -1,17 +1,20 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Game } from '../src/data'
-import { CLOSED_FOR_NOW, CODE_LENGTH, CODE_LETTERS, isCode, LARGEST, MOST_A_SECOND, QUIET, type FromRoom } from '../src/online/messages'
-import { codeFrom, isGame, newRoom, step, type Input, type Room as RoomState } from '../src/online/room'
+import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
+import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
+import { isGame, isInGame, lettersFrom, newRoom, step, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 
 /*
  * The thin part that belongs to Cloudflare. The Worker makes rooms and passes connections on. Each room is a Durable Object: it
- * holds the connections, the clock and the storage, and leaves everything else to `src/online/room.ts`.
+ * holds the connections, the clock and the storage, and leaves everything else to `src/online/room.ts`. One more object, the
+ * lobby, holds the list of open tables: `src/online/lobby.ts`.
  * How to put it online: docs/ONLINE.md.
  */
 
 interface Env {
   ASSETS: Fetcher
   ROOM: DurableObjectNamespace<Room>
+  LOBBY: DurableObjectNamespace<Lobby>
 }
 
 const anySeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
@@ -30,11 +33,17 @@ export default {
     const origin = request.headers.get('Origin')
     if (origin && new URL(origin).host !== host) return says(403, 'Not from here')
     if (pathname === '/api/rooms' && request.method === 'POST') return makeRoom(request, env)
-    const code = pathname.replace('/api/rooms/', '')
-    if (isCode(code) && request.headers.get('Upgrade') === 'websocket') return env.ROOM.getByName(code).fetch(request)
+    const isLine = request.headers.get('Upgrade') === 'websocket'
+    const id = pathname.replace('/api/rooms/', '')
+    if (isRoomId(id) && isLine) return env.ROOM.getByName(id).fetch(request)
+    if (isRoomId(id) && request.method === 'POST') return Response.json({ isYours: await env.ROOM.getByName(id).isPlayedBy(await request.text()) })
+    if (isGame(pathname.replace('/api/tables/', '')) && isLine) return lobbyOf(env).fetch(request)
     return says(404, 'Not found')
   },
 }
+
+/** There is only one, for both games. */
+const lobbyOf = (env: Env) => env.LOBBY.getByName('lobby')
 
 async function makeRoom(request: Request, env: Env): Promise<Response> {
   const text = await request.text()
@@ -45,9 +54,9 @@ async function makeRoom(request: Request, env: Env): Promise<Response> {
     // Not something the game would send.
   }
   if (!isGame(wanted?.game)) return says(400, 'Which game?')
-  for (let i = 0; i < 20; i++) {
-    const code = codeFrom(anySeed(), CODE_LETTERS, CODE_LENGTH)
-    if (await env.ROOM.getByName(code).make(code, wanted.game, wanted.settings)) return Response.json({ code })
+  for (let i = 0; i < 3; i++) {
+    const id = `${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}`
+    if (await env.ROOM.getByName(id).make(id, wanted.game, wanted.settings)) return Response.json({ id })
   }
   return says(503, 'No room is free')
 }
@@ -65,7 +74,9 @@ export class Room extends DurableObject<Env> {
   /** Which version of the app is online: the name of its main file, which changes with every one. */
   private version: string | null = null
   /** How many messages came from each connection in this second. */
-  private counts = new Map<string, { second: number; count: number }>()
+  private readonly pace = new Pace()
+  /** What the lobby was last told. Undefined after a sleep, so that it hears it once more. */
+  private listed: string | undefined
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -77,17 +88,24 @@ export class Room extends DurableObject<Env> {
     })
   }
 
-  /** False if there is a room with this code already. */
-  async make(code: string, game: Game, settings: unknown): Promise<boolean> {
+  /** False if there is a room with this name already. */
+  async make(id: string, game: Game, settings: unknown): Promise<boolean> {
     if (this.room) return false
-    this.room = newRoom(code, game, settings, Date.now())
+    this.room = newRoom(id, game, settings, Date.now(), anySeed())
     await this.ctx.storage.put('room', this.room)
     // Nobody may ever come.
     await this.happens({ type: 'time', quiet: [] })
     return true
   }
 
-  async fetch(): Promise<Response> {
+  /** Whether whoever has this key is in the middle of a game here. */
+  async isPlayedBy(key: string): Promise<boolean> {
+    return this.room !== null && isInGame(this.room, key)
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    // Whoever still finds this table on the list is told that it is gone, and so is the list.
+    if (!this.room) this.list(new URL(request.url).pathname.split('/').at(-1)!, null)
     if (this.ctx.getWebSockets().length >= MOST_CONNECTIONS) return says(503, 'Too many connections')
     const { 0: theirs, 1: ours } = new WebSocketPair()
     this.ctx.acceptWebSocket(ours)
@@ -99,7 +117,7 @@ export class Room extends DurableObject<Env> {
     const { link } = tagOf(socket)
     const now = Date.now()
     socket.serializeAttachment({ link, heardAt: now } satisfies Tag)
-    if (typeof data !== 'string' || data.length > LARGEST || this.isTooFast(link, now)) return tell(socket, { type: 'refused', why: 'move', text: 'That was too much at once.' })
+    if (typeof data !== 'string' || data.length > LARGEST || this.pace.isTooFast(link, now)) return tell(socket, { type: 'refused', why: 'move', text: 'That was too much at once.' })
     let message: unknown = null
     try {
       message = JSON.parse(data)
@@ -112,7 +130,7 @@ export class Room extends DurableObject<Env> {
   }
   async webSocketClose(socket: ServerSocket) {
     const { link } = tagOf(socket)
-    this.counts.delete(link)
+    this.pace.forget(link)
     await this.happens({ type: 'closed', link })
   }
   webSocketError = (socket: ServerSocket) => this.webSocketClose(socket)
@@ -137,11 +155,12 @@ export class Room extends DurableObject<Env> {
       next = step(this.room, input, now, { seed: anySeed(), key: crypto.randomUUID() })
     } catch (error) {
       // Then it has not happened. The room is as it was, and looks again in a moment.
-      console.error(this.room?.code, input.type, error)
+      console.error(this.room?.id, input.type, error)
       if (input.type !== 'message') await storage.setAlarm(Date.now() + 5000)
       return
     }
-    const { room, isChanged, send, close, wakeAt } = next
+    const { room, isChanged, send, close, wakeAt, listing } = next
+    const id = this.room?.id
     this.room = room
     if (!room) {
       if (isChanged) await storage.deleteAll()
@@ -158,15 +177,22 @@ export class Room extends DurableObject<Env> {
     const sockets = new Map(this.ctx.getWebSockets().map((socket) => [tagOf(socket).link, socket]))
     for (const { link, message } of send) tell(sockets.get(link), message)
     for (const { link, code } of close) shut(sockets.get(link), code)
+    if (id) this.list(id, listing)
+  }
+  /** Tells the lobby how this table stands on the list, if that has changed. */
+  private list(id: string, listing: Listing | null) {
+    const now = JSON.stringify(listing)
+    if (now === this.listed) return
+    this.listed = now
+    this.ctx.waitUntil(
+      lobbyOf(this.env).put(id, listing).catch((error: unknown) => {
+        console.error(id, 'lobby', error)
+        // It hears it with the next thing that happens here.
+        if (this.listed === now) this.listed = undefined
+      }),
+    )
   }
 
-  private isTooFast(link: string, now: number): boolean {
-    const second = Math.floor(now / 1000)
-    const before = this.counts.get(link)
-    const count = before?.second === second ? before.count + 1 : 1
-    this.counts.set(link, { second, count })
-    return count > MOST_A_SECOND
-  }
   private async versionNow(): Promise<string> {
     if (this.version === null) {
       const page = await (await this.env.ASSETS.fetch('https://assets.local/')).text()
@@ -176,7 +202,81 @@ export class Room extends DurableObject<Env> {
   }
 }
 
-function tell(socket: ServerSocket | undefined, message: FromRoom) {
+/** The list of open tables, and everyone who is looking at it. */
+export class Lobby extends DurableObject<Env> {
+  private tables: LobbyState = EMPTY
+  private readonly pace = new Pace(MOST_KNOCKS)
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
+    void ctx.blockConcurrencyWhile(async () => void (this.tables = (await ctx.storage.get<LobbyState>('tables')) ?? EMPTY))
+  }
+
+  /** From a room. */
+  async put(id: string, listing: Listing | null) {
+    const before = this.tables
+    this.tables = put(before, id, listing, Date.now(), crypto.randomUUID())
+    if (this.tables === before) return
+    void this.ctx.storage.put('tables', this.tables)
+    for (const socket of this.ctx.getWebSockets()) {
+      const { game } = socket.deserializeAttachment() as Looker
+      const tables = tablesOf(this.tables, game)
+      if (JSON.stringify(tables) !== JSON.stringify(tablesOf(before, game))) tell(socket, { type: 'tables', tables })
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const game = new URL(request.url).pathname.split('/').at(-1) as Game
+    if (this.ctx.getWebSockets().length >= MOST_LOOKERS) return says(503, 'Too many connections')
+    const { 0: theirs, 1: ours } = new WebSocketPair()
+    this.ctx.acceptWebSocket(ours)
+    ours.serializeAttachment({ link: crypto.randomUUID(), game } satisfies Looker)
+    tell(ours, { type: 'tables', tables: tablesOf(this.tables, game) })
+    return new Response(null, { status: 101, webSocket: theirs })
+  }
+
+  async webSocketMessage(socket: ServerSocket, data: string | ArrayBuffer) {
+    const { link } = socket.deserializeAttachment() as Looker
+    if (typeof data !== 'string' || data.length > LARGEST || this.pace.isTooFast(link, Date.now())) return
+    try {
+      const { type, door, password } = (JSON.parse(data) ?? {}) as { type?: unknown; door?: unknown; password?: unknown }
+      if (type === 'knock') tell(socket, knock(this.tables, door, password))
+    } catch {
+      // Not something the game would send.
+    }
+  }
+  async webSocketClose(socket: ServerSocket) {
+    this.pace.forget((socket.deserializeAttachment() as Looker).link)
+    shut(socket)
+  }
+  webSocketError = (socket: ServerSocket) => this.webSocketClose(socket)
+}
+interface Looker {
+  link: string
+  game: Game
+}
+const MOST_LOOKERS = 500
+/** Nobody finds out a password by trying them all. */
+const MOST_KNOCKS = 3
+
+/** How many messages came from each connection in this second. */
+class Pace {
+  private counts = new Map<string, { second: number; count: number }>()
+  constructor(private readonly most = MOST_A_SECOND) {}
+  isTooFast(link: string, now: number): boolean {
+    const second = Math.floor(now / 1000)
+    const before = this.counts.get(link)
+    const count = before?.second === second ? before.count + 1 : 1
+    this.counts.set(link, { second, count })
+    return count > this.most
+  }
+  forget(link: string) {
+    this.counts.delete(link)
+  }
+}
+
+function tell(socket: ServerSocket | undefined, message: FromRoom | FromLobby) {
   try {
     socket?.send(JSON.stringify(message))
   } catch {

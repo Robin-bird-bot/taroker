@@ -15,7 +15,7 @@ import { vividness } from '../feel/sky'
 import { fetchThemePictures } from './effects/themeShow'
 import { goOnFromResult, hasShown, sendMove, type OnTable } from '../online'
 import { go, goBack, type SetupPage } from '../router'
-import { useAtTable, withNames } from '../table/people'
+import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -72,6 +72,7 @@ interface Rest {
 
 export function TarokerGame({ setup }: { setup?: SetupPage | 'all' }) {
   const game = useTaroker()
+  useState(() => sitAlone('taroker'))
   usePictures()
   // A game that is going on waits while the settings for a new one are open.
   return game && !setup ? (
@@ -96,8 +97,11 @@ function OnThisDevice({ id, state, order, closed }: Kept & { id: number; state: 
       if (state.phase === 'gameOver') newGame(state.players.length - 1, state.settings)
       else act({ type: 'nextRound' })
     },
-    newGame: () => go({ screen: 'play', game: 'taroker', setup: 'all' }),
-    leave: () => goBack({ screen: 'menu' }),
+    newGame: () => {
+      rollComputers()
+      go({ screen: 'play', game: 'taroker', setup: 'all' })
+    },
+    leave: () => goBack({ screen: 'game', game: 'taroker' }),
   }
   return <Playing source={source} others={(rest) => <Bots state={state} {...rest} />} />
 }

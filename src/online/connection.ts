@@ -1,3 +1,4 @@
+import type { Game } from '../data'
 import type { Person } from '../engine/people'
 import { CLOSED_FOR_GOOD, type FromRoom, type Refusal, type RoomNews, type ToRoom } from './messages'
 
@@ -15,14 +16,14 @@ export interface Line {
   onclose: ((event: { code: number }) => void) | null
 }
 export interface Device {
-  dial(code: string): Line
+  dial(id: string): Line
   person(): Person
   /** One window, as opposed to another on the same device. */
   tab: string
   version: string
   /** The secret of the seat it has or had in a room. */
-  keyFor(code: string): string | null
-  keepKey(code: string, key: string): void
+  keyFor(id: string): string | null
+  keepKey(id: string, key: string): void
 }
 
 /** What this device sees of a game, whole. */
@@ -62,6 +63,10 @@ export class Connection {
   status: Status = 'joining'
   why: Refusal | null = null
   news: RoomNews | null = null
+  /** Which game is played there, if that is all there is to know. */
+  game: Game | null = null
+  /** Only a host knows it. */
+  password = ''
   you = -1
   private line: Line | null = null
   private sight: Sight | null = null
@@ -72,7 +77,7 @@ export class Connection {
   private watch: ReturnType<typeof setInterval> | undefined
 
   constructor(
-    readonly code: string,
+    readonly id: string,
     private readonly device: Device,
     private readonly listener: Listener,
   ) {
@@ -108,14 +113,14 @@ export class Connection {
 
   private dial() {
     this.hangUp()
-    const { device, code } = this
-    const line = device.dial(code)
+    const { device, id } = this
+    const line = device.dial(id)
     this.line = line
     this.isFresh = true
     this.timer = setTimeout(() => this.lose(), SLOW)
     const isThis = () => this.line === line
     line.onopen = () => {
-      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(code), tab: device.tab, version: device.version } satisfies ToRoom))
+      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version } satisfies ToRoom))
     }
     line.onmessage = ({ data }) => {
       if (isThis()) this.hear(String(data))
@@ -154,10 +159,10 @@ export class Connection {
     const message = JSON.parse(text) as FromRoom
     switch (message.type) {
       case 'room': {
-        const { room, you, key } = message
+        const { room, you, key, password = '' } = message
         clearTimeout(this.timer)
-        this.device.keepKey(this.code, key)
-        Object.assign(this, { news: room, you, status: 'here', tries: 0 })
+        this.device.keepKey(this.id, key)
+        Object.assign(this, { news: room, game: room.game, you, password, status: 'here', tries: 0 })
         if (this.isFresh) {
           clearInterval(this.watch)
           this.watch = setInterval(() => this.look(), LOOK_EVERY)
@@ -179,6 +184,7 @@ export class Connection {
       case 'refused':
         if (message.why === 'move') return this.listener.onRefused(message.text)
         this.why = message.why
+        this.game = message.game ?? this.game
         return this.end('refused')
       case 'ping':
         this.line!.send(JSON.stringify({ type: 'pong' } satisfies ToRoom))

@@ -24,13 +24,15 @@ export interface Screen {
   /** The table's size in u. Width is always the layout's own; height grows on a tall screen. */
   width: number
   height: number
+  /** How wide the whole screen is, in u. */
+  full: number
 }
 
 export function screenFor(width: number, height: number): Screen {
   const shape: Shape = width < height ? 'upright' : height < 560 ? 'sideways' : 'computer'
   const size = SHAPES[shape]
   const u = Math.min(width / size.width, height / size.height)
-  return { shape, u, f: Math.max(u * size.text, SMALLEST_TEXT), width: size.width, height: height / u }
+  return { shape, u, f: Math.max(u * size.text, SMALLEST_TEXT), width: size.width, height: height / u, full: width / u }
 }
 
 const onResize = (listener: () => void) => {

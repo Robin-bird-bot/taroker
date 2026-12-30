@@ -6,11 +6,12 @@ import type { WarotState } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
 import { asset } from '../assets'
 import { useDeckImages } from '../cards/looks'
+import { EmberSpace } from '../door/Backdrop'
 import { stopShows } from '../feel/run'
 import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, hasShown, sendMove, type OnTable } from '../online'
 import { goBack } from '../router'
-import { useAtTable, withNames } from '../table/people'
+import { sitAlone, useAtTable, withNames } from '../table/people'
 import { useScreen, type Screen } from '../table/screen'
 import { placingTime, thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -59,6 +60,7 @@ interface Rest {
 
 export function WarotGame() {
   const game = useWarot()
+  useState(() => sitAlone('warot'))
   useEffect(() => {
     if (!game) newGame()
   }, [game])
@@ -84,7 +86,7 @@ function OnThisDevice({ state, order }: { state: WarotState; order: string[] }) 
       else act({ type: 'nextRound' })
     },
     newGame: () => newGame(),
-    leave: () => goBack({ screen: 'menu' }),
+    leave: () => goBack({ screen: 'game', game: 'warot' }),
   }
   return <Playing source={source} others={(rest) => <Bot state={state} view={view} {...rest} />} />
 }
@@ -191,6 +193,7 @@ function Playing({ source, others }: { source: WarotSource; others: (rest: Rest)
   return (
     <main className="warot-table">
       <h1 className="sr-only">Warot</h1>
+      <EmberSpace />
       <div ref={box} className="table-room">
         {screen && <Table data={data} actions={actions} covered={open !== null || data.step !== null} screen={screen} />}
       </div>

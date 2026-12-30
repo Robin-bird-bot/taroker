@@ -1,3 +1,4 @@
+import { ownerOf } from '../../engine/people'
 import type { PublicLogEntry } from '../../games/taroker/view'
 import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
@@ -18,7 +19,7 @@ export const roundName = (view: TarokerScene) => (view.tiebreak > 0 ? 'Tiebreak'
 
 const nameOf = (view: TarokerScene, seat: number) => view.players[seat].name
 /** "your" or "Ash's" */
-const whose = (view: TarokerScene, seat: number, by: number) => (seat === by ? (seat === view.you ? 'your own' : 'their own') : seat === view.you ? 'your' : `${nameOf(view, seat)}'s`)
+const whose = (view: TarokerScene, seat: number, by: number) => (seat === by ? (seat === view.you ? 'your own' : 'their own') : seat === view.you ? 'your' : ownerOf(nameOf(view, seat)))
 
 function tarotPlayed(view: TarokerScene, { seat, tarot, on, at }: Entry<'tarot'>): string {
   const name = `played ${tarotName(tarot)}`
@@ -70,7 +71,7 @@ function chose(view: TarokerScene, entry: Entry<'chose'>): string {
   if (tarot === 'justice') return cards === 0 ? `asked for ${rankWord(rank!, 2)}, but nobody had one` : `took ${cards} ${rankWord(rank!, cards)}`
   if (tarot === 'sun') return `burned every ${rankWord(rank!, 1)}: ${plural(cards, 'card')}`
   if (tarot === 'magician') return `kept 1 card and discarded ${cards}`
-  const pile = at === undefined ? (seat === view.you ? 'your' : 'their') : at === view.you ? 'your' : `${nameOf(view, at)}'s`
+  const pile = at === undefined ? (seat === view.you ? 'your' : 'their') : at === view.you ? 'your' : ownerOf(nameOf(view, at))
   return cards === 0 ? `left ${pile} draw pile alone` : `discarded ${plural(cards, 'card')} from ${pile} draw pile`
 }
 

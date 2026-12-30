@@ -1,13 +1,12 @@
 import { lazy, Suspense, useEffect } from 'react'
-import type { Game } from '../data'
-import { How } from './door/How'
-import { Join } from './door/Join'
+import { Backdrop } from './door/Backdrop'
+import { Front } from './door/Front'
 import { Room } from './door/Room'
+import { Tables } from './door/Tables'
 import { You } from './door/You'
 import { Gallery } from './Gallery'
-import { MainMenu } from './MainMenu'
-import { enter, joinRoom, leaveRoom, makeRoom } from './online'
-import { go, useRoute } from './router'
+import { enter, leaveRoom } from './online'
+import { useRoute } from './router'
 import { SettingsScreen } from './SettingsScreen'
 import { TarokerGame } from './taroker/TarokerGame'
 import { WarotGame } from './warot/WarotGame'
@@ -17,25 +16,14 @@ const checks = import.meta.env.DEV
   ? { cards: lazy(() => import('./dev/CardCheck')), fan: lazy(() => import('./dev/FanCheck')) }
   : null
 
-/** Straight from the menu into a room that has just been made, or was found by its code. Says what went wrong. */
-async function withFriends(game: Game): Promise<string | null> {
-  const made = await makeRoom(game)
-  return 'code' in made ? intoRoom(made.code) : made.problem
-}
-async function intoRoom(code: string): Promise<string | null> {
-  const problem = await joinRoom(code)
-  if (problem === null) go({ screen: 'room', code }, { replace: true })
-  return problem
-}
-
 function Screen() {
   const route = useRoute()
   // The address says which room this device is in. Going anywhere else leaves it.
-  const code = route.screen === 'room' ? route.code : null
+  const id = route.screen === 'room' ? route.id : null
   useEffect(() => {
-    if (code) enter(code)
+    if (id) enter(id)
     else leaveRoom()
-  }, [code])
+  }, [id])
   const Check = checks && (location.hash === '#/check' ? checks.cards : location.hash.startsWith('#/check/fan') ? checks.fan : null)
   if (Check) {
     return (
@@ -45,14 +33,14 @@ function Screen() {
     )
   }
   switch (route.screen) {
+    // One and the same screen, so that the first one can turn into a menu and back.
     case 'menu':
-      return <MainMenu />
-    case 'how':
-      return <How game={route.game} onFriends={withFriends} />
+    case 'game':
+      return <Front game={route.screen === 'game' ? route.game : null} />
     case 'you':
-      return <You />
-    case 'join':
-      return <Join onCode={intoRoom} />
+      return <You game={route.game} />
+    case 'tables':
+      return <Tables game={route.game} door={route.door} />
     case 'play':
       return route.game === 'taroker' ? <TarokerGame setup={route.setup} /> : <WarotGame />
     case 'cards':
@@ -60,13 +48,14 @@ function Screen() {
     case 'settings':
       return <SettingsScreen />
     case 'room':
-      return <Room code={route.code} page={route.page} onCode={intoRoom} />
+      return <Room id={route.id} page={route.page} />
   }
 }
 
 export function App() {
   return (
     <div className="app">
+      <Backdrop />
       <Screen />
     </div>
   )

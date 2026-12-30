@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { CHARACTERS, type Person } from '../../engine/people'
 import { asset } from '../assets'
+import { COLORS } from './people'
 import '../feel/portraits.css'
 import './table.css'
 
@@ -16,7 +17,7 @@ const SQUARES = 7
 /** The square picture, always in the player's colour. What Burdens do to it goes over it. */
 export function Portrait({ person, children }: { person: Pick<Person, 'character' | 'color'>; children?: ReactNode }) {
   return (
-    <div className="portrait" aria-hidden="true">
+    <div className="portrait" style={{ '--own': COLORS[person.color] } as CSSProperties} aria-hidden="true">
       <Square {...person} />
       {children}
     </div>
@@ -57,6 +58,7 @@ export function Sitter({ person, tall, u, place = 0, children }: SitterProps) {
     '--sheet': `url("${asset('art/portraits/table-sheet.png')}")`,
     '--across': across(person.character),
     '--row': row,
+    '--own': COLORS[person.color],
     '--wait': `${wait.current}s`,
   } as CSSProperties
   return (

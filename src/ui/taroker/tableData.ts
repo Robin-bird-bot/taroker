@@ -1,3 +1,4 @@
+import { ownerOf } from '../../engine/people'
 import { THEME_TEXTS, type RitualText, type ThemeText } from '../../data'
 import type { PlayingCard } from '../../engine/cards'
 import { isBlind, keyOf } from '../../games/taroker/cards'
@@ -588,5 +589,5 @@ function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean
   if (yourTurn && (busy || view.pending)) return say('')
   if (yourTurn && view.hand.length === 0) return say('No cards left', 'Discard to pass')
   if (yourTurn && canPlayMore(view)) return say(view.soFar.chain ? 'Another kind of hand' : 'Second hand')
-  return say(yourTurn ? 'Pick cards' : `${view.players[view.turn].name}'s turn`)
+  return say(yourTurn ? 'Pick cards' : `${ownerOf(view.players[view.turn].name)} turn`)
 }

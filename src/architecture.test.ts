@@ -61,7 +61,7 @@ describe('pixel art look from docs/UI.md', () => {
 
   it('has no smooth corners or blurs', () => {
     expect(styles.length).toBeGreaterThan(5)
-    for (const { path, text } of styles) expect(text, path).not.toMatch(/border-radius(?!: 0;)|borderRadius|blur\(|boxShadow|textShadow/)
+    for (const { path, text } of styles) expect(text, path).not.toMatch(/border-radius(?!: 0;)|borderRadius|(?<!\.)blur\(|boxShadow|textShadow/)
   })
   it('only has shadows with hard edges', () => {
     for (const { path, text } of styles) {

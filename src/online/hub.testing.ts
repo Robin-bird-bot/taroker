@@ -8,7 +8,10 @@ import * as warotBots from '../games/warot/bots'
 import type { WarotView } from '../games/warot/view'
 import { ONLINE } from './games'
 import { QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
-import { newRoom, step, type Room } from './room'
+import { newRoom, step, type Listing, type Room } from './room'
+
+/** What the table is called in its address. */
+export const ID = 'm4kq7wd2xv'
 
 type News = Extract<FromRoom, { type: 'view' }>
 type Move = { type: string }
@@ -92,6 +95,8 @@ export class Hub {
   room: Room | null
   now = 1_000_000
   wakeAt: number | null = null
+  /** How the table stands on the list of open tables. */
+  listing: Listing | null = null
   steps = 0
   devices: Device[] = []
   /** Every message that was sent to anyone. */
@@ -108,7 +113,7 @@ export class Hub {
     readonly weather = FINE,
   ) {
     this.seed = seed
-    this.room = newRoom('KWTZ', game, settings, this.now)
+    this.room = newRoom(ID, game, settings, this.now, seed)
   }
 
   luck(): number {
@@ -125,9 +130,10 @@ export class Hub {
     this.steps++
     // Now and then the room falls asleep, and only what can be written down is left of it.
     if (this.luck() < 0.05) this.room = JSON.parse(JSON.stringify(this.room)) as Room | null
-    const { room, send, close, wakeAt } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
+    const { room, send, close, wakeAt, listing } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
     this.room = room
     this.wakeAt = wakeAt
+    this.listing = listing
     for (const { link, message } of send) {
       const device = this.deviceOn(link)
       // Everything travels as text.

@@ -125,7 +125,7 @@
 |---|---|
 | Structure | One project for both games, chosen from the main menu, with separate rules code |
 | Old build | Start fresh and use the old Taroker only to look things up |
-| Tarot back design | The word Tarot over each game's sword |
+| Tarot back design | Settled on 29 December: only the word Tarot, no sword or other picture |
 | Original paintings | Kept in the project, not used for now. They could become a card style in the shop |
 | Taroker Tarot decks | Everyone has their own: two sets of the 22, plus up to 10 themed Tarots from the themes they switched on. Customizing it further comes with the shop |
 | Constellation reveal | Stars appear in a dark sky, lines join them, and the figure glows into view |

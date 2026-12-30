@@ -1,19 +1,28 @@
+import type { Game } from '../../data'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { useSettings } from '../settings'
 import { screenStyle, useScreen, type Screen } from '../table/screen'
-import { Stars } from '../taroker/layouts/Sky'
+import { behindWindow, useBackdrop } from './Backdrop'
 import '../taroker/setup/setup.css'
 import './door.css'
 
-/** The colour of the stars behind everything that is not a table. */
-const NIGHT = 230
-
-/** A screen that is not a table: a quiet starry sky with windows in the middle. Escape goes back. */
-export function Night({ title, onBack, className = '', children }: { title: string; onBack?: () => void; className?: string; children: (screen: Screen) => ReactNode }) {
+interface Props {
+  title: string
+  /** Whose sky is behind it, and whose colours it has. Null while nobody knows. */
+  game: Game | null
+  /** Whether the ring of the game turns behind it. */
+  hasRing?: boolean
+  onBack?: () => void
+  className?: string
+  children: (screen: Screen) => ReactNode
+}
+/** Windows in the middle of the sky of their game. Escape goes back. */
+export function Night({ title, game, hasRing = true, onBack, className = '', children }: Props) {
   const [box, screen] = useScreen()
   const { effects } = useSettings()
+  useBackdrop(behindWindow(game, hasRing), game)
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === 'Escape') onBack?.()
   })
@@ -23,9 +32,8 @@ export function Night({ title, onBack, className = '', children }: { title: stri
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <main className={`taroker-setup ${effects === 'off' ? 'still' : ''}`}>
+    <main className={`taroker-setup ${game ? `g-${game}` : ''} ${effects === 'off' ? 'still' : ''}`}>
       <h1 className="sr-only">{title}</h1>
-      {screen && <Stars hue={NIGHT} screen={screen} />}
       <div ref={box} className="table-room">
         {screen && (
           <div className={`setup ${screen.shape} ${className}`} style={screenStyle(screen)}>

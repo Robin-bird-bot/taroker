@@ -167,12 +167,12 @@ Online since 29 December 2026 at https://taroker.taroker.workers.dev.
 - [x] Taroker online
 - [x] Coming back after losing the connection; the computer fills in
 - [x] Warot online
-- [ ] The list of open tables, passwords and links to a table, in place of the four-letter code (new in the phase 10b package)
+- [x] The list of open tables, passwords and links to a table, in place of the four-letter code (new in the phase 10b package)
 - [ ] Matching with strangers only if wanted later
 
 ## Phase 10b: characters, menus, head to head, new cards, endings and music
 See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, then the rest in order.
-- [ ] 1. Characters, first screen, menus
+- [x] 1. Characters, first screen, menus. (Gallery, Shop and Settings get their buttons with step 6)
 - [ ] 2. New cards
 - [ ] 3. Warot's head to head
 - [ ] 4. Endings

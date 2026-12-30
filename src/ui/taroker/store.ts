@@ -5,11 +5,12 @@ import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroke
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
 import { clearSave, readSave, writeSave } from '../saves'
+import { nameOf } from '../../engine/people'
+import { personAt, seatComputers } from '../table/people'
 import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
 export const YOU = 0
-const NAMES = ['You', 'Ash', 'Vesper', 'Rook']
 
 /** What is kept on the device. Raise the version when any of it changes shape. */
 interface Saved extends Kept {
@@ -42,7 +43,9 @@ function set(next: Table | null) {
 
 const anySeed = () => Math.floor(Math.random() * 2 ** 32)
 export function newGame(opponents: number, settings: GameSettings = STANDARD, seed = anySeed()) {
-  let state = createGame(NAMES.slice(0, opponents + 1), seed, settings)
+  seatComputers('taroker')
+  // The table writes everyone's name itself. In the rules a seat only needs one.
+  let state = createGame(Array.from({ length: opponents + 1 }, (_, i) => nameOf(personAt(i))), seed, settings)
   // The others choose their themes at once. What they chose stays theirs to know.
   for (let seat = 1; seat <= opponents; seat++) {
     const result = taroker.applyAction(state, { type: 'themes', seat, themes: chooseThemes(anySeed()) })

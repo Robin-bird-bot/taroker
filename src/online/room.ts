@@ -1,8 +1,8 @@
 import { GAMES, type Game } from '../data'
-import { COMPUTERS, freeColor, nameOf, readPerson, type Person } from '../engine/people'
-import { randomBelow, type Seed } from '../engine/random'
+import { anyCharacter, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
+import { random, randomBelow, type Seed } from '../engine/random'
 import { lucky, ONLINE, type SentAction } from './games'
-import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, PING_EVERY, type FromRoom, type Refusal, type RoomNews, type RoomSeat } from './messages'
+import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
 
 /*
  * A room, as plain data and plain code. Something happens, `step` says what the room is like then, what to tell whom and
@@ -53,10 +53,12 @@ interface Play {
   luck: Seed
 }
 export interface Room {
-  code: string
+  id: string
   game: Game
   seats: Sitting[]
   settings: unknown
+  /** For whoever comes by the list of open tables. Empty: there is none. */
+  password: string
   /** How many have joined, and how many games have begun here. */
   joins: number
   games: number
@@ -80,6 +82,10 @@ export interface Chance {
   seed: Seed
   key: string
 }
+/** The list of open tables also knows the password, but tells nobody. */
+export interface Listing extends Omit<OpenTable, 'door' | 'isLocked'> {
+  password: string
+}
 export interface Step {
   /** Null: there is no such room any more. */
   room: Room | null
@@ -89,6 +95,8 @@ export interface Step {
   close: { link: string; code: number }[]
   /** When to come back with `time`, if nothing else happens before. */
   wakeAt: number | null
+  /** How it stands on the list of open tables. Null: it does not. */
+  listing: Listing | null
 }
 
 /** So long can a connection be gone before the computer plays on. */
@@ -103,11 +111,12 @@ const GRACE = 1_500
 /** More moves than this in one go, with nobody else to wait for, would mean that something is stuck. */
 const MANY = 300
 
-export const newRoom = (code: string, game: Game, settings: unknown, now: number): Room => ({
-  code,
+export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed): Room => ({
+  id,
   game,
-  seats: Array.from({ length: ONLINE[game].seats[1] - 1 }, (_, i) => computer(COMPUTERS[i])),
+  seats: Array.from({ length: ONLINE[game].seats[1] - 1 }).reduce<Sitting[]>((seats) => [...seats, spareComputer(seats, chances(seed ^ seats.length))], []),
   settings: ONLINE[game].readSettings(settings),
+  password: '',
   joins: 0,
   games: 0,
   usedAt: now,
@@ -130,13 +139,14 @@ function hostOf({ seats }: Room, now: number): number {
 }
 
 function newsOf(room: Room, now: number): RoomNews {
-  const { code, game, settings, play } = room
+  const { id, game, settings, play, password } = room
   const isPlaying = play !== null && !ONLINE[game].isOver(play.state)
   return {
-    code,
+    id,
     game,
     settings,
     isPlaying,
+    isLocked: password !== '',
     table: play && room.games,
     host: hostOf(room, now),
     seats: room.seats.map((seat): RoomSeat => ({
@@ -158,9 +168,38 @@ function settleColors(room: Room) {
   for (const seat of seats.filter(({ kind }) => kind === 'person').sort((a, b) => a.joined - b.joined)) give(seat, seat.wanted)
   for (const seat of seats) if (seat.kind === 'computer') give(seat, seat.wanted)
 }
-/** The computer player that is not here yet. */
-const spareComputer = ({ seats }: Room): Sitting =>
-  computer(COMPUTERS.find(({ name }) => !seats.some(({ kind, hasLeft, person }) => kind === 'computer' && !hasLeft && person.name === name)) ?? COMPUTERS[0])
+/** One number from 0 to 1 after another. */
+function chances(seed: Seed): () => number {
+  return () => {
+    let luck: number
+    ;[luck, seed] = random(seed)
+    return luck
+  }
+}
+/** A computer player that is not here yet, as somebody who is not here yet either. */
+function spareComputer(seats: Sitting[], luck: () => number): Sitting {
+  const color = COMPUTER_COLORS.find((each) => !seats.some(({ kind, hasLeft, wanted }) => kind === 'computer' && !hasLeft && wanted === each)) ?? COMPUTER_COLORS[0]
+  return computer(computerPlayer(anyCharacter(luck(), seats.map(({ person }) => person.character)), color))
+}
+/** No computer player has the character of somebody else at the table. */
+function settleCharacters({ seats }: Room, luck: () => number) {
+  seats.forEach((seat, i) => {
+    const others = seats.filter((_, j) => j !== i).map(({ person }) => person.character)
+    if (seat.kind === 'computer' && others.includes(seat.person.character)) seat.person = { ...seat.person, character: anyCharacter(luck(), others) }
+  })
+}
+/** A table is open while it waits for people, somebody is there, and there is room for one more. A computer player gives up its seat. */
+function listingOf(room: Room, now: number): Listing | null {
+  const { game, seats, play, password } = room
+  const size = ONLINE[game].seats[1]
+  const people = seats.filter((seat) => seat.kind === 'person' && !isGone(seat, now))
+  const host = seats[hostOf(room, now)]
+  if (play || !host || people.length >= size || !people.some(({ link }) => link)) return null
+  const faceOf = ({ person: { character, color } }: Sitting) => ({ character, color })
+  // The host first, and then as they came.
+  const inOrder = [host, ...people.filter((seat) => seat !== host).sort((a, b) => a.joined - b.joined)]
+  return { game, host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password }
+}
 
 /** The log of a view from the first line that is new or not the same as before. */
 function newLines(before: unknown[], after: unknown[]): number {
@@ -191,17 +230,25 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       send.push({ link: input.link, message: { type: 'refused', why: 'no-room' } })
       close.push({ link: input.link, code: CLOSED_FOR_GOOD })
     }
-    return { room: null, isChanged: false, send, close, wakeAt: null }
+    return { room: null, isChanged: false, send, close, wakeAt: null, listing: null }
   }
 
   let room: Room | null = { ...before, seats: before.seats.map((seat) => ({ ...seat })), play: before.play && { ...before.play } }
   const rules = ONLINE[room.game]
+  // Not the numbers the cards come from.
+  const luck = chances(chance.seed ^ 0x5a17e)
+  const spare = () => spareComputer(room!.seats, luck)
+  /** Everyone in the room is somebody else, in a colour of their own. */
+  const settle = () => {
+    settleCharacters(room!, luck)
+    settleColors(room!)
+  }
   let isChanged = false
   /** Connections that need to be told everything, because they have just come. */
   const fresh = new Set<string>()
 
   const refuse = (link: string, why: Refusal, text?: string) => {
-    send.push({ link, message: { type: 'refused', why, ...(text && { text }) } })
+    send.push({ link, message: { type: 'refused', why, ...(text && { text }), ...(why !== 'move' && { game: room!.game }) } })
     if (why !== 'move') close.push({ link, code: CLOSED_FOR_GOOD })
   }
   const seatOn = (link: string) => room!.seats.findIndex((seat) => seat.link === link)
@@ -369,10 +416,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   function placeFor(): number {
     const { seats } = room!
     // Whoever made the room has a seat of their own, in front of all the computer players.
-    if (room!.joins === 0) return seats.unshift(spareComputer(room!)) - seats.length
+    if (room!.joins === 0) return seats.unshift(spare()) - seats.length
     const free = seats.findIndex(({ kind }) => kind === 'computer')
     if (free >= 0) return free
-    if (seats.length < rules.seats[1]) return seats.push(spareComputer(room!)) - 1
+    if (seats.length < rules.seats[1]) return seats.push(spare()) - 1
     return seats.findIndex((seat) => isGone(seat, now))
   }
   function hello(link: string, message: Record<string, unknown>) {
@@ -399,7 +446,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       // With a new key: whoever sat here before cannot come back to this seat.
       seats[place] = { kind: 'person', person, wanted: person.color, key: chance.key, tab, link, lostAt: null, joined: room!.joins }
     }
-    if (!room!.play) settleColors(room!)
+    if (!room!.play) settle()
     fresh.add(link)
     room!.usedAt = now
     isChanged = true
@@ -409,17 +456,17 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     if (!room!.play || isPlaying()) return
     room!.play = null
     room!.seats.forEach((seat, i) => {
-      if (seat.hasLeft) room!.seats[i] = spareComputer(room!)
+      if (seat.hasLeft) room!.seats[i] = spare()
     })
-    settleColors(room!)
+    settle()
     isChanged = true
   }
   function leave(seat: number) {
     const { seats } = room!
     if (isPlaying()) Object.assign(seats[seat], { kind: 'computer', key: '', tab: '', link: null, lostAt: null, hasLeft: true })
     else {
-      seats[seat] = room!.play ? { ...computer(seats[seat].person), hasLeft: true } : spareComputer(room!)
-      if (!room!.play) settleColors(room!)
+      seats[seat] = room!.play ? { ...computer(seats[seat].person), hasLeft: true } : spare()
+      if (!room!.play) settle()
     }
     isChanged = true
     if (!seats.some(({ kind }) => kind === 'person')) room = null
@@ -440,7 +487,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (!isWaiting) return
         const person = readPerson(message.person, seats[seat].person)
         Object.assign(seats[seat], { person: { ...person, color: seats[seat].person.color }, wanted: person.color })
-        settleColors(room!)
+        settle()
         isChanged = true
         return
       }
@@ -448,16 +495,21 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (!isHost || !isWaiting) return refuse(link, 'move')
         const { change: wanted } = message
         const [least, most] = rules.seats
-        if (wanted === 'add' && seats.length < most) seats.push(spareComputer(room!))
+        if (wanted === 'add' && seats.length < most) seats.push(spare())
         else if (typeof wanted === 'number' && seats[wanted]?.kind === 'computer' && seats.length > least) seats.splice(wanted, 1)
         else return refuse(link, 'move')
-        settleColors(room!)
+        settle()
         isChanged = true
         return
       }
       case 'settings':
         if (!isHost || !isWaiting) return refuse(link, 'move')
         room!.settings = rules.readSettings(message.settings)
+        isChanged = true
+        return
+      case 'password':
+        if (!isHost || !isWaiting || typeof message.password !== 'string') return refuse(link, 'move')
+        room!.password = typedPassword(message.password)
         isChanged = true
         return
       case 'start':
@@ -505,7 +557,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       room = null
     }
   }
-  if (!room) return { room, isChanged: true, send, close, wakeAt: null }
+  if (!room) return { room, isChanged: true, send, close, wakeAt: null, listing: null }
 
   const wakes: number[] = [room.usedAt + FORGOTTEN]
   // Whoever has been gone for too long is played by the computer from now on.
@@ -527,6 +579,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   // ---------- Who has to know ----------
 
   const news = newsOf(room, now)
+  const { password } = room
   const told = JSON.stringify(news)
   const isNews = told !== room.told
   if (isNews) {
@@ -534,7 +587,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     isChanged = true
   }
   room.seats.forEach(({ link, key }, you) => {
-    if (link && (isNews || fresh.has(link))) send.push({ link, message: { type: 'room', room: news, you, key } })
+    if (link && (isNews || fresh.has(link))) send.push({ link, message: { type: 'room', room: news, you, key, ...(you === news.host && { password }) } })
   })
   const { play } = room
   const old = before.play && before.games === room.games ? before.play : null
@@ -554,16 +607,20 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       return play.number
     })
   }
-  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)) }
+  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now) }
 }
 
-/** A code that is easy to read out. */
-export function codeFrom(seed: Seed, letters: string, length: number): string {
-  let code = ''
+/** Whether somebody with this key has a seat in a game that is going on. */
+export const isInGame = (room: Room, key: string): boolean =>
+  room.play !== null && !ONLINE[room.game].isOver(room.play.state) && room.seats.some((seat) => seat.kind === 'person' && seat.key === key)
+
+/** Some letters that nobody can guess. */
+export function lettersFrom(seed: Seed, letters: string, length: number): string {
+  let text = ''
   for (let i = 0; i < length; i++) {
     let at: number
     ;[at, seed] = randomBelow(letters.length, seed)
-    code += letters[at]
+    text += letters[at]
   }
-  return code
+  return text
 }

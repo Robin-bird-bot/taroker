@@ -14,7 +14,7 @@ class Far {
   dialled = 0
   isDown = false
   constructor(game: 'taroker' | 'warot' = 'taroker') {
-    this.room = newRoom('KWTZ', game, { rituals: false }, Date.now())
+    this.room = newRoom('m4kq7wd2xv', game, { rituals: false }, Date.now(), 1)
   }
   dial = (): Line => {
     const link = `link-${++this.dialled}`
@@ -57,8 +57,8 @@ function connect(far: Far, tab = 'a') {
   const keys = new Map<string, string>()
   const heard: { changes: string[]; sights: Sight[]; refused: number } = { changes: [], sights: [], refused: 0 }
   const connection: Connection = new Connection(
-    'KWTZ',
-    { dial: far.dial, person: () => ({ ...NEWCOMER, name: tab }), tab, version: '', keyFor: (code) => keys.get(code) ?? null, keepKey: (code, key) => void keys.set(code, key) },
+    'm4kq7wd2xv',
+    { dial: far.dial, person: () => ({ ...NEWCOMER, name: tab }), tab, version: '', keyFor: (id) => keys.get(id) ?? null, keepKey: (id, key) => void keys.set(id, key) },
     { onChange: () => heard.changes.push(connection.status), onSight: (sight) => heard.sights.push(sight), onRefused: () => heard.refused++ },
   )
   return { connection, heard, keys }

@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import { chooseMove, newMemory, watch, type Memory } from '../../games/warot/bots'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
+import { nameOf } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
+import { personAt, seatComputers } from '../table/people'
 
 /** The person at this device, and the bot across the table. */
 export const YOU = 0
@@ -39,8 +41,10 @@ function set(next: Table | null) {
   listeners.forEach((listener) => listener())
 }
 
-export const newGame = (seed = Math.floor(Math.random() * 2 ** 32)) =>
-  set({ state: createGame(['You', 'Ash'], seed), memory: newMemory(seed ^ 0x5eed), order: [], id: ++games })
+export function newGame(seed = Math.floor(Math.random() * 2 ** 32)) {
+  seatComputers('warot')
+  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed), memory: newMemory(seed ^ 0x5eed), order: [], id: ++games })
+}
 export const leaveGame = () => set(null)
 export function arrangeHand(order: string[]) {
   if (table) set({ ...table, order })

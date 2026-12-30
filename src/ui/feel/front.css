@@ -1,0 +1,247 @@
+/* The first screen and the main menus, as in design/feel/main-menus.css. */
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* In front of the characters, and behind every window */
+.world.near { z-index: 3; }
+.world.embers { opacity: 0.82; }
+
+.front {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+}
+.front-room {
+  isolation: isolate;
+  position: absolute;
+  inset: 0;
+}
+.front-size {
+  --edge: #3a4163;
+  --plate: #262a40;
+  position: relative;
+  height: 100%;
+}
+.logo-place {
+  position: absolute;
+  z-index: 5;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.logo {
+  display: block;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* ---------- The two sides ---------- */
+.side {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  outline: 0;
+}
+.side:focus-visible .logo { outline: calc(0.4 * var(--u)) solid #fff6e6; outline-offset: var(--u); }
+.cast {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.actor { position: absolute; display: block; }
+.side :is(.actor, .logo) { transition: translate 0.22s steps(4), scale 0.22s steps(4); }
+.side .folk { filter: brightness(0.92); }
+.side .far .folk { filter: brightness(0.52) saturate(1.1); }
+/* The one under the mouse wakes up: its characters are in the colours of their cards */
+.side.over .folk { --row: 0; filter: none; }
+.side.over .far .folk { filter: brightness(0.86); }
+.side.over .actor { translate: 0 calc(-1.1 * var(--u)); }
+.side.over .logo { scale: 1.07; }
+.side.other .folk { filter: brightness(0.45); }
+.side.other .far .folk { filter: brightness(0.28); }
+.side.leaving .logo { visibility: hidden; }
+.side.leaving { pointer-events: none; }
+
+/* It covers the line as well */
+.front:has(.waker) { z-index: 5; }
+.waker {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: #05030cb8;
+  outline: 0;
+}
+.waker b {
+  padding: calc(1.2 * var(--f)) calc(2.4 * var(--f));
+  background: #05030c;
+  color: #fff6e6;
+  font: calc(4 * var(--f)) / 1 Alagard, DotGothic, serif;
+  animation: waker 1.7s steps(7) infinite alternate;
+}
+.upright .waker b { font-size: calc(4.4 * var(--f)); }
+@keyframes waker {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.asleep :is(.cast, .side .logo) { visibility: hidden; }
+
+/* ---------- A main menu ---------- */
+.menu {
+  --k: #a77bf5;
+  --kd: #5b3aa8;
+  --fl: #170d33;
+  --fl2: #22124a;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.g-warot .menu {
+  --k: #ff8a26;
+  --kd: #8a2c1a;
+  --fl: #1c0709;
+  --fl2: #2b0c0e;
+}
+.menu .setup-back {
+  position: absolute;
+  z-index: 6;
+  left: max(calc(2 * var(--u)), env(safe-area-inset-left));
+  top: max(calc(2 * var(--u)), env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: calc(0.9 * var(--u));
+  padding: calc(1.1 * var(--f)) calc(1.5 * var(--f));
+  background: var(--fl2);
+  box-shadow: inset 0 0 0 calc(0.22 * var(--u)) var(--kd);
+  font: calc(1.55 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+}
+.menu .setup-back::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+.menu .setup-back svg { width: calc(1.5 * var(--f)); height: calc(1.5 * var(--f)); }
+.hero {
+  position: absolute;
+  padding: 0;
+  outline: 0;
+}
+.hero .sitter { background: none; }
+.menu-table {
+  position: absolute;
+  left: calc(-1 * var(--u));
+  right: calc(-1 * var(--u));
+  bottom: calc(-1 * var(--u));
+  background: var(--fl);
+  border-top: calc(0.8 * var(--u)) solid var(--kd);
+  box-shadow: inset 0 calc(0.8 * var(--u)) 0 var(--fl), inset 0 calc(1.1 * var(--u)) 0 var(--kd), 0 calc(-0.5 * var(--u)) 0 #07050f;
+}
+/* A pattern of dots that gets stronger toward you, in four bands */
+.menu-table::after {
+  content: '';
+  position: absolute;
+  inset: calc(3 * var(--u)) 0 0;
+  background: repeating-conic-gradient(var(--fl2) 0 25%, transparent 25% 50%) 0 0 / calc(0.6 * var(--u)) calc(0.6 * var(--u));
+  mask: linear-gradient(#0000 0 12%, #0003 12% 34%, #0006 34% 58%, #000a 58% 80%, #000 80% 100%);
+  opacity: 0.5;
+}
+.plate {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  padding: calc(1.1 * var(--u)) calc(2.6 * var(--u));
+  background: #0d0a18;
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--c), 0 calc(0.5 * var(--u)) 0 #05030a;
+  color: var(--c);
+  white-space: nowrap;
+}
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+.plate b {
+  color: #fff6e6;
+  font: calc(3.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.plate .pixel-picture { height: calc(1.9 * var(--f)); }
+.plate:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); }
+.menu-card {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  padding: 0;
+  outline: 0;
+  background: var(--fl2);
+  box-shadow: 0 0 0 calc(0.45 * var(--u)) #07050f, 0 0 0 calc(0.9 * var(--u)) var(--kd), 0 0 0 calc(1.35 * var(--u)) #07050f, 0 calc(2.4 * var(--u)) 0 calc(0.6 * var(--u)) #05030a80;
+  animation: menu-card 4.2s steps(1) infinite;
+}
+.menu-card + .menu-card { animation-delay: -2.1s; }
+.still .menu-card { animation: none; }
+@keyframes menu-card {
+  0%, 100% { translate: 0 0; }
+  25%, 75% { translate: 0 calc(-0.35 * var(--u)); }
+  50% { translate: 0 calc(-0.7 * var(--u)); }
+}
+.menu-card img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.menu-card b {
+  display: block;
+  padding: calc(1.1 * var(--u)) 0 calc(1.2 * var(--u));
+  border-top: calc(0.45 * var(--u)) solid var(--kd);
+  background: var(--fl);
+  color: #fff6e6;
+  font: calc(3.5 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-align: center;
+  white-space: nowrap;
+}
+.menu-card.busy b { opacity: 0.55; }
+.menu-note {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(1.2 * var(--u));
+  padding: 0 calc(3 * var(--u));
+  color: #fff6e6;
+  font: calc(1.65 * var(--f)) / 1.35 DotGothic, monospace;
+  text-align: center;
+}
+.menu-card:focus-visible { animation: none; translate: 0 calc(-1.6 * var(--u)); }
+.menu-card:focus-visible b { color: var(--k); }
+@media (hover: hover) {
+  .menu-card:hover {
+    animation: none;
+    translate: 0 calc(-1.6 * var(--u));
+    box-shadow: 0 0 0 calc(0.45 * var(--u)) #07050f, 0 0 0 calc(1.05 * var(--u)) var(--k), 0 0 0 calc(1.5 * var(--u)) #07050f, 0 calc(3.4 * var(--u)) 0 calc(0.6 * var(--u)) #05030a80;
+  }
+  .menu-card:hover b { color: var(--k); filter: brightness(1.35); }
+  .plate:hover { background: color-mix(in srgb, var(--c) 26%, #0d0a18); }
+  .menu .setup-back:hover { filter: brightness(1.18); }
+}
+.sideways .menu-card b { padding: calc(0.8 * var(--u)) 0 calc(0.9 * var(--u)); font-size: calc(2.4 * var(--f)); }
+.sideways .plate { padding: calc(0.8 * var(--u)) calc(2 * var(--u)); }
+.sideways .plate b { font-size: calc(2.5 * var(--f)); }
+.upright .menu-card b { font-size: min(calc(2.7 * var(--f)), calc(var(--card) * 0.148 * var(--u))); }
+.upright .plate b { font-size: calc(3.2 * var(--f)); }
+@media (prefers-reduced-motion: reduce) {
+  .menu-card, .waker b { animation: none; }
+}

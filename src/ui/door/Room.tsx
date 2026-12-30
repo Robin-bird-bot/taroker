@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { GAME_INFO, type Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { ONLINE } from '../../online/games'
-import type { RoomNews, RoomSeat } from '../../online/messages'
+import { typedPassword, type RoomNews, type RoomSeat } from '../../online/messages'
 import type { GameSettings } from '../../games/taroker/settings'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
@@ -19,43 +19,51 @@ import { chooseFor } from '../taroker/setup/chosen'
 import { Setup } from '../taroker/setup/Setup'
 import { TarokerInRoom } from '../taroker/TarokerGame'
 import { WarotInRoom } from '../warot/WarotGame'
-import { Join } from './Join'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
+import { becauseOf } from './Tables'
 import { You } from './You'
 
 export const GAME_COLORS: Record<Game, string> = { taroker: '#6f8fe8', warot: '#d9554a' }
 const GREEN = '#3fc79a'
 
-interface Props {
-  code: string
-  page?: RoomPage
-  onCode: (code: string) => Promise<string | null>
-}
 
-/** Everything at the address of a room: the way in, the room itself, what can be opened in it, and its games. */
-export function Room({ code, page, onCode }: Props) {
+/** Everything at the address of a table: the way in, the table itself, what can be opened at it, and its games. */
+export function Room({ id, page }: { id: string; page?: RoomPage }) {
   const online = useOnline()
-  const back = () => goBack({ screen: 'menu' })
-  if (!online || online.code !== code || (!online.news && online.status !== 'refused')) {
+  const isThis = online?.id === id
+  const refusal = isThis && online.status === 'refused' ? online.why : null
+  const game = isThis ? online.game : null
+  const back = () => goBack(game ? { screen: 'game', game } : { screen: 'menu' })
+  // There is no way in any more. The others that are open come next.
+  const isShut = refusal === 'full' || refusal === 'started' || refusal === 'no-room'
+  useEffect(() => {
+    if (!isShut || !game) return
+    sound.drop()
+    becauseOf(REFUSALS[refusal])
+    go({ screen: 'tables', game }, { replace: true })
+  }, [isShut, game])
+
+  if (refusal === 'elsewhere' || refusal === 'version') {
+    const isOld = refusal === 'version'
+    return <Away text={REFUSALS[refusal]} game={game} button={isOld ? 'Load again' : 'Play here'} onBack={back} onClick={isOld ? () => location.reload() : takeOver} />
+  }
+  if (isShut && !game) return <Away text={REFUSALS[refusal]} game={null} button="Main Menu" onBack={back} onClick={back} />
+  if (!isThis || !online.news || isShut) {
     return (
-      <Night title={`Room ${code}`} onBack={back}>
+      <Night title="A table" game={game} onBack={back}>
         {() => (
-          <PageBox name={code} color={GREEN} className="join" onBack={back}>
+          <PageBox name="One Moment" color={GREEN} className="join" onBack={back}>
             <Dots />
           </PageBox>
         )}
       </Night>
     )
   }
-  const { status, why, news, table } = online
-  if (status === 'refused') {
-    if (why === 'elsewhere' || why === 'version') return <Away text={REFUSALS[why]} button={why === 'version' ? 'Load again' : 'Play here'} onBack={back} onClick={why === 'version' ? () => location.reload() : takeOver} />
-    return <Join onCode={onCode} problem={REFUSALS[why as 'no-room']} />
-  }
+  const { status, news, table } = online
   return (
     <>
-      {table ? <Game table={table} /> : <InRoom online={online} news={news!} page={page} onBack={back} />}
+      {table ? <Game table={table} /> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
       {status === 'lost' && <Reconnecting />}
     </>
   )
@@ -70,7 +78,7 @@ function Game({ table }: { table: OnTable }) {
   return (
     <>
       {table.news.game === 'taroker' ? <TarokerInRoom table={table} onLeave={ask} /> : <WarotInRoom table={table} onLeave={ask} />}
-      {isLeaving && <LeaveQuestion screen={screenFor(window.innerWidth, window.innerHeight)} onStay={() => setLeaving(false)} onLeave={() => goOn({ screen: 'menu' })} />}
+      {isLeaving && <LeaveQuestion screen={screenFor(window.innerWidth, window.innerHeight)} onStay={() => setLeaving(false)} onLeave={() => goOn({ screen: 'game', game: table.news.game })} />}
     </>
   )
 }
@@ -89,23 +97,23 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
     return () => chooseFor(null)
   }, [settings, game, isHost])
 
-  if (page === 'you') return <You parent={{ screen: 'room', code: news.code }} />
-  if (page && game === 'taroker') return <Setup page={page === 'all' ? null : page} room={{ code: news.code, isHost }} />
+  if (page === 'you') return <You game={game} parent={{ screen: 'room', id: news.id }} />
+  if (page && game === 'taroker') return <Setup page={page === 'all' ? null : page} room={{ id: news.id, isHost }} />
   return (
-    <Night title={`Room ${news.code}`} onBack={onBack}>
-      {(screen) => <Lobby news={news} you={you} screen={screen} onBack={onBack} />}
+    <Night title={`A table of ${GAME_INFO[game].name}`} game={game} onBack={onBack}>
+      {(screen) => <Lobby news={news} you={you} password={online.password} screen={screen} onBack={onBack} />}
     </Night>
   )
 }
 
-/** The code, and everyone at one long table. */
-function Lobby({ news, you, screen, onBack }: { news: RoomNews; you: number; screen: Screen; onBack: () => void }) {
-  const { code, game, seats, host } = news
+/** The ways in, and everyone at one long table. */
+function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: number; password: string; screen: Screen; onBack: () => void }) {
+  const { id, game, seats, host } = news
   const isHost = host === you
   const [least, most] = ONLINE[game].seats
   const open = (page: RoomPage) => {
     sound.pick(3)
-    go({ screen: 'room', code, page })
+    go({ screen: 'room', id, page })
   }
   // Only whoever comes in while you are here rises from below the table.
   const isFirst = useRef(true)
@@ -124,11 +132,11 @@ function Lobby({ news, you, screen, onBack }: { news: RoomNews; you: number; scr
         )
       }
     >
-      <Invite code={code} />
+      <Invite id={id} password={isHost ? password : null} isLocked={news.isLocked} />
       <ul className="room-seats">
         {seats.map((seat, i) => (
           <Seat
-            key={`${i} ${seat.kind} ${seat.kind === 'person' ? '' : seat.person.name}`}
+            key={`${i} ${seat.kind}`}
             seat={seat}
             place={i}
             screen={screen}
@@ -170,8 +178,9 @@ const copy = async (text: string) => {
     field.remove()
   }
 }
-function Invite({ code }: { code: string }) {
-  const link = new URL(`./${code}`, document.baseURI).href
+/** Both the QR code and the link lead straight to this table, without the password. */
+function Invite({ id, password, isLocked }: { id: string; password: string | null; isLocked: boolean }) {
+  const link = new URL(`./t/${id}`, document.baseURI).href
   const rows = useMemo(() => qrCode(link), [link])
   const [copied, setCopied] = useState(0)
   useEffect(() => {
@@ -182,27 +191,75 @@ function Invite({ code }: { code: string }) {
   const width = rows.length + 6
   return (
     <div className="invite">
-      <div className="code big" role="img" aria-label={`Room code ${[...code].join(' ')}`}>
-        {[...code].map((letter, i) => (
-          <i key={i}>{letter}</i>
-        ))}
-      </div>
-      <svg className="qr" viewBox={`-3 -3 ${width} ${width}`} shapeRendering="crispEdges" role="img" aria-label="QR code for this room">
+      <svg className="qr" viewBox={`-3 -3 ${width} ${width}`} shapeRendering="crispEdges" role="img" aria-label="QR code for this table">
         <rect x="-3" y="-3" width={width} height={width} fill="#fff6e6" />
         <path fill="#0b0c16" d={rows.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('')} />
       </svg>
-      <button
-        className="copy-link"
-        onClick={() => {
-          sound.coin()
-          void copy(link)
-          setCopied(copied + 1)
-        }}
-      >
-        <PixelPicture name="link" />
-        <span aria-live="polite">{copied ? 'Copied' : 'Copy Link'}</span>
-      </button>
+      <div className="ways-in">
+        <button
+          className="copy-link"
+          onClick={() => {
+            sound.coin()
+            void copy(link)
+            setCopied(copied + 1)
+          }}
+        >
+          <PixelPicture name="link" />
+          <span aria-live="polite">{copied ? 'Copied' : 'Copy Link'}</span>
+        </button>
+        {password !== null ? (
+          <HostPassword password={password} />
+        ) : (
+          isLocked && (
+            <span className="word on">
+              <PixelPicture name="lock" label="This table has a password" />
+            </span>
+          )
+        )}
+      </div>
     </div>
+  )
+}
+
+/** How long to wait for another letter before the password is sent. */
+const TYPING = 350
+/** Only the host has this. It is on as soon as anything is typed. */
+function HostPassword({ password }: { password: string }) {
+  const [typed, setTyped] = useState(password)
+  const sent = useRef(password)
+  const send = (now: string) => {
+    if (now !== sent.current && say({ type: 'password', password: now })) sent.current = now
+  }
+  // Somebody else was the host until now, or this device has just come back.
+  useEffect(() => {
+    if (password === sent.current) return
+    sent.current = password
+    setTyped(password)
+  }, [password])
+  const last = useEffectEvent(() => send(typed))
+  useEffect(() => {
+    const timer = setTimeout(last, TYPING)
+    return () => clearTimeout(timer)
+  }, [typed])
+  // Start or Back can come before the timer.
+  useEffect(() => () => last(), [])
+  return (
+    <label className={`word ${typed ? 'on' : ''}`}>
+      <PixelPicture name={typed ? 'lock' : 'unlock'} />
+      <input
+        value={typed}
+        onChange={(event) => setTyped(typedPassword(event.target.value))}
+        onBlur={() => send(typed)}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+        placeholder="No password"
+        aria-label="Password"
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="done"
+      />
+    </label>
   )
 }
 
@@ -256,11 +313,11 @@ export const Dots = ({ label = 'One moment' }: { label?: string }) => (
 )
 
 /** The seat is not in this window any more. */
-function Away({ text, button, onBack, onClick }: { text: string; button: string; onBack: () => void; onClick: () => void }) {
+function Away({ text, game, button, onBack, onClick }: { text: string; game: Game | null; button: string; onBack: () => void; onClick: () => void }) {
   return (
-    <Night title={text} onBack={onBack}>
+    <Night title={text} game={game} onBack={onBack}>
       {() => (
-        <PageBox name="Join a Room" color={GREEN} className="join" onBack={onBack}>
+        <PageBox name="This Table" color={GREEN} className="join" onBack={onBack}>
           <div className="setup-page">
             <p className="door-note">{text}</p>
             <button className="room-start" onClick={onClick}>

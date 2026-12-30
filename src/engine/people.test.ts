@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMPUTERS, freeColor, nameOf, NEWCOMER, readPerson, typedName, withColor, type Person } from './people'
+import { anyCharacter, CHARACTERS, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, ownerOf, readPerson, typedName, withColor, type Person } from './people'
 
 const someone = (change: Partial<Person> = {}): Person => ({ ...NEWCOMER, ...change })
 
@@ -11,11 +11,13 @@ describe('names', () => {
   })
   it('stops after twelve, and never starts with a space', () => expect(typedName('  Maximilian the Great')).toBe('Maximilian t'))
   it('calls someone without a name after their character, without "The"', () => {
-    expect(nameOf(someone())).toBe('Tower')
-    expect(nameOf(someone({ character: 2 }))).toBe('High Priestess')
-    expect(nameOf(someone({ name: '   ' }))).toBe('Tower')
+    expect(nameOf(someone())).toBe('Magician')
+    expect([2, 10, 12].map((character) => nameOf(someone({ character })))).toEqual(['Priestess', 'Wheel', 'Hanged Man'])
+    expect(nameOf(someone({ name: '   ' }))).toBe('Magician')
+    for (let character = 0; character < CHARACTERS; character++) expect(typedName(nameOf(someone({ character })))).toBe(nameOf(someone({ character })))
     expect(nameOf(someone({ name: 'Bob ' }))).toBe('Bob')
   })
+  it('own things', () => expect(['Sam', 'Lovers', 'Jules'].map(ownerOf)).toEqual(["Sam's", "Lovers'", "Jules's"]))
 })
 
 describe('what a device sends about a person', () => {
@@ -36,9 +38,19 @@ describe('colours', () => {
     expect(freeColor(5, [5, 0])).toBe(1)
   })
   it('are swapped with whoever has it', () => {
-    const people = [NEWCOMER, ...COMPUTERS]
-    expect(withColor(people, 0, 1).map(({ color }) => color)).toEqual([1, 2, 3, 0])
-    expect(withColor(people, 0, 5).map(({ color }) => color)).toEqual([5, 1, 3, 0])
-    expect(withColor(people, 0, 2)).toEqual(people)
+    const people = [NEWCOMER, ...COMPUTER_COLORS.map((color) => computerPlayer(0, color))]
+    expect(withColor(people, 0, 2).map(({ color }) => color)).toEqual([2, 1, 3, 0])
+    expect(withColor(people, 0, 5).map(({ color }) => color)).toEqual([5, 2, 3, 0])
+    expect(withColor(people, 0, 1)).toEqual(people)
+  })
+})
+
+describe('a random character', () => {
+  it('is never one that is taken', () => {
+    const taken = [1, 4, 21]
+    const all = Array.from({ length: 500 }, (_, i) => anyCharacter(i / 500, taken))
+    expect(new Set(all).size).toBe(CHARACTERS - 3)
+    expect(all.some((each) => taken.includes(each))).toBe(false)
+    expect(anyCharacter(1, taken)).toBe(20)
   })
 })

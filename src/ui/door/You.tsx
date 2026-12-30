@@ -1,3 +1,4 @@
+import type { Game } from '../../data'
 import { nameOf, LONGEST_NAME, typedName } from '../../engine/people'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
 import { goBack, type Route } from '../router'
@@ -5,11 +6,11 @@ import { Night, PageBox } from './Night'
 import { WhoPicker } from './WhoPicker'
 
 /** Your name and your character. */
-export function You({ parent = { screen: 'menu' } }: { parent?: Route }) {
+export function You({ game, parent = { screen: 'game', game } }: { game: Game; parent?: Route }) {
   const [you] = useMyPeople()
   const back = () => goBack(parent)
   return (
-    <Night title="You" onBack={back}>
+    <Night title="You" game={game} onBack={back}>
       {(screen) => (
         <PageBox name="You" color={COLORS[you.color]} className="you" onBack={back}>
           <div className="setup-page">

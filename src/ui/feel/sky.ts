@@ -67,11 +67,11 @@ export function drawOutline(canvas: HTMLCanvasElement, { stars, lines }: Stars, 
 /** Which of two neighbouring colours a pixel gets, so that steps between them look ragged. 4 x 4 pixels, repeated. */
 export const RAGGED = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((step) => step / 16)
 /** A number from 0 to 1 that always belongs to the same place. */
-const grain = (x: number, y: number) => {
+export const grain = (x: number, y: number) => {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
   return value - Math.floor(value)
 }
-function cloud(x: number, y: number) {
+export function cloudAt(x: number, y: number) {
   const [i, j] = [Math.floor(x), Math.floor(y)]
   const [a, b] = [soft(x - i), soft(y - j)]
   return mix(mix(grain(i, j), grain(i + 1, j), a), mix(grain(i, j + 1), grain(i + 1, j + 1), a), b)
@@ -94,7 +94,7 @@ export function drawGlow(width: number, height: number, { hue, saturation: full 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const far = Math.hypot(Math.max(table.left - x, 0, x - table.right), Math.max(table.top - y, 0, y - table.bottom)) / reach
-      const bright = Math.max(0, 1 - far) * 2.7 + (cloud(x / 26, y / 20) * 0.65 + cloud(x / 11, y / 9) * 0.35) * 2.2 - 0.75
+      const bright = Math.max(0, 1 - far) * 2.7 + (cloudAt(x / 26, y / 20) * 0.65 + cloudAt(x / 11, y / 9) * 0.35) * 2.2 - 0.75
       const step = Math.floor(bright + (RAGGED[(y & 3) * 4 + (x & 3)] - 0.47) * 0.9)
       steps[Math.max(0, Math.min(STEPS.length - 1, step))].push(x, y)
     }

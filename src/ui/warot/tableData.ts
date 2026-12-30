@@ -1,3 +1,4 @@
+import { ownerOf } from '../../engine/people'
 import type { PlayingCard } from '../../engine/cards'
 import type { Held } from '../../games/warot/cards'
 import type { Shown } from '../../games/warot/log'
@@ -81,6 +82,8 @@ export interface TableLane {
 
 export interface TablePlayer {
   name: string
+  /** "Your", or "Hermit's": for what belongs to them. */
+  whose: string
   color: string
   /** Which character they are, for their portrait. */
   person: Person
@@ -350,6 +353,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     const lost = extra?.lane === 'lost' && extra.side === (seat === you ? 'you' : 'them') ? view.players[seat].lost.slice(0, -1) : view.players[seat].lost
     return {
       name,
+      whose: seat === you ? 'Your' : ownerOf(name),
       color: colorOf(seat),
       person: personAt(seat),
       away: awayAt(seat),
@@ -436,7 +440,7 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
     }
     case 'judge':
-      return { type: 'cards', id: 'judge', title: `${view.players[1 - view.you].name}’s next cards`, button: 'Discard', canSkip: true, cards: heldCards(step.cards) }
+      return { type: 'cards', id: 'judge', title: `${ownerOf(view.players[1 - view.you].name)} next cards`, button: 'Discard', canSkip: true, cards: heldCards(step.cards) }
     case 'arrange': {
       const { attaching } = step
       const mustDelete = view.players[view.you].tarots.length > MOST_TAROTS

@@ -1,122 +1,12 @@
 /* The front door and the room, as in design/feel/front-door-and-room.css. It uses the sky, windows and buttons of the
    setup screen. */
 
-.door {
-  display: flex;
-  flex-direction: column;
-  gap: calc(2 * var(--u));
-  width: calc(112 * var(--u));
-}
-.door-games,
-.door-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(2 * var(--u));
-}
-.setup :is(.door-game, .door-small) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--c) 13%, #0d0e19);
-  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) color-mix(in srgb, var(--c) 62%, #0d0e19), 0 0 0 calc(0.35 * var(--u)) #05050b;
-  text-transform: none;
-}
-.setup .door-game {
-  flex-direction: column;
-  gap: calc(4 * var(--u));
-  height: calc(46 * var(--u));
-  padding: calc(2 * var(--u));
-}
-.setup .door-small {
-  gap: calc(2 * var(--u));
-  height: calc(12.4 * var(--u));
-}
-:is(.door-game, .door-small) > b {
-  color: color-mix(in srgb, var(--c) 35%, #fff6e6);
-  font: calc(7 * var(--f)) / 1 Alagard, DotGothic, serif;
-}
-.door-small > b { font-size: calc(3.6 * var(--f)); }
-.door-small .portrait {
-  width: calc(8 * var(--u));
-  height: calc(8 * var(--u));
-}
-.door-cards { display: flex; justify-content: center; }
-.door-cards > span {
-  --card-w: 100%;
-  width: calc(11.5 * var(--u));
-  margin: 0 calc(-0.6 * var(--u));
-}
-.door-more {
-  display: flex;
-  justify-content: center;
-  gap: calc(1.4 * var(--u));
-}
-.setup .door-more button {
-  position: relative;
-  padding: calc(1.1 * var(--f)) calc(1.8 * var(--f));
-}
-.setup .door-more button::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - 44px) / 2)) 0;
-}
 .door-note {
   text-align: center;
   font: calc(1.65 * var(--f)) / 1.35 DotGothic, monospace;
   color: var(--dim);
 }
-.door > header {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.door > header .setup-back { position: absolute; left: 0; }
-.door h2 {
-  color: #fff6e6;
-  font: calc(6 * var(--f)) / 1 Alagard, DotGothic, serif;
-}
-
-/* People at a table without a game: the edge under them is all there is of it */
-.seated {
-  display: flex;
-  justify-content: center;
-  border-bottom: calc(0.7 * var(--u)) solid color-mix(in srgb, var(--c) 62%, #0d0e19);
-}
-.seated .sitter { margin: 0 calc(-2.2 * var(--u)); }
 .setup .sitter { background: none; }
-
-.setup.sideways .door { gap: calc(1.4 * var(--u)); width: calc(101 * var(--u)); }
-.setup.sideways .door-game { height: calc(24 * var(--u)); gap: calc(1.6 * var(--u)); }
-.setup.sideways .how .door-game { height: calc(27 * var(--u)); }
-.setup.sideways .door-game > b { font-size: calc(4.2 * var(--f)); }
-.setup.sideways .door-cards > span { width: calc(7.6 * var(--u)); }
-.setup.sideways .door-small { height: calc(8.4 * var(--u)); }
-.setup.sideways .door-small > b { font-size: calc(2.8 * var(--f)); }
-.setup.sideways .door-small .portrait { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
-.setup.sideways .door h2 { font-size: calc(4 * var(--f)); }
-
-.setup.upright .door { width: calc(48.9 * var(--u)); }
-.setup.upright .door-games { grid-template-columns: minmax(0, 1fr); }
-.setup.upright .door-game {
-  flex-direction: row;
-  justify-content: space-between;
-  height: calc(28 * var(--u));
-  padding: 0 calc(2.4 * var(--u));
-}
-.setup.upright .door-game > b { font-size: calc(4.6 * var(--f)); }
-.setup.upright .door-cards > span { width: calc(8 * var(--u)); }
-.setup.upright .door-small > b { font-size: calc(2.7 * var(--f)); }
-.setup.upright .door-small .portrait { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
-.setup.upright .how .door-game {
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--u);
-  height: calc(30 * var(--u));
-}
-.setup.upright .how .door-game > b { font-size: calc(3.9 * var(--f)); }
-.setup.upright .how > header { gap: calc(1.4 * var(--u)); }
-.setup.upright .how > header .setup-back { position: relative; justify-self: start; }
-.setup.upright .seated .sitter { margin: 0 calc(-1.8 * var(--u)); }
 
 /* ---------- You, and choosing a character ---------- */
 .your-name {
@@ -174,7 +64,7 @@
   padding: calc(0.6 * var(--u));
 }
 .setup .who-all button { background: none; box-shadow: none; }
-.who-all .portrait { width: 100%; height: auto; aspect-ratio: 1; }
+.who-all .portrait { --own: #33304a !important; width: 100%; height: auto; aspect-ratio: 1; }
 .setup .who-all button[aria-pressed='true'] { outline: calc(0.45 * var(--u)) solid var(--paper); }
 .sideways .who-now { flex-basis: calc(21 * var(--u)); gap: var(--u); }
 .setup.sideways .who-colors button { width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); }
@@ -183,39 +73,104 @@
 .upright .who-now { position: static; flex-basis: auto; }
 .upright .who-all { grid-template-columns: repeat(5, 1fr); width: 100%; }
 
-/* ---------- The code of a room ---------- */
-.code {
-  position: relative;
+/* ---------- The open tables ---------- */
+.setup .setup-box.open-tables { width: min(95vw, calc(104 * var(--u))); }
+.open-tables .setup-page { gap: calc(1.2 * var(--u)); min-height: calc(40 * var(--u)); }
+.setup .open-table {
   display: flex;
-  justify-content: center;
-  gap: calc(1.4 * var(--u));
-}
-.code i {
-  display: grid;
-  place-items: center;
-  width: calc(11 * var(--u));
-  height: calc(13 * var(--u));
-  background: #07070f;
-  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--edge);
-  color: #fff6e6;
-  font: calc(9 * var(--u)) / 1 EditUndo, DotGothic, monospace;
-}
-.code i.on { box-shadow: inset 0 0 0 calc(0.45 * var(--u)) var(--c); }
-.code.wrong i { box-shadow: inset 0 0 0 calc(0.45 * var(--u)) #ff5648; }
-.code.busy i { opacity: 0.6; }
-.code input {
-  position: absolute;
-  inset: 0;
+  align-items: center;
+  gap: calc(2 * var(--u));
   width: 100%;
-  opacity: 0;
-  font-size: 16px;
-  cursor: pointer;
+  padding: calc(1.2 * var(--u));
+  background: color-mix(in srgb, var(--c) 14%, var(--bg));
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) color-mix(in srgb, var(--c) 55%, #0d0e19);
+  text-align: left;
+  text-transform: none;
 }
+.open-table > .portrait { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+.open-table > b {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff6e6;
+  font: calc(3.2 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  text-overflow: ellipsis;
+}
+.open-table > i {
+  color: var(--c);
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+}
+.open-table > .pixel-picture { flex: none; height: calc(3.4 * var(--f)); color: #f2b632; }
+.open-seats { display: flex; gap: calc(0.8 * var(--u)); }
+.open-seats > * { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
+.open-seats em { background: #07070f; box-shadow: inset 0 0 0 calc(0.3 * var(--u)) #33304a; }
+.setup .open-table {
+  display: grid;
+  grid-template: 'face name lock seats' auto 'face game lock seats' auto / auto minmax(0, 1fr) auto auto;
+  row-gap: calc(0.9 * var(--u));
+}
+.open-table > .portrait { grid-area: face; }
+.open-table > b { grid-area: name; align-self: end; }
+.open-table > i { grid-area: game; align-self: start; }
+.open-table > .pixel-picture { grid-area: lock; }
+.open-seats { grid-area: seats; }
+@media (hover: hover) {
+  .setup .open-table:enabled:hover { filter: none; background: color-mix(in srgb, var(--c) 26%, var(--bg)); }
+}
+.no-tables { margin: auto; color: var(--dim); font: calc(2.8 * var(--f)) / 1 Alagard, DotGothic, serif; }
+.setup.upright .open-table {
+  grid-template: 'face name name lock' auto 'face game seats seats' auto / auto minmax(0, 1fr) auto auto;
+  gap: calc(1.2 * var(--u)) calc(1.4 * var(--u));
+}
+.upright .open-table > .portrait { width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
+.upright .open-table > b { font-size: calc(2.7 * var(--f)); }
+.upright .open-table > i { align-self: center; }
+.upright .open-table > .pixel-picture { height: calc(2.6 * var(--f)); justify-self: end; }
+.upright .open-seats { gap: calc(0.5 * var(--u)); }
+.upright .open-seats > * { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
+.sideways .open-tables .setup-page { min-height: calc(20 * var(--u)); }
+.setup.sideways .open-table { padding: calc(0.8 * var(--u)) calc(1.2 * var(--u)); }
+.sideways .open-table > .portrait { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.sideways .open-table > b { font-size: calc(2.4 * var(--f)); }
+
+/* ---------- A password ---------- */
+.word {
+  display: flex;
+  align-items: center;
+  gap: calc(1.1 * var(--u));
+  height: max(44px, calc(4.6 * var(--f)));
+  padding: 0 calc(1.4 * var(--f));
+  background: #07070f;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--edge);
+  color: #6d7196;
+}
+.word:has(input) { cursor: text; }
+.word:focus-within { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--paper); }
+.word .pixel-picture { flex: none; height: calc(2 * var(--f)); }
+.word.on .pixel-picture { color: #f2b632; }
+.word input {
+  flex: 1;
+  width: calc(15 * var(--f));
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--paper);
+  font: max(16px, calc(2.1 * var(--f))) / 1.2 Alagard, DotGothic, serif;
+}
+.word input::placeholder { color: #6d7196; }
+.word.big { height: calc(8 * var(--f)); }
+.word.big .pixel-picture { height: calc(3.2 * var(--f)); }
+.word.big input { font-size: max(16px, calc(3.6 * var(--f))); }
+.word.wrong { box-shadow: inset 0 0 0 calc(0.45 * var(--u)) #ff5648; }
+.setup .setup-box.password { width: min(94vw, calc(66 * var(--u))); }
+.password .setup-page { gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) 0 0; }
+.password .door-note { min-height: calc(1.35 * 1.65 * var(--f)); }
+.sideways .word.big { height: calc(6 * var(--f)); }
+.sideways .password .setup-page { gap: calc(1.2 * var(--u)); padding: 0; }
 .join .setup-page { padding: calc(5 * var(--u)) 0 calc(2.4 * var(--u)); }
 .sideways .join .setup-page { padding: calc(1.4 * var(--u)) 0 0; }
-.join .door-note { min-height: calc(1.35 * 1.65 * var(--f)); }
-.upright .code i { width: calc(9.4 * var(--u)); height: calc(11.4 * var(--u)); font-size: calc(7.6 * var(--u)); }
-.setup.upright .how h2 { font-size: calc(5 * var(--f)); }
 
 /* ---------- The room ---------- */
 .setup .setup-box.room {
@@ -235,6 +190,8 @@
   width: calc(17 * var(--u));
   height: calc(17 * var(--u));
 }
+.ways-in { display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); }
+.ways-in > span.word { align-self: flex-start; }
 .setup .copy-link {
   display: flex;
   align-items: center;
@@ -321,26 +278,21 @@
 
 .setup.sideways .setup-box.room { gap: var(--u); }
 .sideways .invite { gap: calc(2 * var(--u)); }
-.sideways .code.big i { width: calc(7 * var(--u)); height: calc(8.4 * var(--u)); font-size: calc(5.8 * var(--u)); }
+.sideways .ways-in { gap: calc(0.8 * var(--u)); }
 .sideways .qr { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
 .sideways .room-seat { flex-basis: calc(19 * var(--u)); }
 .sideways .room-seat > b { padding-top: calc(0.7 * var(--u)); font-size: calc(2 * var(--f)); }
 .setup.sideways :is(.room-start, .dots) { height: calc(6.4 * var(--u)); }
 .sideways .room-start b { font-size: calc(2.6 * var(--f)); }
 
-.upright .invite { flex-wrap: wrap; gap: calc(2 * var(--u)); }
-.upright .code.big { flex: 0 0 100%; }
+.upright .ways-in { flex: 1; min-width: 0; }
+.upright .ways-in input { width: 0; }
+.upright .qr { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
 .upright .room-seats { flex-wrap: wrap; row-gap: calc(1.6 * var(--u)); }
 .upright .room-seat { flex: 0 0 46%; }
-/* Not as high: the code and Copy Link beside the QR code */
-.upright .short .invite {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: calc(1.4 * var(--u)) calc(2 * var(--u));
-}
-.upright .short .code.big { gap: calc(0.9 * var(--u)); }
-.upright .short .code.big i { width: calc(6.7 * var(--u)); height: calc(8 * var(--u)); font-size: calc(5.6 * var(--u)); }
-.upright .short .qr { grid-column: 2; grid-row: 1 / 3; width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+/* Not as high */
+.upright .short .qr { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+.upright .short .ways-in { gap: calc(0.8 * var(--u)); }
 .setup.upright .setup-box.short { gap: calc(1.4 * var(--u)); }
 .upright .short .room-seats { row-gap: var(--u); }
 .setup.upright .short :is(.room-start, .dots) { height: calc(8 * var(--u)); }

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { STANDARD, TIERS } from '../../../games/taroker/settings'
+import { nameOf } from '../../../engine/people'
+import { myPeople } from '../../table/people'
 import { choose, chooseSeats, chosen, NORMAL, parseChosen } from './chosen'
 import { screenFor } from '../../table/screen'
 import { PlayersPage, RitualsPage, RulesPage, TarotsPage } from './pages'
@@ -41,7 +43,7 @@ describe('the pages', () => {
   it('show a line for every computer player, whose choices come later', () => {
     chooseSeats(3)
     const html = draw(<PlayersPage screen={screenFor(1440, 900)} />)
-    expect(['Ash', 'Vesper', 'Rook'].map((name) => html.includes(name))).toEqual([true, true, false])
+    expect(myPeople().slice(1).map((person) => html.includes(`placeholder="${nameOf(person)}"`))).toEqual([true, true, false])
     expect(count(html, /disabled=""/g)).toBe(12)
   })
   it('say Off and None instead of 0', () => {

@@ -16,9 +16,13 @@ let out: GainNode | null = null
 let noise: AudioBuffer | null = null
 let voices = 0
 
+/** Whether anything has been touched since the page was loaded. Before that a browser allows no sound. */
+let touched = false
+export const wasTouched = () => touched
 /** Browsers only allow sound after a tap or a key press, so it starts there. */
 export function listenForSound() {
   const wake = () => {
+    touched = true
     if (settings().sound === 'off') return
     if (!context) {
       if (typeof AudioContext === 'undefined') return

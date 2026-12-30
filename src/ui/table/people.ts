@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { COMPUTERS, nameOf, NEWCOMER, readPerson, withColor, type Person } from '../../engine/people'
+import type { Game } from '../../data'
+import { anyCharacter, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, withColor, type Person } from '../../engine/people'
 
 /*
- * The people at the table, by seat. On this device alone that is you and the computer players, as you chose them. In a
- * room it is whoever sits there. Colours, names and portraits on the table all come from here.
+ * The people at the table, by seat. On this device alone that is you and the computer players. In a room it is whoever
+ * sits there. Colours, names and portraits on the table all come from here.
  */
 
 /** For names, frames and hands, in the order of `COLOR_NAMES`. */
@@ -14,54 +15,139 @@ export interface Guest extends Person {
   /** Their connection is gone, or it was gone so long that the computer plays on for them. */
   away: 'lost' | 'played' | null
 }
+/** You, or one of Taroker's computer players. `isChosen`: you picked this character. Everyone else is somebody new in every game. */
+export interface Local extends Person {
+  isChosen: boolean
+}
 
 const KEY = 'taroker.people'
-
-/** Reads who was chosen: you first. Colours that two of them share are as they were at the start. */
-export function parsePeople(saved: string | null): Person[] {
-  const standard = [NEWCOMER, ...COMPUTERS]
-  let from: unknown = null
+const KEY_SEATED = 'taroker.seated'
+function read(key: string): string | null {
   try {
-    from = JSON.parse(saved ?? 'null')
-  } catch {
-    // Damaged. Everyone is as normal.
-  }
-  const people = standard.map((person, i) => ({ ...readPerson(Array.isArray(from) ? from[i] : null, person), ...(i > 0 && { name: person.name }) }))
-  return new Set(people.map(({ color }) => color)).size === people.length ? people : people.map((person, i) => ({ ...person, color: standard[i].color }))
-}
-function read(): string | null {
-  try {
-    return localStorage.getItem(KEY)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
 }
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Not saved. It still counts until the page is closed.
+  }
+}
+const parse = (saved: string | null): unknown => {
+  try {
+    return JSON.parse(saved ?? 'null')
+  } catch {
+    // Damaged. Everyone is as normal.
+    return null
+  }
+}
 
-let mine = parsePeople(read())
+/** Computer players nobody has chosen a character for get a new one, never yours and never the same twice. With `onlyClashes`, only where it has to be. */
+function roll(people: Local[], onlyClashes = false): Local[] {
+  return people.reduce<Local[]>((done, person, i) => {
+    const later = people.slice(i + 1)
+    const taken = [...done, ...later.filter(({ isChosen }) => isChosen)]
+    const stays = person.isChosen || (onlyClashes && !taken.some(({ character }) => character === person.character))
+    const others = [...taken, ...(onlyClashes ? later : [])].map(({ character }) => character)
+    return [...done, stays ? person : { ...person, character: anyCharacter(Math.random(), others) }]
+  }, [])
+}
+const standard = (): Local[] => [NEWCOMER, ...COMPUTER_COLORS.map((color) => computerPlayer(0, color))].map((person, i) => ({ ...person, isChosen: i === 0 }))
+/** Computer players make room for your colour. */
+function settle<Someone extends Person>(people: Someone[]): Someone[] {
+  const taken: number[] = []
+  return people.map((person) => {
+    const color = freeColor(person.color, taken)
+    taken.push(color)
+    return color === person.color ? person : { ...person, color }
+  })
+}
+
+/** Reads who was chosen: you first. */
+export function parsePeople(saved: string | null): Local[] {
+  const from = parse(saved)
+  const people = standard().map((person, i): Local => {
+    const each = Array.isArray(from) ? from[i] : null
+    const was = readPerson(each, person)
+    if (i === 0) return { ...was, isChosen: true }
+    // Before phase 10b the computer players had names of their own, and nobody had asked for their characters.
+    const known = (each as Partial<Local> | null)?.isChosen
+    return typeof known === 'boolean' ? { ...was, isChosen: known } : person
+  })
+  return settle(roll(people))
+}
+
+let mine = parsePeople(read(KEY))
 let guests: Guest[] | null = null
 /** Your seat in the room. Alone you have the first one. */
 let seatOfMine = 0
 const listeners = new Set<() => void>()
-const tell = () => listeners.forEach((listener) => listener())
+const tell = () => {
+  alone = atHome()
+  listeners.forEach((listener) => listener())
+}
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
 
-/** You, and then the computer players of this device. */
+/** You, and then the computer players for the next game of Taroker. */
 export const myPeople = () => mine
 export const useMyPeople = () => useSyncExternalStore(subscribe, myPeople, myPeople)
-export function changePerson(index: number, change: Partial<Person>) {
-  const { color, ...others } = change
-  mine = mine.map((person, i) => (i === index ? { ...person, ...others } : person))
-  if (color !== undefined) mine = withColor(mine, index, color)
-  try {
-    localStorage.setItem(KEY, JSON.stringify(mine))
-  } catch {
-    // Not saved. It still counts until the page is closed.
+function setMine(next: Local[]) {
+  mine = next
+  write(KEY, mine)
+  tell()
+}
+export function changePerson(index: number, { color, ...change }: Partial<Person>) {
+  let next = mine.map((person, i) => (i === index ? { ...person, ...change, isChosen: person.isChosen || change.character !== undefined } : person))
+  if (color !== undefined) next = withColor(next, index, color)
+  setMine(roll(next, true))
+}
+/** Somebody new sits on every seat you have not chosen a character for. */
+export const rollComputers = () => setMine(roll(mine))
+/** All computer players are random again, and called after their Tarot. You stay who you are. */
+export const resetComputers = () => setMine(settle(roll([mine[0], ...standard().slice(1)])))
+
+// ---------- A game on this device ----------
+
+/** The computer players of the game that is going on, which stay the same until it is over. */
+const seated: Partial<Record<Game, Person[]>> = (() => {
+  const from = parse(read(KEY_SEATED)) as Partial<Record<Game, unknown>> | null
+  const those = (game: Game) => {
+    const people = from?.[game]
+    return Array.isArray(people) && people.length > 0 ? people.map((each) => readPerson(each)) : undefined
+  }
+  return { taroker: those('taroker'), warot: those('warot') }
+})()
+let game: Game = 'taroker'
+function seat(which: Game, people: Person[]) {
+  seated[which] = people
+  write(KEY_SEATED, seated)
+}
+/** Who plays against you in a new game: in Taroker the computer players of the setup, in Warot somebody new in a new colour. */
+export function seatComputers(which: Game) {
+  game = which
+  if (which === 'taroker') seat(which, mine.slice(1).map(({ isChosen, ...person }) => person))
+  else {
+    const [last] = seated.warot ?? []
+    const colors = COLORS.map((_, color) => color).filter((color) => color !== mine[0].color && color !== last?.color)
+    const character = anyCharacter(Math.random(), [mine[0].character, ...(last ? [last.character] : [])])
+    seat(which, [computerPlayer(character, colors[Math.floor(Math.random() * colors.length)])])
   }
   tell()
 }
+/** This game is on the table now. */
+export function sitAlone(which: Game) {
+  game = which
+  if (!seated[which]) seatComputers(which)
+  alone = atHome()
+}
+const atHome = (): Person[] => settle([mine[0], ...(seated[game] ?? mine.slice(1))])
+let alone = atHome()
 
 /** The people of a room sit down at the table, by seat. Null: they have left, and it is this device's own again. */
 export function sitDown(people: Guest[] | null, you = 0) {
@@ -70,7 +156,7 @@ export function sitDown(people: Guest[] | null, you = 0) {
   seatOfMine = you
   tell()
 }
-const atTable = (): (Person & { away?: Guest['away'] })[] => guests ?? mine
+const atTable = (): (Person & { away?: Guest['away'] })[] => guests ?? alone
 export const useAtTable = () => useSyncExternalStore(subscribe, atTable, atTable)
 
 export const mySeat = () => seatOfMine

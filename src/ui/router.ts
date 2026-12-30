@@ -1,24 +1,26 @@
 import { useSyncExternalStore } from 'react'
 import { GAMES, type Game } from '../data'
-import { isCode } from '../online/messages'
+import { isRoomId } from '../online/messages'
 
 /** Every screen has its own address after the #, so the phone's back gesture works. */
 export type CardSet = 'tarots' | 'playing'
 const SETUP_PAGES = ['players', 'rules', 'tarots', 'rituals', 'sky'] as const
 export type SetupPage = (typeof SETUP_PAGES)[number]
 export type Route =
+  /** The first screen, with both games. */
   | { screen: 'menu' }
-  /** Alone or with friends. */
-  | { screen: 'how'; game: Game }
-  /** Your name and character. */
-  | { screen: 'you' }
-  | { screen: 'join' }
+  /** The main menu of one game. */
+  | { screen: 'game'; game: Game }
+  /** Your name and character. The game only gives the window its colours, and a place to go back to. */
+  | { screen: 'you'; game: Game }
+  /** The open tables of a game. With `door`, the password of one of them is asked for. */
+  | { screen: 'tables'; game: Game; door?: string }
   | { screen: 'settings' }
   /** With `setup`, Taroker's settings for a new game: all windows, or the page of one of them. */
   | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
-  /** A room has an address of its own, `/KWTZ`, without a #, so that it can be read out. `page` is what is open in it. */
-  | { screen: 'room'; code: string; page?: RoomPage }
+  /** A table with others has an address of its own, `/t/m4kq7wd2xv`, which is what its link and its QR code lead to. `page` is what is open in it. */
+  | { screen: 'room'; id: string; page?: RoomPage }
 /** Your name and character, or Taroker's settings. */
 export type RoomPage = 'you' | 'all' | Exclude<SetupPage, 'players'>
 
@@ -27,8 +29,9 @@ const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 type Screen = Exclude<Route, { screen: 'room' }>
 export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'settings' || screen === 'you' || screen === 'join') return { screen }
-  if (screen === 'how' && isGame(game)) return { screen, game }
+  if (screen === 'settings') return { screen }
+  if ((screen === 'game' || screen === 'you') && isGame(game)) return { screen, game }
+  if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
   if (screen === 'play' && isGame(game)) return game === 'taroker' && set === 'setup' ? { screen, game, setup: SETUP_PAGES.find((page) => page === card) ?? 'all' } : { screen, game }
   if (screen === 'cards') {
     return {
@@ -41,40 +44,41 @@ export function parseRoute(hash: string): Screen {
   return { screen: 'menu' }
 }
 
-/** The code in an address such as `/KWTZ`. */
-export function codeIn(path: string): string | null {
-  const code = path.slice(path.lastIndexOf('/') + 1).toUpperCase()
-  return isCode(code) ? code : null
+/** The table in an address such as `/t/m4kq7wd2xv`. */
+export function roomIn(path: string): string | null {
+  const id = path.match(/\/t\/([^/]+)\/?$/)?.[1].toLowerCase()
+  return id && isRoomId(id) ? id : null
 }
-const roomRoute = (code: string, hash: string): Route => {
+const roomRoute = (id: string, hash: string): Route => {
   const [screen, page] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'you') return { screen: 'room', code, page: 'you' }
-  if (screen === 'settings') return { screen: 'room', code, page: SETUP_PAGES.filter((each) => each !== 'players').find((each) => each === page) ?? 'all' }
-  return { screen: 'room', code }
+  if (screen === 'you') return { screen: 'room', id, page: 'you' }
+  if (screen === 'settings') return { screen: 'room', id, page: SETUP_PAGES.filter((each) => each !== 'players').find((each) => each === page) ?? 'all' }
+  return { screen: 'room', id }
 }
 /** The route of a whole address. */
 export function routeAt({ pathname, hash }: { pathname: string; hash: string }): Route {
-  const code = codeIn(pathname)
-  return code ? roomRoute(code, hash) : parseRoute(hash)
+  const id = roomIn(pathname)
+  return id ? roomRoute(id, hash) : parseRoute(hash)
 }
-/** From wherever the page is now. The part before the # is only different for a room. */
+/** From the folder the app is in: see `<base>` in index.html. The part before the # is only different for a table. */
 export const addressOf = (route: Route) =>
-  route.screen !== 'room' ? `./${routePath(route)}` : `./${route.code}${route.page ? `#/${route.page === 'you' ? 'you' : route.page === 'all' ? 'settings' : `settings/${route.page}`}` : ''}`
+  route.screen !== 'room' ? `./${routePath(route)}` : `./t/${route.id}${route.page ? `#/${route.page === 'you' ? 'you' : route.page === 'all' ? 'settings' : `settings/${route.page}`}` : ''}`
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'
-  if (route.screen === 'settings' || route.screen === 'you' || route.screen === 'join') return `#/${route.screen}`
-  if (route.screen === 'how') return `#/how/${route.game}`
+  if (route.screen === 'settings') return '#/settings'
+  if (route.screen === 'game' || route.screen === 'you') return `#/${route.screen}/${route.game}`
+  if (route.screen === 'tables') return ['#/tables', route.game, route.door].filter(Boolean).join('/')
   if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')
   return ['#/cards', route.game, route.set, route.card].filter(Boolean).join('/')
 }
 
 const listeners = new Set<() => void>()
-/** How many screens deep we are inside the game. Zero means "back" would leave the site. */
-const depth = (): number => history.state?.depth ?? 0
+/** The screens behind this one. With none, "back" would leave the site. */
+const trail = (): string[] => history.state?.trail ?? []
 
 export function go(route: Route, { replace = false } = {}) {
-  const state = { depth: replace ? depth() : depth() + 1, from: replace ? history.state?.from : addressOf(routeAt(location)) }
+  const state = { trail: replace ? trail() : [...trail(), addressOf(routeAt(location))] }
   if (replace) history.replaceState(state, '', addressOf(route))
   else history.pushState(state, '', addressOf(route))
   listeners.forEach((listener) => listener())
@@ -89,14 +93,15 @@ export function askFirst(question: () => void) {
 /** Goes back a screen, or to `parent` when this screen was opened straight from a link. */
 export function goBack(parent: Route) {
   ask = null
-  if (depth() > 0) history.back()
+  if (trail().length > 0) history.back()
   else go(parent, { replace: true })
 }
 
-/** Leaves this screen for good. When the next one is the one we came from, that is one step back, so that no screen is there twice. */
+/** Leaves this screen for good. When we have come through the next one, that is so many steps back, so that no screen is there twice. */
 export function goOn(route: Route) {
   ask = null
-  if (depth() > 0 && history.state.from === addressOf(route)) history.back()
+  const at = trail().lastIndexOf(addressOf(route))
+  if (at >= 0) history.go(at - trail().length)
   else go(route, { replace: true })
 }
 

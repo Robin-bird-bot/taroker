@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { RITUALS as RITUAL_TEXTS, TAROTS } from '../../../data'
 import { RITUALS } from '../../../games/taroker/rituals'
+import { LONGEST_NAME, nameOf, typedName } from '../../../engine/people'
 import {
   LIMITS, MOST_OF_ONE, pointsSpent, ritualsIn, SETS, TAROT_POINTS, TIMES, type BurdenLevel, type GameSettings,
 } from '../../../games/taroker/settings'
 import type { MajorId, RitualId } from '../../../games/taroker/state'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
-import { COLORS, useMyPeople } from '../../table/people'
+import { changePerson, COLORS, useMyPeople } from '../../table/people'
+import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
 import { WhoPicker } from '../../door/WhoPicker'
@@ -36,14 +38,20 @@ export function PlayersPage({ screen }: { screen: Screen }) {
           <ul className="setup-bots">
             {people.slice(0, seats).map((person, i) => (
               <li key={i} style={{ '--c': COLORS[person.color] } as CSSProperties}>
-                <button className="setup-face" aria-label={i === 0 ? 'Choose your character' : `Choose a character for ${person.name}`} onClick={() => (sound.pick(3), setWho(i))}>
+                <button className="setup-face" aria-label={i === 0 ? 'Choose your character' : `Choose a character for ${nameOf(person)}`} onClick={() => (sound.pick(3), setWho(i))}>
                   <Portrait person={person} />
                 </button>
-                <b>{i === 0 ? 'You' : person.name}</b>
                 {i === 0 ? (
-                  <i>{TAROTS.taroker[person.character].name}</i>
+                  <>
+                    <b>You</b>
+                    <i>{nameOf({ ...person, name: '' })}</i>
+                  </>
                 ) : (
                   <>
+                    <label className="setup-name">
+                      <input value={person.name} onChange={(event) => changePerson(i, { name: typedName(event.target.value) })} placeholder={nameOf({ ...person, name: '' })} maxLength={LONGEST_NAME} autoComplete="off" spellCheck={false} aria-label="Name of this computer player" />
+                      <PixelPicture name="pen" />
+                    </label>
                     <div className="setup-later">
                       <Later label="Difficulty" choices={['Easy', 'Normal', 'Hard']} />
                       <Later label="Behavior" choices={['Careful', 'Balanced', 'Bold']} />

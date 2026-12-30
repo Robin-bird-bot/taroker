@@ -3,6 +3,13 @@ const PICTURES = {
   crown: ['X...X...X', 'XX.XXX.XX', 'XXXXXXXXX', 'XXXXXXXXX', '.........', 'XXXXXXXXX'],
   chip: ['.X.X.X.', 'XXXXXXX', '.X...X.', 'XX.X.XX', '.X...X.', 'XXXXXXX', '.X.X.X.'],
   plug: ['..X.X..', '..X.X..', '.XXXXX.', '.XXXXX.', '..XXX..', '...X...', '...X...'],
+  pen: ['.....XX', '....X.X', '...X.X.', '..X.X..', '.X.X...', 'XXX....', 'XX.....'],
+  lock: ['.XXX.', 'X...X', 'X...X', 'XXXXX', 'XX.XX', 'XX.XX', 'XXXXX'],
+  unlock: ['.XXX.', 'X...X', '....X', 'XXXXX', 'XX.XX', 'XX.XX', 'XXXXX'],
+  gallery: ['XXXXX....', 'X...X.XX.', 'X.X.X..XX', 'X.X.X..XX', 'X.X.X..XX', 'X...X.XX.', 'XXXXX....'],
+  gear: ['...XX...', '.XXXXXX.', '.XX..XX.', 'XX....XX', 'XX....XX', '.XX..XX.', '.XXXXXX.', '...XX...'],
+  bag: ['..XXX..', '.X...X.', 'XXXXXXX', 'XXX.XXX', 'XX.X.XX', 'XXX.XXX', 'XXXXXXX'],
+  check: ['......X', '.....XX', 'X...XX.', 'XX.XX..', '.XXX...', '..X....'],
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
 }
 export function PixelPicture({ name, label }: { name: keyof typeof PICTURES; label?: string }) {

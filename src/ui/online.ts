@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../data'
 import { Connection, type Line, type Sight, type Status } from '../online/connection'
-import { codeIn } from './router'
-import type { Refusal, RoomNews, ToRoom } from '../online/messages'
+import { isRoomId, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
 import { chosen } from './taroker/setup/chosen'
 import { sound } from './feel/sound'
 import { myPeople, sitDown } from './table/people'
@@ -24,10 +23,14 @@ export interface OnTable {
   news: RoomNews
 }
 export interface Online {
-  code: string
+  id: string
   status: Status
   why: Refusal | null
   news: RoomNews | null
+  /** What is played there, as soon as that is known. */
+  game: Game | null
+  /** For whoever comes by the list of open tables. Only the host knows it. */
+  password: string
   you: number
   table: OnTable | null
 }
@@ -52,8 +55,8 @@ const listeners = new Set<() => void>()
 function tell() {
   if (!connection) current = null
   else {
-    const { code, status, why, news, you } = connection
-    current = { code, status, why, news, you, table }
+    const { id, status, why, news, game, password, you } = connection
+    current = { id, status, why, news, game, password, you, table }
   }
   // Everyone at the table, as they were in this game.
   sitDown(table && table.news.seats.map(({ person, away }) => ({ ...person, away })), table ? (table.sight.view as unknown as { you: number }).you : 0)
@@ -111,7 +114,7 @@ const MANY = 8
 const anyText = () => [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 let tab: string | null = null
 const thisTab = () => (tab ??= kept('sessionStorage', TAB) ?? kept('sessionStorage', TAB, anyText()) ?? anyText())
-const keysOf = (storage: 'localStorage' | 'sessionStorage'): [code: string, key: string][] => {
+const keysOf = (storage: 'localStorage' | 'sessionStorage'): [id: string, key: string][] => {
   try {
     const saved: unknown = JSON.parse(kept(storage, KEYS) ?? '[]')
     return Array.isArray(saved) ? saved.filter((each) => Array.isArray(each) && each.length === 2) : []
@@ -120,20 +123,21 @@ const keysOf = (storage: 'localStorage' | 'sessionStorage'): [code: string, key:
   }
 }
 
-const server = (path: string) => new URL(`./api/rooms${path}`, document.baseURI)
-function dial(code: string): Line {
-  const address = server(`/${code}`)
+const server = (path: string) => new URL(`./api/${path}`, document.baseURI)
+/** A line to the server that stays open. */
+export function lineTo(path: string): WebSocket {
+  const address = server(path)
   address.protocol = address.protocol.replace('http', 'ws')
-  const socket = new WebSocket(address)
-  return socket as unknown as Line
+  return new WebSocket(address)
 }
+const dial = (id: string) => lineTo(`rooms/${id}`) as unknown as Line
 
 /** Goes into a room, or stays in it. */
-export function enter(code: string) {
-  if (connection?.code === code && connection.status !== 'left') return
+export function enter(id: string) {
+  if (connection?.id === id && connection.status !== 'left') return
   leaveRoom()
   connection = new Connection(
-    code,
+    id,
     {
       dial,
       person: () => myPeople()[0],
@@ -168,6 +172,10 @@ export function enter(code: string) {
   )
   tell()
 }
+/** Left on purpose, so there is nothing to come back to. */
+function forget(id: string) {
+  for (const storage of ['sessionStorage', 'localStorage'] as const) kept(storage, KEYS, JSON.stringify(keysOf(storage).filter(([each]) => each !== id)))
+}
 /** Loads the page once more, for the version that is online now. Only once for each, or it might go on for ever. */
 function renew(): boolean {
   const last = 'taroker.renewed'
@@ -179,6 +187,7 @@ function renew(): boolean {
 export function leaveRoom() {
   if (!connection) return
   const old = connection
+  forget(old.id)
   connection = null
   lay(null)
   isWaiting = isUnsure = false
@@ -187,10 +196,10 @@ export function leaveRoom() {
 }
 /** Tries again after another window had taken over. */
 export function takeOver() {
-  const code = connection?.code
+  const id = connection?.id
   connection = null
   lay(null)
-  if (code) enter(code)
+  if (id) enter(id)
 }
 
 export const say = (message: ToRoom) => connection?.say(message) ?? false
@@ -227,47 +236,38 @@ export const hasShown = (number: number) => say({ type: 'shown', number })
 
 // ---------- Ways into a room ----------
 
-const NO_SERVER = 'No connection. Try again in a moment'
+export const NO_SERVER = 'No connection. Try again in a moment'
 export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
-  'no-room': 'There is no such room',
-  full: 'That room is full',
+  'no-room': 'That table is gone',
+  full: 'That table is full',
   started: 'That game has already started',
   version: 'There is a newer version. Load this page again',
   elsewhere: 'You are playing in another window',
 }
-const reasonOf = (why: Refusal | null) => (why && why !== 'move' ? REFUSALS[why] : NO_SERVER)
 
-/** Makes a room. Says what went wrong, or what its code is. */
-export async function makeRoom(game: Game): Promise<{ code: string } | { problem: string }> {
+/** Makes a table. Null if that did not work. */
+export async function makeRoom(game: Game): Promise<string | null> {
   try {
-    const answer = await fetch(server(''), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : null }), signal: AbortSignal.timeout(10_000) })
-    const { code } = (await answer.json()) as { code: string }
-    if (answer.ok && codeIn(code)) return { code }
+    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : null }), signal: AbortSignal.timeout(10_000) })
+    const { id } = (await answer.json()) as { id: string }
+    if (answer.ok && isRoomId(id)) return id
   } catch {
     // No network, or a place without a server.
   }
-  return { problem: NO_SERVER }
+  return null
 }
 
-/** Tries a code. Null once it has led into the room, otherwise what went wrong. */
-export function joinRoom(code: string): Promise<string | null> {
-  enter(code)
-  return new Promise((done) => {
-    const finish = (problem: string | null) => {
-      clearTimeout(timer)
-      listeners.delete(look)
-      if (problem !== null && connection?.code === code) leaveRoom()
-      done(problem)
-    }
-    const look = () => {
-      if (current?.code !== code) finish(NO_SERVER)
-      else if (current.status === 'here') finish(null)
-      else if (current.status === 'refused') finish(reasonOf(current.why))
-    }
-    const timer = setTimeout(() => finish(NO_SERVER), 9_000)
-    listeners.add(look)
-    look()
-  })
+/** The table where this device is in the middle of a game, if there is one. Whoever only opens the address goes back there. */
+export async function gameToReturnTo(): Promise<string | null> {
+  const [last] = keysOf('localStorage')
+  if (!last || !isRoomId(last[0])) return null
+  try {
+    const answer = await fetch(server(`rooms/${last[0]}`), { method: 'POST', body: last[1], signal: AbortSignal.timeout(6_000) })
+    const { isYours } = (await answer.json()) as { isYours: unknown }
+    return isYours === true ? last[0] : null
+  } catch {
+    return null
+  }
 }
 
 const subscribe = (listener: () => void) => {

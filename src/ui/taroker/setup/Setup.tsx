@@ -7,7 +7,7 @@ import { level, move } from '../../feel/run'
 import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { go, goBack, goOn, type RoomPage, type Route, type SetupPage } from '../../router'
-import { useMyPeople } from '../../table/people'
+import { resetComputers, useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
 import { Star } from '../../table/Star'
@@ -19,7 +19,7 @@ import { PlayersPage, RitualsPage, RulesPage, TarotsPage } from './pages'
 import { SkyPage } from './SkyPage'
 
 /*
- * Before a game: six windows over a quiet starry sky. Each opens its own page, and Ready begins the game. A game that
+ * Before a game: six windows over the night sky. Each opens its own page, and Ready begins the game. A game that
  * is going on waits behind it until then.
  */
 
@@ -47,13 +47,13 @@ const ABOUT: Record<SetupPage, (keyof GameSettings)[]> = {
 }
 /** In a room the settings are for its next game, and Ready is a button of the room. Only the host can change anything. */
 export interface SetupRoom {
-  code: string
+  id: string
   isHost: boolean
 }
 export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom }) {
   const isGoing = useCanContinue()
-  const all: Route = room ? { screen: 'room', code: room.code, page: 'all' } : { screen: 'play', game: 'taroker', setup: 'all' }
-  const back = () => goBack(page ? all : room ? { screen: 'room', code: room.code } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'menu' })
+  const all: Route = room ? { screen: 'room', id: room.id, page: 'all' } : { screen: 'play', game: 'taroker', setup: 'all' }
+  const back = () => goBack(page ? all : room ? { screen: 'room', id: room.id } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'game', game: 'taroker' })
   const windows = useRef<HTMLDivElement>(null)
   const leaving = useRef(false)
   const start = () => {
@@ -70,7 +70,7 @@ export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom
     else begin()
   }
   return (
-    <Night title={room ? 'Settings of this room' : 'A new game of Taroker'} onBack={back} className={room && !room.isHost ? 'look' : ''}>
+    <Night title={room ? 'Settings of this table' : 'A new game of Taroker'} game="taroker" hasRing={false} onBack={back} className={room && !room.isHost ? 'look' : ''}>
       {(screen) =>
         page ? (
           <Page key={page} page={page} screen={screen} onBack={back} />
@@ -84,7 +84,7 @@ export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom
               onOpen={(id) => {
                 if (id === 'ready') return start()
                 sound.pick(3)
-                go(room ? { screen: 'room', code: room.code, page: id as RoomPage } : { screen: 'play', game: 'taroker', setup: id })
+                go(room ? { screen: 'room', id: room.id, page: id as RoomPage } : { screen: 'play', game: 'taroker', setup: id })
               }}
             />
           </>
@@ -163,7 +163,10 @@ function Page({ page, screen, onBack }: { page: SetupPage; screen: Screen; onBac
   const reset = () => {
     sound.coin()
     setResets(resets + 1)
-    if (page === 'players') chooseSeats(NORMAL.seats)
+    if (page === 'players') {
+      chooseSeats(NORMAL.seats)
+      resetComputers()
+    }
     choose(Object.fromEntries(ABOUT[page].map((setting) => [setting, STANDARD[setting]])))
   }
   const again = (

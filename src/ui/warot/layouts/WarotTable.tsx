@@ -291,8 +291,7 @@ export function WarotTable({ data, actions, covered, screen }: TableProps) {
       {(['them', 'you'] as Side[]).flatMap((side) => {
         const deck = places.pileAt(side, 'deck')
         const lost = places.pileAt(side, 'lost')
-        const { cardsInDeck, lost: cards, name } = side === 'you' ? you : them
-        const whose = side === 'you' ? 'Your' : `${name}'s`
+        const { cardsInDeck, lost: cards, whose } = side === 'you' ? you : them
         if (!deck || !lost) return []
         const Deck = side === 'you' ? 'button' : 'div'
         return [
@@ -381,7 +380,7 @@ interface ShelfProps {
 }
 
 /** A player's three places for Tarots, and their mana. */
-function Shelf({ side, player: { name, tarots, mana }, places, uses, onUse, onTap }: ShelfProps) {
+function Shelf({ side, player: { name, whose, tarots, mana }, places, uses, onUse, onTap }: ShelfProps) {
   const [width, step] = places.tarot[side]
   const isTouch = useRef(false)
   return (
@@ -394,7 +393,7 @@ function Shelf({ side, player: { name, tarots, mana }, places, uses, onUse, onTa
             <div key={place} className="shelf-tarot" data-shelf={`${side}-${place}`} data-owned={tarot.id}>
               <button
                 className="shelf-open"
-                aria-label={`${side === 'you' ? 'Your' : `${name}'s`} Tarot: ${tarot.name}`}
+                aria-label={`${whose} Tarot: ${tarot.name}`}
                 onPointerDown={(event) => void (isTouch.current = event.pointerType === 'touch')}
                 onClick={(event) => onTap(place, isTouch.current && event.detail !== 0)}
               >

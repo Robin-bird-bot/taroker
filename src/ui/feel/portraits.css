@@ -69,11 +69,14 @@
   translate: -50% 0;
 }
 
-/* An outline that follows the character: whose turn it is, and who can be aimed at */
-.outlined .folk {
-  --o: calc(0.24 * var(--u));
-  filter: drop-shadow(var(--o) 0 0 var(--around)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--around)) drop-shadow(0 calc(-1 * var(--o)) 0 var(--around));
+/* A thin edge in the player's colour, which follows the character: one pixel of the picture wide, and not along the table.
+   Whoever's turn it is has a light one around it, and whoever can be aimed at a violet one */
+.folk {
+  --o: var(--pixel);
+  --edged: drop-shadow(var(--o) 0 0 var(--own)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--own)) drop-shadow(0 calc(-1 * var(--o)) 0 var(--own));
+  filter: var(--edged);
 }
+.outlined .folk { filter: var(--edged) drop-shadow(var(--o) 0 0 var(--around)) drop-shadow(calc(-1 * var(--o)) 0 0 var(--around)) drop-shadow(0 calc(-1 * var(--o)) 0 var(--around)); }
 /* Nobody is there just now */
 .away .folk { filter: grayscale(1) brightness(0.42); }
 

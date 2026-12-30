@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWCOMER } from '../engine/people'
 import { Device, tarokerBrain } from './hub.testing'
-import type { FromRoom, ToRoom } from './messages'
+import type { FromLobby, FromRoom, ToRoom } from './messages'
 
 /*
  * The thin part that belongs to Cloudflare, with a clock and connections made up here. They do what the real ones were
@@ -19,10 +19,45 @@ vi.mock('cloudflare:workers', () => ({
 vi.stubGlobal('WebSocketRequestResponsePair', class {})
 
 interface Server {
-  make(code: string, game: string, settings: unknown): Promise<boolean>
+  make(id: string, game: string, settings: unknown): Promise<boolean>
+  isPlayedBy(key: string): Promise<boolean>
   webSocketMessage(socket: unknown, data: string): Promise<void>
   webSocketClose(socket: unknown): Promise<void>
   alarm(info?: { scheduledTime: number }): Promise<void>
+}
+
+interface List {
+  put(id: string, listing: unknown): Promise<void>
+  webSocketMessage(socket: unknown, data: string): Promise<void>
+}
+// Named like this, the app's own type check stays out of the server's folder.
+const file = '../../server/index'
+const objects = async () => (await import(/* @vite-ignore */ file)) as Record<'Room' | 'Lobby', new (ctx: unknown, env: unknown) => unknown>
+
+/** The object with the list of open tables, and one person who looks at it. */
+class Hall {
+  list!: List
+  saved = new Map<string, unknown>()
+  heard: FromLobby[] = []
+  private looker = { deserializeAttachment: () => ({ link: 'x', game: 'taroker' }), send: (data: string) => void this.heard.push(JSON.parse(data) as FromLobby) }
+  async start() {
+    let work: Promise<void> = Promise.resolve()
+    const ctx = {
+      storage: { get: async (key: string) => structuredClone(this.saved.get(key)), put: async (key: string, value: unknown) => void this.saved.set(key, structuredClone(value)) },
+      blockConcurrencyWhile: (todo: () => Promise<void>) => (work = todo()),
+      getWebSockets: () => [this.looker],
+      setWebSocketAutoResponse: () => {},
+    }
+    this.list = new (await objects()).Lobby(ctx, {}) as List
+    await work
+    return this
+  }
+  say = (message: unknown) => this.list.webSocketMessage(this.looker, JSON.stringify(message))
+  /** The tables they see now. */
+  get tables() {
+    const last = this.heard.findLast(({ type }) => type === 'tables')
+    return last?.type === 'tables' ? last.tables : []
+  }
 }
 
 class Cloud {
@@ -33,7 +68,10 @@ class Cloud {
   private timer: ReturnType<typeof setTimeout> | undefined
   /** The moment for which an alarm is being answered right now. */
   private ringing: number | null = null
-  constructor(readonly early: number) {}
+  constructor(
+    readonly early: number,
+    readonly hall: Hall,
+  ) {}
 
   private setAlarm(time: number) {
     if (time === this.ringing) return
@@ -47,9 +85,6 @@ class Cloud {
   }
   /** The object as it is made anew, with nothing but what was saved. */
   async start() {
-    // Named like this, the app's own type check stays out of the server's folder.
-    const file = '../../server/index'
-    const { Room } = (await import(/* @vite-ignore */ file)) as { Room: new (ctx: unknown, env: unknown) => Server }
     let work: Promise<void> = Promise.resolve()
     const ctx = {
       storage: {
@@ -63,8 +98,9 @@ class Cloud {
       getWebSockets: () => this.sockets,
       setWebSocketAutoResponse: () => {},
       getWebSocketAutoResponseTimestamp: () => null,
+      waitUntil: () => {},
     }
-    this.server = new Room(ctx, {})
+    this.server = new (await objects()).Room(ctx, { LOBBY: { getByName: () => this.hall.list } }) as Server
     await work
   }
   join(name: string) {
@@ -92,12 +128,27 @@ describe('the server at Cloudflare', () => {
   afterEach(() => vi.useRealTimers())
 
   it.each([0, 1, 2, 40])('never leaves anyone waiting for a computer player, also when alarms ring %i ms early', async (early) => {
-    const cloud = new Cloud(early)
+    const hall = await new Hall().start()
+    const cloud = new Cloud(early, hall)
     await cloud.start()
-    expect(await cloud.server.make('BCDF', 'taroker', { wins: 1 })).toBe(true)
+    expect(await cloud.server.make('m4kq7wd2xv', 'taroker', { wins: 1 })).toBe(true)
     const { device, say } = cloud.join('Sam')
     await say({ type: 'hello', person: device.person, key: null, tab: 'tab', version: '' })
+    await say({ type: 'password', password: 'Bird' })
+    await vi.advanceTimersByTimeAsync(1)
+    // The list shows it, and opens it to whoever knows the password. Three tries a second and no more.
+    expect(hall.tables).toMatchObject([{ host: { name: 'Sam' }, isLocked: true, size: 4 }])
+    const [{ door }] = hall.tables
+    for (const password of ['cat', 'bird', 'dog', 'bird']) await hall.say({ type: 'knock', door, password })
+    expect(hall.heard.slice(-2)).toEqual([{ type: 'enter', id: 'm4kq7wd2xv' }, { type: 'closed', why: 'password' }])
+    await hall.start()
+    await vi.advanceTimersByTimeAsync(1000)
+    await hall.say({ type: 'knock', door, password: 'bird' })
+    expect(hall.heard.at(-1)).toEqual({ type: 'enter', id: 'm4kq7wd2xv' })
+    expect(await cloud.server.isPlayedBy(device.key!)).toBe(false)
     await say({ type: 'start' })
+    await vi.advanceTimersByTimeAsync(1)
+    expect([hall.tables, await cloud.server.isPlayedBy(device.key!), await cloud.server.isPlayedBy('other')]).toEqual([[], true, false])
     let last = -1
     let longest = 0
     let since = Date.now()

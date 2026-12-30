@@ -18,27 +18,35 @@ export const CHARACTERS = 22
 export const COLOR_NAMES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Gray'] as const
 export const LONGEST_NAME = 12
 
-/** The computer players, in the order they sit after you, and who you are until you choose. */
-export const COMPUTERS: readonly Person[] = [
-  { name: 'Ash', character: 1, color: 1, inCardColors: false },
-  { name: 'Vesper', character: 2, color: 3, inCardColors: false },
-  { name: 'Rook', character: 15, color: 0, inCardColors: false },
-]
-export const NEWCOMER: Person = { name: '', character: 16, color: 2, inCardColors: false }
+/** Who you are until you choose: the Magician in red. */
+export const NEWCOMER: Person = { name: '', character: 1, color: 1, inCardColors: false }
+/** The colours of the computer players, in the order they sit after you: yellow, green and blue. */
+export const COMPUTER_COLORS = [2, 3, 0]
+/** A computer player is called after its Tarot. */
+export const computerPlayer = (character: number, color: number): Person => ({ name: '', character, color, inCardColors: false })
 
+/** Without "The", and short enough for a name. */
 const CHARACTER_NAMES = [
-  'Fool', 'Magician', 'High Priestess', 'Empress', 'Emperor', 'Hierophant', 'Lovers', 'Chariot', 'Strength', 'Hermit', 'Wheel',
+  'Fool', 'Magician', 'Priestess', 'Empress', 'Emperor', 'Hierophant', 'Lovers', 'Chariot', 'Strength', 'Hermit', 'Wheel',
   'Justice', 'Hanged Man', 'Death', 'Temperance', 'Devil', 'Tower', 'Star', 'Moon', 'Sun', 'Judgement', 'World',
 ]
+/** Any character that is not taken. `luck` is a number from 0 to 1. */
+export function anyCharacter(luck: number, taken: readonly number[]): number {
+  const free = CHARACTER_NAMES.map((_, character) => character).filter((character) => !taken.includes(character))
+  return free[Math.min(free.length - 1, Math.floor(luck * free.length))]
+}
 
 /** Letters, numbers, spaces, ' and -. Twelve at most. Someone may still be typing, so a space at the end stays. */
 export const typedName = (text: string) => [...text.normalize('NFC').replace(/[^\p{L}\p{N} '-]/gu, '').trimStart()].slice(0, LONGEST_NAME).join('')
 
 /** What everyone else reads. */
 export const nameOf = ({ name, character }: Pick<Person, 'name' | 'character'>): string =>
-  (typedName(name).trim() || CHARACTER_NAMES[character]).slice(0, 14)
+  typedName(name).trim() || CHARACTER_NAMES[character]
 
 const isBelow = (value: unknown, limit: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < limit
+
+/** "Sam's", and "Lovers'" without another s. */
+export const ownerOf = (name: string): string => (name === 'Lovers' ? "Lovers'" : `${name}'s`)
 
 /** Takes what a device saved or sent and leaves nothing in it that could not have been chosen. */
 export function readPerson(from: unknown, otherwise: Person = NEWCOMER): Person {

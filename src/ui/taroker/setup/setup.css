@@ -1,4 +1,4 @@
-/* Setting up a game: six windows over a quiet starry sky, and the page each of them opens. Sizes and colours are those
+/* Setting up a game: six windows over the night sky, and the page each of them opens. Sizes and colours are those
    of design/feel/table.css. On a computer the words on a page are a little larger than elsewhere. */
 
 .taroker-setup {
@@ -9,15 +9,14 @@
   position: relative;
   height: 100%;
   overflow: hidden;
-  background: #07070f;
+  z-index: 4;
 }
-.taroker-setup > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
+/* Everything has the colours of the game it belongs to */
+.taroker-setup.g-taroker { --bg: #140d2b; --line: #5b3aa8; --frame: #6a45bd; --title: #d9c2ff; }
+.taroker-setup.g-warot { --bg: #1a090b; --line: #8a2c1a; --frame: #a8381f; --title: #ffb06a; }
+.g-taroker > .table-room > .setup { --edge: #5b3aa8; --plate: #24164c; }
+.g-warot > .table-room > .setup { --edge: #8a2c1a; --plate: #34100f; }
+.taroker-setup .setup-box { border-color: var(--frame, var(--edge)); }
 .setup {
   --edge: #3a4163; /* round buttons */
   --plate: #262a40;
@@ -107,10 +106,7 @@
   gap: calc(1.6 * var(--u));
 }
 .setup-window > span > * { flex: none; }
-.setup .portrait {
-  border-color: var(--line);
-  background: #0b0c16;
-}
+.setup .portrait { background: #0b0c16; }
 .setup-window .portrait {
   width: var(--picture);
   height: var(--picture);
@@ -205,7 +201,7 @@
 .setup-box .setup-reset { justify-self: end; }
 .setup-box h2 {
   font: calc(3.6 * var(--f)) / 1 Alagard, DotGothic, serif;
-  color: color-mix(in srgb, var(--c) 35%, #fff6e6);
+  color: var(--title, #fff6e6);
 }
 .setup-page {
   min-height: 0;
@@ -319,6 +315,33 @@
   font: calc(1.9 * var(--f)) / 1.1 Alagard, DotGothic, serif;
 }
 .setup .setup-done { align-self: center; padding: calc(1.2 * var(--f)) calc(3 * var(--f)); }
+
+/* The name of a computer player, which can be typed over */
+.setup-name {
+  display: flex;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  width: calc(17 * var(--f));
+  padding: calc(0.7 * var(--f)) calc(0.9 * var(--f));
+  background: #07070f;
+  box-shadow: inset 0 0 0 calc(0.22 * var(--u)) var(--edge);
+  cursor: text;
+}
+.setup-name:focus-within { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--paper); }
+.setup-name input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--c);
+  /* A phone zooms in on a field with letters smaller than this */
+  font: max(16px, calc(2.3 * var(--f))) / 1.1 Alagard, DotGothic, serif;
+}
+.setup-name input::placeholder { color: inherit; opacity: 1; }
+.setup-name .pixel-picture { flex: none; height: calc(1.4 * var(--f)); color: var(--dim); }
 
 /* ---------- Tarots ---------- */
 .setup.computer .tarots .setup-page { gap: calc(1.5 * var(--u)); }
