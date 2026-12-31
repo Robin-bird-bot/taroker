@@ -199,6 +199,7 @@ Online since 30 December 2026.
 
 ## Phase 10f: the gallery, your deck, more bots and your own colours
 See `docs/phases/phase-10f.md`.
+Online since 30 December 2026.
 - [x] 1. The gallery can be pressed and scrolled again, with a test in a real browser for every window of the menus
 - [x] 2. Your deck by rank while you choose a card and place perks
 - [x] 3. Warot alone against one to four bots
