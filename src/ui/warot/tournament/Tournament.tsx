@@ -73,7 +73,7 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
                   title="Choose a Tarot"
                   player={NOBODY}
                   screen={screen}
-                  arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, news: null }}
+                  arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, left: null, news: null }}
                   onArrange={sendMove}
                   onMenu={onMenu}
                   others={others}

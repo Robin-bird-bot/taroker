@@ -1,4 +1,4 @@
-import type { PlayingCard } from '../../engine/cards'
+import { RANKS, type PlayingCard } from '../../engine/cards'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
@@ -61,7 +61,8 @@ export type SeenStep =
   | { type: 'takeBack'; cards: Held[] }
   | { type: 'judge'; cards: Held[] }
   | Extract<Step, { type: 'pick' | 'first' }>
-  | { type: 'arrange'; options: Offer[] | null; attaching: SeenAttaching | null }
+  /** `left`: how many cards of each rank you still have, Ace to King. Perks go by rank. Never which cards, or in which order. */
+  | { type: 'arrange'; options: Offer[] | null; attaching: SeenAttaching | null; left: number[] }
 export interface SeenAttaching {
   perk: Perk
   tarot: TarotId
@@ -149,6 +150,15 @@ function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you:
   }
 }
 
+/**
+ * Between rounds everything a player still has is in the deck, except for what they keep in the hand after a draw both
+ * agreed on. Jokers have no rank.
+ */
+const ranksLeft = ({ deck, hand }: Player) => {
+  const cards = [...deck, ...hand].map(({ card }) => card)
+  return RANKS.map((rank) => cards.filter((card) => 'rank' in card && card.rank === rank).length)
+}
+
 function seenStep(state: WarotState, seat: Seat): SeenStep {
   const player = state.players[seat]
   const step = player.todo[0]
@@ -156,7 +166,8 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
   if (step.type === 'judge') return { type: 'judge', cards: state.players[other(seat)].deck.slice(0, JUDGED) }
   if (step.type !== 'arrange') return step
   const { options, attaching } = step
-  if (!attaching) return { type: 'arrange', options, attaching: null }
+  const left = ranksLeft(player)
+  if (!attaching) return { type: 'arrange', options, attaching: null, left }
   const { tarot, slot, asks, answers } = attaching
   const perk = loosePerk(player, attaching.perk)!
   const asked = asks[answers.length]
@@ -166,7 +177,7 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
     const given = asks.filter((other, i) => other.old === asked.old && answers[i] === 'new').length
     ask = { rank: asked.rank, old, oldIsLast: old.ranks.length - given === 1, newIsLast: ranksKept(perk, attaching).length === 1 }
   }
-  return { type: 'arrange', options, attaching: { perk, tarot, slot, ask, destroys: isDecided(attaching) ? replaced(player, attaching) : null } }
+  return { type: 'arrange', options, left, attaching: { perk, tarot, slot, ask, destroys: isDecided(attaching) ? replaced(player, attaching) : null } }
 }
 
 function handUse(state: WarotState, seat: Seat, held: Held): HeldCard['use'] {

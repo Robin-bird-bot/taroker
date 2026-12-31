@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { betweenRounds } from '../../../games/warot/rounds'
-import { warot, type WarotAction } from '../../../games/warot/rules'
+import { createGame, warot, type WarotAction } from '../../../games/warot/rules'
 import type { Offer, WarotState } from '../../../games/warot/state'
 import { act, perk, table } from '../../../games/warot/testing'
 import { screenFor, SHAPES, type Shape } from '../../table/screen'
@@ -77,11 +77,35 @@ describe('the screen for taking a card and placing perks', () => {
     expect([lost, none, state].map((each) => (dataOf(each).step as ArrangeInfo).news)).toEqual([null, null, "Ash's Judgement discarded your Queen of Cups."])
     expect(draw(state)).toContain('Judgement discarded your Queen of Cups.')
   })
+  it('has your deck by rank on every screen, dim where nothing is left', () => {
+    const state = choosing(offers)
+    const { left } = dataOf(state).step as ArrangeInfo
+    for (const shape of Object.keys(SHAPES) as Shape[]) {
+      const page = draw(state, shape)
+      expect(count(page, /class="deck-rank /g)).toBe(13)
+      expect(count(page, /class="deck-rank none/g)).toBe(left!.filter((cards) => cards === 0).length)
+      // A little card for each one, and none of them lit while nothing is picked.
+      expect(count(page, /<i><\/i>/g)).toBe(left!.reduce((sum, cards) => sum + cards))
+      expect(page).not.toContain('any-lit')
+    }
+  })
+  it('lights the rank that two perks want', () => {
+    const page = draw(act(choosing([{ perk: perk('mine 9') }]), { type: 'attach', seat: 0, perk: 'mine 9', tarot: 'justice', slot: 0 }))
+    expect(count(page, /class="deck-rank (none )? ?lit/g)).toBe(1)
+    expect(page).toMatch(/lit" role="img" aria-label="9: 0"/)
+  })
+  it('leaves your deck out where Tarots are only looked at, and before the first round', () => {
+    const { players } = dataOf(choosing(null, ['mine 6']))
+    expect(renderToStaticMarkup(<PerkScreen title="Your Tarots" player={players.you} screen={SCREENS.computer} onClose={() => {}} />)).not.toContain('deck-rank')
+    const start = createGame(['You', 'Ash'], 3)
+    expect(dataOf(start).step).toMatchObject({ title: 'Choose a Tarot', left: null })
+    expect(draw(start)).not.toContain('deck-rank')
+  })
   it('has large slots, also for three of them, that never lie over each other', () => {
     for (const shape of Object.keys(SHAPES) as Shape[]) {
       for (const tarots of [1, 2, 3, 4]) {
         for (const options of [0, 3, 5]) {
-          const sizes = sizesFor(shape, tarots, options, false)
+          const sizes = sizesFor(shape, tarots, options, 0)
           for (const slots of [1, 2, 3]) expect(slotWidth(sizes, slots) * slots + 1.1 * (slots - 1)).toBeLessThanOrEqual(sizes.place + 0.001)
           expect(slotWidth(sizes, 1)).toBe(sizes.slot)
           expect(sizes.slot / sizes.tarot).toBeGreaterThan(0.5)

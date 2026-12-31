@@ -67,6 +67,6 @@
   --bubble: calc(4.8 * var(--u));
   right: calc(17 * var(--u));
   top: calc(2.4 * var(--u));
-  gap: calc(2.8 * var(--u));
+  gap: calc(1.6 * var(--u));
 }
 .upright .crowd .portrait { --size: calc(4.8 * var(--u)); }

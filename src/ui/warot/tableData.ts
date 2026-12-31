@@ -141,6 +141,8 @@ export interface ArrangeInfo {
   options: OfferInfo[] | null
   attaching: Attaching | null
   mustDelete: boolean
+  /** How many cards of each rank you still have, Ace to King. Null before the first round, when nobody has lost any. */
+  left: number[] | null
   /** What the other player did to you meanwhile. */
   news: string | null
 }
@@ -477,7 +479,7 @@ const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, it
 function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
   switch (step.type) {
     case 'pick':
-      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, news: null }
+      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, left: null, news: null }
     case 'takeBack': {
       const strong = (held: Held) => ('rank' in held.card ? ORDER.indexOf(held.card.rank) : -1)
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
@@ -491,6 +493,7 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
         title: step.options ? 'Choose one' : 'Tarots and perks',
         options: step.options ? step.options.map(offerInfo) : null,
         mustDelete: view.players[view.you].tarots.length > MOST_TAROTS,
+        left: step.left,
         news: judgement(view),
       }
       if (!attaching) return { ...shared, attaching: null }

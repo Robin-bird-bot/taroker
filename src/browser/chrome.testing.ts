@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build, preview } from 'vite'
@@ -37,6 +37,8 @@ export async function openChrome() {
   if (!path) throw new Error('This test needs Google Chrome. Install it, or put the path to it in the variable CHROME.')
   const profile = mkdtempSync(join(tmpdir(), 'taroker-chrome-'))
   const chrome = spawn(path, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  // Also when a test is cut short.
+  process.once('exit', () => chrome.kill())
   const line = await new Promise<string>((found, failed) => {
     let said = ''
     chrome.stderr.on('data', (data) => {
@@ -127,9 +129,14 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
   }
   return {
     run, until,
+    go: (address: string) => send('Page.navigate', { url: address }),
     async open(address: string) {
       await send('Page.navigate', { url: address })
       await until(`location.href.startsWith('http') && document.readyState === 'complete' && document.querySelector('#root > *')`, 'the page is there')
+    },
+    /** Keeps what it looks like. */
+    async picture(path: string, clip?: object) {
+      writeFileSync(path, (await send('Page.captureScreenshot', { format: path.endsWith('png') ? 'png' : 'jpeg', ...(clip && { clip, captureBeyondViewport: true }) })).data, 'base64')
     },
     async press(selector: string) {
       const { x, y } = await spot(selector)

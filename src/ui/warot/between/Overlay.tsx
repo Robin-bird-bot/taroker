@@ -25,7 +25,7 @@ export function Overlay({ label, screen, className = '', onMenu, others = [], on
     <div
       ref={box}
       className={`overlay ${screen.shape} ${className}`}
-      style={{ '--u': `${screen.u}px`, '--f': `${screen.f}px` } as CSSProperties}
+      style={{ '--u': `${screen.u}px`, '--f': `${screen.f}px`, '--others': others.length } as CSSProperties}
       role="dialog"
       aria-modal="true"
       aria-label={label}

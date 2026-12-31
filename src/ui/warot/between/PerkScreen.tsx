@@ -14,6 +14,7 @@ import { PerkCard } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
 import type { ArrangeInfo, TablePlayer, UseInfo } from '../tableData'
 import { blowUp, burnOthers, comeUp, flyToShelf, turnUp, useSliding, useSparks } from './arrivals'
+import { DeckByRank } from './DeckByRank'
 import { asChosen, fitsEmpty, isSame, thingAt, type Chosen } from './chosen'
 import { Caption, Overlay } from './Overlay'
 import { about, inUnits, Mark, OwnTarots } from './OwnTarots'
@@ -46,7 +47,7 @@ interface Props {
  */
 export function PerkScreen({ title, player: { tarots, spare }, screen, arranging, onArrange, uses = [], onUse, onClose, onMenu, others }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const { options, attaching, mustDelete, news } = arranging ?? { options: null, attaching: null, mustDelete: false, news: null }
+  const { options, attaching, mustDelete, left, news } = arranging ?? { options: null, attaching: null, mustDelete: false, left: null, news: null }
   const things = { tarots, spare, options: options ?? [] }
   const isChoosing = options !== null
   const count = things.options.length
@@ -58,7 +59,13 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
   const [pointed, setPointed] = useState<Chosen | null>(null)
   const [isDeleting, setDeleting] = useState(false)
   const isBusy = isChoosing && (turned < count || isTaking)
-  useFit(box, screen, [count, tarots.length, spare.length, !attaching?.ask].join())
+  /** The little cards of your deck pop in once, when the screen opens. */
+  const [isNew, setNew] = useState(() => level() > 0)
+  useEffect(() => {
+    const timer = setTimeout(() => setNew(false), 900)
+    return () => clearTimeout(timer)
+  }, [])
+  useFit(box, screen, [count, tarots.length, spare.length, !attaching?.ask, !left].join())
   useSparks(box, tarots)
   const remember = useSliding(box, isChoosing)
   const cards = () => [...box.current!.querySelectorAll<HTMLElement>('.option')]
@@ -153,6 +160,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
     return (
       <Overlay label={title} screen={screen} onEscape={escape} onMenu={onMenu}>
         <h2>Which perk keeps the {allOf([rank as PerkInfo['ranks'][number]])}?</h2>
+        {left && <DeckByRank left={left} lit={[rank]} isNew={isNew} />}
         <div className="versus" style={{ '--wide': VERSUS[screen.shape] } as CSSProperties}>
           {([['old', old, ifOld], ['new', added, ifNew]] as const).map(([keep, each, then]) => (
             <button
@@ -178,7 +186,8 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
     )
   }
 
-  const said = (isBusy ? null : thingAt(pointed, things)) ?? thing
+  const over = isBusy ? null : thingAt(pointed, things)
+  const said = over ?? thing
   const question = attaching?.destroys
     ? { text: `This destroys ${perkTitle(attaching.destroys)}.`, yes: 'Attach', go: () => onArrange?.({ type: 'confirm' }) }
     : isDeleting && thing
@@ -186,12 +195,12 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
       : null
   const use = arranging ? undefined : uses.find(({ id }) => id === tarot?.id)
   const isEmpty = tarots.length + spare.length === 0
-  const sizes = sizesFor(screen.shape, tarots.length, count, isEmpty)
+  const sizes = sizesFor(screen.shape, tarots.length, count, spare.length)
   return (
     <Overlay
       label={title}
       screen={screen}
-      className={`perk-screen ${isChoosing ? 'choosing' : ''}`}
+      className={`perk-screen ${isChoosing ? 'choosing' : ''} ${left ? 'with-deck' : ''} ${tarots.length > 3 || count > 3 ? 'is-full' : ''}`}
       onMenu={onMenu}
       others={others}
       onEscape={escape}
@@ -244,6 +253,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
         )}
         {!(isChoosing && isEmpty) && <OwnTarots tarots={tarots} spare={spare} sizes={sizes} chosen={chosen} trying={question || isBusy ? null : loose} hasMarks={!!arranging && !isBusy} onChoose={choose} />}
       </div>
+      {left && <DeckByRank left={left} lit={isTaking ? [] : ((over?.perk ?? thing?.perk)?.ranks ?? [])} isNew={isNew} />}
       <Caption {...(question ? { text: question.text } : said ? { title: offerTitle(said), text: offerText(said) } : { text: news ?? undefined })} />
       <div className="overlay-buttons">
         {question ? (

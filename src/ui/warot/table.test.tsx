@@ -338,7 +338,8 @@ describe('what stays hidden on the Warot table', () => {
     return {
       ...state,
       players: [
-        { ...me, deck: me.deck.map(other) },
+        // While you place perks you may know how many cards of each rank are left, but not their order or their suits.
+        { ...me, deck: me.todo[0]?.type === 'arrange' ? me.deck.map((held) => ({ ...held, card: 'rank' in held.card ? { rank: held.card.rank, suit: 'wands' as const } : held.card })).reverse() : me.deck.map(other) },
         {
           ...them,
           deck: seesDeck ? them.deck : them.deck.map(other),
