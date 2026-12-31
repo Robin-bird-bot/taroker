@@ -3,22 +3,26 @@ import { TAROTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { warot } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
+import type { TournamentView } from '../../games/warot/tournament'
 import type { WarotView } from '../../games/warot/view'
 import { asset } from '../assets'
 import { useDeckImages } from '../cards/looks'
+import { Alone } from '../door/Alone'
 import { fetchPictures } from '../feel/shapes'
-import { goOnFromResult, sayReady, sendMove, type OnTable } from '../online'
-import { goBack } from '../router'
+import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
+import { go, goBack, goOn as goOnTo, type Route } from '../router'
 import { sitAlone } from '../table/people'
 import { placingTime, thinkingTime } from '../table/think'
 import { tarotInfo } from './info'
 import { fetchArt } from './pieces/art'
 import { TarotCard } from './pieces/TarotCard'
+import { newOpponents } from './opponents'
 import { Playing, type Rest } from './Playing'
 import { Shown } from './Shown'
 import type { WarotSource } from './source'
 import { isTournament } from './tournament/boardData'
-import { Tournament } from './tournament/Tournament'
+import * as alone from './tournament/store'
+import { Tournament, type TournamentSource } from './tournament/Tournament'
 import { act, arrangeHand, botMove, goOn, newGame, RIVAL, useWarot, YOU } from './store'
 import './warot.css'
 import '../feel/tarots.css'
@@ -36,24 +40,30 @@ function usePictures() {
 
 // ---------- On this device ----------
 
-export function WarotGame() {
+const TABLE: Route = { screen: 'play', game: 'warot', setup: 'all' }
+const MENU: Route = { screen: 'game', game: 'warot' }
+/** Back to the table with new computer players. The game that is going on waits until the new one begins. */
+const toTable = () => {
+  newOpponents()
+  go(TABLE)
+}
+
+/** `isSetup`: the table for a new game is open, and nothing has begun yet. */
+export function WarotGame({ isSetup }: { isSetup: boolean }) {
   const game = useWarot()
-  useState(() => sitAlone('warot'))
-  useEffect(() => {
-    if (!game) newGame()
-  }, [game])
+  const tournament = alone.useTournament()
   usePictures()
+  if (isSetup || (!game && !tournament)) return <Alone />
   return (
-    game && (
-      <>
-        <OnThisDevice key={game.id} state={game.state} order={game.order} haveMet={game.haveMet} />
-        <Wardrobe />
-      </>
-    )
+    <>
+      {tournament ? <TournamentHere key={`many ${tournament.id}`} {...tournament} /> : <OnThisDevice key={game!.id} state={game!.state} order={game!.order} haveMet={game!.haveMet} />}
+      <Wardrobe />
+    </>
   )
 }
 
 function OnThisDevice({ state, order, haveMet }: { state: WarotState; order: string[]; haveMet: boolean }) {
+  useState(() => sitAlone('warot'))
   const view = useMemo(() => warot.viewFor(state, YOU), [state])
   const source: WarotSource = {
     view, order, act,
@@ -62,10 +72,38 @@ function OnThisDevice({ state, order, haveMet }: { state: WarotState; order: str
     next: () => newGame(),
     ready: !haveMet || state.phase === 'roundEnd' ? [false, true] : null,
     goOn,
-    newGame: () => newGame(),
-    leave: () => goBack({ screen: 'game', game: 'warot' }),
+    newGame: toTable,
+    leave: () => goBack(MENU),
   }
   return <Playing source={source} others={(rest) => <Bot state={state} view={view} {...rest} />} />
+}
+
+function TournamentHere({ view, hand }: alone.AloneTournament) {
+  useState(alone.openTournament)
+  useEffect(() => {
+    alone.openTournament()
+    return alone.closeTournament
+  }, [])
+  const source: TournamentSource = {
+    view,
+    act: alone.act,
+    watch: alone.lookInto,
+    next: () => {
+      newOpponents()
+      goOnTo(TABLE)
+    },
+    waits: true,
+    hand: { order: hand.round === view.round ? hand.order : [], arrange: alone.arrangeHand },
+    newGame: toTable,
+    leave: () => goBack(MENU),
+    others: (rest) => <Telling {...rest} />,
+  }
+  return <Tournament source={source} />
+}
+/** Tells the computer players what is going on at the table. */
+function Telling({ isBusy, isCovered }: Rest) {
+  useEffect(() => alone.report({ isBusy, isCovered }), [isBusy, isCovered])
+  return null
 }
 
 const placed = (view: WarotView, seat: number) => view.players[seat].lanes.filter(Boolean).length
@@ -91,10 +129,24 @@ export function WarotInRoom({ table, onLeave }: { table: OnTable; onLeave: () =>
   usePictures()
   return (
     <>
-      {isTournament(table.sight.view) ? <Tournament key={table.id} table={table} onLeave={onLeave} /> : <FromRoom key={table.id} table={table} onLeave={onLeave} />}
+      {isTournament(table.sight.view) ? <TournamentFromRoom key={table.id} table={table} onLeave={onLeave} /> : <FromRoom key={table.id} table={table} onLeave={onLeave} />}
       <Wardrobe />
     </>
   )
+}
+
+function TournamentFromRoom({ table: { sight }, onLeave }: { table: OnTable; onLeave: () => void }) {
+  const source: TournamentSource = {
+    view: sight.view as unknown as TournamentView,
+    act: sendMove,
+    watch: (round) => void say({ type: 'watch', round }),
+    next: goOnFromResult,
+    waits: false,
+    newGame: null,
+    leave: onLeave,
+    others: ({ isBusy }) => <Shown sight={sight} isBusy={isBusy} />,
+  }
+  return <Tournament source={source} />
 }
 
 function FromRoom({ table: { sight, news }, onLeave }: { table: OnTable; onLeave: () => void }) {

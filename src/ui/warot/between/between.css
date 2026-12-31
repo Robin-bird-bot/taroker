@@ -276,6 +276,12 @@
   font-size: calc(2.9 * var(--f));
   text-align: left;
 }
+/* Four of them leave no room for that, so it comes below */
+.overlay.upright.crowded h2 {
+  align-self: center;
+  max-width: none;
+  margin: calc(6.6 * var(--u)) 0 0;
+}
 .overlay.upright.perk-screen .caption { height: calc(11.4 * var(--f)); }
 .overlay.upright .caption .long { font-size: calc(1.55 * var(--f)); }
 .overlay.upright .caption .longest { font-size: calc(1.4 * var(--f)); }

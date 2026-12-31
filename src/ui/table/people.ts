@@ -23,14 +23,14 @@ export interface Local extends Person {
 
 const KEY = 'taroker.people'
 const KEY_SEATED = 'taroker.seated'
-function read(key: string): string | null {
+export function read(key: string): string | null {
   try {
     return localStorage.getItem(key)
   } catch {
     return null
   }
 }
-function write(key: string, value: unknown) {
+export function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
@@ -132,16 +132,16 @@ function seat(which: Game, people: Person[]) {
   seated[which] = people
   write(KEY_SEATED, seated)
 }
-/** Who plays against you in a new game: in Taroker the computer players of the setup, in Warot somebody new in a new colour. */
-export function seatComputers(which: Game) {
+/** Somebody new to play against, with a character and a colour that none of these have. */
+export function anyOpponent(taken: readonly Person[]): Person {
+  const colors = COLOR_NAMES.map((_, color) => color).filter((color) => !taken.some((each) => each.color === color))
+  return computerPlayer(anyCharacter(Math.random(), taken.map(({ character }) => character)), colors[Math.floor(Math.random() * colors.length)])
+}
+/** Who plays against you in a new game: in Taroker the computer players of the setup, in Warot those at the table, or one who is new. */
+export function seatComputers(which: Game, those?: Person[]) {
   game = which
   if (which === 'taroker') seat(which, mine.slice(1).map(({ isChosen, ...person }) => person))
-  else {
-    const [last] = seated.warot ?? []
-    const colors = COLOR_NAMES.map((_, color) => color).filter((color) => color !== mine[0].color && color !== last?.color)
-    const character = anyCharacter(Math.random(), [mine[0].character, ...(last ? [last.character] : [])])
-    seat(which, [computerPlayer(character, colors[Math.floor(Math.random() * colors.length)])])
-  }
+  else seat(which, those ?? [anyOpponent([mine[0], ...(seated.warot ?? []).slice(0, 1)])])
   tell()
 }
 /** This game is on the table now. */
@@ -152,6 +152,8 @@ export function sitAlone(which: Game) {
 }
 const atHome = (): Person[] => settle([mine[0], ...(seated[game] ?? mine.slice(1))])
 let alone = atHome()
+/** You and the computer players of the game on this device, as guests at a table. */
+export const guestsHere = (): Guest[] => alone.map((person, i) => ({ ...person, away: null, isComputer: i > 0 }))
 
 /** In a tournament, on the seat behind everybody else's. */
 export const THE_REAPER: Guest = { ...REAPER, away: null, isComputer: true }

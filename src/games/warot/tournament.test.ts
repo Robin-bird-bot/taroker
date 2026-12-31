@@ -6,7 +6,7 @@ import { DECK_SIZE, MAX_TAROTS, TAROT_IDS, withPlayer, type Perk, type PerkId, t
 import { pairKey, pairUp, type Pair, type Pairs, type Past } from './pairs'
 import { newReaper } from './reaper'
 import { cardsLeft } from './rounds'
-import { createTournament, duelOf, reaperSeat, tournament, type TournamentAction, type TournamentState } from './tournament'
+import { createTournament, duelOf, reaperSeat, roundId, tournament, type TournamentAction, type TournamentState } from './tournament'
 import { playBotTournament } from './tournamentBots'
 import { table } from './testing'
 
@@ -20,7 +20,7 @@ const why = (state: TournamentState, action: TournamentAction) => {
   const result = tournament.applyAction(state, action)
   return result.ok ? 'allowed' : result.reason
 }
-const NAMES = ['Ann', 'Ben', 'Cid', 'Dee']
+const NAMES = ['Ann', 'Ben', 'Cid', 'Dee', 'Alex']
 const everyone = (state: TournamentState, type: 'meet' | 'nextRound') => act(state, ...tournament.waitingFor(state).map((seat): TournamentAction => ({ type, seat })))
 /** Everyone has picked a Tarot, and the first pairs stand head to head. */
 const begun = (players: number, seed = 5) => act(createTournament(NAMES.slice(0, players), seed), ...NAMES.slice(0, players).map((_, seat): TournamentAction => ({ type: 'pick', seat, option: 0 })))
@@ -94,6 +94,27 @@ describe('who meets whom', () => {
     const three = [{ pairs: [[0, 1]], odd: 2 }, { pairs: [[0, 2]], odd: 1 }, { pairs: [[1, 2]], odd: 0 }]
     expect(rounds([0, 1, 2], 6)).toEqual([...three, ...three])
   })
+  it('three, four and five players: after enough rounds everybody has met everybody equally often and faced the Reaper equally often, never the same twice in a row', () => {
+    // So many rounds until it begins again.
+    for (const [count, cycle] of [[3, 3], [4, 3], [5, 5]]) {
+      const seats = Array.from({ length: count }, (_, seat) => seat)
+      const all = rounds(seats, cycle * 4, { met: {}, faced: seats.map(() => 0), last: { pairs: [], odd: null } })
+      all.forEach(({ pairs, odd }, i) => {
+        // Nobody is left out, and nobody is there twice.
+        expect([...pairs.flat(), ...(odd === null ? [] : [odd])].sort()).toEqual(seats)
+        const last = all[i - 1]
+        if (!last) return
+        expect(pairs.map(pairKey).filter((pair) => last.pairs.map(pairKey).includes(pair))).toEqual([])
+        if (odd !== null) expect(odd).not.toBe(last.odd)
+      })
+      for (let times = 1; times <= 4; times++) {
+        const until = all.slice(0, cycle * times)
+        const met = until.flatMap(({ pairs }) => pairs.map(pairKey))
+        for (const one of seats) for (const two of seats.slice(one + 1)) expect(met.filter((pair) => pair === pairKey([one, two]))).toHaveLength(times)
+        for (const seat of seats) expect(until.filter(({ odd }) => odd === seat)).toHaveLength(count % 2 ? times : 0)
+      }
+    }
+  })
   it('with somebody out, whoever has faced the Reaper least often faces him, and those who have met least often meet', () => {
     // Four rounds with four players, and then the second one is out. 1 and 2 have met twice by then.
     let past = nobody
@@ -107,7 +128,7 @@ describe('who meets whom', () => {
 
 describe('a tournament', () => {
   it('begins with a Tarot for everyone, picked at the same time. Then the first pairs meet', () => {
-    const start = createTournament(NAMES, 5)
+    const start = createTournament(NAMES.slice(0, 4), 5)
     expect(tournament.waitingFor(start)).toEqual([0, 1, 2, 3])
     for (const seat of [0, 1, 2, 3]) expect(tournament.viewFor(start, seat)).toMatchObject({ stage: 'tarot', round: 0, duel: null, options: [{}, {}, {}] })
     const [first, second] = [act(start, { type: 'pick', seat: 2, option: 1 }), begun(4)]
@@ -118,6 +139,14 @@ describe('a tournament', () => {
     expect(why(first, { type: 'pick', seat: 2, option: 1 })).toBe('Not everyone has a Tarot yet.')
     expect(second).toMatchObject({ phase: 'rounds', round: 1, duels: [{ seats: [0, 1] }, { seats: [2, 3] }] })
     expect(begun(3)).toMatchObject({ round: 1, duels: [{ seats: [0, 1] }, { seats: [2, 3] }] })
+  })
+
+  it('five players: two rounds between them and one against the Reaper at the same time', () => {
+    const state = begun(5)
+    expect(state.duels.map(({ seats }) => seats)).toEqual([[0, 1], [2, 3], [4, reaperSeat(state)]])
+    // No two perks can ever have the same key.
+    const ids = [1, 2, 3].flatMap((round) => [0, 1, 2].map((at) => roundId(round, at)))
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('a round begins when both of the two are ready, whatever the others do', () => {
@@ -353,7 +382,7 @@ describe('the Reaper', () => {
 it('whole tournaments between computer players all finish, and nothing is wrong on the way', { timeout: 60_000 }, () => {
   const seen = { champions: new Set<number | null>(), outEarly: 0 }
   for (let seed = 1; seed <= 60; seed++) {
-    const players = 3 + (seed % 2)
+    const players = 3 + (seed % 3)
     let round = 0
     const end = playBotTournament(players, seed * 7919, (state) => {
       for (const [seat, { player }] of state.entrants.entries()) {
@@ -376,6 +405,6 @@ it('whole tournaments between computer players all finish, and nothing is wrong 
     const left = tournament.viewFor(end, 0).rows.flatMap(({ cards }, seat) => (cards > 0 ? [seat] : []))
     expect(left).toEqual(end.champion === null ? [] : [end.champion])
   }
-  expect([...seen.champions].filter((seat) => seat !== null).sort()).toEqual([0, 1, 2, 3])
+  expect([...seen.champions].filter((seat) => seat !== null).sort()).toEqual([0, 1, 2, 3, 4])
   expect(seen.outEarly).toBeGreaterThan(0)
 })

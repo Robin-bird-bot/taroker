@@ -80,10 +80,37 @@ async function tables(tab: Tab, game: Game) {
   await tab.press('.setup-back')
   await at(tab, `#/game/${game}`)
 }
+/** The table for a game of Warot alone: one more computer player, one less, another character for yourself, and Start. */
+async function alone(tab: Tab) {
+  const seats = (count: number) => tab.until(`document.querySelectorAll('.room-seat:not(.add)').length === ${count}`, `there are ${count} at the table`)
+  await tab.press('.menu-card')
+  await at(tab, '#/play/warot/setup')
+  await seats(2)
+  for (const count of [3, 4, 5]) {
+    await tab.press('.room-seat.add button')
+    await seats(count)
+  }
+  await tab.until(`!document.querySelector('.room-seat.add')`, 'nobody else can come')
+  await tab.press('.room-seat:nth-child(3) .room-remove')
+  await seats(4)
+  await tab.press('.room-seat:first-child .room-you')
+  await tab.press('.who-all button:nth-child(5)')
+  await tab.press('.setup-back')
+  await seats(4)
+  await tab.press('.room-start')
+  await tab.until(`document.querySelectorAll('.crowd li').length === 3`, 'a tournament of four begins')
+  await tab.press('.overlay-menu')
+  await tab.press('.menu-panel button:nth-of-type(4)')
+  await at(tab, '#/game/warot')
+  // It is still there.
+  await tab.press('.menu-card')
+  await tab.press('.leave-panel .go')
+  await tab.until(`document.querySelectorAll('.crowd li').length === 3`, 'the tournament goes on')
+}
 /** Into a game and out again, on the same page, so that whatever the game leaves behind is still there. */
 async function afterGame(tab: Tab, game: Game) {
   await tab.press('.menu-card')
-  if (game === 'taroker') await tab.press('.setup-window.ready')
+  await tab.press(game === 'taroker' ? '.setup-window.ready' : '.room-start')
   await tab.until(`document.querySelector('.${game}-table')`, 'the game starts')
   await tab.run(`new Promise((done) => setTimeout(done, 1500))`)
   await tab.run(`location.hash = '#/game/${game}'`)
@@ -110,5 +137,15 @@ describe.concurrent.each(SIZES)('on %s', (_, size) => {
         await tab.close()
       }
     })
+  })
+  it.concurrent('the table for a game of Warot alone', { timeout: 30_000 }, async () => {
+    const tab = await chrome.newTab(size)
+    try {
+      await tab.open(`${site.address}#/game/warot`)
+      await alone(tab)
+      expect(tab.errors).toEqual([])
+    } finally {
+      await tab.close()
+    }
   })
 })

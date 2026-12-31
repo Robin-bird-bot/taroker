@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { chooseMove, newMemory, watch, type Memory } from '../../games/warot/bots'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
-import { nameOf } from '../../engine/people'
+import { nameOf, type Person } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
 import { personAt, seatComputers } from '../table/people'
 
@@ -43,8 +43,9 @@ function set(next: Table | null) {
   listeners.forEach((listener) => listener())
 }
 
-export function newGame(seed = Math.floor(Math.random() * 2 ** 32)) {
-  seatComputers('warot')
+/** Against the one who sits at the table, or against somebody new. */
+export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[]) {
+  seatComputers('warot', opponents)
   set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed), memory: newMemory(seed ^ 0x5eed), order: [], haveMet: false, id: ++games })
 }
 /** On from the head to head: to the first Tarots, or to what comes after a round. */

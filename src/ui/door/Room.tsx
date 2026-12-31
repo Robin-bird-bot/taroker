@@ -1,19 +1,18 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GAME_INFO, type Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { ONLINE } from '../../online/games'
-import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews, type RoomSeat } from '../../online/messages'
+import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews } from '../../online/messages'
 import type { GameSettings } from '../../games/taroker/settings'
-import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { REFUSALS, say, takeOver, useOnline, type Online, type OnTable } from '../online'
 import { askFirst, go, goBack, goOn, type RoomPage } from '../router'
-import { COLORS, useMyPeople } from '../table/people'
+import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
-import { Portrait, Sitter } from '../table/Portrait'
+import { Portrait } from '../table/Portrait'
 import { LeaveQuestion } from '../table/LeaveQuestion'
 import { Reconnecting } from '../table/Reconnecting'
-import { screenFor, type Screen, type Shape } from '../table/screen'
+import { screenFor, type Screen } from '../table/screen'
 import { useStayAwake } from './stayAwake'
 import { chooseFor } from '../taroker/setup/chosen'
 import { Setup } from '../taroker/setup/Setup'
@@ -22,12 +21,11 @@ import { isOutOf } from '../warot/tournament/boardData'
 import { WarotInRoom } from '../warot/WarotGame'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
+import { AddSeat, GAME_COLORS, isShort, Seat, tallIn } from './Seats'
 import { becauseOf } from './Tables'
 import { You } from './You'
 
-export const GAME_COLORS: Record<Game, string> = { taroker: '#6f8fe8', warot: '#d9554a' }
 const GREEN = '#3fc79a'
-
 
 /** Everything at the address of a table: the way in, the table itself, what can be opened at it, and its games. */
 export function Room({ id, page }: { id: string; page?: RoomPage }) {
@@ -145,20 +143,15 @@ function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: n
             key={`${i} ${seat.kind}`}
             seat={seat}
             place={i}
-            screen={screen}
+            u={screen.u}
+            tall={tallIn(screen)}
             isHost={i === host}
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
             onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && sound.drop() : undefined}
           />
         ))}
-        {isHost && seats.length < most && (
-          <li className="room-seat add">
-            <button onClick={() => say({ type: 'seat', change: 'add' }) && sound.pick(4)} aria-label="Add a computer player">
-              +
-            </button>
-          </li>
-        )}
+        {isHost && seats.length < most && <AddSeat onAdd={() => say({ type: 'seat', change: 'add' }) && sound.pick(4)} />}
       </ul>
       <div className="room-watchers">
         <PixelPicture name="eye" label="Watching" />
@@ -291,47 +284,6 @@ function HostPassword({ password }: { password: string }) {
         enterKeyHint="done"
       />
     </label>
-  )
-}
-
-/** How high everyone at the table is, in u. */
-const TALL: Record<Shape, number> = { computer: 23.3, sideways: 15.6, upright: 18.2 }
-/** A browser's bars leave an upright phone less high than it is. Then everything moves closer together, so that Start stays in sight. */
-const isShort = ({ shape, height }: Screen) => shape === 'upright' && height < 116
-const tallIn = (screen: Screen) => (isShort(screen) ? Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 60.8) / 2)) : TALL[screen.shape])
-
-function Seat({ seat, place, screen, isHost, isNew, onYou, onRemove }: { seat: RoomSeat; place: number; screen: Screen; isHost: boolean; isNew: boolean; onYou?: () => void; onRemove?: () => void }) {
-  const { person, kind, away } = seat
-  const box = useRef<HTMLLIElement>(null)
-  useLayoutEffect(() => {
-    if (!isNew) return
-    sound.pick(6)
-    if (level()) move(box.current!, [{ translate: '0 30%', opacity: 0 }, { translate: '0 0', opacity: 1 }], 220, { easing: 'steps(6)' })
-    // Only for whoever has just come.
-  }, [])
-  const name = nameOf(person)
-  const sitter = <Sitter person={person} tall={tallIn(screen)} u={screen.u} place={place} />
-  return (
-    <li ref={box} className={`room-seat ${kind} ${away ? 'away' : ''}`} style={{ '--c': COLORS[person.color] } as CSSProperties}>
-      {onYou ? (
-        <button className="room-you" onClick={onYou} aria-label="Change your name and character">
-          {sitter}
-        </button>
-      ) : (
-        <span className="room-you">{sitter}</span>
-      )}
-      <b>
-        {isHost && <PixelPicture name="crown" label="Host" />}
-        {kind === 'computer' && <PixelPicture name="chip" label="Computer player" />}
-        {away && <PixelPicture name="plug" label="No connection" />}
-        {name}
-      </b>
-      {onRemove && (
-        <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>
-          –
-        </button>
-      )}
-    </li>
   )
 }
 

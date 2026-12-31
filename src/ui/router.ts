@@ -22,7 +22,7 @@ export type Route =
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
   | { screen: 'settings' | 'shop'; game: Game }
-  /** With `setup`, Taroker's settings for a new game: all windows, or the page of one of them. */
+  /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot. */
   | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
   /** A table with others has an address of its own, `/t/m4kq7wd2xv`, which is what its link and its QR code lead to. `page` is what is open in it. */
@@ -37,7 +37,7 @@ export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
   if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop') && isGame(game)) return { screen, game }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
-  if (screen === 'play' && isGame(game)) return game === 'taroker' && set === 'setup' ? { screen, game, setup: SETUP_PAGES.find((page) => page === card) ?? 'all' } : { screen, game }
+  if (screen === 'play' && isGame(game)) return set === 'setup' ? { screen, game, setup: (game === 'taroker' && SETUP_PAGES.find((page) => page === card)) || 'all' } : { screen, game }
   if (screen === 'cards' && isGame(game)) return { screen, game, set: CARD_SETS[game].find((each) => each === set) ?? 'tarots', ...(card ? { card } : {}) }
   return { screen: 'menu' }
 }

@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { nameOf } from '../../../engine/people'
 import { WATCHER } from '../../../engine/turns'
 import type { TournamentView } from '../../../games/warot/tournament'
 import type { WarotView } from '../../../games/warot/view'
 import { useMusic } from '../../feel/music'
 import { lasting, level } from '../../feel/run'
-import { goOnFromResult, say, sendMove, type OnTable } from '../../online'
 import { useEveryone } from '../../table/people'
 import { PerkScreen } from '../between/PerkScreen'
 import { offerInfo } from '../info'
 import type { Other } from '../pieces/Doing'
-import { Playing } from '../Playing'
-import { Shown } from '../Shown'
+import { Playing, type Rest } from '../Playing'
 import type { WarotSource } from '../source'
 import type { WarotScene } from '../tableData'
 import { Board } from './Board'
@@ -22,14 +20,32 @@ import { Space } from './Space'
 const SLIDING = 520
 const NOBODY = { tarots: [], spare: [] }
 
-const watch = (round: number | null) => void say({ type: 'watch', round })
+/** Where a tournament comes from: this device, or a room. Like `WarotSource`, for everything around the rounds as well. */
+export interface TournamentSource {
+  view: TournamentView
+  /** Sends a move of yours. False if it is not allowed, or cannot be done right now. */
+  act: (action: { type: string }) => boolean
+  /** Looks into a round of two others, by its `roundId`, or away again. */
+  watch: (round: number | null) => void
+  /** On from the board when it is over. */
+  next: () => void
+  /** Whether the others wait while something covers the table. */
+  waits: boolean
+  /** How you keep your hand, where that is remembered. Otherwise it is only for as long as the round is on the screen. */
+  hand?: { order: string[]; arrange: (order: string[]) => void }
+  /** Null where only the whole room can begin another one. */
+  newGame: (() => void) | null
+  leave: () => void
+  /** Is told what is going on here. */
+  others: (rest: Rest) => ReactNode
+}
 
 /**
- * A tournament for three or four players: your first Tarot, and then the board and an ordinary round for two by turns.
- * What comes next is always what the room says. Only the clicks on from the board are this device's own.
+ * A tournament for three to five players: your first Tarot, and then the board and an ordinary round for two by turns.
+ * What comes next is always what the source says. Only the clicks on from the board are this screen's own.
  */
-export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLeave: () => void }) {
-  const view = sight.view as unknown as TournamentView
+export function Tournament({ source }: { source: TournamentSource }) {
+  const { view, act, watch } = source
   const { stage, round, ready, options } = view
   useMusic('table-warot')
   // Most of what happens is in the other round. Your own table must not notice that.
@@ -56,16 +72,16 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
   const isPlaying = duel !== null && !watched && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd))
 
   const goOn = () => {
-    if (stage === 'over') return goOnFromResult()
+    if (stage === 'over') return source.next()
     setMet(round)
     setSliding(level() > 0)
   }
-  if (watched) return <Watched key={`${round} ${view.seats}`} view={{ ...watched, records }} sight={sight} />
+  if (watched) return <Watched key={`${round} ${view.seats}`} view={{ ...watched, records }} source={source} />
   return (
     <>
-      {isPlaying && <Round key={round} view={duel} ready={ready} sight={sight} others={others} onEnd={() => (stage === 'over' ? setSeenEnd(true) : sendMove({ type: 'nextRound' }))} onLeave={onLeave} />}
+      {isPlaying && <Round key={round} view={duel} ready={ready} source={source} others={others} onEnd={() => (stage === 'over' ? setSeenEnd(true) : act({ type: 'nextRound' }))} />}
       {(!isPlaying || isSliding) && (
-        <Space isLeft={isPlaying} onLeave={onLeave}>
+        <Space isLeft={isPlaying} onNewGame={source.newGame ?? undefined} onLeave={source.leave}>
           {(screen, onMenu, isCovered) =>
             options ? (
               <>
@@ -74,14 +90,14 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
                   player={NOBODY}
                   screen={screen}
                   arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, left: null, news: null }}
-                  onArrange={sendMove}
+                  onArrange={act}
                   onMenu={onMenu}
                   others={others}
                 />
-                <Shown sight={sight} isBusy={false} />
+                {source.others({ isBusy: false, isCovered })}
               </>
             ) : (
-              <Board view={view} sight={sight} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onWatch={watch} onMenu={view.you === WATCHER ? onLeave : onMenu} />
+              <Board view={view} others={source.others} screen={screen} last={last} isCovered={isCovered} isLeft={isPlaying} onGoOn={goOn} onWatch={watch} onMenu={view.you === WATCHER ? source.leave : onMenu} />
             )
           }
         </Space>
@@ -91,28 +107,27 @@ export function Tournament({ table: { sight }, onLeave }: { table: OnTable; onLe
 }
 
 /** A round between two others, on the same table, but with nobody's hand. The board comes back by itself when it is over. */
-function Watched({ view, sight }: { view: WarotScene; sight: OnTable['sight'] }) {
+function Watched({ view, source: { watch, waits, others } }: { view: WarotScene; source: TournamentSource }) {
   const back = () => watch(null)
-  const source: WarotSource = { view, order: [], act: () => false, arrange: () => {}, waits: false, next: back, isTournament: true, ready: null, goOn: () => {}, newGame: null, wayOut: 'Back', leave: back }
-  return <Playing source={source} others={({ isBusy }) => <Shown sight={sight} isBusy={isBusy} />} />
+  const source: WarotSource = { view, order: [], act: () => false, arrange: () => {}, waits, next: back, isTournament: true, ready: null, goOn: () => {}, newGame: null, wayOut: 'Back', leave: back }
+  return <Playing source={source} others={others} />
 }
 
 /** One round against one of the others, on the table for two. */
-function Round({ view, ready, sight, others, onEnd, onLeave }: { view: WarotView; ready: boolean[] | null; sight: OnTable['sight']; others: Other[]; onEnd: () => void; onLeave: () => void }) {
-  const [order, setOrder] = useState<string[]>([])
+function Round({ view, ready, source: from, others, onEnd }: { view: WarotView; ready: boolean[] | null; source: TournamentSource; others: Other[]; onEnd: () => void }) {
+  const [order, arrange] = useState<string[]>([])
   const source: WarotSource = {
     view,
-    order,
-    act: sendMove,
-    arrange: setOrder,
-    waits: false,
+    ...(from.hand ?? { order, arrange }),
+    act: from.act,
+    waits: from.waits,
     next: onEnd,
     isTournament: true,
     others,
     ready,
-    goOn: () => void sendMove({ type: 'meet' }),
-    newGame: null,
-    leave: onLeave,
+    goOn: () => void from.act({ type: 'meet' }),
+    newGame: from.newGame,
+    leave: from.leave,
   }
-  return <Playing source={source} others={({ isBusy }) => <Shown sight={sight} isBusy={isBusy} />} />
+  return <Playing source={source} others={from.others} />
 }

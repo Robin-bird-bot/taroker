@@ -11,7 +11,7 @@ import { withPlayer, type Doing, type Offer, type OwnedTarot, type Player, type 
 import type { WarotView } from './view'
 
 /*
- * A tournament of Warot, for three or four players. Every round is an ordinary round between two of them, played by the
+ * A tournament of Warot, for three to five players. Every round is an ordinary round between two of them, played by the
  * ordinary rules. Here is only what lies around it: who meets whom, what everybody takes along from one opponent to the
  * next, and what the board says. The rules are in docs/rules/WAROT.md, "Tournament".
  *
@@ -20,7 +20,11 @@ import type { WarotView } from './view'
  */
 
 export const FEWEST = 3
+/** With friends, and with four computer players on a device alone. */
 export const MOST = 4
+export const MOST_ALONE = 5
+/** More rounds than there can ever be at the same time. */
+const AT_ONCE = 4
 
 export interface Entrant {
   /** What is theirs, as long as they are not in a round. During one it is in there. */
@@ -128,7 +132,7 @@ function nextRound(state: TournamentState): TournamentState {
     const game: WarotState = {
       seed: own, players, round: state.round, phase: 'between', opening: [0, 0], turn: coin, turns: 0,
       // No two perks may have the same key, and these two may meet the other two later.
-      made: (round * MOST + i) * 1000,
+      made: roundId(round, i) * 1000,
       pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: seats.map((seat) => entrants[seat]?.wins ?? 0), inTournament: true, log: [],
     }
     // He is always ready.
@@ -241,7 +245,7 @@ export interface TournamentView {
 const NOTHING_YET = { tarots: [] }
 
 /** What the round of a pair is called for whoever wants to watch it: another one each time. */
-export const roundId = (round: number, at: number) => round * MOST + at
+export const roundId = (round: number, at: number) => round * AT_ONCE + at
 /** The round with this name, if somebody may look into it: it is not their own, and they have nothing to do themselves. */
 export function watchedBy(state: TournamentState, you: Seat, id: number | null): Duel | null {
   const duel = state.duels.find((_, at) => roundId(state.round, at) === id)

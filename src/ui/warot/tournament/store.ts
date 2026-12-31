@@ -1,0 +1,180 @@
+import { useSyncExternalStore } from 'react'
+import { nameOf, type Person } from '../../../engine/people'
+import type { Seat } from '../../../engine/turns'
+import { createTournament, tournament, watchedBy, type TournamentAction, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
+import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
+import { ONLINE, type OnlineGame } from '../../../online/games'
+import { lasting } from '../../feel/run'
+import { clearSave, readSave, writeSave } from '../../saves'
+import { guestsHere, seatComputers, sitAlone, sitDown } from '../../table/people'
+import type { Rest } from '../Playing'
+import { leaveGame, newGame, YOU } from '../store'
+
+/*
+ * A tournament on this device alone: you against computer players, and the Reaper when there is an odd number of you. How
+ * they think is the same as at a table with others. Here is only when they may: whoever is on your screen waits until
+ * everything has been shown, and while something covers it. The others play on meanwhile.
+ */
+
+const rules: OnlineGame<TournamentState, Memory> = ONLINE.warot
+
+/** What is kept on the device. Raise the version when any of it changes shape. */
+interface Saved {
+  state: TournamentState
+  /** What the computer players remember, by seat, and the Reaper behind them. Never in the game, so no view can leak it. */
+  memories: Memory[]
+  /** How you keep your hand in this round, as card keys. Only how it is shown. */
+  hand: { round: number; order: string[] }
+}
+const SAVE_VERSION = 1
+
+export interface AloneTournament extends Saved {
+  /** Another one gets another number. */
+  id: number
+  /** The round you look into while you wait. */
+  watched: number | null
+  view: TournamentView
+}
+
+const saved = readSave<Saved>('tournament', SAVE_VERSION, ({ state, memories, hand }) => {
+  tournament.viewFor(state, YOU)
+  everyone(state).forEach((seat) => rules.notice(state, seat, memories[seat]))
+  if (!Array.isArray(hand.order)) throw new Error('No order')
+})
+let table: AloneTournament | null = saved && { ...saved, id: 0, watched: null, view: tournament.viewFor(saved.state, YOU) }
+let games = 0
+/** Whether it is on the screen. Nobody moves while it is not. */
+let isOpen = false
+let screen: Rest = { isBusy: true, isCovered: false }
+
+/** All the computer players, and the Reaper while he is there. */
+function everyone(state: TournamentState): Seat[] {
+  return [...state.entrants.keys(), ...rules.extras(state)].filter((seat) => seat !== YOU)
+}
+
+const listeners = new Set<() => void>()
+function tell() {
+  // Everyone at the table, and which two of them are on it.
+  if (isOpen) sitDown(table && guestsHere(), YOU, table?.view.seats)
+  listeners.forEach((listener) => listener())
+}
+function set(next: (Saved & { id: number; watched: number | null }) | null) {
+  table = next && { ...next, view: tournament.viewFor(next.state, YOU, next.watched) }
+  if (!table || table.state.phase === 'over') clearSave('tournament')
+  else writeSave('tournament', SAVE_VERSION, { state: table.state, memories: table.memories, hand: table.hand } satisfies Saved)
+  tell()
+  think()
+}
+
+// ---------- The computer players ----------
+
+const isMine = (state: TournamentState, seat: Seat) => rules.together(state, seat).includes(YOU)
+const isWatched = ({ state, watched }: AloneTournament, seat: Seat) => watchedBy(state, YOU, watched)?.seats.includes(seat) === true
+/** How long they take in a round that nobody sees. */
+const UNSEEN = 250
+
+/** They take in how things stand now. What takes no time is done at once: a pause would tell you that something was asked. */
+function settle({ state, memories, ...rest }: AloneTournament): AloneTournament {
+  for (;;) {
+    for (const seat of everyone(state)) memories = memories.with(seat, rules.notice(state, seat, memories[seat]).memory)
+    const now = { ...rest, state, memories }
+    const quick = tournament.waitingFor(state).find((seat) => seat !== YOU && !isWatched(now, seat) && rules.thought(state, seat, 0, !isMine(state, seat))?.time === 0)
+    if (quick === undefined) return now
+    const done = rules.play(state, quick, memories[quick], 0)
+    ;({ state } = done)
+    memories = memories.with(quick, done.memory)
+  }
+}
+/** One move of a computer player. If you cannot see any of it, it goes straight on. */
+function move(seat: Seat) {
+  timers.delete(seat)
+  while (table && tournament.waitingFor(table.state).includes(seat)) {
+    const { state, memories } = table
+    const before = JSON.stringify(table.view)
+    const isSeen = isMine(state, seat) || isWatched(table, seat)
+    const done = rules.play(state, seat, memories[seat], 0)
+    set(settle({ ...table, state: done.state, memories: memories.with(seat, done.memory) }))
+    if (!isSeen || JSON.stringify(table.view) !== before) return
+  }
+}
+
+const timers = new Map<Seat, { about: string; timer: ReturnType<typeof setTimeout> }>()
+function stop(seat: Seat) {
+  clearTimeout(timers.get(seat)?.timer)
+  timers.delete(seat)
+}
+/** Everybody who has something to do begins to think about it, and goes on with it as long as it stays the same. */
+function think() {
+  for (const seat of new Set([...timers.keys(), ...(table ? everyone(table.state) : [])])) {
+    const wanted = isOpen && table ? thoughtOf(table, seat) : null
+    if (timers.get(seat)?.about === wanted?.about) continue
+    stop(seat)
+    if (wanted) timers.set(seat, { about: wanted.about, timer: setTimeout(() => move(seat), lasting(wanted.time)) })
+  }
+}
+function thoughtOf(now: AloneTournament, seat: Seat): { about: string; time: number } | null {
+  const { state } = now
+  if (!tournament.waitingFor(state).includes(seat)) return null
+  const isAlone = !isMine(state, seat)
+  const isSeen = !isAlone || isWatched(now, seat)
+  if (isSeen && (screen.isBusy || screen.isCovered)) return null
+  const thought = rules.thought(state, seat, Math.random(), isAlone)
+  return thought && { about: `${isSeen} ${thought.about}`, time: isSeen ? thought.time : Math.min(UNSEEN, thought.time) }
+}
+
+// ---------- What the table does ----------
+
+/** Starts a new game of Warot against these: a game for two, or a tournament. The one before it is over. */
+export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random() * 2 ** 32)) {
+  if (opponents.length < 2) {
+    set(null)
+    return newGame(seed, opponents)
+  }
+  leaveGame()
+  seatComputers('warot', opponents)
+  const state = createTournament(guestsHere().map(nameOf), seed)
+  const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat))
+  set(settle({ state, memories, hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
+}
+/** It is on the screen now. */
+export function openTournament() {
+  if (isOpen) return
+  isOpen = true
+  screen = { isBusy: true, isCovered: false }
+  sitAlone('warot')
+  tell()
+  think()
+}
+export function closeTournament() {
+  if (!isOpen) return
+  isOpen = false
+  sitDown(null)
+  think()
+}
+/** What is going on at the table. The computer players at it wait for that. */
+export function report(now: Rest) {
+  screen = now
+  think()
+}
+/** Every move goes through the rules. A refused one changes nothing. */
+export function act(action: { type: string }): boolean {
+  if (!table) return false
+  const result = tournament.applyAction(table.state, { ...action, seat: YOU } as TournamentAction)
+  if (result.ok) set(settle({ ...table, state: result.state }))
+  return result.ok
+}
+export function lookInto(round: number | null) {
+  if (table) set(settle({ ...table, watched: round }))
+}
+export function arrangeHand(order: string[]) {
+  if (table) set({ ...table, hand: { round: table.state.round, order } })
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+export const useTournament = () => useSyncExternalStore(subscribe, () => table, () => table)
+/** Whether there is one to go on with. */
+export const useCanContinue = () => useSyncExternalStore(subscribe, isGoing, isGoing)
+const isGoing = () => table !== null && table.state.phase !== 'over'

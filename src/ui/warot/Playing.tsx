@@ -112,6 +112,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
           onClose={close}
           onOpen={(panel) => setOpen({ panel })}
           onNewGame={source.newGame ?? undefined}
+          canTest={source.newGame !== null && !source.isTournament}
           onLeave={() => {
             close()
             source.leave()

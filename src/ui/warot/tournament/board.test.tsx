@@ -9,7 +9,7 @@ import { perkInfo, perkTitle } from '../info'
 import { boardSizes, Picture } from './Board'
 import { boardBefore, boardOf, isOutOf, orderOf, type BoardRow } from './boardData'
 
-const people = ['Robin', 'Sam', '', 'Kim'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
+const people = ['Robin', 'Sam', '', 'Kim', 'Alex'].map((name, i) => ({ name, character: i + 5, color: i, away: null, inCardColors: false }))
 const row = (wins: number, cards: number, more: Partial<BoardRow> = {}): BoardRow => ({ wins, losses: 0, cards, tarots: [], doing: null, isOut: cards === 0, ...more })
 const SCREENS = [[1440, 900], [844, 390], [667, 331], [390, 720], [375, 640]] as const
 
@@ -65,6 +65,15 @@ describe('the board of a tournament', () => {
     expect(html).toContain('22-reaper.png')
     expect(html.match(/data-row/g)).toHaveLength(3)
   })
+  it('has room for five: three pairs in one line, and the Reaper in one of them', () => {
+    const view = seen(5, 1).find(({ stage }) => stage === 'meeting')!
+    for (const size of SCREENS) {
+      const html = draw(view, size)
+      expect([html.match(/data-row/g)?.length, html.match(/class="meet /g)?.length, html.includes('class="board') && html.includes(' many ')]).toEqual([5, 3, true])
+      expect(html).toContain('22-reaper.png')
+    }
+    expect(draw(seen(4, 1).find(({ stage }) => stage === 'meeting')!)).not.toContain(' many ')
+  })
   it('counts up from nothing before the first round, and from what you saw last after that', () => {
     const [, first] = seen(4, 2).filter(({ stage }) => stage !== 'tarot')
     const now = boardOf(first)
@@ -118,13 +127,14 @@ describe('the board of a tournament', () => {
   it('has place for everybody on every screen: the rows end above what is below them, and the Tarots can be told apart', () => {
     for (const [width, height] of SCREENS) {
       const screen = screenFor(width, height)
-      for (const count of [3, 4]) {
-        const { top, step, tall, tarot, sign } = boardSizes(screen, count)
+      for (const count of [3, 4, 5]) {
+        const { top, step, tall, tarot, sign, isMany } = boardSizes(screen, count)
         expect(top + step * (count - 1) + tall).toBeLessThan(screen.height - 9)
-        expect(tarot * screen.u).toBeGreaterThan(18)
+        expect(tarot * screen.u).toBeGreaterThan(isMany ? 15 : 18)
+        expect(isMany).toBe(count === 5)
         // Three perks are not higher than the Tarot they lie beside, and can still be read.
         expect(sign * 3).toBeLessThan(tarot * 1.65)
-        expect(sign * screen.u).toBeGreaterThan(9)
+        expect(sign * screen.u).toBeGreaterThan(isMany ? 7 : 9)
       }
     }
   })

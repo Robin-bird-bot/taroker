@@ -13,7 +13,9 @@ import { PixelPicture } from '../table/PixelPicture'
 import { Sitter } from '../table/Portrait'
 import type { Screen } from '../table/screen'
 import * as taroker from '../taroker/store'
+import { newOpponents } from '../warot/opponents'
 import * as warot from '../warot/store'
+import * as tournament from '../warot/tournament/store'
 import { SPOTS } from './Backdrop'
 import { Logo, wholePixels } from './Front'
 import { BackButton } from './Night'
@@ -55,8 +57,10 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
   const [note, setNote] = useState('')
   const [isBusy, setBusy] = useState(false)
   const isHere = useRef(true)
-  const dropped = useDroppedSaves().includes(game)
-  const canContinue = { taroker: taroker.useCanContinue(), warot: warot.useCanContinue() }[game]
+  const droppedSaves = useDroppedSaves()
+  const dropped = droppedSaves.includes(game) || (game === 'warot' && droppedSaves.includes('tournament'))
+  const areGoing = { taroker: taroker.useCanContinue(), warot: [warot.useCanContinue(), tournament.useCanContinue()].some(Boolean) }
+  const canContinue = areGoing[game]
   const { edge, hero, card, title, plate, cardTop, cardLeft } = placesIn(screen)
   useEffect(() => {
     isHere.current = true
@@ -71,13 +75,10 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
     go({ screen: 'you', game })
   }
   const newGame = () => {
-    // Taroker has settings to choose first, and its game goes on until the new one begins. Warot begins at once.
-    if (game === 'taroker') {
-      rollComputers()
-      return go({ screen: 'play', game, setup: 'all' })
-    }
-    warot.leaveGame()
-    go({ screen: 'play', game })
+    // Taroker has settings to choose first, and Warot a table. The last game goes on until the new one begins.
+    if (game === 'taroker') rollComputers()
+    else newOpponents()
+    go({ screen: 'play', game, setup: 'all' })
   }
   const alone = () => {
     sound.pick(3)

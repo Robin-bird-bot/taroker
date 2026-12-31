@@ -6,10 +6,12 @@ import type { Game } from '../data'
  * game is then simply forgotten when the page is closed.
  */
 
-const keyOf = (game: Game) => `taroker.game.${game}`
+/** A tournament of Warot against computer players is kept in a place of its own. */
+type Slot = Game | 'tournament'
+const keyOf = (slot: Slot) => `taroker.game.${slot}`
 
 /** Games whose save could not be used, so that the menu can say so once. */
-let dropped: Game[] = []
+let dropped: Slot[] = []
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
 const subscribe = (listener: () => void) => {
@@ -25,26 +27,26 @@ export function forgetDropped() {
 }
 
 /** Raise a game's `version` whenever its saved shape changes. Older saves are then dropped rather than misread. */
-export function writeSave(game: Game, version: number, data: unknown) {
+export function writeSave(slot: Slot, version: number, data: unknown) {
   try {
-    localStorage.setItem(keyOf(game), JSON.stringify({ version, data }))
+    localStorage.setItem(keyOf(slot), JSON.stringify({ version, data }))
   } catch {
     // Not saved. The game goes on until the page is closed.
   }
 }
-export function clearSave(game: Game) {
+export function clearSave(slot: Slot) {
   try {
-    localStorage.removeItem(keyOf(game))
+    localStorage.removeItem(keyOf(slot))
   } catch {
     // Nothing was saved either.
   }
 }
 
 /** What was saved, or null. `check` throws if it cannot be played on from. A save that no longer fits is dropped. */
-export function readSave<Data>(game: Game, version: number, check: (data: Data) => void): Data | null {
+export function readSave<Data>(slot: Slot, version: number, check: (data: Data) => void): Data | null {
   let text: string | null = null
   try {
-    text = localStorage.getItem(keyOf(game))
+    text = localStorage.getItem(keyOf(slot))
   } catch {
     return null
   }
@@ -55,8 +57,8 @@ export function readSave<Data>(game: Game, version: number, check: (data: Data) 
     check(saved.data)
     return saved.data
   } catch {
-    clearSave(game)
-    dropped = [...dropped, game]
+    clearSave(slot)
+    dropped = [...dropped, slot]
     return null
   }
 }

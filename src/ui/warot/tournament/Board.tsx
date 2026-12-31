@@ -1,4 +1,4 @@
-import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type RefObject } from 'react'
+import { memo, useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { WATCHER } from '../../../engine/turns'
 import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
@@ -6,7 +6,6 @@ import { isReaper, nameOf } from '../../../engine/people'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
 import { level } from '../../feel/run'
-import type { OnTable } from '../../online'
 import { COLORS, THE_REAPER, useEveryone, type Guest } from '../../table/people'
 import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
@@ -17,7 +16,7 @@ import { perkTitle, tarotInfo, tarotName } from '../info'
 import { Doing } from '../pieces/Doing'
 import { SlotPicture } from '../pieces/Perk'
 import { TarotCard } from '../pieces/TarotCard'
-import { Shown } from '../Shown'
+import type { Rest } from '../Playing'
 import { boardBefore, boardOf, type BoardInfo, type BoardPair, type LastSeen } from './boardData'
 import { playBoard } from './playBoard'
 import './board.css'
@@ -30,6 +29,12 @@ const SIZES: Record<Shape, { head: number; foot: number; most: number; gap: numb
   sideways: { head: 6.6, foot: 10.4, most: 8.2, gap: 1.7 },
   upright: { head: 12.5, foot: 23, most: 19.6, gap: 2 },
 }
+/** With five players the rows are lower, and there is less around them. */
+const FIVE: typeof SIZES = {
+  computer: { head: 11, foot: 18.5, most: 13.6, gap: 2 },
+  sideways: { head: 6.6, foot: 9.6, most: 8.2, gap: 1.6 },
+  upright: { head: 12.5, foot: 17, most: 19.6, gap: 1.6 },
+}
 /** The largest a perk beside a Tarot can be. Three of them are as high as the Tarot at most. */
 const SIGNS: Record<Shape, number> = { computer: 3.9, sideways: 2.35, upright: 3.1 }
 /** On an upright screen the Tarots are below the name and the portrait, which are this high with what is around them. */
@@ -41,16 +46,17 @@ const LONGEST: Record<Shape, number> = { computer: 11, sideways: 12, upright: 6.
 
 export function boardSizes({ shape, height }: Screen, count: number) {
   const isShort = shape === 'upright' && height < SHORT && count > 3
-  const { head, foot, most, gap } = isShort ? { head: 9.5, foot: 15.5, most: 19.6, gap: 1.7 } : SIZES[shape]
+  const isMany = count > 4
+  const { head, foot, most, gap } = isShort ? { head: isMany ? 8.5 : 9.5, foot: isMany ? 13 : 15.5, most: 19.6, gap: isMany ? 1.4 : 1.7 } : (isMany ? FIVE : SIZES)[shape]
   const free = height - head - foot
   const tall = Math.min(most, free / count - gap)
-  const tarot = shape === 'upright' ? Math.min(5.8, (tall - FIRST_LINE[isShort ? 'short' : 'long']) / 1.65) : (tall - (shape === 'computer' ? 1.8 : 1.2)) / 1.65
-  return { isShort, tall, step: tall + gap, top: head + Math.max(0, free - count * (tall + gap)) * 0.3, tarot, sign: Math.min((tarot * 1.65) / 3 - 0.15, SIGNS[shape]) }
+  const tarot = shape === 'upright' ? Math.min(5.8, (tall - FIRST_LINE[isShort ? 'short' : 'long']) / 1.65) : (tall - (shape === 'computer' ? 1.8 : isMany ? 0.7 : 1.2)) / 1.65
+  return { isShort, isMany, tall, step: tall + gap, top: head + Math.max(0, free - count * (tall + gap)) * 0.3, tarot, sign: Math.min((tarot * 1.65) / 3 - 0.15, SIGNS[shape]) }
 }
 
 interface Props {
   view: TournamentView
-  sight: OnTable['sight']
+  others: (rest: Rest) => ReactNode
   screen: Screen
   /** What this player saw on it last. It is kept up to date here. */
   last: RefObject<LastSeen | null>
@@ -70,7 +76,7 @@ interface Props {
  * Below them is who meets whom.
  * It comes before every head to head, and while others are still playing it shows how they are doing.
  */
-export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, onWatch, onMenu }: Props) {
+export function Board({ view, others, screen, last, isCovered, isLeft, onGoOn, onWatch, onMenu }: Props) {
   const people = useEveryone()
   const { you } = view
   // Before your own round it stands still, even if the others have begun theirs already.
@@ -116,7 +122,7 @@ export function Board({ view, sight, screen, last, isCovered, isLeft, onGoOn, on
           onClose={() => setOpened(null)}
         />
       )}
-      {!isLeft && <Shown sight={sight} isBusy={busy} />}
+      {!isLeft && others({ isBusy: busy, isCovered })}
     </>
   )
 }
@@ -139,13 +145,13 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
   const { shape } = screen
   // He has no row, but somebody may have to face him.
   const people = [...atTable.slice(0, board.rows.length), THE_REAPER]
-  const { isShort, tall, step, top, tarot, sign } = boardSizes(screen, board.rows.length)
+  const { isShort, isMany, tall, step, top, tarot, sign } = boardSizes(screen, board.rows.length)
   const name = (seat: number) => (seat === you ? 'You' : nameOf(people[seat]))
   const { champion } = board
   const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   return (
     // Anywhere on it goes on, as at the end of a round.
-    <div className={`board ${shape} ${isShort ? 'short' : ''} ${isArmed ? 'armed' : ''}`} role="dialog" aria-label="Tournament" onClick={onGoOn}>
+    <div className={`board ${shape} ${isShort ? 'short' : ''} ${isMany ? 'many' : ''} ${isArmed ? 'armed' : ''}`} role="dialog" aria-label="Tournament" onClick={onGoOn}>
       <h2>{board.stage !== 'over' ? `Round ${board.round}` : champion === null ? 'A draw' : `${name(champion)} won`}</h2>
       <ol className="board-rows">
         {/* By seat, so that a row can move to another place. */}
@@ -194,7 +200,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
       </ol>
       <div className="board-foot">
         {board.pairs.length > 0 && (
-          <div className={`meets ${board.pairs.length > 1 ? 'two' : ''}`} style={{ '--fits': fitting(board.pairs, name, shape) } as CSSProperties}>
+          <div className={`meets ${board.pairs.length > 1 ? 'two' : ''}`} style={{ '--fits': isMany ? 1 : fitting(board.pairs, name, shape) } as CSSProperties}>
             {board.pairs.map((pair) => (
               <Meets key={pair.seats.join()} pair={pair} isMine={pair.seats[0] === you} onWatch={onWatch} people={people} name={name} />
             ))}

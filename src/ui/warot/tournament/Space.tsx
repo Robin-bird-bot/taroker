@@ -7,12 +7,13 @@ import { screenStyle, useScreen, type Screen } from '../../table/screen'
 interface Props {
   /** The next screen is already sliding in over it. */
   isLeft?: boolean
+  onNewGame?: () => void
   onLeave: () => void
   children: (screen: Screen, onMenu: () => void, isCovered: boolean) => ReactNode
 }
 
 /** Warot's red space with something else in it than a table, and the menu. */
-export function Space({ isLeft = false, onLeave, children }: Props) {
+export function Space({ isLeft = false, onNewGame, onLeave, children }: Props) {
   const [box, screen] = useScreen()
   const [isOpen, setOpen] = useState(false)
   const isCovered = isOpen || isLeft
@@ -31,6 +32,7 @@ export function Space({ isLeft = false, onLeave, children }: Props) {
           game="warot"
           screen={screen}
           onClose={() => setOpen(false)}
+          onNewGame={onNewGame}
           onLeave={() => {
             setOpen(false)
             onLeave()

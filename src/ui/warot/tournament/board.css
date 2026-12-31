@@ -337,6 +337,31 @@ button.meet { min-height: 44px; }
 .board.short .someone b { display: none; }
 .board.short .board-row .portrait { --size: calc(6.4 * var(--u)); }
 
+/* ---------- Five players: up to three pairs in one line. On phones they are only portraits, and Watch is only the eye ---------- */
+.board.many .meets { flex-flow: row nowrap; gap: calc(2 * var(--u)); }
+.board.many .meet { flex-wrap: nowrap; gap: calc(1.1 * var(--u)); padding: calc(0.7 * var(--u)) var(--u); }
+.board.many .someone .portrait { --size: calc(5.6 * var(--u)); }
+.board.many .someone b { font-size: calc(2.6 * var(--u)); }
+.board.many .meet u { flex-basis: auto; margin-left: 0; padding: calc(0.9 * var(--u)); font-size: calc(2.6 * var(--u)); }
+.board.many .meet u em,
+.board.many:not(.computer) .someone b { display: none; }
+.board.many .board-row .portrait { --size: calc((var(--tall) - 1.4) * var(--u)); }
+.board.many .board-cards > i { --card-w: calc((var(--tall) - 1.6) / 1.4 * var(--u)); }
+.board.many.computer h2 { top: calc(2.4 * var(--u)); }
+.board.many.sideways small { display: none; }
+.board.many.sideways .someone .portrait { --size: calc(4.6 * var(--u)); }
+.board.many.sideways .board-face { --bubble: calc(4.4 * var(--u)); }
+/* On the free side of the pairs, so that the rows can go further down */
+.board.many.sideways .board-goes { position: absolute; left: calc(1.6 * var(--u)); bottom: calc(1.5 * var(--u)); }
+.board.many.upright .board-cards > i { --card-w: calc(4 * var(--u)); }
+.board.many.upright .meets { gap: calc(1.2 * var(--u)); }
+.board.many.upright .meet { gap: calc(0.7 * var(--u)); padding: calc(0.6 * var(--u)) calc(0.7 * var(--u)); }
+.board.many.upright .meet > i { font-size: calc(2.6 * var(--u)); }
+.board.many.upright button > i { display: none; }
+.board.many.upright .someone .portrait { --size: calc(4.8 * var(--u)); }
+.board.many.upright.short h2 { top: calc(1.6 * var(--u)); font-size: calc(5.4 * var(--u)); }
+.board.many.upright.short .board-row .portrait { --size: calc(5.6 * var(--u)); }
+
 @media (prefers-reduced-motion: reduce) {
   .board-row.plays,
   .meet.plays > i,

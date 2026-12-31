@@ -21,7 +21,8 @@ const check = (state: TarokerState, sky: ConstellationId) => {
   }
 }
 
-it.each(Object.values(BY_TIER).flat())('%s', (sky) => {
+// About how the rounds go, not how fast: a busy computer needs longer than the usual five seconds.
+it.each(Object.values(BY_TIER).flat())('%s', { timeout: 30_000 }, (sky) => {
   for (let seed = 1; seed <= ROUNDS; seed++) {
     const seats = 2 + (seed % 3)
     const state = wholeRound(altarStart(seats, seed * 7919, sky), (now, seat) => chooseMove(taroker.viewFor(now, seat)), (now) => {

@@ -1,0 +1,77 @@
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import type { Game } from '../../data'
+import { nameOf } from '../../engine/people'
+import type { RoomSeat } from '../../online/messages'
+import { level, move } from '../feel/run'
+import { sound } from '../feel/sound'
+import { COLORS } from '../table/people'
+import { PixelPicture } from '../table/PixelPicture'
+import { Sitter } from '../table/Portrait'
+import type { Screen, Shape } from '../table/screen'
+
+/* The people at a table before a game: with friends, or alone against computer players. */
+
+export const GAME_COLORS: Record<Game, string> = { taroker: '#6f8fe8', warot: '#d9554a' }
+
+/** How high everyone at the table is, in u. */
+const TALL: Record<Shape, number> = { computer: 23.3, sideways: 15.6, upright: 18.2 }
+/** A browser's bars leave an upright phone less high than it is. Then everything moves closer together, so that Start stays in sight. */
+export const isShort = ({ shape, height }: Screen) => shape === 'upright' && height < 116
+export const tallIn = (screen: Screen) => (isShort(screen) ? Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 60.8) / 2)) : TALL[screen.shape])
+
+interface Props {
+  seat: RoomSeat
+  place: number
+  u: number
+  /** How high they are, in u. */
+  tall: number
+  isHost?: boolean
+  /** They have just come, and rise from below the table. */
+  isNew: boolean
+  onYou?: () => void
+  onRemove?: () => void
+}
+/** Somebody at the long table of a room, with their piece of its edge and their name. */
+export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove }: Props) {
+  const { person, kind, away } = seat
+  const box = useRef<HTMLLIElement>(null)
+  useLayoutEffect(() => {
+    if (!isNew) return
+    sound.pick(6)
+    if (level()) move(box.current!, [{ translate: '0 30%', opacity: 0 }, { translate: '0 0', opacity: 1 }], 220, { easing: 'steps(6)' })
+    // Only for whoever has just come.
+  }, [])
+  const name = nameOf(person)
+  const sitter = <Sitter person={person} tall={tall} u={u} place={place} />
+  return (
+    <li ref={box} className={`room-seat ${kind} ${away ? 'away' : ''}`} style={{ '--c': COLORS[person.color] } as CSSProperties}>
+      {onYou ? (
+        <button className="room-you" onClick={onYou} aria-label="Change your name and character">
+          {sitter}
+        </button>
+      ) : (
+        <span className="room-you">{sitter}</span>
+      )}
+      <b>
+        {isHost && <PixelPicture name="crown" label="Host" />}
+        {kind === 'computer' && <PixelPicture name="chip" label="Computer player" />}
+        {away && <PixelPicture name="plug" label="No connection" />}
+        {name}
+      </b>
+      {onRemove && (
+        <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>
+          –
+        </button>
+      )}
+    </li>
+  )
+}
+
+/** One more computer player. */
+export const AddSeat = ({ onAdd }: { onAdd: () => void }) => (
+  <li className="room-seat add">
+    <button onClick={onAdd} aria-label="Add a computer player">
+      +
+    </button>
+  </li>
+)
