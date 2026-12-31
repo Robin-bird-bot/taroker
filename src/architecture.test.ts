@@ -104,3 +104,23 @@ describe('pixel art look from docs/UI.md', () => {
     for (const { path, text } of styles) expect(text, path).not.toMatch(/MostWave/i)
   })
 })
+
+describe('stylesheets', () => {
+  /** One thing each, whose looks are in one stylesheet and its place in another. */
+  const IN_TWO_PARTS = ['altar-lock', 'altar-stone', 'banner-figure', 'circle-portal', 'circle-ring', 'hand', 'kinds', 'portrait']
+
+  // They are all loaded together. The gallery once took no clicks, because `.behind` was also the name of something in a Tarot's show.
+  it('never use the same class name for two things', () => {
+    const files = new Map<string, Set<string>>()
+    for (const { path, text } of read('src/**/*.css')) {
+      for (const [, selectors] of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+        for (const selector of splitList(selectors)) {
+          const name = selector.trim().match(/^\.([\w-]+)$/)?.[1]
+          if (name) files.set(name, (files.get(name) ?? new Set()).add(path))
+        }
+      }
+    }
+    expect(files.size).toBeGreaterThan(100)
+    expect([...files].filter(([name, { size }]) => size > 1 && !IN_TWO_PARTS.includes(name)).map(([name, paths]) => [name, ...paths])).toEqual([])
+  })
+})

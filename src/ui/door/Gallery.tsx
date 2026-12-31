@@ -31,7 +31,7 @@ export function Gallery({ game, set, cardId }: { game: Game; set: CardSet; cardI
     <Night title="Gallery" game={game} onBack={() => goBack({ screen: 'game', game })}>
       {() => (
         <>
-          <div className="behind" inert={open !== undefined}>
+          <div className="gallery-behind" inert={open !== undefined}>
             <PageBox name="Gallery" color={TINTS[game]} className="gallery" onBack={() => goBack({ screen: 'game', game })}>
               <div className="gallery-tabs" role="tablist" aria-label="Kinds of cards">
                 {CARD_SETS[game].map((each) => (

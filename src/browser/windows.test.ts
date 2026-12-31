@@ -1,0 +1,114 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { GAMES, type Game } from '../data'
+import { CARD_SETS } from '../ui/router'
+import { openChrome, serveBuilt, type Chrome, type Size, type Tab } from './chrome.testing'
+
+/* Every window of the main menus in the built game and a real browser: open it, press something, scroll, and go back. In
+   December 2026 the gallery took no clicks at all, because a style meant for another screen had the same name. */
+
+const SIZES: [string, Size][] = [
+  ['a computer', { width: 1440, height: 900, isPhone: false }],
+  ['a phone held sideways', { width: 844, height: 390, isPhone: true }],
+  ['a phone held upright', { width: 390, height: 720, isPhone: true }],
+]
+
+let site: Awaited<ReturnType<typeof serveBuilt>>
+let chrome: Chrome
+beforeAll(async () => void ([site, chrome] = await Promise.all([serveBuilt(), openChrome()])), 60_000)
+afterAll(() => Promise.all([chrome?.stop(), site?.stop()]))
+
+const at = (tab: Tab, hash: string) => tab.until(`location.hash === '${hash}'`, `the address becomes ${hash}`)
+const inMenu = (name: 'Gallery' | 'Shop' | 'Settings') => `.menu-more button:nth-child(${['Gallery', 'Shop', 'Settings'].indexOf(name) + 1})`
+const isPicked = (tab: Tab, selector: string, isIt = true) => tab.until(`document.querySelector('${selector}').getAttribute('aria-pressed') === '${isIt}'`)
+async function goBack(tab: Tab, game: Game) {
+  await tab.press('.setup-back')
+  await at(tab, `#/game/${game}`)
+  await tab.until(`document.querySelector('.menu')`)
+}
+/** Scrolls if there is more than fits, and says how much more there is. */
+async function scrolls(tab: Tab, selector: string) {
+  const { room, moved } = await tab.scroll(selector)
+  if (room > 0) expect(moved, `${selector} scrolls`).toBeGreaterThan(0)
+  return room
+}
+
+async function gallery(tab: Tab, game: Game) {
+  await tab.press(inMenu('Gallery'))
+  for (const [i, set] of CARD_SETS[game].entries()) {
+    await tab.press(`.gallery-tabs button:nth-child(${i + 1})`)
+    await at(tab, `#/cards/${game}/${set}`)
+    expect(await scrolls(tab, '.gallery-page'), `${set} is longer than the window`).toBeGreaterThan(0)
+  }
+  await tab.press('.gallery-card')
+  await tab.until(`document.querySelector('.up-close')`)
+  const first = await tab.run<string>(`document.querySelector('.up-close').getAttribute('aria-label')`)
+  await tab.press('.gallery-arrow.right')
+  await tab.until(`document.querySelector('.up-close').getAttribute('aria-label') !== ${JSON.stringify(first)}`, 'the next card comes')
+  await tab.press('.up-close-card')
+  await tab.until(`!document.querySelector('.up-close')`)
+  await goBack(tab, game)
+}
+async function settings(tab: Tab, game: Game) {
+  await tab.press(inMenu('Settings'))
+  const calm = '.settings [aria-label="Effects"] button:nth-child(2)'
+  await tab.press(calm)
+  await isPicked(tab, calm)
+  await scrolls(tab, '.settings .setup-page')
+  await tab.press('.settings .setup-reset')
+  await isPicked(tab, calm, false)
+  await goBack(tab, game)
+}
+async function shop(tab: Tab, game: Game) {
+  await tab.press(inMenu('Shop'))
+  await tab.press('.stall-sign')
+  await goBack(tab, game)
+}
+async function you(tab: Tab, game: Game) {
+  await tab.press('.plate')
+  for (const choice of ['.who-all button:nth-child(5)', '.who-all button:nth-child(20)', '.who-colors button:nth-child(4)']) {
+    await tab.press(choice)
+    await isPicked(tab, choice)
+  }
+  await scrolls(tab, '.you .setup-page')
+  await goBack(tab, game)
+}
+async function tables(tab: Tab, game: Game) {
+  // There are no rooms here, so New Table says so. That it says anything means it was pressed.
+  await tab.run(`location.hash = '#/tables/${game}'`)
+  await tab.press('.open-tables .setup-reset')
+  await tab.until(`document.querySelector('.door-note')?.textContent`, 'New Table answers')
+  await tab.press('.setup-back')
+  await at(tab, `#/game/${game}`)
+}
+/** Into a game and out again, on the same page, so that whatever the game leaves behind is still there. */
+async function afterGame(tab: Tab, game: Game) {
+  await tab.press('.menu-card')
+  if (game === 'taroker') await tab.press('.setup-window.ready')
+  await tab.until(`document.querySelector('.${game}-table')`, 'the game starts')
+  await tab.run(`new Promise((done) => setTimeout(done, 1500))`)
+  await tab.run(`location.hash = '#/game/${game}'`)
+  await gallery(tab, game)
+}
+
+const WALKS: [string, (tab: Tab, game: Game) => Promise<void>][] = [
+  ['the gallery: every tab, a card and the next one', gallery],
+  ['the settings: one changed, and reset', settings],
+  ['the shop: the sign', shop],
+  ['the character picker: a character and a color', you],
+  ['the open tables: a new one', tables],
+  ['the gallery again after a game', afterGame],
+]
+describe.concurrent.each(SIZES)('on %s', (_, size) => {
+  describe.concurrent.each([...GAMES])('%s', (game) => {
+    it.concurrent.each(WALKS)('%s', { timeout: 30_000 }, async (_, walk) => {
+      const tab = await chrome.newTab(size)
+      try {
+        await tab.open(`${site.address}#/game/${game}`)
+        await walk(tab, game)
+        expect(tab.errors).toEqual([])
+      } finally {
+        await tab.close()
+      }
+    })
+  })
+})

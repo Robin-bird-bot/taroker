@@ -1,0 +1,146 @@
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { build, preview } from 'vite'
+
+/* A real browser for tests: the Chrome of this computer, without a window and with a profile of its own. It clicks and scrolls
+   the way a person does, at a spot on the screen, so it notices when something lies on top or takes no clicks. */
+
+const PLACES = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe']
+
+export const wait = (time: number) => new Promise((done) => setTimeout(done, time))
+
+export interface Size {
+  width: number
+  height: number
+  isPhone: boolean
+}
+
+/** Builds the game into a folder of its own and serves it. */
+export async function serveBuilt() {
+  const outDir = mkdtempSync(join(tmpdir(), 'taroker-built-'))
+  await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } })
+  const server = await preview({ logLevel: 'error', build: { outDir }, preview: { port: 0, host: '127.0.0.1' } })
+  const { port } = server.httpServer.address() as { port: number }
+  return {
+    address: `http://127.0.0.1:${port}/`,
+    async stop() {
+      await server.close()
+      rmSync(outDir, { recursive: true, force: true })
+    },
+  }
+}
+
+export async function openChrome() {
+  const path = PLACES.find((place) => place && existsSync(place))
+  if (!path) throw new Error('This test needs Google Chrome. Install it, or put the path to it in the variable CHROME.')
+  const profile = mkdtempSync(join(tmpdir(), 'taroker-chrome-'))
+  const chrome = spawn(path, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const line = await new Promise<string>((found, failed) => {
+    let said = ''
+    chrome.stderr.on('data', (data) => {
+      said += data
+      const address = said.match(/ws:\/\/\S+/)
+      if (address) found(address[0])
+    })
+    chrome.on('exit', () => failed(new Error(`Chrome did not start: ${said}`)))
+  })
+  const socket = new WebSocket(line)
+  await new Promise((open) => (socket.onopen = open))
+  let last = 0
+  const open = new Map<number, { done: (result: any) => void; failed: (error: Error) => void }>()
+  /** What went wrong in each tab. */
+  const wrong = new Map<string, string[]>()
+  socket.onmessage = ({ data }) => {
+    const { id, result, error, method, params, sessionId } = JSON.parse(data as string)
+    if (method === 'Runtime.exceptionThrown') wrong.get(sessionId)?.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
+    if (error) open.get(id)?.failed(new Error(error.message))
+    else open.get(id)?.done(result)
+    open.delete(id)
+  }
+  const ask = (method: string, params: object = {}, sessionId?: string) =>
+    new Promise<any>((done, failed) => {
+      open.set(++last, { done, failed })
+      socket.send(JSON.stringify({ id: last, method, params, sessionId }))
+    })
+  return {
+    /** A tab that shares nothing with the others, neither saves nor settings. */
+    async newTab(size: Size) {
+      const { browserContextId } = await ask('Target.createBrowserContext')
+      const { targetId } = await ask('Target.createTarget', { url: 'about:blank', browserContextId, width: size.width, height: size.height })
+      const { sessionId } = await ask('Target.attachToTarget', { targetId, flatten: true })
+      const errors: string[] = []
+      wrong.set(sessionId, errors)
+      const tab = await inTab((method, params) => ask(method, params, sessionId), size)
+      return { ...tab, errors, close: () => ask('Target.disposeBrowserContext', { browserContextId }) }
+    },
+    async stop() {
+      const gone = new Promise((done) => chrome.once('exit', done))
+      chrome.kill()
+      await gone
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    },
+  }
+}
+export type Chrome = Awaited<ReturnType<typeof openChrome>>
+export type Tab = Awaited<ReturnType<Chrome['newTab']>>
+
+/** What a person can do in a tab. */
+async function inTab(send: (method: string, params?: object) => Promise<any>, { width, height, isPhone }: Size) {
+  await send('Runtime.enable')
+  await send('Page.enable')
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: isPhone })
+  await send('Emulation.setTouchEmulationEnabled', { enabled: isPhone })
+
+  /** Runs something in the page and gives back what comes out. */
+  const run = async <Result,>(code: string): Promise<Result> => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true })
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+    return result.value
+  }
+  /** Waits until something is true in the page. */
+  const until = async (code: string, what = code) => {
+    for (const end = Date.now() + 6_000; Date.now() < end; await wait(40)) if (await run<boolean>(`!!(${code})`)) return
+    throw new Error(`Did not happen: ${what}. The page is at ${await run('location.hash')}`)
+  }
+  /** The middle of something, once it has come to rest. Fails if a click there would hit something else. */
+  const spot = async (selector: string) => {
+    const find = `document.querySelector(${JSON.stringify(selector)})`
+    await until(find, `${selector} is there`)
+    const found = await run<{ x: number; y: number; hit: string | null }>(`(async () => {
+      const it = ${find}
+      const at = () => { const { x, y, width, height } = it.getBoundingClientRect(); return [x + width / 2, y + height / 2] }
+      it.scrollIntoView({ block: 'nearest' })
+      let now = at()
+      for (let i = 0, same = 0; i < 90 && same < 4; i++) {
+        await new Promise(requestAnimationFrame)
+        const next = at()
+        same = next[0] === now[0] && next[1] === now[1] ? same + 1 : 0
+        now = next
+      }
+      const top = document.elementFromPoint(...now)
+      return { x: now[0], y: now[1], hit: it.contains(top) ? null : top ? top.tagName + ' ' + top.className : 'nothing' }
+    })()`)
+    if (found.hit !== null) throw new Error(`A click on ${selector} lands on ${found.hit}`)
+    return found
+  }
+  return {
+    run, until,
+    async open(address: string) {
+      await send('Page.navigate', { url: address })
+      await until(`location.href.startsWith('http') && document.readyState === 'complete' && document.querySelector('#root > *')`, 'the page is there')
+    },
+    async press(selector: string) {
+      const { x, y } = await spot(selector)
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+    },
+    /** Turns the wheel over something and says how far it went. If everything fits, nothing has to move. */
+    async scroll(selector: string) {
+      const { x, y } = await run<{ x: number; y: number }>(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 } })()`)
+      await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: 160 })
+      await wait(250)
+      return run<{ room: number; moved: number }>(`(() => { const it = document.querySelector(${JSON.stringify(selector)}); return { room: it.scrollHeight - it.clientHeight, moved: it.scrollTop } })()`)
+    },
+  }
+}

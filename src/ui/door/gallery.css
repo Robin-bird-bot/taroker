@@ -1,6 +1,6 @@
 /* The gallery, as in design/feel/gallery-settings-shop.css. Its window and buttons are those of the setup screen. */
 
-.behind { display: contents; }
+.gallery-behind { display: contents; }
 .setup .setup-box.gallery {
   width: min(96vw, calc(130 * var(--u)));
   height: 94%;
