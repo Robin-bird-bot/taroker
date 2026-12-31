@@ -124,6 +124,10 @@
 | 2026-12-30 | Warot tournament, odd number of players: Nobody rests. The odd one plays the Reaper, a black Death with as many cards, Tarots and perks as they have |
 | 2026-12-30 | Warot tournament, board: Wins, losses, cards left, Tarots with their perks |
 | 2026-12-30 | Watching: Tables that are being played can be watched, in both games. In a tournament you can watch the other round while you wait. Only what both players can see is shown |
+| 2026-12-30 | Updates: Merged, pushed and put online without waiting, once all tests pass |
+| 2026-12-30 | Warot, choosing perks: You see how many cards of each rank are left in your deck, never their order |
+| 2026-12-30 | Warot, singleplayer: A table for you and one to four bots. From two bots on it is a tournament |
+| 2026-12-30 | Portraits: Five colours to choose, 18 schemes, a palette of 180 made from the colours of the cards |
 
 ## Proposed, waiting for Wyatt
 | Topic | Proposal |
@@ -547,7 +551,7 @@ Where these differ from the notes of phase 10 above, these count: the first scre
 - While you are on the board before your own round it stands still, even if the others have begun
 - The board has a Menu button. On a phone held sideways it is at the bottom, because the rows need the room at the top
 - With four players on a short upright phone the names of who meets whom are left out. The pictures stay
-- Tournaments are only at a table for now, also against computer players alone. Singleplayer is a game for two, as before
+- Tournaments are only at a table for now, also against computer players alone. Singleplayer is a game for two, as before (changed in phase 10f)
 
 ### Phase 10e: small things chosen while building
 **The Reaper and the board (Warot)**
@@ -564,6 +568,28 @@ Where these differ from the notes of phase 10 above, these count: the first scre
 - Whoever watches and loads the page again before the game gets a seat again if one is free
 - If a host who only watches loses the connection, the next person is the host
 - At a table of Taroker that is being played, the list shows the people and leaves out the computer players
+
+### Phase 10f: small things chosen while building
+**Your deck by rank (Warot)**
+- It also counts cards that stayed in your hand after an agreed draw, because they go back into the deck
+- It does not show while you pick your very first Tarot: every rank is still complete
+
+**Singleplayer (Warot)**
+- Rounds you do not watch go on quickly, because nobody sees them. When you watch one it slows down
+- Everything on your own table waits while a window covers it or something is being shown. When you leave, everything stands still
+- "New Game" opens the table first. The game that is going on is only given up when you press Start
+- Only one game of Warot is kept at a time, for two or as a tournament
+- Whoever has your character or colour after you change yours becomes somebody else. The other computer players stay
+- With four others an upright phone shows "Choose a Tarot" below their portraits
+
+**Your own colours**
+- When you change one part, the other four stay exactly as they were, also when they have a colour of the old looks that is not in the palette
+- Player Color, Card Colors and Reset take your own colours off. Reset always goes to the look of your player colour
+- Schemes and own colours also show on the square portraits. Card Colors only counts at the table, as before
+- The pictures of computer players show their second colour in Colors as well, so that you change what you see
+- Somebody who leaves a game keeps their colours while the computer plays on for them
+- A browser that does not let a page read pictures shows everybody in the look of their player colour
+- The number sheet had the collar of the small Hanged Man drawn a little differently from the seven old looks. It now matches them
 
 ## Open
 - Needed before star levels are added: Taroker question 7

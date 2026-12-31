@@ -76,7 +76,7 @@ export function parsePeople(saved: string | null): Local[] {
     if (i === 0) return { ...was, isChosen: true }
     // Before phase 10b the computer players had names of their own, and nobody had asked for their characters.
     const known = (each as Partial<Local> | null)?.isChosen
-    return typeof known === 'boolean' ? { ...was, isChosen: known } : person
+    return typeof known === 'boolean' ? { ...was, isBot: true, isChosen: known } : person
   })
   return settle(roll(people))
 }
@@ -123,7 +123,7 @@ const seated: Partial<Record<Game, Person[]>> = (() => {
   const from = parse(read(KEY_SEATED)) as Partial<Record<Game, unknown>> | null
   const those = (game: Game) => {
     const people = from?.[game]
-    return Array.isArray(people) && people.length > 0 ? people.map((each) => readPerson(each)) : undefined
+    return Array.isArray(people) && people.length > 0 ? people.map((each): Person => ({ ...readPerson(each), isBot: true })) : undefined
   }
   return { taroker: those('taroker'), warot: those('warot') }
 })()

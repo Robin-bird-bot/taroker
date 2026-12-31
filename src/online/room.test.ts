@@ -131,6 +131,31 @@ describe('sitting down', () => {
     const [host] = [hub.join('Wyatt', { character: 5 }), hub.join('Sam', { character: 5 })]
     expect(characters(host).slice(0, 2)).toEqual([5, 5])
   })
+  it('shows everybody the colours somebody wears, and only colours that there are', () => {
+    const hub = new Hub('taroker', 1)
+    const host = hub.join('Wyatt', { wears: 12 })
+    const sam = hub.join('Sam', { wears: [95, 112, 128, 127, 186] })
+    const worn = () => hub.devices.map((device) => device.room!.seats.slice(0, 2).map(({ person }) => person.wears))
+    expect(worn()).toEqual(Array(2).fill([12, [95, 112, 128, 127, 186]]))
+    // Two people may look the same. The colour of their name is still another one.
+    hub.say(sam, { type: 'person', person: { ...NEWCOMER, name: 'Sam', wears: 12 } })
+    expect(worn()).toEqual(Array(2).fill([12, 12]))
+    expect(new Set(host.room!.seats.map(({ person }) => person.color)).size).toBe(4)
+    for (const wrong of [99, 'red', '#ff0000', [1, 2], [1, 2, 3, 4, 'url(//x)']]) {
+      hub.say(sam, { type: 'person', person: { ...NEWCOMER, name: 'Sam', wears: wrong as never } })
+      expect(worn()).toEqual(Array(2).fill([12, undefined]))
+    }
+    hub.say(host, { type: 'person', person: { ...NEWCOMER, name: 'Wyatt' } })
+    expect(worn()).toEqual(Array(2).fill([undefined, undefined]))
+  })
+  it('keeps the colours of somebody who has left a game and is played on for, and only the computer players it came with have two', () => {
+    const hub = new Hub('taroker', 11)
+    const [host, sam] = [hub.join('Wyatt'), hub.join('Sam', { wears: 7 })]
+    hub.say(host, { type: 'start' })
+    hub.say(sam, { type: 'leave' })
+    const { seats } = hub.devices[0].room!
+    expect(seats.map(({ kind, person: { wears, isBot } }) => [kind, wears, isBot])).toEqual([['person', undefined, undefined], ['computer', 7, undefined], ['computer', undefined, true], ['computer', undefined, true]])
+  })
   it('lets nothing through as a name that is not one', () => {
     const hub = new Hub('taroker', 1)
     hub.join('x', { name: '<img src=x onerror=alert(1)>' })
@@ -571,9 +596,9 @@ describe('on the list of open tables', () => {
     expect(hub.listing).toBeNull()
     const host = hub.join('', { character: 2, color: 4 })
     expect(hub.listing).toEqual({ game: 'taroker', host: { name: 'Priestess', character: 2, color: 4 }, people: [{ character: 2, color: 4 }], size: 4, password: '' })
-    hub.join('Sam', { character: 9, color: 0 })
+    hub.join('Sam', { character: 9, color: 0, wears: 6 })
     hub.say(host, { type: 'leave' })
-    expect(hub.listing).toMatchObject({ host: { name: 'Sam' }, people: [{ character: 9, color: 0 }] })
+    expect(hub.listing).toMatchObject({ host: { name: 'Sam', wears: 6 }, people: [{ character: 9, color: 0, wears: 6 }] })
   })
   it('it is there while there is room, and once it has begun it can be watched', () => {
     const hub = new Hub('taroker', 1)

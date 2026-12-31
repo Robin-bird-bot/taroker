@@ -78,7 +78,7 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - `public/art/portraits/square-sheet.png`: a column per character and seven rows: as on the card, blue, red, yellow, green, purple, gray. Single files: `square/NN-name-colour.png`
 - It always has the player's colour. "As on the card" is for places without a player
 
-**Your own colours** (Wyatt, 30 December 2026). Code: `design/feel/portrait-colors.js`. Pictures: `design/phase-10f/colors-*`, `schemes-*`, `all-schemes.png`, `two-color-bots.png`.
+**Your own colours** (Wyatt, 30 December 2026). In the game: `src/ui/table/looks.ts` (which colours), `painted.ts` (painting), `src/data/skins.json` and `public/art/portraits/skins.png`. Prototype: `design/feel/portrait-colors.js`. Pictures: `design/phase-10f/colors-*`, `schemes-*`, `all-schemes.png`, `two-color-bots.png`.
 - **Five slots,** the five colours of the card, the largest part of the portrait first. Shadows belong to a slot and follow it. They are used in the table portrait and in the square one, everywhere
 - **Palette:** 180 colours, a rainbow from left to right with light on top and dark below, 15 hues and 5 rows of muted ones (sand, brown, sage, slate, gray), 9 shades each. 105 are colours Wyatt used on the cards, the rest fill the gaps
 - **Schemes:** Royal, Midnight, Ocean, Frost, Mint, Forest, Ember, Sunset, Autumn, Gold, Rose, Candy, Galaxy, Witch, Coral, Bone, Raven, Blood. Each has a main, a second, an accent, a pale and a dark colour. `tailor` cuts it to the character: dark parts stay dark, pale parts pale, the largest part gets the main colour unless it is a dark one. Changing the character keeps the scheme

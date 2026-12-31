@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { CHARACTERS, nameOf, NEWCOMER } from '../../engine/people'
+import { CHARACTERS, nameOf, NEWCOMER, type Person } from '../../engine/people'
 import { awayAt, changePerson, colorOf, COLORS, myPeople, mySeat, parsePeople, personAt, resetComputers, rollComputers, seatComputers, sitAlone, sitDown, withNames, type Guest, type Local } from './people'
 
 afterEach(() => {
@@ -30,6 +30,29 @@ describe('the people of this device', () => {
     expect(you).toEqual({ name: 'Sam', character: 9, color: 4, inCardColors: true, isChosen: true })
     expect(others.map(({ name }) => name)).toEqual(['', '', ''])
     expect(colorsOf(others)).toEqual([2, 3, 0])
+  })
+  it('keep the colours you chose for yourself and for them, and Reset takes only theirs away', () => {
+    changePerson(0, { wears: 12 })
+    changePerson(2, { wears: [95, 112, 128, 127, 6], character: 13 })
+    const worn = (people: Local[]) => people.map(({ wears }) => wears)
+    const those = [12, undefined, [95, 112, 128, 127, 6], undefined]
+    expect(worn(myPeople())).toEqual(those)
+    expect(worn(parsePeople(JSON.stringify(myPeople())))).toEqual(those)
+    rollComputers()
+    expect(worn(myPeople())).toEqual(those)
+    resetComputers()
+    expect(worn(myPeople())).toEqual([12, undefined, undefined, undefined])
+    changePerson(0, { wears: undefined })
+    expect(JSON.stringify(myPeople()[0])).not.toContain('wears')
+  })
+  it('are known as computer players wherever they come from, so that some of them wear two colours', () => {
+    const bots = (people: Person[]) => people.map(({ isBot }) => !!isBot)
+    expect(bots(parsePeople(null))).toEqual([false, true, true, true])
+    // Saved before there were such colours.
+    const before = myPeople().map(({ isBot, ...person }) => person)
+    expect(bots(parsePeople(JSON.stringify(before)))).toEqual([false, true, true, true])
+    seatComputers('warot')
+    expect([personAt(0), personAt(1)].map(({ isBot }) => !!isBot)).toEqual([false, true])
   })
   it('swap colours when you take one of theirs', () => {
     changePerson(0, { color: 2, name: 'Wyatt' })

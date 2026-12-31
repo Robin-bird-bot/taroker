@@ -224,7 +224,7 @@ function listingOf(room: Room, now: number): Listing | null {
   const isAnyoneHere = watchers.length > 0 || people.some(({ link }) => link)
   if (at === null || !isAnyoneHere || (play ? ONLINE[game].isOver(play.state) || watchers.length >= MOST_WATCHERS : people.length >= size)) return null
   const host = at < 0 ? watchers[eyeAt(at)] : seats[at]
-  const faceOf = ({ person: { character, color } }: Pick<Sitting, 'person'>) => ({ character, color })
+  const faceOf = ({ person: { character, color, wears } }: Pick<Sitting, 'person'>) => ({ character, color, ...(wears !== undefined && { wears }) })
   // The host first, if they play, and then as they came.
   const inOrder = people.sort((a, b) => Number(b === host) - Number(a === host) || a.joined - b.joined)
   return { game, host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password, ...(play && { isPlayed: true as const }) }

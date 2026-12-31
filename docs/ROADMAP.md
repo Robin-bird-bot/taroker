@@ -197,6 +197,13 @@ Online since 30 December 2026.
 - [x] 4. Watching the other round of a tournament while you wait
 - [x] 5. Joining a table to watch, in both games
 
+## Phase 10f: the gallery, your deck, more bots and your own colours
+See `docs/phases/phase-10f.md`.
+- [x] 1. The gallery can be pressed and scrolled again, with a test in a real browser for every window of the menus
+- [x] 2. Your deck by rank while you choose a card and place perks
+- [x] 3. Warot alone against one to four bots
+- [x] 4. Your own colours: five parts, 18 schemes, a palette, and bots in two colours
+
 ## Phase 11: Taroker campaign
 ## Phase 12: Warot campaign
 Designed with Wyatt when they get close. One idea to start from: the Fool's journey, with each of the 22 tarots as an opponent who bends the rules in their own way.

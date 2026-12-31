@@ -54,7 +54,7 @@
 
 /* A Burden only shows on the character, so it is cut out with the shape of the four parts */
 .folk-burdens {
-  --cut: var(--sheet) var(--across);
+  --cut: var(--shape);
   position: absolute;
   inset: 0;
   mask:

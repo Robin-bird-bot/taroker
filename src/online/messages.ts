@@ -125,7 +125,7 @@ export const CLOSED_FOR_NOW = 4002
 
 // ---------- The list of open tables ----------
 
-type Face = Pick<Person, 'character' | 'color'>
+type Face = Pick<Person, 'character' | 'color' | 'wears'>
 /** What anybody may see of a table that waits for people, or that can be watched. */
 export interface OpenTable {
   /** Whoever wants in knocks here. It says nothing about the address of the table. */

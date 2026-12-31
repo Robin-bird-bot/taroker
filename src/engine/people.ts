@@ -12,9 +12,19 @@ export interface Person {
   color: number
   /** They sit at the table in the colours of their card and not in their own colour. */
   inCardColors: boolean
+  /** Colours of their own: the number of a scheme, or a place in the palette for each of their five parts. Without it they look as their player colour does. */
+  wears?: Wears
+  /** One of the game's computer players, and not somebody the computer plays on for. Some of them wear a second colour. */
+  isBot?: true
 }
+export type Wears = number | readonly number[]
 
 export const CHARACTERS = 22
+/** The colours of a character that can be changed. */
+export const SLOTS = 5
+export const SCHEMES = 18
+/** The palette, and behind it the colours of the seven looks that everybody can have without choosing. */
+export const PLACES = 180 + 7
 export const COLOR_NAMES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Gray'] as const
 export const LONGEST_NAME = 12
 
@@ -23,7 +33,7 @@ export const NEWCOMER: Person = { name: '', character: 1, color: 1, inCardColors
 /** The colours of the computer players, in the order they sit after you: yellow, green and blue. */
 export const COMPUTER_COLORS = [2, 3, 0]
 /** A computer player is called after its Tarot. */
-export const computerPlayer = (character: number, color: number): Person => ({ name: '', character, color, inCardColors: false })
+export const computerPlayer = (character: number, color: number): Person => ({ name: '', character, color, inCardColors: false, isBot: true })
 
 /**
  * He comes to a tournament of Warot when somebody would have nobody to play. His character and his colour are one behind
@@ -57,14 +67,18 @@ const isBelow = (value: unknown, limit: number): value is number => Number.isInt
 /** "Sam's", and "Lovers'" without another s. */
 export const ownerOf = (name: string): string => (name === 'Lovers' ? "Lovers'" : `${name}'s`)
 
+const isWorn = (value: unknown): value is Wears =>
+  isBelow(value, SCHEMES) || (Array.isArray(value) && value.length === SLOTS && value.every((place) => isBelow(place, PLACES)))
+
 /** Takes what a device saved or sent and leaves nothing in it that could not have been chosen. */
 export function readPerson(from: unknown, otherwise: Person = NEWCOMER): Person {
-  const { name, character, color, inCardColors } = (from && typeof from === 'object' ? from : {}) as Partial<Record<keyof Person, unknown>>
+  const { name, character, color, inCardColors, wears } = (from && typeof from === 'object' ? from : {}) as Partial<Record<keyof Person, unknown>>
   return {
     name: typeof name === 'string' ? typedName(name).trim() : otherwise.name,
     character: isBelow(character, CHARACTERS) ? character : otherwise.character,
     color: isBelow(color, COLOR_NAMES.length) ? color : otherwise.color,
     inCardColors: typeof inCardColors === 'boolean' ? inCardColors : otherwise.inCardColors,
+    ...(isWorn(wears) && { wears }),
   }
 }
 

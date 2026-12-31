@@ -157,8 +157,7 @@ export async function receive(scene: TarokerScene, set: SetScene, notes: Note[])
     face.className = 'portrait'
     const square = document.createElement('i')
     square.className = 'square-face'
-    const { backgroundImage, backgroundPosition } = squareStyle(personAt(seat))
-    Object.assign(square.style, { backgroundImage, backgroundPosition })
+    Object.assign(square.style, squareStyle(personAt(seat)))
     face.append(square, ...[...(portrait(seat)?.querySelectorAll('.on-face.on') ?? [])].map((layer) => layer.cloneNode(true)))
     const what = document.createElement('p')
     box.append(cloth, face, what)

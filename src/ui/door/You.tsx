@@ -5,7 +5,7 @@ import { goBack, type Route } from '../router'
 import { Night, PageBox } from './Night'
 import { WhoPicker } from './WhoPicker'
 
-/** Your name and your character. */
+/** Your name, your character and what it wears. */
 export function You({ game, parent = { screen: 'game', game } }: { game: Game; parent?: Route }) {
   const [you] = useMyPeople()
   const back = () => goBack(parent)
@@ -14,19 +14,20 @@ export function You({ game, parent = { screen: 'game', game } }: { game: Game; p
       {(screen) => (
         <PageBox name="You" color={COLORS[you.color]} className="you" onBack={back}>
           <div className="setup-page">
-            <label className="your-name">
-              <span>Name</span>
-              {/* What is typed is kept as it is, so that a space in the middle can be typed at all. */}
-              <input
-                value={you.name}
-                onChange={(event) => changePerson(0, { name: typedName(event.target.value) })}
-                placeholder={nameOf({ ...you, name: '' })}
-                maxLength={LONGEST_NAME}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            <WhoPicker index={0} screen={screen} />
+            <WhoPicker index={0} screen={screen}>
+              <label className="your-name">
+                <span>Name</span>
+                {/* What is typed is kept as it is, so that a space in the middle can be typed at all. */}
+                <input
+                  value={you.name}
+                  onChange={(event) => changePerson(0, { name: typedName(event.target.value) })}
+                  placeholder={nameOf({ ...you, name: '' })}
+                  maxLength={LONGEST_NAME}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </label>
+            </WhoPicker>
           </div>
         </PageBox>
       )}

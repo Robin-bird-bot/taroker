@@ -70,7 +70,33 @@ async function you(tab: Tab, game: Game) {
     await isPicked(tab, choice)
   }
   await scrolls(tab, '.you .setup-page')
+  await wears(tab)
   await goBack(tab, game)
+}
+/** A scheme, one part in another colour, and back to the look of the player colour. The portrait is painted anew each time. */
+async function wears(tab: Tab) {
+  const look = () => tab.run(`document.querySelector('.who-now .sitter').style.getPropertyValue('--sheet')`)
+  const old = await look()
+  expect(old).toContain('table-sheet.png')
+  const others = `document.querySelectorAll('.who-now .setup-choices [aria-pressed="true"]').length`
+  await tab.press('.who-tabs button:nth-child(2)')
+  await tab.press('.who-schemes button:nth-child(13)')
+  await isPicked(tab, '.who-schemes button:nth-child(13)')
+  await isPicked(tab, '.who-colors button:nth-child(5)') // Galaxy is purple
+  const galaxy = await look()
+  expect(galaxy).toContain('data:image/png')
+  expect(await tab.run(others)).toBe(0)
+  await tab.press('.who-tabs button:nth-child(3)')
+  await tab.press('.who-parts button:nth-child(2)')
+  await isPicked(tab, '.who-parts button:nth-child(2)')
+  await tab.press('[aria-label="Teal 3"]')
+  await isPicked(tab, '[aria-label="Teal 3"]')
+  const own = await look()
+  expect(own).toContain('data:image/png')
+  expect(own).not.toBe(galaxy)
+  await tab.press('.who-parts .who-reset')
+  await tab.until(`${others} === 1`, 'the look of the player colour is back')
+  expect(await look()).toBe(old)
 }
 async function tables(tab: Tab, game: Game) {
   // There are no rooms here, so New Table says so. That it says anything means it was pressed.

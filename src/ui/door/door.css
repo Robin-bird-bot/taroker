@@ -56,8 +56,16 @@
 }
 .setup .who-colors button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 calc(0.9 * var(--u)) var(--paper); }
 .setup .who-now .setup-choices button { padding: calc(0.9 * var(--f)) calc(1 * var(--f)); font-size: calc(1.3 * var(--f)); }
-.who-all {
+.who-page {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.4 * var(--u));
+}
+.computer .who-page { min-height: calc(61 * var(--u)); } /* the window stays as it is from page to page */
+.who-tabs { padding: 0 calc(0.6 * var(--u)); }
+.who-all {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: calc(1.1 * var(--u));
@@ -65,13 +73,124 @@
 }
 .setup .who-all button { background: none; box-shadow: none; }
 .who-all .portrait { --own: #33304a !important; width: 100%; height: auto; aspect-ratio: 1; }
-.setup .who-all button[aria-pressed='true'] { outline: calc(0.45 * var(--u)) solid var(--paper); }
+.setup .who-all:not(.who-schemes) button[aria-pressed='true'] { outline: calc(0.45 * var(--u)) solid var(--paper); }
+
+/* The schemes, each with its name */
+.setup .who-schemes button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+  text-transform: none;
+}
+.setup .who-schemes button:focus-visible { outline: 0; }
+.who-schemes span { width: 100%; }
+.setup .who-schemes button:is(:hover, :focus-visible, [aria-pressed='true']) span { outline: calc(0.45 * var(--u)) solid var(--paper); }
+.who-schemes b {
+  color: #c9c0e0;
+  font: calc(1.75 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+}
+.who-schemes button[aria-pressed='true'] b { color: var(--paper); }
+
+/* The five parts, and all the colours there are as one field */
+.who-parts {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  padding: calc(0.6 * var(--u));
+}
+.setup .who-parts button:not(.who-reset) {
+  flex: 1;
+  min-width: 0;
+  height: calc(7 * var(--u));
+  padding: 0;
+  background: var(--k);
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
+}
+.setup .who-parts button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 var(--u) var(--paper); }
+.setup .who-parts .who-reset {
+  flex: none;
+  margin-left: calc(0.6 * var(--u));
+  padding: var(--f) calc(1.2 * var(--f));
+  font-size: calc(1.35 * var(--f));
+}
+.who-palette {
+  --tall: calc(4.6 * var(--u));
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(9, var(--tall));
+  grid-auto-columns: 1fr;
+  margin: 0 calc(0.6 * var(--u)) calc(0.6 * var(--u));
+  background: #07070f;
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
+}
+.setup .who-palette button {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  background: var(--k);
+  box-shadow: none;
+}
+.setup .who-palette button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  z-index: 2;
+  outline: calc(0.45 * var(--u)) solid var(--paper);
+  outline-offset: 0;
+  filter: none;
+}
+.setup .who-palette button[aria-pressed='true'] {
+  outline-width: calc(0.7 * var(--u));
+  box-shadow: 0 0 0 calc(1.1 * var(--u)) #07070f;
+}
+.folk.flash {
+  --last: 3;
+  --sheet-size: 100% 400%;
+  --across: 0;
+  --row: 0;
+  filter: none;
+  pointer-events: none;
+}
+
 .sideways .who-now { flex-basis: calc(21 * var(--u)); gap: var(--u); }
 .setup.sideways .who-colors button { width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); }
+.sideways .who-page { gap: calc(1.1 * var(--u)); }
 .sideways .who-all { grid-template-columns: repeat(8, 1fr); gap: calc(0.8 * var(--u)); }
+.sideways .who-schemes { grid-template-columns: repeat(9, 1fr); row-gap: calc(1.4 * var(--u)); }
+.sideways .who-schemes b { font-size: calc(1.3 * var(--f)); }
+.setup.sideways .who-parts button:not(.who-reset) { height: calc(4.6 * var(--u)); }
+.sideways .who-palette { --tall: calc(3.05 * var(--u)); }
+
 .upright .who-picker { flex-direction: column; align-items: center; }
+.upright .who-page { width: 100%; }
 .upright .who-now { position: static; flex-basis: auto; }
-.upright .who-all { grid-template-columns: repeat(5, 1fr); width: 100%; }
+.upright .who-all { grid-template-columns: repeat(5, 1fr); }
+.upright .who-schemes { grid-template-columns: repeat(4, 1fr); gap: calc(1.1 * var(--u)) calc(1.5 * var(--u)); }
+.upright .who-schemes b { font-size: calc(1.7 * var(--f)); }
+/* The portrait stays on top while the colours scroll, and the palette is turned: a row for each hue, light on the left */
+.upright .who-picker:not(.characters) .who-now {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(1.1 * var(--u)) calc(2.4 * var(--u));
+  align-items: center;
+  justify-items: center;
+  padding-bottom: var(--u);
+  background: var(--bg);
+}
+.upright .who-picker:not(.characters) .seat-edge { grid-row: 1 / 4; }
+.setup.upright .who-picker:not(.characters) .who-colors button { width: calc(2.9 * var(--u)); height: calc(2.9 * var(--u)); }
+.setup.upright .who-picker:not(.characters) .who-now .setup-choices button { padding: calc(0.8 * var(--f)) calc(0.7 * var(--f)); font-size: calc(1.15 * var(--f)); }
+.setup.upright .who-parts button:not(.who-reset) { height: calc(6 * var(--u)); }
+.upright .who-palette {
+  --tall: calc(3.05 * var(--u));
+  grid-auto-flow: row;
+  grid-template: none / repeat(9, 1fr);
+  grid-auto-rows: var(--tall);
+}
 
 /* ---------- The open tables ---------- */
 .setup .setup-box.open-tables { width: min(95vw, calc(104 * var(--u))); }

@@ -1,0 +1,149 @@
+import SKINS from '../../data/skins.json'
+import { PLACES, SLOTS, type Person } from '../../engine/people'
+
+/*
+ * The colours a portrait is painted in. Each of the 22 characters has five colours, the largest part first. The seven
+ * looks everybody can have without choosing (the colours of the card, and one for each player colour) are drawn by hand
+ * and lie on the big sheets. Everything else is painted from here. As in design/feel/portrait-colors.js.
+ */
+
+type Rgb = readonly [number, number, number]
+type Lab = readonly [number, number, number]
+/** What a colour is for: main, second, third, pale and dark. */
+type Part = 'M' | 'A' | 'L' | 'P' | 'B'
+interface Skin {
+  /** The five colours of the card. Judgement has only four. */
+  s: string[]
+  /** For every number in the picture: which of them it belongs to, and its colour on the card. -1 never changes. */
+  m: [number, string][]
+  r: string
+  /** The seven looks: as on the card, and then in the colours of the players. */
+  k: string[][]
+}
+const WHO = SKINS.who as unknown as Skin[]
+
+/** Each hue from light to dark. */
+export const PALETTE = SKINS.pal as unknown as [name: string, shades: string[]][]
+/** All of them in one row, by their place. */
+const COLORS = PALETTE.flatMap(([, shades]) => shades)
+/** A main colour, a second one, an accent, a pale and a dark one. */
+const SCHEMES = SKINS.sets as unknown as [name: string, colors: [string, string, string, string, string]][]
+export const SCHEME_NAMES = SCHEMES.map(([name]) => name)
+
+const rgbOf = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb
+const hexOf = (rgb: Rgb) => `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`
+const times = (rows: number[][], values: readonly number[]) => rows.map((row) => row.reduce((sum, weight, i) => sum + weight * values[i], 0))
+/** Oklab: lightness first, as the eye sees it. */
+function toLab(hex: string): Lab {
+  const light = rgbOf(hex).map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4))
+  const cones = times([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]], light)
+  return times([[0.2104542553, 0.793617785, -0.0040720468], [1.9779984951, -2.428592205, 0.4505937099], [0.0259040371, 0.7827717662, -0.808675766]], cones.map(Math.cbrt)) as unknown as Lab
+}
+function toRgb(lab: Lab): Rgb {
+  const cones = times([[1, 0.3963377774, 0.2158037573], [1, -0.1055613458, -0.0638541728], [1, -0.0894841775, -1.291485548]], lab).map((value) => value ** 3)
+  return times([[4.0767416621, -3.3077115913, 0.2309699292], [-1.2684380046, 2.6097574011, -0.3413193965], [-0.0041960863, -0.7034186147, 1.707614701]], cones).map((value) =>
+    Math.round(255 * Math.max(0, Math.min(1, value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055))),
+  ) as unknown as Rgb
+}
+
+/** A shadow keeps its distance in lightness from the colour it belongs to. At the very top or bottom it goes the other way, so that it never disappears. */
+export function shadeOf(now: string, was: string, shadow: string): Rgb {
+  if (now === was) return rgbOf(shadow)
+  const [light, a, b] = toLab(now)
+  const distance = toLab(shadow)[0] - toLab(was)[0]
+  const wanted = light + distance > 0.98 || light + distance < 0.08 ? light - distance : light + distance
+  const strength = Math.max(0.4, Math.min(1.1, wanted / Math.max(0.05, light)))
+  return toRgb([wanted, a * strength, b * strength])
+}
+
+/** Judgement has one colour less, so the last one stands for the one before it. */
+const five = (colors: string[]) => Array.from({ length: SLOTS }, (_, i) => colors[i] ?? colors[i - 1] ?? colors[0])
+/** How many of the five a character has. */
+export const slotsOf = (character: number) => WHO[character].s.length
+/** One of the seven looks that are drawn by hand: 0 as on the card, then the colours of the players. */
+const lookOf = (character: number, look: number) => five(WHO[character].k[look])
+
+/** Cuts a scheme to a character: dark parts stay dark and pale ones pale. The largest part gets the main colour, unless it is a dark one. */
+export function tailor(scheme: number, character: number): string[] {
+  const [main, second, accent, pale, dark] = SCHEMES[scheme][1]
+  const parts = [...WHO[character].r] as Part[]
+  if (parts[0] === 'P') {
+    parts[0] = 'M'
+    const next = parts.findIndex((part, i) => i > 0 && part !== 'B' && part !== 'P')
+    if (next > 0) parts[next] = 'P'
+  }
+  const free = [main, second, accent, second]
+  // A second dark part is a little like the main colour, so that the two can be told apart.
+  const between = hexOf(rgbOf(dark).map((value, i) => Math.round(value * 0.62 + rgbOf(main)[i] * 0.38)) as unknown as Rgb)
+  const darks = [dark, between]
+  const pales = [pale, second]
+  const take = (from: string[]) => (from.length > 1 ? from.shift()! : from[0])
+  return five(parts.map((part) => take(part === 'B' ? darks : part === 'P' ? pales : free)))
+}
+
+/** The second colour a computer player can wear with its own, as looks: blue with yellow or purple, red with yellow or gray, and so on. */
+const WITH = [[3, 5], [3, 6], [5, 2], [3, 5], [4, 3], [2, 1]]
+/** Two in five computer players have a second colour on their next largest part. Always the same for the same character in the same colour. */
+function twoColors(character: number, color: number): string[] | null {
+  const luck = (character * 7 + (color + 1) * 5) % 10
+  if (luck >= 4) return null
+  const parts = [...WHO[character].r]
+  const first = parts.findIndex((part) => part !== 'B')
+  const next = parts.findIndex((part, i) => i !== first && part !== 'B')
+  if (next < 0) return null
+  return lookOf(character, color + 1).with(next, lookOf(character, WITH[color][luck % 2])[next])
+}
+
+export type Looks = Pick<Person, 'character' | 'color'> & Partial<Pick<Person, 'inCardColors' | 'wears' | 'isBot'>>
+/** The five colours somebody wears when it is not one of the seven looks. */
+export function ownColors({ character, color, inCardColors, wears, isBot }: Looks): string[] | null {
+  // The Reaper is always himself.
+  if (!WHO[character]) return null
+  if (typeof wears === 'number') return tailor(wears, character)
+  if (wears) return wears.map((place, slot) => COLORS[place] ?? lookOf(character, place - COLORS.length)[slot])
+  return isBot && !inCardColors ? twoColors(character, color) : null
+}
+/** The five colours of whatever they wear. */
+export const colorsOf = (person: Looks) => ownColors(person) ?? lookOf(person.character, person.inCardColors ? 0 : person.color + 1)
+
+/** The same, as places in the palette. The colours of the seven looks come behind it, so that changing one part leaves the others exactly as they were. */
+export function placesOf(person: Looks): number[] {
+  const { character, color, inCardColors, wears } = person
+  if (wears !== undefined && typeof wears !== 'number') return [...wears]
+  const own = inCardColors ? 0 : color + 1
+  return colorsOf(person).map((hex, slot) => {
+    const looks = [own, ...Array.from({ length: PLACES - COLORS.length }, (_, look) => look)]
+    const place = COLORS.indexOf(hex)
+    if (place >= 0) return place
+    const look = looks.find((each) => lookOf(character, each)[slot] === hex)
+    return look === undefined ? nearestPlace(hex) : COLORS.length + look
+  })
+}
+const apart = (one: Lab, two: Lab) => Math.hypot(...one.map((value, i) => value - two[i]))
+function nearestPlace(hex: string): number {
+  const lab = toLab(hex)
+  const far = COLORS.map((each) => apart(toLab(each), lab))
+  return far.indexOf(Math.min(...far))
+}
+
+/** The player colour that is most like this one. Something without a colour of its own is gray. */
+export function nearestColor(hex: string, colors: readonly string[]): number {
+  const [, a, b] = toLab(hex)
+  const gray = colors.length - 1
+  if (Math.hypot(a, b) < 0.035) return gray
+  const turned = colors.slice(0, gray).map((each) => {
+    const [, x, y] = toLab(each)
+    const turn = Math.abs(Math.atan2(y, x) - Math.atan2(b, a))
+    return Math.min(turn, 2 * Math.PI - turn)
+  })
+  return turned.indexOf(Math.min(...turned))
+}
+export const mainColorOf = (scheme: number) => SCHEMES[scheme][1][0]
+
+/** The colour of every number in a character's picture. */
+export const paints = (character: number, colors: readonly string[]): Rgb[] =>
+  WHO[character].m.map(([slot, was]) => (slot < 0 ? rgbOf(was) : shadeOf(colors[slot], WHO[character].s[slot], was)))
+/** For showing which part of the picture one of the five colours is: that part in white, and nothing else. */
+export const onlySlot = (character: number, slot: number): (Rgb | null)[] => WHO[character].m.map(([each]) => (each === slot ? [255, 255, 255] : null))
+/** The dark line around everything. */
+export const OUTLINE: Rgb = [12, 7, 16]
