@@ -120,7 +120,7 @@ export function chosenItems(view: WarotView, memory: Memory, count: number, isFo
   const picked: ItemChoice[] = []
   const good = close
     .map(({ choice, gain }) => {
-      const usual = itemStrength(choice, seat)
+      const usual = itemStrength(choice.item)
       return { choice, usual, gain: (gain * count * 2 + usual * EXPERIENCE) / (count * 2 + EXPERIENCE) }
     })
     .filter(({ gain, usual }) => isForced || gain > Math.max(0.002, isLate ? 0 : usual * 0.6))

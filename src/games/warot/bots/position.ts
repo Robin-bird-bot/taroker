@@ -2,7 +2,7 @@ import { isJoker, type PlayingCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import { fight, isFrozen, isOpen, isWinded, type Held } from '../cards'
 import { manaHeld } from '../mana'
-import { numbers, perksOf } from '../numbers'
+import { numbers, perksOf, reachesAll } from '../numbers'
 import { PERKS, type PerkEffect } from '../perks'
 import { inPlay, openLanes, other, type Lane, type Player, type WarotState } from '../state'
 import { WEIGHTS } from './weights'
@@ -40,17 +40,41 @@ export const LOOKS = [
 const MOST = 16
 const clip = (value: number) => Math.min(MOST, value) / 10
 
-function fightersOf(state: WarotState, seat: Seat, known: readonly string[]): Fighter[] {
-  const player = state.players[seat]
-  return player.lanes.flatMap((held, lane): Fighter[] => {
-    if (!held) return []
-    const now = numbers(state.players, seat, held, lane)
-    return [{
-      lane, card: held.card, attack: now?.attack ?? 0, defense: now?.defense ?? 0, effects: perksOf(player, held).map(({ id }) => PERKS[id]),
-      isFrozen: isFrozen(held), shield: held.marks?.shield ?? 0, isKnown: isOpen(held) || known.includes(held.key),
-    }]
-  })
+/** The cards of somebody, worked out once. Most moves only change one of the two, and a player never changes: there is a new one instead. */
+interface Worked {
+  /** What the numbers of their cards depend on besides themselves. */
+  plans: Player['plans']
+  lanes: Player['lanes'] | null
+  fighters: (Omit<Fighter, 'isKnown'> & { key: string; isOpen: boolean })[]
+  /** How strong the cards in the hand are, the strongest first. */
+  strengths: number[]
 }
+const WORKED = new WeakMap<Player, Worked>()
+function worked(state: WarotState, seat: Seat): Worked {
+  const [player, rival] = [state.players[seat], state.players[other(seat)]]
+  const lanes = reachesAll(rival) ? rival.lanes : null
+  const before = WORKED.get(player)
+  if (before && before.plans === rival.plans && before.lanes === lanes) return before
+  const now: Worked = {
+    plans: rival.plans, lanes,
+    fighters: player.lanes.flatMap((held, lane) => {
+      if (!held) return []
+      const now = numbers(state.players, seat, held, lane)
+      return [{
+        lane, card: held.card, attack: now?.attack ?? 0, defense: now?.defense ?? 0, effects: perksOf(player, held).map(({ id }) => PERKS[id]),
+        isFrozen: isFrozen(held), shield: held.marks?.shield ?? 0, key: held.key, isOpen: isOpen(held),
+      }]
+    }),
+    strengths: player.hand.map((held) => {
+      const now = numbers(state.players, seat, held, null)
+      return now ? (Math.min(MOST, now.attack) + Math.min(MOST, now.defense)) / 2 : 0
+    }).sort((a, b) => b - a),
+  }
+  WORKED.set(player, now)
+  return now
+}
+const fightersOf = (state: WarotState, seat: Seat, known: readonly string[]): Fighter[] =>
+  worked(state, seat).fighters.map(({ lane, card, attack, defense, effects, isFrozen, shield, key, isOpen }) => ({ lane, card, attack, defense, effects, isFrozen, shield, isKnown: isOpen || known.includes(key) }))
 /** How likely one card is to beat another. A tie is worth a little, because the attacker decides what becomes of it. */
 function chance(mine: Fighter, theirs: Fighter): number {
   if (mine.isFrozen || theirs.isFrozen) return 0
@@ -105,10 +129,7 @@ function side(state: WarotState, seat: Seat, mine: Fighter[], theirs: Fighter[])
   const isTurn = state.turn === seat
   const isCard = (test: (card: PlayingCard) => boolean) => (held: Held) => test(held.card)
   const isTwo = (card: PlayingCard) => !isJoker(card) && card.rank === '2'
-  const strengths = hand.map((held) => {
-    const now = numbers(state.players, seat, held, null)
-    return now ? (Math.min(MOST, now.attack) + Math.min(MOST, now.defense)) / 2 : 0
-  }).sort((a, b) => b - a)
+  const { strengths } = worked(state, seat)
   const isFree = hand.some((held) => !isWinded(held)) && count < lanes.length
   const inLanes = inPlay(player)
   return [
@@ -142,9 +163,14 @@ export function roundChance(state: WarotState, seat: Seat, known: Known): number
 function opinion({ hidden, out }: { hidden: number[][]; out: number[] }, mine: number[], theirs: number[]): number {
   const count = mine.length
   let total = 0
-  for (const [h, weights] of hidden.entries()) {
+  for (let h = 0; h < hidden.length; h++) {
+    const weights = hidden[h]
     let value = weights[2 * count]
-    for (let i = 0; i < count; i++) value += mine[i] * weights[i] + theirs[i] * weights[count + i]
+    // Much of it is usually not there at all.
+    for (let i = 0; i < count; i++) {
+      if (mine[i] !== 0) value += mine[i] * weights[i]
+      if (theirs[i] !== 0) value += theirs[i] * weights[count + i]
+    }
     total += Math.tanh(value) * out[h]
   }
   return total

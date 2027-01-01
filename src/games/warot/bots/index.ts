@@ -18,7 +18,7 @@ import { auctionMove, packMove } from './bidding'
 import { worthAfter, worthAnswered } from './rollout'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
 import { charm, softened, traitsOf } from './style'
-import { needsOf, packedValue } from './value'
+import { keptValue, needsOf, packedValue } from './value'
 
 export { newMemory, watch, type Memory } from './memory'
 export { MINDS, mindOf, quickly, type Mind } from './mind'
@@ -349,7 +349,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
         return action.perk === 'new' ? 0.05 : 0
       case 'deleteTarot': {
         if (me.tarots.length <= view.settings.most) return -5
-        return 0.1 - 0.2 * me.tarots.find(({ id }) => id === action.tarot)!.perks.filter(Boolean).length
+        return 0.5 - keptValue(me.tarots.find(({ id }) => id === action.tarot)!) / 1000
       }
       case 'deletePerk':
         return -5

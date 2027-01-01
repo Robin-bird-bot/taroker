@@ -87,6 +87,8 @@ function perksFor(tarots: HasTarots['tarots'], rank: Rank): Perk[] {
   const { ranks } = knownOf(tarots)
   return (ranks[rank] ??= tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null && perk.ranks.includes(rank)) as Perk[]))
 }
+/** Whether somebody has a perk that changes the cards of both sides, wherever they are. */
+export const reachesAll = ({ tarots }: HasTarots) => knownOf(tarots).hasFar
 /** The perks that change a card, wherever it is. Only a Queen can have more than one, on The Lovers. Holy Light turns them off. */
 export const perksOf = ({ tarots }: HasTarots, { card, marks }: Card): Perk[] => (isJoker(card) || marks?.noPerks ? NO_PERKS : perksFor(tarots, card.rank))
 /** The perk of a card that does something, if it has one. */

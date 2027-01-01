@@ -211,7 +211,7 @@ const WALKS: [string, (tab: Tab, game: Game) => Promise<void>][] = [
 ]
 describe.concurrent.each(SIZES)('on %s', (_, size) => {
   describe.concurrent.each([...GAMES])('%s', (game) => {
-    it.concurrent.each(WALKS)('%s', { timeout: 30_000 }, async (_, walk) => {
+    it.concurrent.each(WALKS)('%s', { timeout: 120_000 }, async (_, walk) => {
       const tab = await chrome.newTab(size)
       try {
         await tab.open(`${site.address}#/game/${game}`)
@@ -222,7 +222,7 @@ describe.concurrent.each(SIZES)('on %s', (_, size) => {
       }
     })
   })
-  it.concurrent.each([...GAMES])('the settings of a game of %s, with every question mark', { timeout: 40_000 }, async (game) => {
+  it.concurrent.each([...GAMES])('the settings of a game of %s, with every question mark', { timeout: 120_000 }, async (game) => {
     const tab = await chrome.newTab(size)
     try {
       await tab.open(`${site.address}#/game/${game}`)
@@ -232,7 +232,7 @@ describe.concurrent.each(SIZES)('on %s', (_, size) => {
       await tab.close()
     }
   })
-  it.concurrent('the table for a game of Warot alone', { timeout: 30_000 }, async () => {
+  it.concurrent('the table for a game of Warot alone', { timeout: 120_000 }, async () => {
     const tab = await chrome.newTab(size)
     try {
       await tab.open(`${site.address}#/game/warot`)

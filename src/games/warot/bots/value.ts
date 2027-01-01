@@ -1,13 +1,10 @@
-import { WAROT_ECONOMY } from '../../../data'
-import { isJoker, RANKS, type PlayingCard } from '../../../engine/cards'
-import { strength } from '../cards'
+import { isJoker, RANKS, SUITS, type PlayingCard } from '../../../engine/cards'
 import { packText } from '../goods'
 import { fits } from '../picks'
 import { spellsOf } from '../settings'
-import { type Packed, type Perk, type TarotId, type Ware } from '../state'
+import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Packed, type Perk, type TarotId, type Ware } from '../state'
 import type { WarotView } from '../view'
-import { gameChance } from './position'
-import { itemValue, spellValue } from './strength'
+import { cardWorth, rankWorth, valueOf } from './strength'
 import { collects, collectsPerk, type Traits } from './style'
 
 /*
@@ -15,22 +12,11 @@ import { collects, collectsPerk, type Traits } from './style'
  * to work on, one more spell among the many they have. It starts from what is in the data files and never asks for a name.
  */
 
-const { botValues: USUAL } = WAROT_ECONOMY
-
-/** What one more card does for the chance to win, compared to the middle of a game. */
-const MIDDLE = 20
-const cardGain = (mine: number, theirs: number) => gameChance(mine + 1, theirs) - gameChance(mine, theirs)
-
-/** How good a card is next to any other: 1 is usual. */
-export function quality(card: PlayingCard): number {
-  const appeal = isJoker(card) ? 7.5 : card.rank === 'A' ? 13 : card.rank === '2' ? 6.5 : strength(card.rank)
-  return 0.3 + appeal / 11
-}
 
 /** What a player has and lacks. */
 export interface Needs {
   view: WarotView
-  /** What a card is worth, next to the middle of a game. */
+  /** What one more card is worth, whichever it is. */
   cards: number
   /** How many cards of each rank are left, Ace to King, or null if it cannot know. */
   left: number[] | null
@@ -38,11 +24,9 @@ export interface Needs {
 }
 export function needsOf(view: WarotView, traits: Traits = {}): Needs {
   const count = ({ cardsInDeck, cardsInHand }: WarotView['players'][number]) => cardsInDeck + cardsInHand
-  const others = view.players.filter((_, seat) => seat !== view.you && seat < view.players.length).map(count).filter((left) => left > 0)
-  const theirs = others.length > 0 ? others.reduce((sum, left) => sum + left, 0) / others.length : MIDDLE
   const { step } = view
   return {
-    view, cards: Math.min(2.5, cardGain(Math.max(1, count(view.players[view.you])), theirs) / cardGain(MIDDLE, MIDDLE)),
+    view, cards: cardWorth(count(view.players[view.you])),
     left: step && 'left' in step ? (step.left ?? null) : null,
     traits,
   }
@@ -61,24 +45,28 @@ export function perkValue({ view, left, traits }: Needs, perk: Perk, more: Tarot
   // One card of thirteen is what a single rank usually has.
   const share = left && all > 0 ? counted.reduce((sum, rank) => sum + left[RANKS.indexOf(rank)], 0) / all : counted.length / 13
   const use = Math.min(1.8, 0.25 + 0.75 * Math.sqrt(share * 13 / 1.5))
-  return USUAL.perk * collectsPerk(traits, perk.id) * use * (isFree ? 1 : fitsAny ? 0.45 : 0.15)
+  return valueOf('perk', perk.id) * collectsPerk(traits, perk.id) * use * (isFree ? 1 : fitsAny ? 0.45 : 0.15)
 }
+/** What a Tarot is worth together with the perks on it. */
+export const keptValue = ({ id, perks }: OwnedTarot) => valueOf('tarot', id) + perks.reduce((sum, perk) => sum + (perk ? valueOf('perk', perk.id) : 0), 0)
 export function tarotValue({ view }: Needs, id: TarotId): number {
   const { tarots, spare } = view.players[view.you]
   if (tarots.some((tarot) => tarot.id === id)) return 0
   const places = [0, 1, 2].filter((slot) => spare.some((perk) => fits(perk.id, id, slot))).length
-  return (USUAL.tarot + 10 * places) * (tarots.length < view.settings.most ? 1 : 0.25)
+  const value = valueOf('tarot', id) + 10 * places
+  // Another one has to go for it.
+  return tarots.length < view.settings.most ? value : Math.max(0, value - Math.min(...tarots.map(keptValue)))
 }
 /** Each spell more is used a little less often. */
-export const tomeValue = ({ view, traits }: Needs, id: string) => collects(traits, 'spells') * spellValue(id) / (1 + view.goods.tomes.length / 14)
+export const tomeValue = ({ view, traits }: Needs, id: string) => (collects(traits, 'spells') * valueOf('spell', id) * 1.3) / (1 + view.goods.tomes.length / 14)
 /** With more than this many there are never enough rounds to use them. */
 const ENOUGH_ITEMS = 6
 export function warItemValue({ view, traits }: Needs, id: string): number {
   const { items } = view.goods
   const same = items.filter((item) => item === id).length
-  return items.length >= ENOUGH_ITEMS ? 0 : collects(traits, 'items') * itemValue(id) * (1 - (0.5 * items.length) / ENOUGH_ITEMS) * 0.8 ** same
+  return items.length >= ENOUGH_ITEMS ? 0 : collects(traits, 'items') * valueOf('item', id) * (1 - (0.5 * items.length) / ENOUGH_ITEMS) * 0.8 ** same
 }
-export const cardValue = ({ cards, traits }: Needs, card: PlayingCard) => USUAL.card * collects(traits, 'cards') * quality(card) * cards
+export const cardValue = ({ cards, traits }: Needs, card: PlayingCard) => collects(traits, 'cards') * Math.max(5, cards + rankWorth(isJoker(card) ? 'joker' : card.rank))
 
 /** One thing out of a pack. */
 export function packedValue(needs: Needs, one: Packed): number {
@@ -95,12 +83,14 @@ export function wareValue(needs: Needs, ware: Ware): number {
   if ('perk' in ware) return perkValue(needs, ware.perk)
   const pack = packText(ware.pack)
   const { view } = needs
-  const more = pack.of === 'card' ? needs.cards : 1
-  if (pack.of === 'spell') {
-    const list = spellsOf(view.settings, pack).map(({ id }) => tomeValue(needs, id)).sort((a, b) => b - a)
-    const some = list.slice(0, Math.max(1, Math.ceil(list.length / (ware.see ? 2 : 1))))
-    return list.length > 0 ? (ware.count * some.reduce((sum, value) => sum + value, 0)) / some.length : 0
-  }
-  if (pack.of === 'tarot') return (view.players[view.you].tarots.length < view.settings.most ? 1 : 0.25) * USUAL.tarot
-  return pack.botValueEach * ware.count * more
+  /** Everything that can be in it, each as often as it usually is. */
+  const all =
+    pack.of === 'card' ? (pack.suits ?? SUITS).flatMap((suit) => (pack.ranks ?? RANKS).map((rank) => cardValue(needs, { rank, suit } as PlayingCard)))
+    : pack.of === 'spell' ? spellsOf(view.settings, pack).flatMap(({ id, copies }) => Array.from({ length: pack.stars ? 1 : copies }, () => tomeValue(needs, id)))
+    : pack.of === 'tarot' ? TAROT_IDS.map((id) => tarotValue(needs, id)).filter((value) => value > 0)
+    : PERK_IDS.map((id) => perkValue(needs, { key: '', id, ranks: ['8'] }))
+  if (all.length === 0) return 0
+  // Of more than one keeps, the best are taken: so many of everything there is, from the top.
+  const best = all.sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil((all.length * ware.count) / (ware.see ?? ware.count))))
+  return (ware.count * best.reduce((sum, value) => sum + value, 0)) / best.length
 }

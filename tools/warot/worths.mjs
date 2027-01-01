@@ -1,11 +1,12 @@
-// Tells what everything is worth out of the files of holdings.mjs: node tools/warot/worths.mjs <files…> [--json <out.json>]
+// Tells what everything is worth out of the files of holdings.mjs: node tools/warot/worths.mjs <files…> [--json <out.json>] [--into src/data/warot-measured.json]
+// With --into, computer players go by it from then on.
 // Every belonging gets a number: how much it adds to the chance to win the game, in points of a hundred, for somebody who is
 // exactly as well off as the other one. All of them are found at once, so nothing is counted twice.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const words = process.argv.slice(2)
-const at = words.indexOf('--json')
-const out = at < 0 ? null : words.splice(at, 2)[1]
+const given = (name) => (words.includes(name) ? words.splice(words.indexOf(name), 2)[1] : null)
+const [out, into] = [given('--json'), given('--into')]
 const games = words.flatMap((file) => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line)))
 const rows = []
 const count = new Map()
@@ -89,5 +90,11 @@ const list = names.map((name, i) => ({ name, by: 25 * w[i], give: 49 * off[i], n
 for (const g of ['log', 'all', 'gems', 'card', 'tarot', 'perk', 'spare', 'spell', 'item', 'banner', 'spoil']) {
   const some = list.filter(({ name }) => groupOf(name) === g).sort((a, b) => b.by - a.by)
   if (some.length > 0) console.log(`\n${g}\n` + some.map(({ name, by, give, n }) => `  ${name.padEnd(28)} ${by.toFixed(1).padStart(6)} ±${give.toFixed(1)}  (${n})`).join('\n'))
+}
+if (into) {
+  const by = (name) => Math.round(100 * (list.find((one) => one.name === name)?.by ?? 0)) / 100
+  // What is measured as good as nothing can still be off by as much as it says, so everything stays close to the others of its kind.
+  const worth = Object.fromEntries(list.filter(({ name }) => ['card', 'tarot', 'perk', 'spell', 'item'].includes(groupOf(name))).sort((a, b) => (a.name < b.name ? -1 : 1)).map(({ name, by: points }) => [name, Math.round(100 * points) / 100]))
+  writeFileSync(into, JSON.stringify({ games: games.length, gems: by('gems'), cards: [by('log cards'), Math.round(10 * by(SUM)) / 100], worth }, null, 1) + '\n')
 }
 if (out) writeFileSync(out, JSON.stringify({ games: games.length, list }, null, 1))
