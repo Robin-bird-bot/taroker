@@ -91,6 +91,9 @@ These two came after the comparison above, so its numbers do not include them.
 - **Relic of Swiftness.** They thought that they would draw new cards before the second hand of a turn, so they hardly ever threw cards away (0.4 times a round) and made 104 points. Now they know that the second hand comes out of what the first one leaves. In the same 38 rounds they throw cards away 3 times and make 149 points, against 139 without the Relic
 - **What Burdens cost.** They took them too lightly, and the number for Sanguine was a guess. Now they use what was measured, and save themed Tarots more often. It made them no stronger: 50.2% (±2.0) in 460 games
 
+## A thousand whole games
+At the end, 1,000 whole games with two, three and four players of all levels and characters were played, and any mistake would have stopped them. The first try found one, and it was in the rules, not in the players: Hexed Magician asked for a guess when Tome of Escape had just drawn the last card. That is fixed and has a test. After that, all 1,000 games came to an end without a mistake.
+
 ## What did not work
 - Spending Tarots more freely made Hard weaker: it won only 42.5% (±5.6) against itself with the usual patience
 - Looking further at the altar made no difference that could be measured: without it, 49.5% (±2.6). The table of what Rituals are usually worth was good already
