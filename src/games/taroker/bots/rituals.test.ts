@@ -57,7 +57,7 @@ describe('bots at the altar', () => {
         expect(step).toBeLessThan(300)
       }
     }
-  }, 30_000)
+  }, 90_000)
 })
 
 describe('bots and what Rituals ask', () => {

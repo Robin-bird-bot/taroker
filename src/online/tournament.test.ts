@@ -7,9 +7,9 @@ import { PATIENCE } from './room'
 const stateOf = (hub: Hub) => hub.room!.play!.state as TournamentState
 const viewOf = (device: Device) => device.view as unknown as TournamentView
 const gameOf = (hub: Hub, seat: number) => duelOf(stateOf(hub), seat)!.duel.game
-/** A table with so many people, and computer players on the rest of the seats. */
+/** A table with so many people, and computer players on the rest of the seats. Without War items, so that a round begins with the opening cards. */
 function table(people: number, seats: number) {
-  const hub = new Hub('warot', 11)
+  const hub = new Hub('warot', 11, { field: 0 })
   for (let i = 0; i < people; i++) hub.join(`P${i}`, {}, warotBrain(i + 1))
   while (hub.room!.seats.length < seats) hub.say(hub.devices[0], { type: 'seat', change: 'add' })
   hub.say(hub.devices[0], { type: 'start' })

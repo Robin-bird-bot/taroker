@@ -425,6 +425,10 @@ describe('the time to put down the opening cards in Warot', () => {
     for (const device of devices) hub.say(device, { type: 'ready', number: device.number })
     // They only pick their first Tarot.
     for (const device of devices) hub.say(device, { type: 'action', number: device.number, action: { type: 'pick', option: 0 } })
+    // Time only runs once both have said which War items they use.
+    expect(game(hub).phase).toBe('arming')
+    hub.wait(60_000)
+    for (const device of devices) hub.say(device, { type: 'action', number: device.number, action: { type: 'arm', items: [] } })
     expect(game(hub).phase).toBe('placing')
     for (const device of devices) hub.say(device, { type: 'shown', number: device.number })
     return { hub, devices }
@@ -459,10 +463,10 @@ describe('the settings of a table of Warot', () => {
   it('are changed by the host alone, before the game, and it is played with them', () => {
     const hub = new Hub('warot', 3, { deck: 20 })
     const [host, guest] = [0, 1].map((i) => hub.join(`P${i}`, {}, warotBrain(i)))
-    expect(guest.room).toMatchObject({ settings: { deck: 20, hand: 7, auc: 1, field: 0 } })
+    expect(guest.room).toMatchObject({ settings: { deck: 20, hand: 7, auc: 1, field: 1 } })
     hub.say(guest, { type: 'settings', settings: { deck: 50 } })
     expect(guest.room).toMatchObject({ settings: { deck: 20 } })
-    hub.say(host, { type: 'settings', settings: { deck: 24, hand: 5, auc: 0, field: 1, off: { tarots: ['moon'] } } })
+    hub.say(host, { type: 'settings', settings: { deck: 24, hand: 5, auc: 0, field: 0, off: { tarots: ['moon'] } } })
     expect(guest.room).toMatchObject({ settings: { deck: 24, hand: 5, auc: 0, field: 0, off: { tarots: ['moon'] } } })
     hub.say(host, { type: 'start' })
     const state = hub.room!.play!.state as WarotState
