@@ -5,7 +5,9 @@ Measured on 1 January 2027. Every number here comes from games that were really 
 ## In short
 - The old computer player was good at single hands. It lost points between the hands: it did not plan its three hands and two discards together, and it spent its Tarots early instead of where they decide a round
 - The new ones imagine how the round could go on, many times for every move, and pick what wins the round most often
-- **Hard** wins 71% (±5) of two-player games against the old player. At the first try, before Tarots were kept for the last turn, it was 55%
+- There are three levels, and each step is clear: **Hard** wins 66% against Normal, and Normal wins 68% against Easy
+- There are five characters. You can tell them apart by what they do, but **they are about equally strong**. Tactical is not shown to be the strongest
+- With two players the old player is about as good as the new Normal. At a table of four Normal is clearly better
 
 ## How a move is found
 1. It deals the cards it cannot see at random, many times over, and plays the rest of its round in its head each time. It does that for every hand it could play and every sensible way to throw cards away, always with the same imagined cards, so that the comparison is fair
@@ -24,44 +26,78 @@ Every level plays by the same rules and sees the same things. They differ in how
 | | Easy | Normal | Hard |
 |---|---|---|---|
 | Plans | this hand | this hand and the next | all its hands and discards |
-| Cards that have gone by | forgets them | remembers half | remembers all |
+| Cards that have gone by | forgets them | remembers most | remembers all |
 | The others | looks at its own points only | half and half | plays for the round: what do I need to win it? |
 | Tarots | spends them as soon as they help | keeps those for points until its last turn | the same, and tries out the others before it plays them |
 | Rituals | by what they are usually worth | by what they are usually worth | imagines what each would do for the hand it holds |
 | Mistakes | often takes a move that only looks nearly as good | sometimes | none on purpose |
 | How much its character shows | most | a lot | a little |
 
-Two players, both Tactical:
+Two players, all Tactical:
 
 | | won | games |
 |---|---|---|
-| Hard against Normal | 62.5% ±5.6 | 240 |
-| Normal against Easy | 63.5% ±5.9 | 200 |
-| Hard against the old player | 71.3% ±5.3 | 240 |
+| Hard against Normal | 66.3% ±4.7 | 300 |
+| Normal against Easy | 68.3% ±4.6 | 300 |
+| Hard against Easy | 83.0% ±7.2 | 100 |
+| Hard against the old player | 68.5% ±6.0 | 200 |
+| Normal against the old player | 52.5% ±6.3 | 200 |
+| Easy against the old player | 32.0% ±5.8 | 200 |
+
+One of each at a table of four, 200 games. If all were equal, each would win 25%:
+
+| Hard | Normal | Old player | Easy |
+|---|---|---|---|
+| 59.5% ±6.7 | 22.0% ±5.7 | 12.0% ±4.3 | 6.5% ±3.4 |
+
+More than three levels were not tried. Two steps of this size already go from "loses two of three against the old player" to "wins two of three".
 
 ## The characters
-| | What you notice | Discards a round | Tarots on others a round | Flushes and straights | Two pairs |
+What each does in a round, on Hard, with two players. These numbers come from 800 games each.
+
+| | What it does | Discards | Tarots on others | Rituals thrown away | Flushes and straights |
 |---|---|---|---|---|---|
-| **Tactical** | Does whatever gives it the best chance to win the round | 2.15 | 0.35 | 35% | 23% |
-| **Gambler** | Throws cards away to chase flushes and straights | 2.19 | 0.33 | 41% | 16% |
-| **Steady** | Plays the pairs it has, discards less and saves its Tarots | 1.87 | 0.26 | 29% | 27% |
-| **Hostile** | Spends its Tarots on ruining your hands | 2.06 | 0.52 | 34% | 24% |
-| **Builder** | Uses everything on its own hands and leaves yours alone | 2.09 | 0.18 | 35% | 22% |
+| **Tactical** | Does whatever gives it the best chance to win the round | 2.06 | 0.33 | 1.43 | 35% |
+| **Gambler** | Throws cards away to chase flushes and straights | 2.13 | 0.33 | 1.40 | **40%** |
+| **Steady** | Plays the pairs it has, discards less and saves its Tarots | **1.87** | 0.32 | 1.41 | 31% |
+| **Hostile** | Spends its Tarots on ruining your hands | 2.06 | **0.49** | 1.39 | 34% |
+| **Builder** | Keeps looking for better Rituals and builds on its own hands | 2.06 | 0.29 | **2.11** | 34% |
 
-Everyone against everyone, two players, all on Hard. Each box is how often the one on the left won, from 90 games, so a single box can be off by about 10. The last column has 360 games.
+Tactical has no habit of its own. It is the even one.
 
-| | Tactical | Gambler | Steady | Hostile | Builder | all |
-|---|---|---|---|---|---|---|
-| Tactical | | 55.6 | 54.4 | 46.7 | 56.7 | **53.3% ±4.6** |
-| Gambler | 44.4 | | 48.9 | 46.7 | 55.6 | **48.9% ±4.8** |
-| Steady | 45.6 | 51.1 | | 58.9 | 55.6 | **52.8% ±4.5** |
-| Hostile | 53.3 | 53.3 | 41.1 | | 56.7 | **51.1% ±4.7** |
-| Builder | 43.3 | 44.4 | 44.4 | 43.3 | | **43.9% ±4.3** |
+How often they win, everyone against everyone, all on Hard. With two players a fair share is 50%, with four it is 25%.
 
-Tactical comes out first, about 4 points above the average of the others, but the first four are too close to be sure of their order. Builder is the only one that is clearly weaker: leaving others alone costs rounds.
+| | Two players, 800 games each | Four players, 320 games each |
+|---|---|---|
+| Hostile | 52.5% ±3.2 | 25.0% ±4.2 |
+| Tactical | 51.4% ±3.0 | 28.4% ±4.4 |
+| Steady | 49.6% ±3.1 | 22.5% ±4.1 |
+| Gambler | 48.9% ±3.1 | 20.6% ±4.3 |
+| Builder | 47.6% ±3.1 | 28.4% ±4.6 |
+
+**What this means:** gaps this small come up by luck alone quite often, so nobody should read an order into them. You wanted Tactical to be slightly the strongest. That does not hold up so far: it is a little above the middle, and Hostile came out ahead of it with two players. The good side is that no character is a bad choice.
+
+Builder was changed. The first one never used a Tarot on anybody and won only 43.9% (±4.3). The new one does so now and then, and looks through its Rituals instead.
+
+## The league
+To look for ways to play that nobody had thought of, 12 rounds of a league were played, 8,192 games in all. New players were bred from good ones and sorted by how they played: how much they discard, how much they attack, which hands they make.
+
+- Most ways of playing won between 54 and 58% against the league's opponents, which is closer together than the error. Taroker leaves room for many styles
+- Leaving the others alone came near the bottom (48.3% ±8.9), but with that error it is a hint, not a finding
+- No new style was clearly better, so none was added. A collector of cards of one rank was easy to tell apart (29% full houses, the others 18 to 24%) but won 47.7% (±4.0) when it was tried against the rest
 
 ## What did not work
 - Spending Tarots more freely made Hard weaker: it won only 42.5% (±5.6) against itself with the usual patience
 - Looking further at the altar made no difference that could be measured: without it, 49.5% (±2.6). The table of what Rituals are usually worth was good already
+- Throwing away more Rituals to see new ones did not help or hurt Tactical: 50.0% (±6.9)
 - A Steady that avoids every risk and hardly discards lost too much (40.5% ±5.7 against four others). It is milder now
-- Under Aries Rising the new player still makes about 6 points a round less than the old one when there are no Tarots and Rituals. The reason is not found yet
+- A wilder Gambler and a stronger Tactical from the league were tried against the ones we have. They did as well, not better, so nothing was changed
+- **Two lucky results, as a warning.** Gambler won 60% in a run of 160 games, and the new Builder 57% in the run it was picked from. With more games on fresh cards they came down to 49% and 48%. So versions are picked on one set of cards and reported only from another
+
+## How long they think
+Measured while other programs kept the computer busy, so it is rather too long than too short: Hard takes 5.5 thousandths of a second for a move on average, and the longest of 814 took 52. The work is limited by counting, never by a clock, so the same position always gives the same move.
+
+## How to do it again
+- `node tools/taroker/final.mjs` plays the comparison in the tables above
+- `node tools/taroker/train.mjs --minutes 60` lets the league go on from where it stopped
+- `node tools/taroker/balance.mjs --minutes 60` measures how strong every card is

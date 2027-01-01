@@ -4,6 +4,7 @@
 //   --items "ritual 54" "tarot star"   only these, for a closer look
 //   --against "tarot judgement"   seat 1 holds this as well, to see whether it is an answer (with --into and a name)
 //   --from 20000   begins at this position. What was picked out of one run has to be checked on positions it did not see
+//   --seats 2   only tables of two (or 4), for a closer look at two cards against each other. Otherwise both in turn
 //   --show   prints what was measured so far; --fresh starts anew
 // It saves every minute to docs/balance/results/taroker-*.json and goes on from there the next time. It never changes a
 // rule or a number. How it measures is explained in docs/balance/taroker-2027-01.md.
@@ -11,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { asked, built, crew, root } from './crew.mjs'
 
-const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], against: [], into: '', from: '0', positions: '100000' })
+const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], against: [], into: '', from: '0', seats: '', positions: '100000' })
 const folder = join(root, 'docs/balance/results')
 const fileOf = (what) => join(folder, `taroker-${what}${options.into ? `-${options.into}` : ''}.json`)
 const wanted = options.items.length > 0 ? [...new Set(options.items.map((item) => item.split(' ')[0]))] : options.what
@@ -60,7 +61,7 @@ const stop = Date.now() + Number(options.minutes) * 60_000
 const last = Number(options.positions)
 /** Positions, each with a seed of its own. Every other one has four players. */
 const PIECE = 16
-const placeOf = (nth) => ({ luck: 70_000 + nth * 37, seats: nth % 2 ? 4 : 2 })
+const placeOf = (nth) => ({ luck: 70_000 + nth * 37, seats: Number(options.seats) || (nth % 2 ? 4 : 2) })
 const queue = []
 let id = 0
 let turn = 0
