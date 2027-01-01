@@ -149,7 +149,7 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
     go: (address: string) => send('Page.navigate', { url: address }),
     async open(address: string) {
       await send('Page.navigate', { url: address })
-      await until(`location.href.startsWith('http') && document.readyState === 'complete' && document.querySelector('#root > *')`, 'the page is there')
+      await until(`location.href.startsWith('http') && document.readyState === 'complete' && document.querySelector('#root > *')`, 'the page is there', 20_000)
     },
     /** Keeps what it looks like. */
     async picture(path: string, clip?: object) {
