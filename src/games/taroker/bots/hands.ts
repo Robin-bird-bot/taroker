@@ -43,7 +43,13 @@ function sensible(view: TarokerView, outlook: Outlook, hands: number, discards: 
     const kept = all.filter((i) => !used.has(hand[i]))
     return { play, kept, points: play.total, rough: play.total + later * looker.keep(kept, size).worth }
   })
-  return [...highest(plays, ({ rough }) => rough).slice(0, looks), ...(discards > 0 ? tosses(outlook, all, looks + 1) : [])]
+  return [...highest(plays, ({ rough }) => rough).slice(0, looks), ...(discards > 0 ? tosses(outlook, all, looks + 1).map((toss) => padded(outlook, toss, all)) : [])]
+}
+/** Where more cards have to go at the end of a turn, as few as possible are thrown away: the others then go by themselves. */
+function padded({ sheds, numbers }: Outlook, toss: Places, all: number[]): Places {
+  if (sheds === 0 || sheds >= all.length) return toss
+  const spare = all.filter((i) => !toss.kept.includes(i)).sort((a, b) => numbers.value[b] - numbers.value[a])
+  return { ...toss, kept: [...toss.kept, ...spare.slice(0, -1)].sort((a, b) => a - b) }
 }
 function tosses({ looker, size, hand }: Outlook, all: number[], most: number): Places[] {
   const found = new Map<string, Places>()

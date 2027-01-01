@@ -34,7 +34,7 @@ const ASKED: Partial<Record<TarotId, (view: TarokerView, pending: TarotQuestion,
   'fiery-wheel': (view, { step, options }) => (step === 'who' ? highest(options, (seat) => threat(view, Number(seat))).slice(0, 1) : keys(looseCards(view))),
   // Look into the deck: what does not help goes away, and the best comes first.
   'celestial-justice': (view, { cards }) => useless(view, cards),
-  'celestial-magician': (view, { cards }) => keys([...cards].sort((a, b) => useOf(view, a) - useOf(view, b))),
+  'celestial-magician': (view, { cards }) => keys(highest(cards, (card) => -useOf(view, card))),
   'celestial-moon': (view, { step, cards }) => (step === 'throw' ? useless(view, cards) : keys(highest(cards, (card) => useOf(view, card)))),
   'celestial-star': (view, { step, cards, memo }) => {
     if (step === 'trade') return keys(without(view.hand, worthKeeping(view)))
