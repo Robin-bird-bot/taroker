@@ -17,7 +17,7 @@ const TALL_ON_TOP = 17.25
 
 const PAGES = [['characters', 'Character'], ['schemes', 'Schemes'], ['colors', 'Colors']] as const
 type Page = (typeof PAGES)[number][0]
-/** The six that go with a name, without the Reaper's. */
+/** The eight that go with a name, without the Reaper's. */
 const PLAYERS = COLORS.slice(0, COLOR_NAMES.length)
 const PARTS = ['First', 'Second', 'Third', 'Fourth', 'Fifth']
 

@@ -120,6 +120,32 @@ export function playerFor(context: AudioContext, load: (part: Part) => Promise<A
       for (const [part, loud] of partsOf(mix)) if (loud > 0) void join(now, part, COME_IN)
     },
     stop,
+    /** Plays a file once, by itself. One that is still loading joins in where it would be by then. Gives back what ends it. */
+    once(part: Part): (seconds: number) => void {
+      stop(0.25)
+      const gain = context.createGain()
+      gain.connect(volume)
+      const asked = context.currentTime
+      let source: AudioBufferSourceNode | null = null
+      let isOver = false
+      void load(part).then((file) => {
+        const late = context.currentTime - asked
+        if (isOver || late > file.duration) return
+        source = context.createBufferSource()
+        source.buffer = file
+        source.connect(gain)
+        source.start(0, late < 0.03 ? 0 : late)
+      }, () => {})
+      return (seconds) => {
+        if (isOver) return
+        isOver = true
+        fade(gain, 0, seconds)
+        setTimeout(() => {
+          source?.stop()
+          gain.disconnect()
+        }, seconds * 1500)
+      }
+    },
     setVolume: (to: number) => void volume.gain.setTargetAtTime(to, context.currentTime, 0.08),
     /** Makes room for something else for so many seconds. */
     duck(seconds: number, to: number) {

@@ -22,8 +22,8 @@ function eachTarot(state: WarotState, seat: Seat, moment: 'roundStarts' | 'turnS
 /** How many cards a player still has, wherever they are. */
 export const cardsLeft = ({ deck, hand, lanes }: Player) => deck.length + hand.length + inPlay({ lanes }).length
 
-/** Starts a round: both fill their hand, then put down their opening cards at the same time. `turn` says who goes first. */
-export function deal({ before: _, ...state }: WarotState): WarotState {
+/** Starts a round: both fill their hand, then put down their opening cards at the same time. `turn` says who goes first, and `isPicked` that somebody chose that. */
+export function deal({ before: _, ...state }: WarotState, isPicked = false): WarotState {
   const players = state.players.map((player): Player => {
     // After a draw they agreed on, there are still cards in the hand.
     const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(itself))
@@ -35,7 +35,7 @@ export function deal({ before: _, ...state }: WarotState): WarotState {
   const round = state.round + 1
   const next = note(
     { ...state, players, round, phase: 'placing', opening: players.map(({ hand }) => Math.min(OPENING_CARDS, hand.length)), pending: null, tasks: [], quiet: 0, winner: null, had: state.players.map(cardsLeft) },
-    { type: 'round', round, first: state.turn },
+    { type: 'round', round, first: state.turn, ...(!isPicked && { coin: true }) },
   )
   return [0, 1].reduce((now, seat) => eachTarot(now, seat, 'roundStarts'), next)
 }
@@ -160,5 +160,5 @@ export const isSettled = ({ spare, tarots }: Player) => spare.length === 0 && ta
 export function stepDone(state: WarotState, seat: Seat): WarotState {
   const [done, ...todo] = state.players[seat].todo
   const next = withPlayer(state, seat, { todo })
-  return busyBetween(next).length > 0 || (state.inTournament && done.type !== 'first') ? next : deal(next)
+  return busyBetween(next).length > 0 || (state.inTournament && done.type !== 'first') ? next : deal(next, state.inTournament || state.winner !== null)
 }

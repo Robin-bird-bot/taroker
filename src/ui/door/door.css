@@ -361,7 +361,13 @@
   font: calc(2.8 * var(--f)) / 1 Alagard, DotGothic, serif;
   white-space: nowrap;
 }
-.room-seat > b .pixel-picture { height: 1em; }
+.room-seat > b .pixel-picture { flex: none; height: 1em; }
+/* A long name ends in dots before it reaches the next one */
+.room-seat > b { max-width: 100%; }
+.room-seat > b > span { overflow: hidden; margin: -0.2em 0; padding: 0.2em 0; text-overflow: ellipsis; }
+/* Four of them, and the button for one more */
+.room-seats:has(> :nth-child(5)) > .add { flex-basis: calc(12 * var(--u)); }
+.setup:not(.sideways, .upright) .room:not(.in-fours) .room-seats:has(> :nth-child(5)) > .room-seat > b { font-size: calc(2.5 * var(--f)); }
 .room-seat > b .pixel-picture[aria-label='Host'] { color: #f2b632; }
 .room-seat.computer .folk { filter: grayscale(0.85) brightness(0.5); }
 .room-seat.computer > b { color: color-mix(in srgb, var(--c) 45%, #6d7196); }
@@ -476,3 +482,30 @@
 .setup.upright .setup-box.short { gap: calc(1.4 * var(--u)); }
 .upright .short .room-seats { row-gap: var(--u); }
 .setup.upright .short :is(.room-start, .dots) { height: calc(8 * var(--u)); }
+
+/* ---------- Five and more at a table of Warot: rows of four ---------- */
+.in-fours .room-seats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, calc(14.5 * var(--u))));
+  justify-content: center;
+  gap: calc(1.6 * var(--u)) calc(7 * var(--u));
+}
+.setup:not(.sideways, .upright) .in-fours.room:not(.alone) { gap: calc(2 * var(--u)); }
+.in-fours.alone .room-seats { grid-template-columns: repeat(4, minmax(0, calc(21 * var(--u)))); column-gap: calc(3 * var(--u)); }
+/* Names have the space between two seats as well, except for a little */
+.in-fours .room-seat { --beside: 6; }
+.in-fours.alone .room-seat { --beside: 2; }
+:is(.sideways, .upright) .in-fours .room-seat { --beside: 0.4; }
+.in-fours .room-seats > .room-seat > b { max-width: calc(100% + var(--beside) * var(--u)); }
+.setup .in-fours .room-seats > .room-seat > b { padding-top: calc(0.7 * var(--u)); font-size: calc(2.3 * var(--f)); gap: calc(0.5 * var(--u)); }
+.setup .in-fours .room-remove { right: 0; width: calc(3 * var(--f)); height: calc(2.6 * var(--f)); }
+.in-fours .room-seat.add { aspect-ratio: 102 / 88; align-self: start; }
+.sideways .in-fours .room-seats { display: flex; gap: var(--u); }
+.sideways .in-fours .room-seat { flex: 0 1 calc(15 * var(--u)); }
+.setup.sideways .in-fours .room-seats > .room-seat > b { font-size: calc(1.45 * var(--f)); gap: calc(0.3 * var(--u)); }
+.sideways .in-fours .room-seat.add { align-self: center; }
+.upright .in-fours .room-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(1.6 * var(--u)) var(--u); }
+.setup.upright .in-fours .room-seats > .room-seat > b { font-size: calc(1.45 * var(--f)); gap: calc(0.2 * var(--u)); }
+/* Everybody in the list of open tables */
+.open-seats:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(4, auto); }
+.open-seats:has(> :nth-child(5)) > * { width: calc(4 * var(--u)); height: calc(4 * var(--u)); }

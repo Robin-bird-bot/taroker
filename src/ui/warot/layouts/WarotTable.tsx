@@ -11,7 +11,8 @@ import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
 import { Pile } from '../../table/Pile'
 import { PixelPicture } from '../../table/PixelPicture'
-import { Sitter } from '../../table/Portrait'
+import { COLORS } from '../../table/people'
+import { Portrait, Sitter } from '../../table/Portrait'
 import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
 import { screenStyle, type Screen } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
@@ -257,7 +258,11 @@ export function WarotTable({ data, actions, covered, screen, wayOut }: TableProp
           }}
         />
       ))}
-      <MiddleMessage message={message} top={places.middle} paused={covered} onAnswer={actions.answer} />
+      {message.isWhoFirst ? (
+        <WhoFirst message={message} people={[data.players.you.person, data.players.them.person]} onAnswer={actions.answer} />
+      ) : (
+        <MiddleMessage message={message} top={places.middle} paused={covered} onAnswer={actions.answer} />
+      )}
       <p className="sr-only" aria-live="polite">
         {data.spoken}
       </p>
@@ -541,6 +546,23 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
             ))}
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** You lost your last round, so you pick who goes first. */
+function WhoFirst({ message: { text, answers }, people, onAnswer }: { message: Message; people: TablePlayer['person'][]; onAnswer: (id: string) => void }) {
+  return (
+    <div className="who-first" role="group" aria-label={text}>
+      <h2>{text}</h2>
+      <div>
+        {answers.map(({ id, label }, i) => (
+          <button key={id} data-answer={id} style={{ '--own': COLORS[people[i].color] } as CSSProperties} onClick={() => onAnswer(id)}>
+            <Portrait person={people[i]} />
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   )

@@ -8,7 +8,7 @@ export interface Person {
   name: string
   /** The number of the Tarot card, 0 to 21. */
   character: number
-  /** Which of the six colours, 0 to 5: blue, red, yellow, green, purple, gray. */
+  /** Which of the eight colours, by its place in `COLOR_NAMES`. */
   color: number
   /** They sit at the table in the colours of their card and not in their own colour. */
   inCardColors: boolean
@@ -25,7 +25,7 @@ export const SLOTS = 5
 export const SCHEMES = 18
 /** The palette, and behind it the colours of the looks that everybody can have without choosing. */
 export const PLACES = 180 + 9
-export const COLOR_NAMES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Gray'] as const
+export const COLOR_NAMES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Gray', 'Teal', 'Pink'] as const
 export const LONGEST_NAME = 12
 
 /** Who you are until you choose: the Magician in red. */

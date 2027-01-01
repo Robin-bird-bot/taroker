@@ -1,5 +1,5 @@
 import { GAMES, type Game } from '../data'
-import { anyCharacter, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
+import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
 import { WATCHER } from '../engine/turns'
 import { lucky, ONLINE, type SentAction } from './games'
@@ -131,7 +131,7 @@ const MANY = 300
 export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed): Room => ({
   id,
   game,
-  seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>((seats) => [...seats, spareComputer(seats, chances(seed ^ seats.length))], []),
+  seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>((seats) => [...seats, spareComputer(game, seats, chances(seed ^ seats.length))], []),
   watchers: [],
   settings: ONLINE[game].readSettings(settings),
   password: '',
@@ -201,8 +201,9 @@ function chances(seed: Seed): () => number {
   }
 }
 /** A computer player that is not here yet, as somebody who is not here yet either. */
-function spareComputer(seats: Sitting[], luck: () => number): Sitting {
-  const color = COMPUTER_COLORS.find((each) => !seats.some(({ kind, hasLeft, wanted }) => kind === 'computer' && !hasLeft && wanted === each)) ?? COMPUTER_COLORS[0]
+function spareComputer(game: Game, seats: Sitting[], luck: () => number): Sitting {
+  const free = COLOR_NAMES.map((_, color) => color).filter((color) => !seats.some(({ kind, hasLeft, wanted }) => kind === 'computer' && !hasLeft && wanted === color))
+  const color = ONLINE[game].computerColor(free, luck())
   return computer(computerPlayer(anyCharacter(luck(), seats.map(({ person }) => person.character)), color))
 }
 /** No computer player has the character of somebody else at the table. */
@@ -274,7 +275,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   const rules = ONLINE[room.game]
   // Not the numbers the cards come from.
   const luck = chances(chance.seed ^ 0x5a17e)
-  const spare = () => spareComputer(room!.seats, luck)
+  const spare = () => spareComputer(room!.game, room!.seats, luck)
   /** Everyone in the room is somebody else, in a colour of their own. */
   const settle = () => {
     settleCharacters(room!, luck)

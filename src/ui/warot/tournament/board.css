@@ -63,7 +63,7 @@
   position: absolute;
   left: 0;
   display: grid;
-  grid-template-columns: 5% auto 1fr auto auto auto auto;
+  grid-template-columns: 5% auto 1fr auto auto auto;
   align-items: center;
   column-gap: calc(1.8 * var(--u));
   width: 100%;
@@ -71,7 +71,7 @@
   padding-right: calc(1.4 * var(--u));
   background: #1a0a0e;
   box-shadow: 0 0 0 calc(0.4 * var(--u)) var(--deep), 0 0 0 calc(0.75 * var(--u)) color-mix(in srgb, var(--own) 42%, var(--plate));
-  transition: top 0.36s steps(9);
+  transition: top 0.36s steps(9), left 0.36s steps(9);
 }
 .board-row.mine {
   background: color-mix(in srgb, var(--own) 17%, var(--plate));
@@ -104,21 +104,32 @@
 }
 .board-name .pixel-picture { flex: none; height: 0.7em; }
 .board-row.won .board-name .pixel-picture { color: var(--gold); }
-.board-wins,
-.board-losses,
+.board-score,
 .board-cards {
   display: grid;
   justify-items: center;
   align-items: center;
   row-gap: calc(0.5 * var(--u));
 }
-.board-wins,
-.board-losses { min-width: calc(7.4 * var(--u)); }
-.board-losses [data-number] { color: #ff9a86; }
+.board-score { min-width: calc(17 * var(--u)); }
+.board-score small { white-space: nowrap; }
+.win-loss {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  font: calc(6.6 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+.win-loss > i {
+  width: 0.34em;
+  height: 0.13em;
+  background: #c9a08c;
+}
+.win-loss > i ~ [data-number] { color: #ff9a86; }
 .board-row [data-number] {
   display: block;
   font: calc(6.6 * var(--u)) / 1 EditUndo, DotGothic, monospace;
 }
+.board-row .win-loss [data-number] { font-size: inherit; }
 .board-row small {
   font: calc(1.9 * var(--u)) / 1 EditUndo, DotGothic, monospace;
   text-transform: uppercase;
@@ -274,12 +285,12 @@ button.meet:focus-visible { box-shadow: 0 0 0 calc(0.45 * var(--u)) #ffd35a; }
 /* ---------- A phone held sideways ---------- */
 .board.sideways h2 { top: var(--u); font-size: calc(4.6 * var(--u)); }
 .board.sideways .board-rows { width: calc(104 * var(--u)); }
-.board.sideways :is(.board-wins, .board-losses) { min-width: calc(5.4 * var(--u)); }
+.board.sideways .board-score { min-width: calc(14 * var(--u)); }
 .board.sideways .board-row .portrait { --size: calc((var(--tall) - 0.8) * var(--u)); }
 .board.sideways .board-face { --bubble: calc(5.4 * var(--u)); }
 .board.sideways .board-place { font-size: calc(3.2 * var(--u)); }
 .board.sideways .board-name { font-size: calc(3.8 * var(--fits) * var(--u)); }
-.board.sideways [data-number] { font-size: calc(4.6 * var(--u)); }
+.board.sideways :is([data-number], .win-loss) { font-size: calc(4.6 * var(--u)); }
 .board.sideways small { font-size: calc(1.6 * var(--u)); }
 .board.sideways .board-cards > i { --card-w: calc(4.6 * var(--u)); }
 .board.sideways .board-out { font-size: calc(4 * var(--u)); }
@@ -298,7 +309,7 @@ button.meet { min-height: 44px; }
 .board.upright .board-rows { width: calc(49 * var(--u)); }
 .board.upright .board-row {
   --between: 1.6;
-  grid-template-columns: 6% auto 1fr auto auto auto;
+  grid-template-columns: 6% auto 1fr auto auto;
   grid-template-rows: 1fr auto;
   column-gap: calc(1.1 * var(--u));
   padding: calc(0.6 * var(--u)) calc(1.2 * var(--u)) calc(0.8 * var(--u)) 0;
@@ -309,13 +320,12 @@ button.meet { min-height: 44px; }
 /* The perks are right below */
 .board.upright .doing:not(.choosing) { bottom: 0; }
 .board.upright .board-name { font-size: calc(3.9 * var(--fits) * var(--u)); }
-.board.upright .board-wins { min-width: calc(3.6 * var(--u)); }
-.board.upright .board-losses { min-width: calc(5.2 * var(--u)); }
-.board.upright [data-number] { font-size: calc(4.2 * var(--u)); }
-.board.upright small { font-size: calc(1.7 * var(--u)); }
+.board.upright .board-score { min-width: 0; }
+.board.upright :is([data-number], .win-loss) { font-size: calc(4.2 * var(--u)); }
+.board.upright small { font-size: calc(1.45 * var(--u)); }
 .board.upright .board-cards > i { --card-w: calc(4.4 * var(--u)); }
 .board.upright .board-tarots,
-.board.upright .board-out { grid-column: 2 / 7; justify-self: start; }
+.board.upright .board-out { grid-column: 2 / 6; justify-self: start; }
 .board.upright .board-out { font-size: calc(4 * var(--u)); text-align: left; }
 .board.upright .meets { flex-direction: column; gap: calc(1.4 * var(--u)); }
 .board.upright .someone .portrait { --size: calc(5 * var(--u)); }
@@ -361,6 +371,45 @@ button.meet { min-height: 44px; }
 .board.many.upright .someone .portrait { --size: calc(4.8 * var(--u)); }
 .board.many.upright.short h2 { top: calc(1.6 * var(--u)); font-size: calc(5.4 * var(--u)); }
 .board.many.upright.short .board-row .portrait { --size: calc(5.6 * var(--u)); }
+
+/* ---------- Six to eight players: portraits without names below the rows, on a computer too ---------- */
+.board.most small,
+.board.most .someone b { display: none; }
+.board.most .board-cards > i { grid-row: 1; }
+.board.most .meets { flex-wrap: wrap; }
+.board.most.computer .board-place { font-size: calc(3.4 * var(--u)); }
+.board.most.computer .board-name { font-size: calc(3.8 * var(--fits) * var(--u)); }
+.board.most.computer :is([data-number], .win-loss) { font-size: calc(4.4 * var(--u)); }
+.board.most.computer .someone .portrait { --size: calc(6 * var(--u)); }
+.board.most.sideways .meets { flex-wrap: nowrap; gap: calc(1.6 * var(--u)); margin-left: calc(3 * var(--u)); }
+.board.most.upright .meets { max-width: calc(48 * var(--u)); gap: calc(1.6 * var(--u)) calc(2.4 * var(--u)); }
+.board.most.upright button > i { display: block; }
+.board.most.upright .board-foot { gap: var(--u); }
+.board.most.upright.short .board-foot { bottom: var(--u); }
+/* On a phone everybody has a single line, and there are no perks beside the Tarots */
+.board.low .board-row {
+  --beside: 0;
+  --between: 0.35;
+  grid-template: 1fr / calc(3 * var(--u)) auto minmax(0, 1fr) auto auto auto;
+  column-gap: var(--u);
+  padding: 0 calc(0.8 * var(--u)) 0 0;
+}
+.board.low.sideways .board-row { width: calc(50.8 * var(--u)); }
+.board.low .board-tarots,
+.board.low .board-out { grid-column: auto; }
+.board.low .board-place { font-size: calc(2.6 * var(--u)); }
+.board.low .board-name { font-size: calc(3.3 * var(--fits) * var(--u)); }
+.board.low .board-score { min-width: 0; }
+.board.low :is([data-number], .win-loss) { font-size: calc(3.1 * var(--u)); }
+.board.low .board-cards { column-gap: calc(0.6 * var(--u)); }
+.board.low .board-cards > i { --card-w: calc(3.1 * var(--u)); }
+.board.low .board-out { font-size: calc(3 * var(--u)); text-align: center; }
+.board.low .board-face { --bubble: calc(4.2 * var(--u)); }
+.board.low.upright .board-row { column-gap: calc(0.8 * var(--u)); }
+.board.low.upright .board-row .portrait { --size: calc(min(6.6, var(--tall) - 0.6) * var(--u)); }
+.board.low.upright .board-name { font-size: calc(max(1.9, 3.5 * var(--fits)) * var(--u)); }
+.board.low.upright :is([data-number], .win-loss) { font-size: calc(2.7 * var(--u)); }
+.board.low.upright .board-cards > i { --card-w: calc(2.7 * var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
   .board-row.plays,

@@ -238,6 +238,8 @@ describe('the end of a round', () => {
     expect(warot.waitingFor(asking)).toEqual([1])
     for (const first of [0, 1]) expect(act(asking, { type: 'first', seat: 1, first })).toMatchObject({ phase: 'placing', turn: first, round: 2 })
     expect(refuse(asking, { type: 'first', seat: 0, first: 0 })).toBe('The other player is not ready yet.')
+    // Nobody is told about a coin when it was picked.
+    expect(act(asking, { type: 'first', seat: 1, first: 0 }).log.findLast(({ type }) => type === 'round')).toEqual({ type: 'round', round: 2, first: 0 })
   })
   it('with an empty deck loses the game, before anyone picks a card', () => {
     const state = seen(act(table({ lanes: ['KS'] }, { lanes: ['9C'], hand: ['8C'], deck: [] }), attack(0, 0)))
@@ -251,7 +253,9 @@ describe('the end of a round', () => {
     const state = bothDie(['5S', '6S'], ['5P', '6P'])
     expect(state).toMatchObject({ phase: 'roundEnd', winner: null })
     expect(state.players.map((player) => player.lost.length)).toEqual([2, 2])
-    expect(toFirst(state)).toMatchObject({ phase: 'placing', pending: null, round: 2 })
+    const next = toFirst(state)
+    expect(next).toMatchObject({ phase: 'placing', pending: null, round: 2 })
+    expect(next.log.findLast(({ type }) => type === 'round')).toEqual({ type: 'round', round: 2, first: next.turn, coin: true })
   })
   it('with both gone together loses the game for whoever has no deck. If neither has one, it is a draw', () => {
     expect(bothDie([], ['5P'])).toMatchObject({ phase: 'gameOver', champion: 1 })

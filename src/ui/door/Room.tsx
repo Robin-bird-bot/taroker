@@ -21,7 +21,7 @@ import { isOutOf } from '../warot/tournament/boardData'
 import { WarotInRoom } from '../warot/WarotGame'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
-import { AddSeat, GAME_COLORS, isShort, Seat, tallIn } from './Seats'
+import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
 import { becauseOf } from './Tables'
 import { You } from './You'
 
@@ -107,11 +107,13 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
 }
 
 /** The ways in, and everyone at one long table. */
-function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: number; password: string; screen: Screen; onBack: () => void }) {
+export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: number; password: string; screen: Screen; onBack: () => void }) {
   const { id, game, seats, host, watchers } = news
   const isHost = host === you
   const [least, most] = ONLINE[game].seats
   const isWatching = you < 0
+  const hasAdd = isHost && seats.length < most
+  const isInFours = inFours(screen, seats.length, hasAdd)
   // A computer player gives up its seat.
   const hasPlace = seats.length < most || seats.some(({ kind, away }) => kind === 'computer' || away === 'played')
   const open = (page: RoomPage) => {
@@ -126,7 +128,7 @@ function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: n
       // From three players on, Warot is a tournament.
       name={game === 'warot' && seats.length > 2 ? 'Warot Tournament' : GAME_INFO[game].name}
       color={GAME_COLORS[game]}
-      className={isShort(screen) ? 'room short' : 'room'}
+      className={['room', isShort(screen) && 'short', isInFours && 'in-fours'].filter(Boolean).join(' ')}
       onBack={onBack}
       right={
         game === 'taroker' && (
@@ -144,14 +146,14 @@ function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: n
             seat={seat}
             place={i}
             u={screen.u}
-            tall={tallIn(screen)}
+            tall={tallIn(screen, seats.length + Number(hasAdd), isInFours)}
             isHost={i === host}
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
             onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && sound.drop() : undefined}
           />
         ))}
-        {isHost && seats.length < most && <AddSeat onAdd={() => say({ type: 'seat', change: 'add' }) && sound.pick(4)} />}
+        {hasAdd && <AddSeat onAdd={() => say({ type: 'seat', change: 'add' }) && sound.pick(4)} />}
       </ul>
       <div className="room-watchers">
         <PixelPicture name="eye" label="Watching" />

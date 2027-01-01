@@ -70,3 +70,23 @@
   gap: calc(1.6 * var(--u));
 }
 .upright .crowd .portrait { --size: calc(4.8 * var(--u)); }
+/* Five others and more */
+.crowd.big {
+  --bubble: calc(4.8 * var(--u));
+  gap: calc(1.6 * var(--u));
+}
+.crowd.big .portrait { --size: calc(5 * var(--u)); }
+.sideways .crowd.big {
+  --bubble: calc(4 * var(--u));
+  gap: calc(1.5 * var(--u));
+}
+.sideways .crowd.big .portrait { --size: calc(4 * var(--u)); }
+/* On the left, where there is room beside them */
+.sideways .crowd.big .doing { right: auto; left: calc(-1.2 * var(--u)); }
+.sideways .crowd.big .doing.choosing { left: calc(-2.4 * var(--u)); top: calc(-0.6 * var(--u)); }
+.upright .crowd.big {
+  --bubble: calc(3.7 * var(--u));
+  top: calc(1.7 * var(--u));
+  gap: calc(1.1 * var(--u));
+}
+.upright .crowd.big .portrait { --size: calc(3.2 * var(--u)); }

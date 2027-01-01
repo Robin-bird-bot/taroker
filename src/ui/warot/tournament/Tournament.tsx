@@ -3,7 +3,7 @@ import { nameOf } from '../../../engine/people'
 import { WATCHER } from '../../../engine/turns'
 import type { TournamentView } from '../../../games/warot/tournament'
 import type { WarotView } from '../../../games/warot/view'
-import { useMusic } from '../../feel/music'
+import { readyMusic, useMusic } from '../../feel/music'
 import { lasting, level } from '../../feel/run'
 import { useEveryone } from '../../table/people'
 import { PerkScreen } from '../between/PerkScreen'
@@ -15,6 +15,7 @@ import type { WarotScene } from '../tableData'
 import { Board } from './Board'
 import { boardOf, type LastSeen } from './boardData'
 import { Space } from './Space'
+import { Victory } from './victory/Victory'
 
 /** How long the board stays behind the halves of the head to head while they slide in. */
 const SLIDING = 520
@@ -41,7 +42,7 @@ export interface TournamentSource {
 }
 
 /**
- * A tournament for three to five players: your first Tarot, and then the board and an ordinary round for two by turns.
+ * A tournament for three to eight players: your first Tarot, and then the board and an ordinary round for two by turns.
  * What comes next is always what the source says. Only the clicks on from the board are this screen's own.
  */
 export function Tournament({ source }: { source: TournamentSource }) {
@@ -58,13 +59,21 @@ export function Tournament({ source }: { source: TournamentSource }) {
   const [isSliding, setSliding] = useState(false)
   /** The last round has been looked at, and the board says who won. */
   const [hasSeenEnd, setSeenEnd] = useState(false)
+  /** Whoever only watches sees how it ended on the board after that, until the room goes on. */
+  const [hasSeenVictory, setSeenVictory] = useState(false)
+  const isOver = stage === 'over'
+  useEffect(() => {
+    if (isOver) readyMusic('victory')
+    else setSeenVictory(false)
+  }, [isOver])
   useEffect(() => {
     if (!isSliding) return
     const timer = window.setTimeout(() => setSliding(false), lasting(SLIDING))
     return () => window.clearTimeout(timer)
   }, [isSliding])
   const people = useEveryone()
-  const { rows } = boardOf(view)
+  const board = boardOf(view)
+  const { rows } = board
   const others = view.rows.flatMap(({ doing }, seat): Other[] => (seat === view.you || rows[seat].isOut || !people[seat] ? [] : [{ person: people[seat], name: nameOf(people[seat]), what: doing }]))
   /** The round of two others that you look into while you wait. */
   const watched = duel?.watching ? duel : null
@@ -93,6 +102,18 @@ export function Tournament({ source }: { source: TournamentSource }) {
                   onArrange={act}
                   onMenu={onMenu}
                   others={others}
+                />
+                {source.others({ isBusy: false, isCovered })}
+              </>
+            ) : isOver && board.champion !== null && people[board.champion] && !hasSeenVictory ? (
+              <>
+                <Victory
+                  board={{ ...board, champion: board.champion }}
+                  you={view.you}
+                  people={people.map((person) => ({ away: null, ...person }))}
+                  screen={screen}
+                  goesOn={view.you === WATCHER}
+                  onDone={() => (view.you === WATCHER ? setSeenVictory(true) : source.next())}
                 />
                 {source.others({ isBusy: false, isCovered })}
               </>

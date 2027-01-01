@@ -11,7 +11,7 @@ import { withPlayer, type Doing, type Offer, type OwnedTarot, type Player, type 
 import type { WarotView } from './view'
 
 /*
- * A tournament of Warot, for three to five players. Every round is an ordinary round between two of them, played by the
+ * A tournament of Warot, for three to eight players. Every round is an ordinary round between two of them, played by the
  * ordinary rules. Here is only what lies around it: who meets whom, what everybody takes along from one opponent to the
  * next, and what the board says. The rules are in docs/rules/WAROT.md, "Tournament".
  *
@@ -20,9 +20,7 @@ import type { WarotView } from './view'
  */
 
 export const FEWEST = 3
-/** With friends, and with four computer players on a device alone. */
-export const MOST = 4
-export const MOST_ALONE = 5
+export const MOST = 8
 /** More rounds than there can ever be at the same time. */
 const AT_ONCE = 4
 

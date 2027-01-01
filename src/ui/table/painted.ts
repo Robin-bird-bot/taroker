@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { asset } from '../assets'
-import { onlySlot, OUTLINE, ownColors, paints, type Looks } from './looks'
+import { onlySlot, OUTLINE, ownColors, paints, squareColors, type Looks } from './looks'
 
 /*
  * Paints portraits in colours that are not on the big sheets. skins.png holds for every point of a character the number
@@ -69,7 +69,7 @@ function paint(key: string, character: number, which: Which, colors: readonly (r
 
 /** The picture of somebody who wears colours of their own. Null: they have one of the looks on the big sheets, or it cannot be painted (yet). */
 export function painted(person: Looks, which: Which): string | null {
-  const colors = isReady ? ownColors(person) : null
+  const colors = isReady ? (which === 'square' ? squareColors : ownColors)(person) : null
   return colors && paint(`${person.character} ${which} ${colors}`, person.character, which, paints(person.character, colors))
 }
 export function usePainted(person: Looks, which: Which): string | null {

@@ -34,7 +34,7 @@ export interface Other {
 }
 /** The others, small, in the corner of the screen you choose on. */
 export const Crowd = ({ others }: { others: Other[] }) => (
-  <ul className="crowd" aria-label="What the others are doing">
+  <ul className={`crowd ${others.length > 4 ? 'big' : ''}`} aria-label="What the others are doing">
     {others.map(({ person, name, what }, i) => (
       <li key={i} title={name} style={{ '--own': COLORS[person.color] } as CSSProperties}>
         <span className="sr-only">{name}</span>

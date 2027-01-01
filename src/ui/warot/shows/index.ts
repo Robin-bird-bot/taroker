@@ -16,6 +16,7 @@ import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
 import { flip, fly } from './clash'
 import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
+import { whoBegins } from './coin'
 import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
 import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
@@ -224,12 +225,13 @@ async function dealRound(t: Telling, news: LogEntry[]) {
   // After a draw you agreed on, both of you still hold cards. Only the others come from the deck.
   const kept = new Set(from.hand.map(({ key }) => key))
   t.emptyPurses()
-  t.show(
-    t.outcome({
-      hand: to.hand.map(unmarked),
-      players: to.players.map((player, seat) => ({ ...player, tower: null, mana: t.outcome().players[seat].mana, cardsInDeck: player.cardsInDeck + player.cardsInHand - from.players[seat].cardsInHand })),
-    }),
-  )
+  const undealt = to.players.map((player, seat) => ({ ...player, tower: null, mana: t.outcome().players[seat].mana, cardsInDeck: player.cardsInDeck + player.cardsInHand - from.players[seat].cardsInHand }))
+  const begins = news.find((entry) => entry.type === 'round')
+  if (begins) {
+    t.show(t.outcome({ hand: to.hand.filter(({ key }) => kept.has(key)).map(unmarked), players: undealt.map((player, seat) => ({ ...player, cardsInHand: from.players[seat].cardsInHand })) }))
+    await whoBegins(t, begins.first, begins.coin === true)
+  }
+  t.show(t.outcome({ hand: to.hand.map(unmarked), players: undealt }))
   const leave = (seat: number) => () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
   /** Cards that nobody here may see, on their way into a hand. */
   const unseen = (side: Side, seat: number) => {

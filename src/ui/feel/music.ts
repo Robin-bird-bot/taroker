@@ -3,7 +3,7 @@ import type { Game } from '../../data'
 import type { SkyTier } from '../../data/skies'
 import { asset } from '../assets'
 import { onSettings, settings } from '../settings'
-import { PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
+import { ONCE, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
 import { audio, onAudio, quietly } from './sound'
 
@@ -18,7 +18,19 @@ let wanted: { piece: Piece; mix: Mix } | null = null
 /** Loudness is not heard in even steps, so the lower half of the slider is spread out. */
 const loudness = () => (settings().music / 100) ** 1.4 * 0.9
 
-const load = (context: AudioContext) => async (part: Part) => {
+/** Those that are played once are short, and are kept: they have to begin on time. */
+const kept = new Map<Part, Promise<AudioBuffer>>()
+const load = (context: AudioContext) => (part: Part) => {
+  const known = kept.get(part)
+  if (known) return known
+  const file = fetchPart(context, part)
+  if (ONCE.includes(part)) {
+    kept.set(part, file)
+    file.catch(() => kept.delete(part))
+  }
+  return file
+}
+async function fetchPart(context: AudioContext, part: Part) {
   const answer = await fetch(asset(`audio/music/${part}.mp3`))
   if (!answer.ok) throw new Error(answer.statusText)
   return context.decodeAudioData(await answer.arrayBuffer())
@@ -31,6 +43,7 @@ function change(seconds: number) {
   if (!wanted || settings().music === 0) return player?.stop()
   player ??= playerFor(context, load(context))
   player.setVolume(loudness())
+  if (isAlone) return
   player.play(wanted.piece, wanted.mix, seconds)
 }
 onAudio(() => update())
@@ -53,6 +66,29 @@ export function useMusic(piece: Piece | null) {
     if (piece && wanted?.piece !== piece) playMusic(piece)
   }, [piece])
 }
+
+/** Something that is played once has all the speakers to itself. */
+let isAlone = false
+/** Loads a file that is played once, before it is needed. */
+export const readyMusic = (part: Part) =>
+  quietly(() => {
+    const context = audio()
+    if (context && settings().music > 0) void load(context)(part).catch(() => {})
+  }, undefined)
+/** Plays a file once instead of the music. Null if it cannot be heard. What it gives back ends it, and the music comes back. */
+export const musicOnce = (part: Part) =>
+  quietly(() => {
+    if (!audio() || settings().music === 0) return null
+    update()
+    if (!player) return null
+    isAlone = true
+    const end = player.once(part)
+    return () => {
+      end(0.5)
+      isAlone = false
+      update()
+    }
+  }, null)
 
 /** On the first screen: the side somebody points at comes forward. */
 export const musicOfSide = (side: Game | null) => playMusic('first', side ? SIDES[side] : PIECES.first.mix)

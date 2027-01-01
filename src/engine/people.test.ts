@@ -42,7 +42,7 @@ describe('colours', () => {
   it('gives the one that is wanted, or the next that is free', () => {
     expect(freeColor(2, [0, 1])).toBe(2)
     expect(freeColor(2, [2, 3])).toBe(4)
-    expect(freeColor(5, [5, 0])).toBe(1)
+    expect(freeColor(7, [7, 0])).toBe(1)
   })
   it('are swapped with whoever has it', () => {
     const people = [NEWCOMER, ...COMPUTER_COLORS.map((color) => computerPlayer(0, color))]

@@ -122,6 +122,8 @@ export interface Message {
   answers: { id: string; label: string; isDanger?: boolean }[]
   /** Time to look at cards: a bar that runs down in this many milliseconds, and then gives the first answer. */
   timer: number | null
+  /** You pick who goes first: you, or the other player. */
+  isWhoFirst?: true
 }
 
 /** A perk on its way to a slot, with a question about it. */
@@ -551,7 +553,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   if (view.say !== undefined) return say(view.say)
   if (view.watching) return say(watched(view))
   if (phase === 'between') {
-    if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }] })
+    if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }], isWhoFirst: true })
     return say(!step && isChoosing(view, 1 - you) ? `${rival} is choosing` : '')
   }
   const isMine = pending && 'seat' in pending ? pending.seat === you : pending?.type === 'look' && pending.seats.includes(you)

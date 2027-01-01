@@ -1,0 +1,26 @@
+/* The coin that says who goes first */
+.coin-toss {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.coin-toss canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.coin-toss b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  translate: 0 -50%;
+  color: var(--own);
+  font-family: Alagard, DotGothic, serif;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  -webkit-text-stroke: 0.22em #0a0508;
+  paint-order: stroke fill;
+  visibility: hidden;
+}
+.coin-toss b.on { visibility: visible; animation: coin-words 0.2s steps(6); }
+@keyframes coin-words { from { scale: 2; opacity: 0; } }

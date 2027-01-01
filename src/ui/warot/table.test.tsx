@@ -150,7 +150,7 @@ describe('what can be done on the Warot table', () => {
     expect(data.message.answers.map(({ id }) => id)).toEqual(['stay', 'die'])
     expect(data.lanes.filter((lane) => lane.isUp)).toHaveLength(2)
     const waiting: WarotState = { ...fight, phase: 'between', winner: 1, players: fight.players.map((player, seat) => ({ ...player, todo: seat === 0 ? [{ type: 'first' }] : [] })) }
-    expect(dataOf(waiting).message).toMatchObject({ text: 'Who goes first?', answers: [{ id: 'you', label: 'You' }, { id: 'them', label: 'Ash' }] })
+    expect(dataOf(waiting).message).toMatchObject({ text: 'Who goes first?', answers: [{ id: 'you', label: 'You' }, { id: 'them', label: 'Ash' }], isWhoFirst: true })
   })
   it('gives six seconds to look after a Joker, with a button to end it', () => {
     const joker = act(table({ lanes: ['J1', '5C'] }, { lanes: ['9C', 'KC'] }), use(0, 'joker'))

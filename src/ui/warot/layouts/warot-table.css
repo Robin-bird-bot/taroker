@@ -523,3 +523,43 @@ button.wpile::after {
   .lane.picked .lane-face { animation: none; transform: translateY(-7%) scale(1.05); }
   .lane.picked::before { animation: none; }
 }
+
+/* You lost your last round, so you pick who goes first */
+.who-first {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+  pointer-events: none;
+}
+/* The whole screen goes dark, but the Menu button still works */
+.who-first::before { content: ''; position: fixed; inset: 0; z-index: -1; background: #05030aa8; }
+.who-first h2 {
+  margin: 0;
+  color: #ffe88a;
+  font: 400 calc(5 * var(--u)) / 1 Alagard, DotGothic, serif;
+  -webkit-text-stroke: calc(1.1 * var(--u)) #0a0508;
+  paint-order: stroke fill;
+}
+.who-first > div { display: flex; gap: calc(4 * var(--u)); }
+.who-first button {
+  --size: calc(14 * var(--u));
+  display: grid;
+  justify-items: center;
+  gap: calc(1.2 * var(--u));
+  padding: calc(1.6 * var(--u));
+  border: 0;
+  background: color-mix(in srgb, var(--own) 22%, #12060a);
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #05030a, 0 0 0 calc(0.9 * var(--u)) var(--own);
+  color: var(--own);
+  font: 400 calc(3.4 * var(--u)) / 1 Alagard, DotGothic, serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.who-first button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--own) 46%, #12060a); translate: 0 calc(-0.6 * var(--u)); }
+.who-first button .portrait { --size: inherit; width: var(--size); height: var(--size); }
+.sideways .who-first button { --size: calc(11 * var(--u)); }

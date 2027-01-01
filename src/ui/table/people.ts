@@ -8,7 +8,7 @@ import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, 
  */
 
 /** For names, frames and hands, in the order of `COLOR_NAMES`. The last one is the Reaper's, and nobody can choose it. */
-export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8', '#a9a2bd']
+export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8', '#2fd0bb', '#ff86cf', '#a9a2bd']
 
 /** Somebody at a table in a room. */
 export interface Guest extends Person {

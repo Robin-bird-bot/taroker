@@ -112,13 +112,15 @@ async function alone(tab: Tab) {
   await tab.press('.menu-card')
   await at(tab, '#/play/warot/setup')
   await seats(2)
-  for (const count of [3, 4, 5]) {
+  for (const count of [3, 4, 5, 6, 7, 8]) {
     await tab.press('.room-seat.add button')
     await seats(count)
   }
   await tab.until(`!document.querySelector('.room-seat.add')`, 'nobody else can come')
-  await tab.press('.room-seat:nth-child(3) .room-remove')
-  await seats(4)
+  for (const count of [7, 6, 5, 4]) {
+    await tab.press('.room-seat:nth-child(3) .room-remove')
+    await seats(count)
+  }
   await tab.press('.room-seat:first-child .room-you')
   await tab.press('.who-all button:nth-child(5)')
   await tab.press('.setup-back')

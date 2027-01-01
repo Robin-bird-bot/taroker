@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import SKINS from '../../data/skins.json'
 import { CHARACTERS, COLOR_NAMES, computerPlayer, NEWCOMER, PLACES, readPerson, REAPER, SCHEMES, SLOTS, type Person } from '../../engine/people'
-import { colorsOf, mainColorOf, nearestColor, ownColors, PALETTE, paints, placesOf, SCHEME_NAMES, shadeOf, slotsOf, tailor } from './looks'
+import { colorsOf, mainColorOf, nearestColor, ownColors, PALETTE, paints, placesOf, SCHEME_NAMES, shadeOf, slotsOf, squareColors, tailor } from './looks'
 import { fill, SQUARE, STRIP } from './painted'
 import { COLORS } from './people'
 import { cut, readPng } from './png.testing'
@@ -57,12 +57,19 @@ describe('the colours of a portrait', () => {
 })
 
 describe('what somebody wears', () => {
-  it('is one of the seven old looks as long as they have not chosen anything, and also in a profile from before', () => {
+  it('is one of the looks that are drawn as long as they have not chosen anything, and also in a profile from before', () => {
     const before = readPerson({ name: 'Sam', character: 9, color: 4, inCardColors: true })
     for (const character of CAST) for (let color = 0; color < 6; color++) expect(ownColors(someone({ character, color }))).toBeNull()
     expect(ownColors(before)).toBeNull()
     expect(colorsOf(before)).toEqual(SKINS.who[9].k[0])
     expect(ownColors({ ...REAPER, wears: 3 })).toBeNull()
+    // Teal and pink are painted, but at the table they too can have the colours of their card.
+    for (const character of CAST) for (const color of [6, 7]) {
+      expect(ownColors(someone({ character, color }))!.slice(0, slotsOf(character))).toEqual(SKINS.who[character].k[color + 1])
+      expect(ownColors(someone({ character, color, inCardColors: true }))).toBeNull()
+      // The square picture has the player's colour all the same.
+      expect(squareColors(someone({ character, color, inCardColors: true }))).toEqual(ownColors(someone({ character, color })))
+    }
   })
   it('a scheme is cut to every character: the largest part in the main colour, dark parts dark and pale ones pale', () => {
     for (let scheme = 0; scheme < SCHEMES; scheme++) {
@@ -97,7 +104,7 @@ describe('what somebody wears', () => {
     }
   })
   it('the nearest player colour comes along', () => {
-    expect(PLAYERS.map((color) => nearestColor(color, PLAYERS))).toEqual([0, 1, 2, 3, 4, 5])
+    expect(PLAYERS.map((color) => nearestColor(color, PLAYERS))).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
     expect(['#010101', '#ffffff', '#686868'].map((color) => nearestColor(color, PLAYERS))).toEqual([5, 5, 5])
     const names = Object.fromEntries(SCHEME_NAMES.map((name, scheme) => [name, COLOR_NAMES[nearestColor(mainColorOf(scheme), PLAYERS)]]))
     expect(names).toMatchObject({ Ocean: 'Blue', Forest: 'Green', Ember: 'Red', Gold: 'Yellow', Galaxy: 'Purple', Blood: 'Red' })
@@ -108,17 +115,16 @@ describe('computer players', () => {
   it('two in five wear a second colour on one part, always the same one', () => {
     let two = 0
     for (const character of CAST) {
-      for (let color = 0; color < 6; color++) {
+      for (let color = 0; color < 8; color++) {
         const bot = computerPlayer(character, color)
-        const colors = ownColors(bot)
-        expect(ownColors(bot)).toEqual(colors)
-        if (!colors) continue
-        two++
+        const colors = colorsOf(bot)
+        expect(colorsOf(bot)).toEqual(colors)
         const alone = colorsOf(someone({ character, color }))
         expect(colors.filter((each, i) => i < slotsOf(character) && each !== alone[i]).length).toBeLessThanOrEqual(1)
+        if (colors.some((each, i) => each !== alone[i])) two++
       }
     }
-    expect(two / (CHARACTERS * 6)).toBeCloseTo(0.4, 1)
+    expect(two / (CHARACTERS * 8)).toBeCloseTo(0.4, 1)
   })
   it('wear what you chose for them, and the colours of their card when you want that', () => {
     const bot = CAST.map((character) => computerPlayer(character, 2)).find((each) => ownColors(each))!

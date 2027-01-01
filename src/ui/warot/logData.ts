@@ -290,7 +290,7 @@ export function warLog(view: WarotView): LogGroup[] {
       turn = 0
       round = entry.round
       const name = view.players[entry.first].name
-      start(`Start of round ${round}`, 'Start', { round }).items.push({ kind: 'line', text: `${name} ${isYours(view, entry.first) ? 'go' : 'goes'} first` })
+      start(`Start of round ${round}`, 'Start', { round }).items.push({ kind: 'line', text: `${entry.coin ? 'A coin decided: ' : ''}${entry.coin && isYours(view, entry.first) ? 'you' : name} ${isYours(view, entry.first) ? 'go' : 'goes'} first` })
     } else if (entry.type === 'turn') {
       turn++
       const { name } = view.players[entry.seat]

@@ -27,7 +27,8 @@ export function halfShape(isUpright: boolean, isTheirs: boolean): string {
 const DARK: Color = [7, 4, 11]
 /** The Reaper's half stays nearly black. */
 const REAPERS_NIGHT = '#5b5474'
-const tonesOf = (color: string) => [0.05, 0.11, 0.18, 0.26, 0.35, 0.45, 0.57, 0.7].map((share) => written(parse(color).map((part, i) => DARK[i] + (part - DARK[i]) * share)))
+/** From nearly black to a player's colour. */
+export const tonesOf = (color: string) => [0.05, 0.11, 0.18, 0.26, 0.35, 0.45, 0.57, 0.7].map((share) => written(parse(color).map((part, i) => DARK[i] + (part - DARK[i]) * share)))
 
 const skies = new Map<string, HTMLCanvasElement>()
 function skyFor(width: number, height: number, color: string, isTheirs: boolean, isUpright: boolean): HTMLCanvasElement {

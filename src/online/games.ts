@@ -1,5 +1,6 @@
 import type { Game } from '../data'
 import type { Outcome } from '../engine/game'
+import { COMPUTER_COLORS } from '../engine/people'
 import { random, type Seed } from '../engine/random'
 import { choosing, placing, thinking } from '../engine/thinking'
 import { WATCHER, type Seat } from '../engine/turns'
@@ -36,6 +37,8 @@ export interface OnlineGame<State, Memory> {
   seats: readonly [least: number, most: number]
   /** How many computer players sit at a new table, before anybody comes. */
   computers: number
+  /** The colour of a new computer player, out of those that no other one wants. `luck` is a number from 0 to 1. */
+  computerColor(free: number[], luck: number): number
   readSettings(from: unknown): unknown
   create(names: string[], seed: Seed, settings: unknown): State
   apply(state: State, action: SentAction): Outcome<State>
@@ -90,6 +93,7 @@ const mustBeAllowed = <State>(outcome: Outcome<State>): State => {
 const tarokerOnline: OnlineGame<TarokerState, null> = {
   seats: [MIN_PLAYERS, MAX_PLAYERS],
   computers: MAX_PLAYERS - 1,
+  computerColor: (free) => COMPUTER_COLORS.find((color) => free.includes(color)) ?? COMPUTER_COLORS[0],
   readSettings,
   create: (names, seed, settings) => createTaroker(names, seed, settings as GameSettings),
   apply: (state, action) => taroker.applyAction(state, action as TarokerAction),
@@ -139,6 +143,7 @@ const isQuick = ({ pending }: WarotState, seat: Seat) =>
 const ANY_WAR = {
   seats: [2, MOST] as const,
   computers: 1,
+  computerColor: (free, luck) => free[Math.floor(luck * free.length)] ?? 0,
   readSettings: () => null,
   // The head to head comes in between, and a tournament has a board.
   next: () => null,

@@ -54,7 +54,8 @@ export interface ManaGain {
 export type LogEntry =
   /** Someone picked a card between rounds. */
   | { type: 'took'; seat: Seat; offer: Offer }
-  | { type: 'round'; round: number; first: Seat }
+  /** `coin`: nobody picked who goes first. */
+  | { type: 'round'; round: number; first: Seat; coin?: true }
   | { type: 'mana'; seat: Seat; tarot: TarotId; colors: Color[] }
   | { type: 'tower'; seat: Seat; lane: Lane }
   | { type: 'marked'; seat: Seat; tarot: 'sun' | 'moon'; card: PlayingCard | null }

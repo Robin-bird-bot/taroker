@@ -17,7 +17,13 @@ export const GAME_COLORS: Record<Game, string> = { taroker: '#6f8fe8', warot: '#
 const TALL: Record<Shape, number> = { computer: 23.3, sideways: 15.6, upright: 18.2 }
 /** A browser's bars leave an upright phone less high than it is. Then everything moves closer together, so that Start stays in sight. */
 export const isShort = ({ shape, height }: Screen) => shape === 'upright' && height < 116
-export const tallIn = (screen: Screen) => (isShort(screen) ? Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 60.8) / 2)) : TALL[screen.shape])
+/** From five on they sit in rows of four, or close together in one row on a phone held sideways. An upright phone has less room with friends, because of the ways in. */
+export const inFours = ({ shape }: Screen, seats: number, hasAdd: boolean) => seats > 4 || (shape === 'upright' && hasAdd && seats === 4)
+export function tallIn(screen: Screen, count: number, isInFours: boolean) {
+  if (isInFours) return { computer: 12.4, sideways: Math.min(13, 92 / count), upright: 9 }[screen.shape]
+  if (isShort(screen)) return Math.max(10, Math.min(TALL.upright, (0.94 * screen.height - 60.8) / 2))
+  return screen.shape === 'computer' && count > 4 ? 18.6 : TALL[screen.shape]
+}
 
 interface Props {
   seat: RoomSeat
@@ -56,7 +62,7 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove }: P
         {isHost && <PixelPicture name="crown" label="Host" />}
         {kind === 'computer' && <PixelPicture name="chip" label="Computer player" />}
         {away && <PixelPicture name="plug" label="No connection" />}
-        {name}
+        <span>{name}</span>
       </b>
       {onRemove && (
         <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>

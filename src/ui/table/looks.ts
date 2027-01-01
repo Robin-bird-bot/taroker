@@ -2,9 +2,9 @@ import SKINS from '../../data/skins.json'
 import { PLACES, SLOTS, type Person } from '../../engine/people'
 
 /*
- * The colours a portrait is painted in. Each of the 22 characters has five colours, the largest part first. The seven
- * looks everybody can have without choosing (the colours of the card, and one for each player colour) are drawn by hand
- * and lie on the big sheets. Everything else is painted from here. As in design/feel/portrait-colors.js.
+ * The colours a portrait is painted in. Each of the 22 characters has five colours, the largest part first. There are nine
+ * looks everybody can have without choosing: the colours of the card, and one for each player colour. The first seven are
+ * drawn by hand and lie on the big sheets. Everything else is painted from here. As in design/feel/portrait-colors.js.
  */
 
 type Rgb = readonly [number, number, number]
@@ -17,7 +17,7 @@ interface Skin {
   /** For every number in the picture: which of them it belongs to, and its colour on the card. -1 never changes. */
   m: [number, string][]
   r: string
-  /** The seven looks: as on the card, and then in the colours of the players. */
+  /** The nine looks: as on the card, and then in the colours of the players. */
   k: string[][]
 }
 const WHO = SKINS.who as unknown as Skin[]
@@ -60,7 +60,7 @@ export function shadeOf(now: string, was: string, shadow: string): Rgb {
 const five = (colors: string[]) => Array.from({ length: SLOTS }, (_, i) => colors[i] ?? colors[i - 1] ?? colors[0])
 /** How many of the five a character has. */
 export const slotsOf = (character: number) => WHO[character].s.length
-/** One of the seven looks that are drawn by hand: 0 as on the card, then the colours of the players. */
+/** One of the nine looks: 0 as on the card, then the colours of the players. */
 const lookOf = (character: number, look: number) => five(WHO[character].k[look])
 
 /** Cuts a scheme to a character: dark parts stay dark and pale ones pale. The largest part gets the main colour, unless it is a dark one. */
@@ -82,7 +82,7 @@ export function tailor(scheme: number, character: number): string[] {
 }
 
 /** The second colour a computer player can wear with its own, as looks: blue with yellow or purple, red with yellow or gray, and so on. */
-const WITH = [[3, 5], [3, 6], [5, 2], [3, 5], [4, 3], [2, 1]]
+const WITH = [[3, 5], [3, 6], [5, 2], [3, 5], [4, 3], [2, 1], [3, 5], [3, 6]]
 /** Two in five computer players have a second colour on their next largest part. Always the same for the same character in the same colour. */
 function twoColors(character: number, color: number): string[] | null {
   const luck = (character * 7 + (color + 1) * 5) % 10
@@ -95,18 +95,23 @@ function twoColors(character: number, color: number): string[] | null {
 }
 
 export type Looks = Pick<Person, 'character' | 'color'> & Partial<Pick<Person, 'inCardColors' | 'wears' | 'isBot'>>
-/** The five colours somebody wears when it is not one of the seven looks. */
+/** How many looks are on the big sheets. Those behind them, teal and pink, are painted. */
+export const DRAWN = 7
+/** The five colours somebody wears when it is not one of the looks on the sheets. */
 export function ownColors({ character, color, inCardColors, wears, isBot }: Looks): string[] | null {
   // The Reaper is always himself.
   if (!WHO[character]) return null
   if (typeof wears === 'number') return tailor(wears, character)
   if (wears) return wears.map((place, slot) => COLORS[place] ?? lookOf(character, place - COLORS.length)[slot])
-  return isBot && !inCardColors ? twoColors(character, color) : null
+  if (inCardColors) return null
+  return (isBot ? twoColors(character, color) : null) ?? (color + 1 < DRAWN ? null : lookOf(character, color + 1))
 }
+/** The same for the square picture, which has the player's colour even for somebody in the colours of the card. */
+export const squareColors = (person: Looks) => ownColors(person.inCardColors && person.color + 1 >= DRAWN ? { ...person, inCardColors: false } : person)
 /** The five colours of whatever they wear. */
 export const colorsOf = (person: Looks) => ownColors(person) ?? lookOf(person.character, person.inCardColors ? 0 : person.color + 1)
 
-/** The same, as places in the palette. The colours of the seven looks come behind it, so that changing one part leaves the others exactly as they were. */
+/** The same, as places in the palette. The colours of the looks come behind it, so that changing one part leaves the others exactly as they were. */
 export function placesOf(person: Looks): number[] {
   const { character, color, inCardColors, wears } = person
   if (wears !== undefined && typeof wears !== 'number') return [...wears]
@@ -128,11 +133,13 @@ function nearestPlace(hex: string): number {
 
 /** The player colour that is most like this one. Something without a colour of its own is gray. */
 export function nearestColor(hex: string, colors: readonly string[]): number {
+  const isGray = ([, a, b]: Lab) => Math.hypot(a, b) < 0.035
   const [, a, b] = toLab(hex)
-  const gray = colors.length - 1
-  if (Math.hypot(a, b) < 0.035) return gray
-  const turned = colors.slice(0, gray).map((each) => {
-    const [, x, y] = toLab(each)
+  const labs = colors.map(toLab)
+  if (isGray(toLab(hex))) return labs.findIndex(isGray)
+  const turned = labs.map((lab) => {
+    if (isGray(lab)) return Infinity
+    const [, x, y] = lab
     const turn = Math.abs(Math.atan2(y, x) - Math.atan2(b, a))
     return Math.min(turn, 2 * Math.PI - turn)
   })

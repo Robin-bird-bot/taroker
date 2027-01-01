@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { CHARACTERS, isReaper, type Person } from '../../engine/people'
 import { asset } from '../assets'
-import type { Looks } from './looks'
+import { DRAWN, type Looks } from './looks'
 import { painted, usePainted } from './painted'
 import { COLORS } from './people'
 import '../feel/portraits.css'
@@ -14,8 +14,8 @@ import './table.css'
  */
 
 const across = (character: number) => `${(character / (CHARACTERS - 1)) * 100}%`
-/** The rows of the square sheet: the colours of the card first, then the six colours of the players. */
-const SQUARES = 7
+/** The row of a player's colour on both sheets: the colours of the card come first. Teal and pink are not on them, and stand in gray until they are painted. */
+const rowOf = (color: number) => Math.min(color + 1, DRAWN - 1)
 
 /** The square picture, in the player's colour or in colours of their own. What Burdens do to it goes over it. */
 export function Portrait({ person, children }: { person: Looks; children?: ReactNode }) {
@@ -34,7 +34,7 @@ export function squareStyle(person: Looks): CSSProperties {
   const own = isReaper(person) ? asset('art/portraits/square/22-reaper.png') : painted(person, 'square')
   return own
     ? { backgroundImage: `url("${own}")`, backgroundSize: '100% 100%' }
-    : { backgroundImage: `url("${asset('art/portraits/square-sheet.png')}")`, backgroundPosition: `${across(person.character)} ${((person.color + 1) / (SQUARES - 1)) * 100}%` }
+    : { backgroundImage: `url("${asset('art/portraits/square-sheet.png')}")`, backgroundPosition: `${across(person.character)} ${(rowOf(person.color) / (DRAWN - 1)) * 100}%` }
 }
 
 /** A cell of the table sheet, in its own pixels. */
@@ -67,7 +67,7 @@ export function Sitter({ person, tall, u, place = 0, children }: SitterProps) {
     '--pixel': `${Math.max(1, Math.round((tall * u * ratio) / CELL.tall)) / ratio}px`,
     '--sheet': `url("${own ?? sheet}")`,
     '--across': own ? 0 : across(person.character),
-    '--row': own || person.inCardColors ? 0 : (person.color + 1) * 4,
+    '--row': own || person.inCardColors ? 0 : rowOf(person.color) * 4,
     ...(own && { '--last': 3, '--sheet-size': '100% 400%' }),
     // Burdens are cut out with the shape of the character, which is the same in every colour.
     ...(children && { '--shape': `url("${sheet}") ${across(person.character)}` }),

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { anyCharacter, type Person } from '../../engine/people'
-import { MOST_ALONE } from '../../games/warot/tournament'
+import { MOST } from '../../games/warot/tournament'
 import { anyOpponent, myPeople, read, write } from '../table/people'
 
 /*
@@ -8,7 +8,7 @@ import { anyOpponent, myPeople, read, write } from '../table/people'
  * opened. How many there are is remembered.
  */
 
-export const MOST_OPPONENTS = MOST_ALONE - 1
+export const MOST_OPPONENTS = MOST - 1
 const KEY = 'taroker.opponents'
 const howMany = () => Math.min(MOST_OPPONENTS, Math.max(1, Math.floor(Number(read(KEY))) || 1))
 

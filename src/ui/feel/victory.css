@@ -1,0 +1,111 @@
+/* The end of a tournament. Where everything stands is worked out in places.ts. */
+.victory {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #05030a;
+  color: #fff6e6;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.victory > canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.victory :is(.victory-winner, .victory-crown, .victory-sword, .victory-name, .victory-tarots):not(.on) { visibility: hidden; }
+.victory-winner {
+  position: absolute;
+  transform-origin: 50% 100%;
+  --edge: calc(0.32 * var(--u));
+  filter: drop-shadow(var(--edge) 0 0 #fff6e6) drop-shadow(calc(-1 * var(--edge)) 0 0 #fff6e6) drop-shadow(0 calc(-1 * var(--edge)) 0 #fff6e6);
+}
+.victory-crown { position: absolute; color: #ffd35a; }
+.sideways .victory-crown { scale: 0.62; transform-origin: 50% 100%; }
+.upright .victory-crown { scale: 0.85; }
+.victory-crown .pixel-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 calc(0.6 * var(--u)) 0 #5a300a);
+  animation: victory-crown 1.6s steps(6) infinite alternate;
+}
+@keyframes victory-crown { to { transform: translateY(-14%); } }
+
+/* Letters with a dark edge, readable over anything */
+.victory :is(h2, b, .win-loss) {
+  font-weight: 400;
+  -webkit-text-stroke: 0.27em #0a0508;
+  paint-order: stroke fill;
+}
+.victory-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.victory-name h2 {
+  margin: 0;
+  color: #ffe88a;
+  font-family: Alagard, DotGothic, serif;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke-width: 0.175em;
+}
+.victory-name .win-loss { justify-content: center; margin-top: calc(1.2 * var(--u)); font: 400 calc(5.4 * var(--u)) / 1 EditUndo, DotGothic, monospace; -webkit-text-stroke-width: 0.2em; }
+.sideways .victory-name .win-loss { margin-top: calc(0.4 * var(--u)); font-size: calc(3.6 * var(--u)); }
+.upright .victory-name .win-loss { margin-top: calc(0.7 * var(--u)); font-size: calc(4 * var(--u)); }
+.victory .win-loss b { font: inherit; -webkit-text-stroke: inherit; }
+
+.victory-sword {
+  position: absolute;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  width: 0;
+  text-align: center;
+}
+/* The point is in the stone */
+.victory-sword > i { display: block; overflow: hidden; transform-origin: 50% 100%; }
+.victory-sword img { display: block; width: auto; max-width: none; height: 114%; image-rendering: pixelated; }
+.victory-sword > span { display: grid; justify-items: center; gap: calc(0.6 * var(--u)); padding-top: calc(0.9 * var(--u)); }
+.victory-sword b { color: var(--own); font-family: Alagard, DotGothic, serif; line-height: 1; white-space: nowrap; }
+.victory-sword em { font-style: normal; }
+.victory-sword .win-loss { font: 400 1em / 1 EditUndo, DotGothic, monospace; color: #fff6e6; }
+.victory-sword .win-loss [data-number='wins'] { color: inherit; }
+.victory-sword .win-loss [data-number='losses'] { color: #ff9a86; }
+.upright .victory-sword > span { gap: calc(0.4 * var(--u)); padding-top: calc(0.4 * var(--u)); }
+
+.victory-tarots { position: absolute; inset: 0; pointer-events: none; }
+.victory-tarot { position: absolute; }
+.victory-tarot > div {
+  filter: drop-shadow(0 0 calc(1.2 * var(--u)) #ffd36a88);
+  animation: victory-tarot 3.9s steps(14) infinite alternate ease-in-out;
+}
+@keyframes victory-tarot {
+  from { transform: translateY(-4%) rotate(-1.2deg); }
+  to { transform: translateY(5%) rotate(1.2deg); }
+}
+.victory-flash { position: absolute; inset: 0; background: #fff6e6; opacity: 0; pointer-events: none; }
+.victory-go {
+  position: absolute;
+  left: 50%;
+  bottom: calc(2 * var(--u));
+  translate: -50% 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff6e6b0;
+  font: 400 calc(2.6 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  cursor: pointer;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #0a0508;
+}
+.sideways .victory-go { bottom: calc(0.8 * var(--u)); font-size: calc(2 * var(--f)); }
+.upright .victory-go { bottom: calc(0.7 * var(--u)); font-size: calc(2 * var(--f)); }
+.victory.still :is(.victory-crown .pixel-picture, .victory-tarot > div) { animation: none; }
