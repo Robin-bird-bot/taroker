@@ -40,13 +40,25 @@ Two players, both Tactical:
 | Hard against the old player | 71.3% ±5.3 | 240 |
 
 ## The characters
-| | What you notice |
-|---|---|
-| **Tactical** | Does whatever gives it the best chance to win the round |
-| **Gambler** | Throws cards away to chase flushes and straights |
-| **Steady** | Plays the pairs it has, discards less and saves its Tarots |
-| **Hostile** | Spends its Tarots on ruining your hands |
-| **Builder** | Uses everything on its own hands and leaves yours alone |
+| | What you notice | Discards a round | Tarots on others a round | Flushes and straights | Two pairs |
+|---|---|---|---|---|---|
+| **Tactical** | Does whatever gives it the best chance to win the round | 2.15 | 0.35 | 35% | 23% |
+| **Gambler** | Throws cards away to chase flushes and straights | 2.19 | 0.33 | 41% | 16% |
+| **Steady** | Plays the pairs it has, discards less and saves its Tarots | 1.87 | 0.26 | 29% | 27% |
+| **Hostile** | Spends its Tarots on ruining your hands | 2.06 | 0.52 | 34% | 24% |
+| **Builder** | Uses everything on its own hands and leaves yours alone | 2.09 | 0.18 | 35% | 22% |
+
+Everyone against everyone, two players, all on Hard. Each box is how often the one on the left won, from 90 games, so a single box can be off by about 10. The last column has 360 games.
+
+| | Tactical | Gambler | Steady | Hostile | Builder | all |
+|---|---|---|---|---|---|---|
+| Tactical | | 55.6 | 54.4 | 46.7 | 56.7 | **53.3% ±4.6** |
+| Gambler | 44.4 | | 48.9 | 46.7 | 55.6 | **48.9% ±4.8** |
+| Steady | 45.6 | 51.1 | | 58.9 | 55.6 | **52.8% ±4.5** |
+| Hostile | 53.3 | 53.3 | 41.1 | | 56.7 | **51.1% ±4.7** |
+| Builder | 43.3 | 44.4 | 44.4 | 43.3 | | **43.9% ±4.3** |
+
+Tactical comes out first, about 4 points above the average of the others, but the first four are too close to be sure of their order. Builder is the only one that is clearly weaker: leaving others alone costs rounds.
 
 ## What did not work
 - Spending Tarots more freely made Hard weaker: it won only 42.5% (±5.6) against itself with the usual patience
