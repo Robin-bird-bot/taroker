@@ -1,5 +1,4 @@
 import { random } from '../../../engine/random'
-import type { Seat } from '../../../engine/turns'
 import { goodsOf, withGoods } from '../goods'
 import { createGame } from '../rules'
 import { deal } from '../rounds'
@@ -51,8 +50,5 @@ export function plainStart({ state }: Situation): WarotState {
   const quiet = [0, 1].reduce((now, seat) => withGoods(now, seat, { ...PLAIN, banners: goodsOf(now.players[seat]).banners }), state)
   return { ...quiet, settings: { ...STANDARD, ...state.settings, ...NO_AUCTIONS } }
 }
-/** Deals the round, with these spells in the slots of one player, whatever would have been there. */
-export function dealt(state: WarotState, seat: Seat, slots?: (string | null)[]): WarotState {
-  const next = deal(state, true)
-  return slots ? { ...next, players: next.players.map((player, at) => (at === seat ? { ...player, slots } : player)) } : next
-}
+/** Deals the round. Who goes first stays as it is. */
+export const dealt = (state: WarotState): WarotState => deal(state, true)

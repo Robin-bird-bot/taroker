@@ -11,7 +11,7 @@ export type Thing =
   | { kind: 'perk'; id: PerkId }
   /** One more gem worth so much, at the beginning of an auction. Everything else can be compared with that. */
   | { kind: 'gem'; worth: number }
-/** Two things at once, to see whether they are more together than each by itself. */
+/** Two things at once, to see whether they are more together than each by itself. Measured in one round. */
 export type Pair = { kind: 'pair'; parts: [Thing, Thing] }
 
 export const nameOf = (thing: Thing | Pair): string =>

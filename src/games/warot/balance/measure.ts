@@ -7,7 +7,7 @@ import { warot } from '../rules'
 import { STANDARD } from '../settings'
 import { withPlayer, type ItemChoice, type Packed, type WarotState } from '../state'
 import { openPack, unpack } from '../wares'
-import { playRounds, type Outcome } from './play'
+import { playOn, playRounds, type Outcome } from './play'
 import { auctionDay, dealt, plainStart, situation, type Situation } from './situations'
 import { nameOf, type Pair, type Thing } from './things'
 
@@ -23,6 +23,8 @@ export interface Sample {
   wonWith: number
   /** How many of the two it could be tried for. */
   of: number
+  /** For a pair: how much more the two did together than each by itself added up. */
+  extra?: number
 }
 
 const TESTED = 'tested'
@@ -63,6 +65,7 @@ function wayOf(thing: Thing | Pair): Way {
   const items = parts.flatMap((one) => (one.kind === 'item' ? [itemText(one.id)] : []))
   const hasAuctions = atAuction || items.some(({ times }) => times)
   const lasts = hasAuctions || parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk')
+  if (thing.kind === 'pair') return { atAuction: false, hasAuctions: false, rounds: 1 }
   return { atAuction, hasAuctions, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
 }
 
@@ -84,10 +87,9 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
       state = arranging(withPlayer(next, seat, { spare: [...next.players[seat].spare, perk] }), seat)
     }
   }
-  const isAlone = things.every(({ kind }) => kind !== 'spell' && kind !== 'item')
-  if (isAlone && state.players[seat].todo.length > 0) return playRounds(state, seat, seed, care, rounds)
-  state = withPlayer(state, seat, { todo: [] })
-  let next = dealt(state, seat)
+  // Perks and Tarots are put in their places first.
+  const isDealt = ({ phase }: WarotState) => phase === 'arming' || phase === 'placing'
+  let next = state.players[seat].todo.length > 0 ? playOn(state, seed, 1, isDealt) : dealt(state)
   // One slot is empty to begin with, or is made empty. The spells to try go in there, and into the next ones.
   const slots = [...(next.players[seat].slots ?? [null, null, null])]
   const first = Math.max(0, slots.indexOf(null))
@@ -116,7 +118,7 @@ export function samplesFrom(i: number, things: (Thing | Pair)[], care: number): 
     const start = way.atAuction ? auction : plain
     if (!start) return []
     // Whole games take long, and there what happens later matters more than the best move.
-    const careful = way.rounds === ALL ? 1 : care
+    const careful = way.rounds === ALL ? Math.min(2, care) : care
     const sample: Sample = { name: nameOf(thing), round: way.rounds === ALL ? null : 0, game: 0, used: 0, wonWith: 0, of: 0 }
     for (const seat of [0, 1]) {
       const { tarots } = start.state.players[seat]
@@ -127,6 +129,10 @@ export function samplesFrom(i: number, things: (Thing | Pair)[], care: number): 
       const after = playWith(start, seat, partsOf(thing), way, careful)
       if (sample.round !== null) sample.round += (after.rounds - before.rounds) / 2
       sample.game += (after.game - before.game) / 2
+      if (thing.kind === 'pair') {
+        const [one, two] = thing.parts.map((part) => playWith(start, seat, [part], way, careful))
+        sample.extra = (sample.extra ?? 0) + (after.rounds - one.rounds - two.rounds + before.rounds) / 2
+      }
       if (partsOf(thing).every((one) => wasUsed(after, seat, one))) {
         sample.used += 1
         sample.wonWith += after.rounds
