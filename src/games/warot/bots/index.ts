@@ -426,8 +426,8 @@ export function onAWhim(actions: WarotAction[], whim: number, seed: Seed): Warot
   return some[Math.floor(random(then)[0] * some.length)]
 }
 
-/** Plays a whole game with a bot in both seats. Used to check that games always finish. */
-export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { care = CARE, whim = 0 }: Style = {}): WarotState {
+/** Plays a whole game with a bot in both seats, quickly and not always well. Used to check the rules, and that games always finish. */
+export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { care = CARE, whim = 0 }: Style = WILD): WarotState {
   let state = start
   let memories: Memory[] = [newMemory(seed + 1), newMemory(seed + 2)]
   for (let step = 0; step < 20_000; step++) {

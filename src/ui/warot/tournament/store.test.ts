@@ -99,15 +99,13 @@ describe('a tournament on this device alone', () => {
     const game = await reload()
     game.beginAgainst(FOUR, 11)
     open(game)
-    // It is the other one's turn.
-    play(game, (state) => {
-      const mine = duelOf(state, 0)
-      return mine?.duel.game.phase === 'playing' && !tournament.waitingFor(state).includes(0)
-    })
+    // It is the other one's turn, and all the other rounds are still going on.
+    play(game, (state) => state.duels.length > 1 && state.duels.every((duel) => duel.game.phase === 'playing' && !duel.end && duel.game.players.every(({ deck }) => deck.length > 15)) && !tournament.waitingFor(state).includes(0))
     for (const rest of [{ isBusy: true, isCovered: false }, { isBusy: false, isCovered: true }]) {
       game.report(rest)
       const before = savedState()
-      vi.advanceTimersByTime(4_000)
+      // Rounds nobody sees are played quickly.
+      vi.advanceTimersByTime(1_000)
       const now = savedState()
       expect(duelOf(now, 0)).toEqual(duelOf(before, 0))
       expect(JSON.stringify(now.duels)).not.toBe(JSON.stringify(before.duels))

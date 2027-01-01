@@ -44,8 +44,8 @@ export function chooseMove(view: TournamentView, memory: Memory, care = bots.CAR
   return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
 }
 
-/** Plays a whole tournament with a bot in every seat. Used to check that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { care = bots.CARE, whim = 0 }: bots.Style = {}): TournamentState {
+/** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { care = bots.CARE, whim = 0 }: bots.Style = bots.WILD): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
   // One more for the Reaper.
   let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
@@ -59,7 +59,9 @@ export function playBotTournament(players: number, seed: Seed, onState?: (state:
     const view = tournament.viewFor(state, seat)
     const chosen = chooseMove(view, watch(memories[seat], view), care)
     memories = memories.with(seat, chosen.memory)
-    const any = whim > 0 ? bots.onAWhim((view.hall?.game ?? view.duel)?.actions ?? [], whim, chosen.memory.duel.seed) : null
+    // Saying that they are ready is not a move of the round.
+    const isMove = whim > 0 && chosen.action.type !== 'meet' && chosen.action.type !== 'nextRound'
+    const any = isMove ? bots.onAWhim((view.hall?.game ?? view.duel)?.actions ?? [], whim, chosen.memory.duel.seed) : null
     const result = tournament.applyAction(state, any ? ({ ...any, seat } as TournamentAction) : chosen.action)
     if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason}`)
     state = result.state

@@ -406,7 +406,7 @@ function playOn(start: WarotState, onState: (state: WarotState, action: WarotAct
     }
     const [seat] = warot.waitingFor(state)
     const view = warot.viewFor(state, seat)
-    const { action, memory } = chooseMove(view, watch(memories[seat], view))
+    const { action, memory } = chooseMove(view, watch(memories[seat], view), 1)
     if (onState(state, action) === false) return state
     memories[seat] = memory
     state = act(state, action)

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { chooseMove, newMemory, watch } from './bots'
+import { chooseMove, newMemory, onAWhim, watch, WILD } from './bots'
 import { createGame, warot } from './rules'
 import { inPlay, type WarotState } from './state'
 import { act, attack, seen, table } from './testing'
@@ -21,9 +21,9 @@ it('the cards each had when a round began, what they have left after it, and the
       else {
         const [seat] = warot.waitingFor(state)
         const view = warot.viewFor(state, seat)
-        const { action, memory } = chooseMove(view, watch(memories[seat], view))
+        const { action, memory } = chooseMove(view, watch(memories[seat], view), WILD.care)
         memories[seat] = memory
-        state = act(state, action)
+        state = act(state, onAWhim(view.actions, WILD.whim!, memory.seed) ?? action)
       }
       if (state.round !== round) {
         // Temperance and Judgement can have changed how many there are, between the rounds.

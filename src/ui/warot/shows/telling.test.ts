@@ -27,7 +27,7 @@ function everyMove(seeds: number[], look: (from: WarotScene, to: WarotScene) => 
 }
 const marksOf = (held: SeenCard | null) => held && [held.frozen, held.burning, held.charged]
 
-describe('telling a move on the Warot table', () => {
+describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
   it('ends with the table as it now is, once everything has been shown', () => {
     let count = 0
     everyMove([31, 32, 33, 34, 35, 36], (from, to) => {

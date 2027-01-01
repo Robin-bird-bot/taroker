@@ -14,7 +14,7 @@ function until(state: TournamentState, test: (state: TournamentState) => boolean
     const waiting = tournament.waitingFor(state)
     const seat = waiting[step % waiting.length]
     const view = tournament.viewFor(state, seat)
-    const { action, memory } = chooseMove(view, watch(memories[seat], view))
+    const { action, memory } = chooseMove(view, watch(memories[seat], view), 1)
     memories[seat] = memory
     const result = tournament.applyAction(state, action)
     if (!result.ok) throw new Error(result.reason)
@@ -82,7 +82,7 @@ describe('the auction of a tournament', () => {
     while (now.phase === 'auction' && !isDone(now, first)) {
       const seat = tournament.waitingFor(now).find((one) => first.includes(one))!
       const view = tournament.viewFor(now, seat)
-      const { action, memory } = chooseMove(view, memories[seat])
+      const { action, memory } = chooseMove(view, memories[seat], 1)
       memories[seat] = memory
       now = play(now, action)
     }
