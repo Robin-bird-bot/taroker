@@ -17,9 +17,11 @@ export interface Job {
   economy?: number
   /** With other settings than usual, like one gem more or less for the loser. */
   settings?: Partial<WarotSettings>
+  /** Tarots and perks for one round only. */
+  isShort?: boolean
 }
 let isChanged = false
-parentPort?.on('message', ({ things, from, to, care, changes, economy, settings }: Job) => {
+parentPort?.on('message', ({ things, from, to, care, changes, economy, settings, isShort }: Job) => {
   if (!isChanged) changes.forEach(change)
   isChanged = true
   if (economy) {
@@ -29,7 +31,7 @@ parentPort?.on('message', ({ things, from, to, care, changes, economy, settings 
   }
   const tallies: Record<string, Tally> = {}
   for (let i = from; i < to; i++) {
-    for (const sample of samplesFrom(i, things, care) as Sample[]) tallies[sample.name] = count(tallies[sample.name] ?? none(sample.round !== null), sample)
+    for (const sample of samplesFrom(i, things, care, isShort) as Sample[]) tallies[sample.name] = count(tallies[sample.name] ?? none(sample.round !== null), sample)
   }
   parentPort!.postMessage(tallies)
 })

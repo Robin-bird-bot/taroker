@@ -59,12 +59,13 @@ interface Way {
   rounds: number
 }
 const ALL = 99
-function wayOf(thing: Thing | Pair | Counter): Way {
+function wayOf(thing: Thing | Pair | Counter, isShort: boolean): Way {
   const parts = partsOf(thing)
   const atAuction = parts.some(({ kind }) => kind === 'spoil' || kind === 'gem')
   const items = parts.flatMap((one) => (one.kind === 'item' ? [itemText(one.id)] : []))
   const hasAuctions = atAuction || items.some(({ times }) => times)
-  const lasts = hasAuctions || parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk')
+  // Tarots and perks last for the whole game. One round says more about them in the same time, but not what comes of them later.
+  const lasts = hasAuctions || (isShort ? parts.some(({ kind }) => kind === 'pack') : parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk'))
   if (thing.kind === 'pair' || thing.kind === 'counter') return { atAuction: false, hasAuctions: false, rounds: 1 }
   return { atAuction, hasAuctions, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
 }
@@ -111,8 +112,8 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
 }
 
 /** Tries all of these things in the i-th situation. */
-export function samplesFrom(i: number, things: (Thing | Pair | Counter)[], care: number): Sample[] {
-  const ways = things.map(wayOf)
+export function samplesFrom(i: number, things: (Thing | Pair | Counter)[], care: number, isShort = false): Sample[] {
+  const ways = things.map((thing) => wayOf(thing, isShort))
   const plain = ways.some(({ atAuction }) => !atAuction) ? situation(i) : null
   const auction = ways.some(({ atAuction }) => atAuction) ? auctionDay(i) : null
   // What everything is compared to is only played once.

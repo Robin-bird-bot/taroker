@@ -3,6 +3,7 @@
 //   npm run balance -- --quick                                  everything, roughly
 //   npm run balance -- --only "spell mindcontrol" "item icy"     only these
 //   npm run balance -- --against "tarot temperance"              everything there is against this one, to find what stops it
+//   npm run balance -- --rest --short                            all other Tarots and perks, for one round each instead of whole games
 //   npm run balance -- --change "spell mindcontrol cost ww" --only "spell mindcontrol"     with other numbers
 //   npm run balance -- --economy 400 100 50                      so many whole games for two, four and eight: what is sold, used and won
 //   npm run balance -- --economy 400 --set gl=3                  the same with another setting, here three gems for the loser
@@ -90,7 +91,7 @@ await Promise.all(Array.from({ length: cores }, () => new Promise((resolve, reje
   const go = () => {
     const left = things.filter((thing) => !isDone(thing))
     if (left.length === 0 || next >= most) return worker.terminate().then(resolve)
-    worker.postMessage({ things: left, from: next, to: (next += PIECE), care, changes: options.change })
+    worker.postMessage({ things: left, from: next, to: (next += PIECE), care, changes: options.change, isShort: switches.has('short') })
   }
   worker.on('message', (news) => {
     for (const [key, tally] of Object.entries(news)) tallies.set(key, addUp(tallies.get(key) ?? none(tally.round !== null), tally))
