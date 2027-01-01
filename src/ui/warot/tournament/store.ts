@@ -9,6 +9,8 @@ import { lasting } from '../../feel/run'
 import { clearSave, readSave, writeSave } from '../../saves'
 import { settleBots, wordsFor } from '../../table/bots'
 import { guestsHere, seatComputers, setBrains, sitAlone, sitDown } from '../../table/people'
+import { feel } from '../../table/reacting'
+import { isTesting, keepMove } from '../../table/testing'
 import type { Rest } from '../Playing'
 import { chosen } from '../setup/chosen'
 import { leaveGame, newGame, YOU } from '../store'
@@ -92,6 +94,12 @@ function settle({ state, memories, ...rest }: AloneTournament): AloneTournament 
     memories = memories.with(quick, done.memory)
   }
 }
+/** Whoever you can see may say something about what has just happened. */
+function talk(before: TournamentState) {
+  if (!table) return
+  const now = table
+  feel('warot', before, now.state, now.state.entrants.map((_, seat) => (seat !== YOU && (isMine(now.state, seat) || isWatched(now, seat)) ? now.memories[seat]?.duel.brain : null)))
+}
 /** One move of a computer player. If you cannot see any of it, it goes straight on. */
 function move(seat: Seat) {
   timers.delete(seat)
@@ -100,7 +108,10 @@ function move(seat: Seat) {
     const before = JSON.stringify(table.view)
     const isSeen = isMine(state, seat) || isWatched(table, seat)
     const done = rules.play(state, seat, memories[seat], 0)
+    const linesIn = (one: TournamentState) => rules.viewFor(one, seat, null).log.length
+    if (isSeen && isTesting()) keepMove(`many ${table.id}`, { seat, state, memory: memories[seat], action: done.action, from: linesIn(state), to: linesIn(done.state) })
     set(settle({ ...table, state: done.state, memories: memories.with(seat, done.memory) }))
+    talk(state)
     if (!isSeen || JSON.stringify(table.view) !== before) return
   }
 }
@@ -169,8 +180,11 @@ export function report(now: Rest) {
 export function act(action: { type: string }): boolean {
   if (!table) return false
   const result = tournament.applyAction(table.state, { ...action, seat: YOU } as TournamentAction)
-  if (result.ok) set(settle({ ...table, state: result.state }))
-  return result.ok
+  if (!result.ok) return false
+  const before = table.state
+  set(settle({ ...table, state: result.state }))
+  talk(before)
+  return true
 }
 export function lookInto(round: number | null) {
   if (table) set(settle({ ...table, watched: round }))

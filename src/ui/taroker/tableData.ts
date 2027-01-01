@@ -250,7 +250,7 @@ export interface TableData {
 }
 
 /** What can be opened over the table, besides a played hand. */
-export type PanelName = 'menu' | 'sky' | 'test' | 'hands' | 'log' | 'draw' | 'discards' | 'rituals'
+export type PanelName = 'menu' | 'sky' | 'test' | 'hands' | 'log' | 'draw' | 'discards' | 'rituals' | 'badMove'
 
 export interface TableActions {
   /** Picks a card, or puts it back. */

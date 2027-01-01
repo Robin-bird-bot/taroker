@@ -13,6 +13,7 @@ export const HELP: Record<string, Help> = {
     choices: [['Off', 'Sounds may differ, like a higher note for a better gem.'], ['On', 'Anything only you should know, like gems and hidden perks, sounds the same or stays silent.']],
   },
   Effects: { what: 'How much moves on the screen.', choices: [['Full', 'Every particle, flash and shake.'], ['Calm', 'Fewer particles and softer flashes.'], ['Off', 'No moving effects.']] },
+  'Bot reactions': { what: 'How computer players react to what happens.', choices: [['Off', 'They keep quiet.'], ['Pictures', 'A small picture beside them.'], ['Both', 'A picture and a few words.']] },
   'Your cards': { what: 'How your hand lies on the screen.', choices: [['Fan', 'Curved, like in a real hand.'], ['Row', 'Straight, side by side.']] },
   'Played hands': { what: 'How solid played hands look. Lower lets more of the sky show through.' },
   Sky: { what: 'How bright the constellation behind the table is.' },

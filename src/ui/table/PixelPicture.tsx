@@ -15,7 +15,18 @@ const PICTURES = {
   gaze: ['....XXXXX....', '..XX.....XX..', '.X...XXX...X.', 'X...XXXXX...X', '.X...XXX...X.', '..XX.....XX..', '....XXXXX....'],
   eye: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X..XXX..X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
+  // What computer players feel
+  bang: ['..XX..', '..XX..', '..XX..', '..XX..', '..XX..', '......', '..XX..', '..XX..'],
+  rage: ['.X..X.', '.X..X.', 'XX..XX', '......', 'XX..XX', '.X..X.', '.X..X.'],
+  sweat: ['...X...', '..XX...', '..XXX..', '.XXXXX.', '.X.XXX.', '.X.XXX.', '..XXX..'],
+  skull: ['.XXXXX.', 'XXXXXXX', 'X..X..X', 'X..X..X', 'XXX.XXX', '.XXXXX.', '.X.X.X.'],
+  smirk: ['.........', '.XX...XX.', '.XX...XX.', '.........', '......XX.', '.XXXXXX..', '.........'],
+  heart: ['..XX.XX..', '.XXXXXXX.', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....'],
+  dots: ['.......', '.......', 'XX.XX.XX', 'XX.XX.XX', '.......'],
+  flash: ['...X...', '...X...', '..XXX..', 'XXXXXXX', '..XXX..', '.XX.XX.', '.X...X.'],
+  stare: ['..XXXX..', '.X....X.', 'X..XX..X', 'X..XX..X', '.X....X.', '..XXXX..'],
 }
+export type PictureName = keyof typeof PICTURES
 export function PixelPicture({ name, label }: { name: keyof typeof PICTURES; label?: string }) {
   const rows = PICTURES[name]
   const path = rows.flatMap((row, y) => [...row].map((pixel, x) => (pixel === 'X' ? `M${x} ${y}h1.02v1.02h-1.02z` : ''))).join('')

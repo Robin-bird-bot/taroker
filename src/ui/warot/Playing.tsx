@@ -3,6 +3,7 @@ import { EmberSpace } from '../door/Backdrop'
 import { useMusic } from '../feel/music'
 import { stopShows } from '../feel/run'
 import { personAt, useAtTable, withNames } from '../table/people'
+import { Reactions } from '../table/Reactions'
 import { useScreen, type Screen } from '../table/screen'
 import { useShow } from '../table/useShow'
 import { Auction } from './auction/Auction'
@@ -147,6 +148,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
           }}
         />
       )}
+      {screen && <Reactions screen={screen} isBusy={busy || meeting !== null || auction !== null || open !== null} spot={(at) => box.current?.querySelector(`.rival.${at === latest.you ? 'you' : 'them'} .portrait`) ?? null} isBeside />}
       {!auction && others({ isBusy: busy || meeting !== null, isCovered: open !== null || meeting !== null })}
     </main>
   )

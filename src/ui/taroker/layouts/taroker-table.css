@@ -508,7 +508,7 @@
   inset: 0 -50vw -20vh;
   background: rgb(5 6 16 / 74%);
 }
-.choosing :is(.help-button, .eye-button, .log-button, .menu-button) { z-index: 27; }
+.choosing :is(.help-button, .eye-button, .log-button, .flag-button, .menu-button) { z-index: 27; }
 .choice-card {
   position: absolute;
   width: var(--card-w);
@@ -603,7 +603,7 @@
 
 /* ---------- Buttons and piles around the table ----------
    --x and --y are from the left and bottom edges, --w and --h the size, all in u. */
-.tt :is(.help-button, .eye-button, .log-button, .menu-button),
+.tt :is(.help-button, .eye-button, .log-button, .flag-button, .menu-button),
 .rituals-button,
 .pile {
   position: absolute;
@@ -612,7 +612,7 @@
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
 }
-.tt :is(.help-button, .eye-button, .log-button, .menu-button) {
+.tt :is(.help-button, .eye-button, .log-button, .flag-button, .menu-button) {
   padding: 0;
   font-size: calc(1.5 * var(--f));
 }
@@ -679,6 +679,7 @@
 .tt.computer .help-button { --x: 1; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
 .tt.computer .eye-button { --x: 1; --w: 6; --h: 5; top: calc(8.2 * var(--u)); }
 .tt.computer .log-button { --x: 137; --w: 6; --h: 6; top: calc(1.2 * var(--u)); }
+.tt.computer .flag-button { --x: 137; --w: 6; --h: 4.4; top: calc(8.2 * var(--u)); }
 .computer .pile { --pw: 6; --y: 1.5; --w: 10; --h: 7.4; }
 .computer .draw-pile { --x: 3.2; }
 .computer .discard-pile { --x: 13.6; }
@@ -694,6 +695,7 @@
   inset: calc(-1 * var(--u)) calc(-2 * var(--u)) calc(-0.2 * var(--u));
 }
 .sideways .eye-button::after { inset: calc(-0.2 * var(--u)) calc(-2 * var(--u)) calc(-1.6 * var(--u)); }
+.tt.sideways .flag-button { --x: 94.6; --w: 6; --h: 3.4; top: calc(0.6 * var(--u)); }
 .sideways .pile { --pw: 3.1; --y: 0.5; --w: 6.4; --h: 4.2; }
 .sideways .draw-pile { --x: 0.8; }
 .sideways .discard-pile { --x: 8; }
@@ -705,9 +707,10 @@
 .tt.upright .help-button { --x: 18; --y: 14.6; --w: 4.8; --h: 5.8; }
 .tt.upright .log-button { --x: 23.2; --y: 14.6; --w: 4.8; --h: 5.8; font-size: calc(1.3 * var(--f)); }
 .tt.upright .eye-button { --x: 28.4; --y: 14.6; --w: 4.8; --h: 5.8; }
+.tt.upright .flag-button { --x: 33.6; --y: 14.6; --w: 4.8; --h: 5.8; }
 .tt.upright .menu-button { --x: 18; --y: 9.3; --w: 15.2; --h: 4.4; }
 /* Above the way out of whoever watches */
-.tt.upright.watched :is(.help-button, .log-button, .eye-button) { --y: 17.4; }
+.tt.upright.watched :is(.help-button, .log-button, .flag-button, .eye-button) { --y: 17.4; }
 
 /* ---------- A hand being scored ----------
    In the middle of the table, over everything on it. The words are outlined, with no blur. */

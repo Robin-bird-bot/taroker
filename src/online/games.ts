@@ -3,16 +3,19 @@ import type { Brain } from '../engine/brains'
 import type { Outcome } from '../engine/game'
 import { COMPUTER_COLORS } from '../engine/people'
 import { random, type Seed } from '../engine/random'
+import type { Feeling } from '../engine/reactions'
 import { bidding, browsing, choosing, placing, placingBeside, thinking } from '../engine/thinking'
 import { WATCHER, type Seat } from '../engine/turns'
 import { freePlaces } from '../games/taroker/altar'
 import * as tarokerBots from '../games/taroker/bots'
 import * as tarokerMind from '../games/taroker/bots/mind'
+import { feelingsAbout as tarokerFeelings } from '../games/taroker/feelings'
 import { createGame as createTaroker, MAX_PLAYERS, MIN_PLAYERS, taroker, type TarokerAction } from '../games/taroker/rules'
 import { readSettings, type GameSettings } from '../games/taroker/settings'
 import type { TarokerState } from '../games/taroker/state'
 import { timeFor, whenTimeIsUp } from '../games/taroker/timeUp'
 import * as warotBots from '../games/warot/bots'
+import { feelingsAbout as warotFeelings } from '../games/warot/feelings'
 import { createGame as createWarot, timeFor as timeForPlacing, warot, type WarotAction } from '../games/warot/rules'
 import { readSettings as readWarotSettings } from '../games/warot/settings'
 import { goodsOf } from '../games/warot/goods'
@@ -76,7 +79,11 @@ export interface OnlineGame<State, Memory> {
   /** What a computer player is thinking about, or null while it waits for someone. `isAlone`: there is no person in its round. */
   thought(state: State, seat: Seat, luck: number, isAlone: boolean): Thought | null
   /** What it does then. It can be several moves that nobody sees one by one. */
-  play(state: State, seat: Seat, memory: Memory, luck: Seed): { state: State; memory: Memory }
+  play(state: State, seat: Seat, memory: Memory, luck: Seed): { state: State; memory: Memory; action: SentAction }
+  /** The moves it thinks best right now, the best first, and what they are worth to it. */
+  best(state: State, seat: Seat, memory: Memory): { action: SentAction; worth: number }[]
+  /** What somebody might feel about what has just happened, going by nothing but what everybody can see. `at`: their place in their round. */
+  feels(before: State, after: State, seat: Seat): Feeling[]
   newMemory(state: State, seed: Seed, brain: Brain): Memory
   /** A computer player takes in how things stand now, and does what takes no time. */
   notice(state: State, seat: Seat, memory: Memory): { state: State; memory: Memory }
@@ -123,17 +130,24 @@ const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
     return { about: JSON.stringify([state.log.length, state.pending, state.soFar]), time: thinking(tarokerBots.difficulty(view), luck) }
   },
   play(state, seat, memory, luck) {
-    if (state.phase === 'themes') return { state: mustBeAllowed(taroker.applyAction(state, { type: 'themes', seat, themes: tarokerBots.chooseThemes(luck) })), memory }
+    if (state.phase === 'themes') {
+      const action: TarokerAction = { type: 'themes', seat, themes: tarokerBots.chooseThemes(luck) }
+      return { state: mustBeAllowed(taroker.applyAction(state, action)), memory, action }
+    }
+    let last: SentAction | null = null
     const move = () => {
       const { action, memory: next } = tarokerMind.think(taroker.viewFor(state, seat), memory)
       state = mustBeAllowed(taroker.applyAction(state, action))
       memory = next
+      last = action as SentAction
     }
     // Everything at the altar in one go, ending with Begin.
     if (isAtAltar(state)) while (state.players[seat].choosing?.isReady === false) move()
     else move()
-    return { state, memory }
+    return { state, memory, action: last! }
   },
+  feels: (before, after, seat) => tarokerFeelings(taroker.viewFor(before, WATCHER), taroker.viewFor(after, WATCHER), seat),
+  best: () => [],
   newMemory: (_, seed, brain) => tarokerMind.newMemory(seed, brain),
   // They sort their cards while the others play, like anyone would.
   notice(before, seat, memory) {
@@ -210,9 +224,15 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
     return { about: JSON.stringify([log.length, state.turns, state.pending]), time: thinking(warot.viewFor(state, seat).actions.length / 30, luck) }
   },
   play(state, seat, memory) {
-    const { action, memory: next } = warotBots.chooseMove(warot.viewFor(state, seat), memory)
-    return { state: mustBeAllowed(warot.applyAction(state, isQuick(state, seat) && state.pending?.type === 'look' ? { type: 'seen', seat } : action)), memory: next }
+    const chosen = warotBots.chooseMove(warot.viewFor(state, seat), memory)
+    const action: WarotAction = isQuick(state, seat) && state.pending?.type === 'look' ? { type: 'seen', seat } : chosen.action
+    return { state: mustBeAllowed(warot.applyAction(state, action)), memory: chosen.memory, action: action as SentAction }
   },
+  feels(before, after, seat) {
+    const [was, now] = [before, after].map((state) => warot.viewFor(state, WATCHER).log)
+    return warotFeelings(now.slice(now.length < was.length ? 0 : was.length), seat)
+  },
+  best: (state, seat, memory) => warotBots.bestMoves(warot.viewFor(state, seat), memory).map(({ action, worth }) => ({ action: action as SentAction, worth })),
   timeFor: timeForPlacing,
   whenTimeIsUp: (state, seat) => (timeForPlacing(state, seat) ? placeRest(seat) : null),
   newMemory: (_, seed, brain) => warotBots.newMemory(seed, brain),
@@ -263,11 +283,18 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
     return thought && { ...thought, about: `${state.round} ${thought.about}` }
   },
   play(state, seat, memory) {
-    const { action, memory: next } = tournamentBots.chooseMove(tournament.viewFor(state, seat), memory)
+    const chosen = tournamentBots.chooseMove(tournament.viewFor(state, seat), memory)
     const mine = atAuction(state, seat) ? null : duelOf(state, seat)
     const isLook = mine?.duel.game.pending?.type === 'look' && isQuick(mine.duel.game, mine.me)
-    return { state: mustBeAllowed(tournament.applyAction(state, isLook ? { type: 'seen', seat } : action)), memory: next }
+    const action: TournamentAction = isLook ? { type: 'seen', seat } : chosen.action
+    return { state: mustBeAllowed(tournament.applyAction(state, action)), memory: chosen.memory, action }
   },
+  feels(before, after, seat) {
+    const [was, now] = [duelOf(before, seat), duelOf(after, seat)]
+    if (!was || !now || before.round !== after.round || before.phase !== 'rounds' || after.phase !== 'rounds' || was.duel.end) return []
+    return warForTwo.feels(was.duel.game, now.duel.game, now.me)
+  },
+  best: (state, seat, memory) => tournamentBots.bestMoves(tournament.viewFor(state, seat), memory),
   timeFor(state, seat) {
     const mine = duelOf(state, seat)
     return mine && state.phase === 'rounds' && !mine.duel.end && mine.duel.ready.every(Boolean) ? timeForPlacing(mine.duel.game, mine.me) : null
@@ -293,6 +320,8 @@ const warotOnline: OnlineGame<WarotState | TournamentState, warotBots.Memory | t
   meets: (state) => warOf(state).meets(state),
   thought: (state, seat, luck, isAlone) => warOf(state).thought(state, seat, luck, isAlone),
   play: (state, seat, memory, luck) => warOf(state).play(state, seat, memory, luck),
+  best: (state, seat, memory) => warOf(state).best(state, seat, memory),
+  feels: (before, after, seat) => warOf(after).feels(before, after, seat),
   newMemory: (state, seed, brain) => warOf(state).newMemory(state, seed, brain),
   notice: (state, seat, memory) => warOf(state).notice(state, seat, memory),
   timeFor: (state, seat) => warOf(state).timeFor(state, seat),

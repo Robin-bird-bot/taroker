@@ -18,6 +18,7 @@ import { fetchThemePictures } from './effects/themeShow'
 import { goOnFromResult, hasShown, onRaised, sayRaised, sendMove, type OnTable } from '../online'
 import { go, goBack, type SetupPage } from '../router'
 import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
+import { Reactions } from '../table/Reactions'
 import { useScreen } from '../table/screen'
 import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
@@ -256,6 +257,7 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
           }}
         />
       )}
+      {screen && <Reactions screen={screen} isBusy={busy || open !== null} spot={(at) => box.current?.querySelector(`[data-seat="${at}"] .portrait`) ?? null} />}
       {others({ isBusy: busy, isCovered: open !== null, scene: view })}
     </main>
   )

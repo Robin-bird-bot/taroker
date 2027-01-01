@@ -5,6 +5,7 @@ import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
 import { Confirm } from '../../table/Confirm'
 import { Ending } from '../../table/Ending'
+import { FlagButton } from '../../table/BadMove'
 import { Eyes } from '../../table/Eyes'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
@@ -321,6 +322,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
           <button className="tb quiet log-button" onClick={() => open('log')}>
             Log
           </button>
+          <FlagButton onClick={() => open('badMove')} />
           <button className="tb quiet menu-button" onClick={() => open('menu')}>
             Menu
           </button>

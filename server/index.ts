@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Game } from '../src/data'
+import { readBadMove, type BadMove } from '../src/online/badMoves'
 import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
 import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
 import { isGame, isInGame, lettersFrom, newRoom, step, type Input, type Listing, type Room as RoomState } from '../src/online/room'
@@ -16,6 +17,8 @@ interface Env {
   ASSETS: Fetcher
   ROOM: DurableObjectNamespace<Room>
   LOBBY: DurableObjectNamespace<Lobby>
+  /** Bad moves of computer players that somebody has pointed at, until `npm run badmoves` fetches them. */
+  BAD_MOVES: KVNamespace
 }
 
 const anySeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
@@ -34,6 +37,7 @@ export default {
     const origin = request.headers.get('Origin')
     if (origin && new URL(origin).host !== host) return says(403, 'Not from here')
     if (pathname === '/api/rooms' && request.method === 'POST') return makeRoom(request, env)
+    if (pathname === '/api/badmoves' && request.method === 'POST') return takeBadMove(request, env)
     const isLine = request.headers.get('Upgrade') === 'websocket'
     const id = pathname.replace('/api/rooms/', '')
     if (isRoomId(id) && isLine) return env.ROOM.getByName(id).fetch(request)
@@ -45,6 +49,32 @@ export default {
 
 /** There is only one, for both games. */
 const lobbyOf = (env: Env) => env.LOBBY.getByName('lobby')
+
+/** In letters: the whole position, also of a tournament for eight. */
+const LARGEST_BAD_MOVE = 1_500_000
+/** So many in an hour are enough, for everybody together who comes by here. */
+const MOST_BAD_MOVES = 60
+let lately = { hour: 0, count: 0 }
+/** They are only ever read by whoever owns the game, and forgotten after some months. */
+async function keepBadMove(one: BadMove, env: Env): Promise<boolean> {
+  const hour = Math.floor(Date.now() / 3_600_000)
+  lately = { hour, count: lately.hour === hour ? lately.count + 1 : 1 }
+  if (lately.count > MOST_BAD_MOVES) return false
+  await env.BAD_MOVES.put(`${one.at.replace(/[^0-9T-]/g, '-')} ${crypto.randomUUID().slice(0, 8)}`, JSON.stringify(one), { expirationTtl: 120 * 24 * 60 * 60 })
+  return true
+}
+/** From somebody who plays alone. */
+async function takeBadMove(request: Request, env: Env): Promise<Response> {
+  const text = await request.text()
+  let one: BadMove | null = null
+  try {
+    if (text.length <= LARGEST_BAD_MOVE) one = readBadMove(JSON.parse(text))
+  } catch {
+    // Not something the game would send.
+  }
+  if (!one) return says(400, 'Not a move')
+  return (await keepBadMove(one, env)) ? Response.json({ isKept: true }) : says(429, 'That was too much at once')
+}
 
 async function makeRoom(request: Request, env: Env): Promise<Response> {
   const text = await request.text()
@@ -161,7 +191,8 @@ export class Room extends DurableObject<Env> {
       if (input.type !== 'message') await storage.setAlarm(Date.now() + 5000)
       return
     }
-    const { room, isChanged, send, close, wakeAt, listing } = next
+    const { room, isChanged, send, close, wakeAt, listing, reports = [] } = next
+    for (const one of reports) this.ctx.waitUntil(this.versionNow().then((version) => keepBadMove({ ...one, version }, this.env)).catch((error: unknown) => console.error(this.room?.id, 'bad move', error)))
     const id = this.room?.id
     this.room = room
     if (!room) {

@@ -13,7 +13,7 @@ import './settings.css'
 
 /* How the game looks and sounds, for this player on this device only. The rules of a game are on its setup screen. */
 
-const SHARED = ['music', 'sound', 'privateSounds', 'effects', 'speed', 'straight', 'fanSize', 'showCardText'] as const
+const SHARED = ['music', 'sound', 'privateSounds', 'effects', 'speed', 'botTalk', 'straight', 'fanSize', 'showCardText'] as const
 /** Only Taroker's table has these. */
 const TAROKERS = ['solidHands', 'skyShows', 'planets'] as const
 const shownIn = (game: Game): readonly (keyof All)[] => (game === 'taroker' ? [...SHARED, ...TAROKERS] : SHARED)
@@ -80,6 +80,7 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
         <Pick label="Private Sounds" choices={[[false, 'Off'], [true, 'On']]} chosen={now.privateSounds} onPick={pick('privateSounds')} />
         <Pick label="Effects" choices={[['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']]} chosen={now.effects} onPick={pick('effects')} />
         <Pick label="Speed" choices={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]} chosen={now.speed} onPick={pick('speed')} />
+        <Pick label="Bot reactions" choices={[['off', 'Off'], ['pictures', 'Pictures'], ['both', 'Both']]} chosen={now.botTalk} onPick={pick('botTalk')} />
         <Pick label="Your cards" choices={[[false, 'Fan'], [true, 'Row']]} chosen={now.straight} onPick={pick('straight')} />
         <Slide label="Card size" value={now.fanSize} ends={[SMALLEST, LARGEST]} onSlide={slide('fanSize')} />
         <Pick label="Text on Tarots" choices={[[true, 'On'], [false, 'Off']]} chosen={now.showCardText} onPick={pick('showCardText')} />

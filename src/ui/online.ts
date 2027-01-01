@@ -7,6 +7,8 @@ import { chosenBots, MOST_BOTS, wordsFor } from './table/bots'
 import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
 import { myPeople, sitDown } from './table/people'
+import { hear } from './table/reacting'
+import { hearMoves, isTesting } from './table/testing'
 
 /*
  * The room this device is in, if any: what it knows of it, and what of the game is on the table. The rules run on the
@@ -153,6 +155,7 @@ export function enter(id: string) {
       person: () => myPeople()[0],
       tab: thisTab(),
       version: version(),
+      tests: isTesting,
       // The window's own seat first. A new window has none, and tries the last one of this device.
       keyFor: (of) => (['sessionStorage', 'localStorage'] as const).flatMap(keysOf).find(([each]) => each === of)?.[1] ?? null,
       keepKey: (of, key) => {
@@ -178,6 +181,8 @@ export function enter(id: string) {
         tell()
       },
       onSight,
+      onMoves: hearMoves,
+      onReaction: hear,
       onRaised: (seat, places) => raising.forEach((tellOf) => tellOf(seat, places)),
       onRefused: () => {
         isWaiting = false

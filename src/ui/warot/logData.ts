@@ -4,6 +4,8 @@ import { LASH_OUT } from '../../games/warot/fights'
 import type { FightEntry, LogEntry, ManaGain, Side as Fighter } from '../../games/warot/log'
 import type { Color, PerkId } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
+import type { KeptMove } from '../../online/badMoves'
+import type { ToldMove } from '../table/BadMove'
 import { changeInfo, offerInfo, offerTitle, perkInfo, perkTitle, tarotInfo, tarotName, type ChangeInfo, type PerkInfo, type TarotInfo } from './info'
 import { isItemEntry, itemLine, type ItemEntry } from './itemLines'
 import { capital, DRAWS, theCard, isYours } from './words'
@@ -279,6 +281,14 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' } | ItemEn
 const itemOf = (view: WarotView, entry: Told) => (entry.type === 'fight' ? fightInfo(view, entry) : isItemEntry(entry) ? itemLine(view, entry) : lineOf(view, entry))
 
 /** Everything that has happened, oldest first. */
+/** What the log says about some moves of computer players, for whoever looks for bad ones. */
+export const movesTold = (view: WarotView, moves: KeptMove[]): ToldMove[] =>
+  moves.map(({ id, from, to }) => {
+    const upTo = (end: number) => warLog({ ...view, log: view.log.slice(0, end) }).flatMap(({ title, items }) => items.map(({ text }) => ({ title, text })))
+    const lines = upTo(to).slice(upTo(from).length)
+    return { id, name: lines[0]?.title ?? 'In between', color: 'var(--them)', text: lines.map(({ text }) => text).join('. ') || 'Something you cannot see' }
+  })
+
 export function warLog(view: WarotView): LogGroup[] {
   const groups: LogGroup[] = []
   let turn = 0

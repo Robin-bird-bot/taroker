@@ -1,5 +1,7 @@
 import type { Game } from '../data'
 import type { Person } from '../engine/people'
+import type { Reaction } from '../engine/reactions'
+import type { KeptMove } from './badMoves'
 import { CLOSED_FOR_GOOD, type FromRoom, type Refusal, type RoomNews, type ToRoom } from './messages'
 
 /*
@@ -21,6 +23,8 @@ export interface Device {
   /** One window, as opposed to another on the same device. */
   tab: string
   version: string
+  /** Whether it looks for bad moves of computer players. */
+  tests?(): boolean
   /** The secret of the seat it has or had in a room. */
   keyFor(id: string): string | null
   keepKey(id: string, key: string): void
@@ -46,6 +50,10 @@ export interface Listener {
   onSight(sight: Sight): void
   /** Somebody else raises these places of their hand. */
   onRaised?(seat: number, places: number[]): void
+  /** The last moves of the computer players, which were asked for. */
+  onMoves?(moves: KeptMove[]): void
+  /** A computer player says something. */
+  onReaction?(reaction: Reaction): void
   /** A move or a change was not allowed. */
   onRefused(text?: string): void
 }
@@ -126,7 +134,7 @@ export class Connection {
     this.timer = setTimeout(() => this.lose(), SLOW)
     const isThis = () => this.line === line
     line.onopen = () => {
-      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version, ...(this.isWatching && { watch: true }) } satisfies ToRoom))
+      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version, ...(this.isWatching && { watch: true }), ...(device.tests?.() && { tests: true }) } satisfies ToRoom))
     }
     line.onmessage = ({ data }) => {
       if (isThis()) this.hear(String(data))
@@ -189,6 +197,10 @@ export class Connection {
       }
       case 'raised':
         return this.listener.onRaised?.(message.seat, message.places)
+      case 'moves':
+        return this.listener.onMoves?.(message.moves)
+      case 'react':
+        return this.listener.onReaction?.(message)
       case 'refused':
         if (message.why === 'move') return this.listener.onRefused(message.text)
         this.why = message.why

@@ -484,12 +484,16 @@
 }
 
 /* ---------- Buttons and piles around the table ---------- */
-.wt :is(.log-button, .menu-button, .draw-button) {
+.wt :is(.log-button, .flag-button, .menu-button, .draw-button) {
   position: absolute;
   padding: 0;
   font-size: calc(1.5 * var(--f));
 }
 .wt.computer .log-button { left: calc(2.6 * var(--u)); top: calc(14.6 * var(--u)); width: calc(7 * var(--u)); height: calc(5 * var(--u)); }
+/* Only for whoever looks for bad moves. The menu button makes room */
+.wt.computer .flag-button { left: calc(19.8 * var(--u)); top: calc(14.6 * var(--u)); width: calc(4.8 * var(--u)); height: calc(5 * var(--u)); }
+.wt.sideways .flag-button { left: calc(14.4 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(5.6 * var(--u)); height: calc(5.6 * var(--u)); }
+.wt.upright .flag-button { left: calc(11 * var(--u)); top: calc(10 * var(--u)); width: calc(4.8 * var(--u)); height: calc(4.8 * var(--u)); }
 .wt.computer .menu-button { left: calc(10.8 * var(--u)); top: calc(14.6 * var(--u)); width: calc(8.4 * var(--u)); height: calc(5 * var(--u)); }
 .wt.computer .draw-button { left: calc(2.6 * var(--u)); top: calc(21 * var(--u)); width: calc(16.6 * var(--u)); height: calc(5 * var(--u)); }
 .wt.sideways .log-button { left: calc(1.8 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(12 * var(--u)); height: calc(5.6 * var(--u)); }

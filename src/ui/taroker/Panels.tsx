@@ -1,10 +1,13 @@
 import { lazy, Suspense } from 'react'
+import { useBadMoves } from '../badMoves'
 import { Card } from '../cards/Card'
+import { BadMovePanel } from '../table/BadMove'
 import { LogPanel, Panel } from '../table/Panel'
 import type { Screen } from '../table/screen'
 import { MenuPanel } from '../table/MenuPanel'
 import { HandGuide } from './HandGuide'
 import { RitualList } from './layouts/Rituals'
+import { movesSaid } from './said'
 import { SkyCard } from './pieces'
 import type { PanelName, TableActions, TableData, TarokerScene } from './tableData'
 import { plural } from './words'
@@ -27,6 +30,7 @@ interface Props {
 /** Whatever is open over the table, apart from a played hand. */
 export function TablePanel({ panel, data, scene, screen, onClose, onTake, onOpen, onNewGame, onLeave }: Props) {
   const shared = { screen, onClose }
+  const badMoves = useBadMoves('taroker')
   switch (panel) {
     case 'menu':
       return <MenuPanel game="taroker" {...shared} onNewGame={onNewGame} onLeave={onLeave} onTest={TestPanel && onNewGame ? () => onOpen('test') : undefined} />
@@ -48,6 +52,8 @@ export function TablePanel({ panel, data, scene, screen, onClose, onTake, onOpen
       )
     case 'log':
       return <LogPanel {...shared} lines={data.log} />
+    case 'badMove':
+      return <BadMovePanel {...shared} moves={badMoves} tell={(moves) => movesSaid(scene, moves)} />
     case 'hands':
       return <HandGuide {...shared} scene={scene} canTake={!data.isBusy && scene.phase === 'playing' && !scene.pending} onTake={onTake} />
     case 'rituals':

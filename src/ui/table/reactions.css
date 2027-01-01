@@ -1,0 +1,33 @@
+/* ---------- What a computer player says ---------- */
+.reaction {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: calc(0.9 * var(--f));
+  max-width: min(88vw, calc(34 * var(--u)));
+  padding: calc(0.9 * var(--f)) calc(1.2 * var(--f));
+  background: #fff6e6;
+  box-shadow: 0 0 0 2px #0a0508, 0 4px 0 2px #0007;
+  color: #1a1014;
+  font: calc(1.75 * var(--f)) / 1.2 DotGothic, monospace;
+  pointer-events: none;
+}
+.reaction .pixel-picture { flex: none; width: auto; height: calc(2.3 * var(--f)); color: var(--c); }
+.reaction::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff6e6;
+  rotate: 45deg;
+}
+.reaction.left { transform-origin: 100% 50%; }
+.reaction.left::after { right: -6px; top: calc(50% - 5px); box-shadow: 2px -2px 0 0 #0a0508; }
+.reaction.below { transform-origin: 30% 0; }
+.reaction.below::after { left: 28%; top: -6px; box-shadow: -2px -2px 0 0 #0a0508; }
+.reaction.moves { animation: reaction 170ms steps(5); }
+@keyframes reaction {
+  0% { scale: 0.3; opacity: 0; }
+  70% { scale: 1.12; opacity: 1; }
+}

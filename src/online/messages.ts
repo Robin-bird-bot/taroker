@@ -1,6 +1,8 @@
 import type { Game } from '../data'
 import type { Brain, Chosen } from '../engine/brains'
 import type { Person } from '../engine/people'
+import type { Reaction } from '../engine/reactions'
+import type { KeptMove } from './badMoves'
 
 /*
  * What devices and the room say to each other. Every message is one small JSON object with a `type`.
@@ -22,9 +24,9 @@ export type ToRoom =
   /**
    * The first thing every connection says. `key` is the secret of the seat it had before. `tab` tells one window from
    * another: the same window that comes back takes its seat over from its own old connection. `watch`: it only looked on
-   * when the connection went, and does not want a seat now.
+   * when the connection went, and does not want a seat now. `tests`: this device looks for bad moves of computer players.
    */
-  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true }
+  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true; tests?: true }
   /** They changed their name, character or colour. */
   | { type: 'person'; person: Person }
   /** The host adds a computer player, or takes the one in this seat away. `chosen`: what the new one is like. */
@@ -54,6 +56,9 @@ export type ToRoom =
   /** The game is over: back to the room. */
   | { type: 'again' }
   | { type: 'leave' }
+  /** Which moves did the computer players make last? And: this one was bad, for this reason. */
+  | { type: 'moves' }
+  | { type: 'badMove'; id: number; words: string }
   | { type: 'pong' }
 
 export interface RoomSeat {
@@ -112,6 +117,10 @@ export type FromRoom =
   | { type: 'view'; number: number; game: number; view: { log: unknown[] }; from: number; left: number | null }
   /** Somebody raises these places of their hand. It only holds until the next view. */
   | { type: 'raised'; seat: number; places: number[] }
+  /** The last moves of the computer players in the round of whoever asked. */
+  | { type: 'moves'; moves: KeptMove[] }
+  /** What a computer player thinks of what has just happened, at its place in the round. Everybody who sees it gets the same. */
+  | ({ type: 'react' } & Reaction)
   | { type: 'refused'; why: Refusal; text?: string; game?: Game }
   | { type: 'ping' }
 

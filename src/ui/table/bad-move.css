@@ -1,0 +1,61 @@
+/* ---------- "Bad move", for whoever tests the computer players ---------- */
+.flag-button { display: grid; place-items: center; }
+.tb.flag-button { color: #ff8a78; }
+.flag-button svg { width: auto; height: 55%; }
+.bad-move {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.2 * var(--f));
+  width: min(92vw, calc(64 * var(--u)));
+}
+.bad-move h2 { margin: 0; }
+.last-moves {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.6 * var(--f));
+}
+.last-moves button {
+  display: flex;
+  gap: calc(1.2 * var(--f));
+  align-items: baseline;
+  min-height: 34px;
+  padding: calc(0.9 * var(--f)) calc(1.1 * var(--f));
+  border: 0;
+  background: #0006;
+  box-shadow: inset 0 0 0 1px #fff2;
+  color: inherit;
+  font: calc(1.65 * var(--f)) / 1.25 DotGothic, monospace;
+  text-align: left;
+  text-transform: none;
+}
+.last-moves b { flex: 0 0 calc(9.5 * var(--f)); color: var(--c); font: calc(1.8 * var(--f)) / 1.1 Alagard, serif; }
+.last-moves button[aria-pressed='true'] { background: #f2b63222; box-shadow: inset 0 0 0 2px #f2b632; }
+.bad-move textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(0.9 * var(--f));
+  border: 0;
+  background: #0a0810;
+  box-shadow: inset 0 0 0 1px #fff4;
+  color: #fff6e6;
+  /* Anything smaller, and a phone zooms in */
+  font: max(16px, calc(1.7 * var(--f))) / 1.3 DotGothic, monospace;
+  resize: none;
+}
+.bad-move textarea:focus { outline: 0; box-shadow: inset 0 0 0 2px #f2b632; }
+.bad-move-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(1 * var(--f));
+}
+.bad-move-buttons button {
+  min-height: 40px;
+  padding: calc(1 * var(--f)) calc(2.2 * var(--f));
+  border: 0;
+  background: #3a3550;
+  box-shadow: inset 0 0 0 1px #0008;
+  color: #fff6e6;
+  font: calc(1.9 * var(--f)) / 1 Alagard, serif;
+  text-transform: none;
+}
+.bad-move-buttons .send { background: #2c8a62; }

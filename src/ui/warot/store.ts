@@ -2,10 +2,13 @@ import { useSyncExternalStore } from 'react'
 import { chooseMove, newMemory, watch, type Memory } from '../../games/warot/bots'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
+import type { SentAction } from '../../online/games'
 import { nameOf, type Person } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
+import { feel } from '../table/reacting'
+import { keepMove } from '../table/testing'
 import { chosen } from './setup/chosen'
 
 /** The person at this device, and the bot across the table. */
@@ -91,7 +94,9 @@ export function act(action: WarotAction): boolean {
   if (!result.ok) return false
   const { round } = table.state
   const settled = settle(result.state, table.memory)
+  const before = table.state
   set({ ...table, ...settled, order: settled.state.round === round ? table.order : [] })
+  feel('warot', before, settled.state, [null, settled.memory.brain])
   return true
 }
 
@@ -99,9 +104,12 @@ export function act(action: WarotAction): boolean {
 export function botMove() {
   if (!table || !warot.waitingFor(table.state).includes(RIVAL)) return
   const before = JSON.stringify(warot.viewFor(table.state, YOU))
-  const { action, memory } = chooseMove(warot.viewFor(table.state, RIVAL), table.memory)
+  const { id, state, memory: knew } = table
+  const { action, memory } = chooseMove(warot.viewFor(state, RIVAL), knew)
   table = { ...table, memory }
-  if (act(action) && JSON.stringify(warot.viewFor(table.state, YOU)) === before) botMove()
+  const isDone = act(action)
+  if (isDone) keepMove(`warot ${id}`, { seat: RIVAL, state, memory: knew, action: action as SentAction, from: state.log.length, to: table.state.log.length })
+  if (isDone && JSON.stringify(warot.viewFor(table.state, YOU)) === before) botMove()
 }
 
 /** For the Test panel only: puts the game into another position without a move. */

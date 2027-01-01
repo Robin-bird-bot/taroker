@@ -64,10 +64,10 @@ describe('settings', () => {
   it.each(GAMES)('all have a place in the window of %s, with their usual value', (game) => {
     const html = renderToStaticMarkup(<SettingsBox game={game} onBack={() => {}} />)
     const its = ['Played hands', 'Sky', 'Planets']
-    for (const label of ['Music', 'Sounds', 'Effects', 'Speed', 'Private Sounds', 'Your cards', 'Card size', 'Text on Tarots', ...its]) {
+    for (const label of ['Music', 'Sounds', 'Effects', 'Speed', 'Private Sounds', 'Bot reactions', 'Your cards', 'Card size', 'Text on Tarots', ...its]) {
       expect(new RegExp(`<span[^>]*>${label}<`).test(html), label).toBe(game === 'taroker' || !its.includes(label))
     }
-    expect([...html.matchAll(/aria-pressed="true">([^<]*)/g)].map(([, name]) => name)).toEqual(['Off', 'Full', 'Normal', 'Fan', 'On', ...(game === 'taroker' ? ['Normal', 'Turning'] : [])])
+    expect([...html.matchAll(/aria-pressed="true">([^<]*)/g)].map(([, name]) => name)).toEqual(['Off', 'Full', 'Normal', 'Both', 'Fan', 'On', ...(game === 'taroker' ? ['Normal', 'Turning'] : [])])
     expect([...html.matchAll(/aria-valuetext="([^"]*)"/g)].map(([, text]) => text)).toEqual(['50%', '60%', '100%', ...(game === 'taroker' ? ['100%'] : [])])
   })
 })

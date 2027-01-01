@@ -1,8 +1,10 @@
-import { BOT_KINDS, GAMES, type Game } from '../data'
+import { BOT_KINDS, BOT_LINES, GAMES, type Game } from '../data'
 import { MASTER, readChosen, settleBrain, STAND_IN, USUAL, type Brain, type Chosen } from '../engine/brains'
 import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
+import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
+import { badMove, keep, type BadMove, type Kept } from './badMoves'
 import { lucky, ONLINE, type SentAction } from './games'
 import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, eyeAt, MOST_WATCHERS, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
 
@@ -31,11 +33,13 @@ interface Sitting {
   hasLeft?: true
   /** In a tournament, the round they look into while they wait. The game says whether they may. */
   watches?: number | null
+  /** They look for bad moves of computer players. */
+  tests?: true
   /** A computer player: what the host has chosen for it. Rooms from before there was a choice have none. */
   chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
-interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches'> {
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests'> {
   link: string
   /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
   sent: number
@@ -68,6 +72,10 @@ interface Play {
   /** Nothing goes on until everyone is ready. `from` is the number of the state they are asked about. */
   meeting: { from: number; ready: boolean[] } | null
   luck: Seed
+  /** The last moves of the computer players, as long as somebody here looks for bad ones. */
+  kept?: Kept[]
+  /** When a computer player last said something. */
+  saidAt?: number
 }
 export interface Room {
   id: string
@@ -115,6 +123,8 @@ export interface Step {
   wakeAt: number | null
   /** How it stands on the list of open tables. Null: it does not. */
   listing: Listing | null
+  /** Bad moves that somebody has pointed at, to be kept somewhere. The version is still missing. */
+  reports?: BadMove[]
 }
 
 /** So long can a connection be gone before the computer plays on. */
@@ -275,6 +285,7 @@ const isWord = (value: unknown, longest: number): value is string => typeof valu
 export function step(before: Room | null, input: Input, now: number, chance: Chance): Step {
   const send: Step['send'] = []
   const close: Step['close'] = []
+  const reports: BadMove[] = []
   if (!before) {
     if (input.type === 'message') {
       send.push({ link: input.link, message: { type: 'refused', why: 'no-room' } })
@@ -329,12 +340,28 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const isNew = play.since.map((_, seat) => rules.moment(play.state, seat) !== rules.moment(state, seat))
     /** The others in the same round. */
     const near = by === undefined ? null : rules.together(play.state, by)
+    react(play, play.state, state)
     play.state = state
     play.number++
     play.since = play.since.map((number, seat) => (isNew[seat] || (seat === by && !isQuiet) ? play.number : number))
     if (!isQuiet) play.movedAt = play.movedAt.map((time, seat) => (isNew[seat] || !near || near.includes(seat) ? now : time))
     if (isNew.some(Boolean)) meet(play)
     isChanged = true
+  }
+  /** Now and then a computer player says something about what has just happened. Everybody who can see it gets the same. */
+  function react(play: Play, before: unknown, after: unknown) {
+    if (now - (play.saidAt ?? 0) < REACTIONS_APART) return
+    for (const [i, { kind }] of room!.seats.entries()) {
+      const brain = play.brains?.[i]
+      if (kind !== 'computer' || !brain) continue
+      const said = reactionTo(rules.feels(before, after, i), BOT_LINES, brain, Math.floor(luckFrom(play) * 2 ** 31))
+      if (!said) continue
+      const sees = (seat: number, watches: number | null = null) => [...rules.watches(after, seat, watches), ...(seat >= 0 ? rules.together(after, seat) : [])].includes(i)
+      const eyes = [...room!.seats.filter(({ watches }, seat) => sees(seat, watches)), ...room!.watchers.filter(({ watches }) => sees(WATCHER, watches))]
+      for (const { link } of eyes) if (link) send.push({ link, message: { type: 'react', ...said } })
+      play.saidAt = now
+      return
+    }
   }
   /** Whether everyone has to be ready before anything else happens. */
   function meet(play: Play) {
@@ -480,7 +507,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
           ...room!.watchers.map(({ watches }) => JSON.stringify(viewOf(room!.game, play.state, WATCHER, watches))),
         ]
         const wasSeen = seenNow()
-        const { state, memory } = rules.play(play.state, seat, play.memories[seat]!.memory, play.luck)
+        const before = { state: play.state, memory: play.memories[seat]!.memory }
+        const { state, memory, action } = rules.play(before.state, seat, before.memory, play.luck)
+        if (isTested()) {
+          const linesIn = (one: unknown) => rules.viewFor(one, seat, null).log.length
+          play.kept = keep(play.kept ?? [], { ...before, seat, action, from: linesIn(before.state), to: linesIn(state) })
+        }
         luckFrom(play)
         play.memories = put(play.memories, seat, { memory })
         play.thinking = put(play.thinking, seat, null)
@@ -505,6 +537,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       return next
     }
     throw new Error('The computer players never stop')
+  }
+
+  const isTested = () => [...room!.seats, ...room!.watchers].some(({ link, tests }) => link && tests)
+  /** The last moves of computer players that somebody could see: those in their own round, or in the one they look into. */
+  function keptFor(seat: number, watches: number | null = null): Kept[] {
+    const { play } = room!
+    const seen = play ? rules.watches(play.state, seat, watches) : []
+    return (play?.kept ?? []).filter((one) => seen.includes(one.seat) || (seat >= 0 && rules.together(play!.state, seat).includes(one.seat)))
   }
 
   function act(link: string, seat: number, message: Record<string, unknown>) {
@@ -578,6 +618,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       else seats[place] = { kind: 'person', person, wanted: person.color, key: chance.key, tab, link, lostAt: null, joined }
     }
     welcome(link)
+    const who = [...seats, ...room!.watchers].find((each) => each.link === link)
+    if (who) who.tests = message.tests === true ? true : undefined
   }
   /** They are told everything. */
   function welcome(link: string) {
@@ -728,6 +770,15 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (seat >= 0) return leave(seat)
         blink((each) => each === link)
         return closeIfEmpty()
+      case 'moves':
+        send.push({ link, message: { type: 'moves', moves: keptFor(seat < 0 ? WATCHER : seat, (seats[seat] ?? watchers[eye]).watches).map(({ id, seat: by, from, to }) => ({ id, seat: by, from, to })).reverse() } })
+        return
+      case 'badMove': {
+        const kept = keptFor(seat < 0 ? WATCHER : seat, (seats[seat] ?? watchers[eye]).watches).find(({ id }) => id === message.id)
+        if (!kept || !(seats[seat] ?? watchers[eye]).tests) return refuse(link, 'move')
+        reports.push(badMove(room!.game, kept, rules.best(kept.state, kept.seat, kept.memory), message.words, '', new Date(now).toISOString()))
+        return
+      }
       case 'pong':
         return
       default:
@@ -820,7 +871,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       if (tellView(each.link, WATCHER, each.watches, before.watchers.find(({ link }) => link === each.link)?.watches)) each.sent = play.number
     }
   }
-  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now) }
+  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now), ...(reports.length > 0 && { reports }) }
 }
 
 /** Whether somebody with this key has a seat in a game that is going on. */

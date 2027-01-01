@@ -4,6 +4,8 @@ import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
 import type { TarotId } from '../../games/taroker/state'
 import type { LogLine } from '../table/Panel'
+import type { KeptMove } from '../../online/badMoves'
+import type { ToldMove } from '../table/BadMove'
 import { colorOf } from '../table/people'
 import { suitName } from '../cards/catalogue'
 import { yourself } from './sight'
@@ -220,6 +222,14 @@ export function logLines(view: TarokerScene): LogLine[] {
   }
   return lines
 }
+
+/** What the log said about some moves, for whoever looks for bad ones. */
+export const movesSaid = (view: TarokerScene, moves: KeptMove[]): ToldMove[] =>
+  moves.map(({ id, seat, from, to }) => {
+    const upTo = (end: number) => logLines({ ...view, phase: 'playing', log: view.log.slice(0, end) })
+    const lines = upTo(to).slice(upTo(from).length).filter(({ isHeading }) => !isHeading)
+    return { id, name: nameOf(view, seat), color: colorOf(seat), text: lines.map(({ who, text }) => (who && who.name !== nameOf(view, seat) ? `${who.name} ${text}` : text)).join('. ') || 'did something you cannot see' }
+  })
 
 export function spoken(view: TarokerScene): string {
   if (view.phase === 'themes') return view.themes || view.watching ? waitingFor(view, choosing(view)) : 'Choose the themes for your Tarot deck'

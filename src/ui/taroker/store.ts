@@ -6,10 +6,13 @@ import { createGame, taroker, type TarokerAction } from '../../games/taroker/rul
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
+import type { SentAction } from '../../online/games'
 import { clearSave, readSave, writeSave } from '../saves'
 import { nameOf } from '../../engine/people'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
+import { feel } from '../table/reacting'
+import { keepMove } from '../table/testing'
 import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
@@ -89,6 +92,7 @@ export function act(action: TarokerAction): boolean {
   // The computer players sort their cards while the others play, like anyone would.
   const bots = result.state.players.flatMap((_, seat) => (seat === YOU ? [] : [seat]))
   const state = tidyUp(result.state, bots)
+  feel('taroker', table.state, state, table.minds.map((mind) => mind?.brain))
   set({
     ...table,
     state,
@@ -108,9 +112,10 @@ function thought(state: TarokerState, seat: number, minds: (Memory | null)[]) {
 /** A computer player makes its move. */
 export function botMove(seat: number) {
   if (!table) return
-  const { action, minds } = thought(table.state, seat, table.minds)
+  const { id, state, minds: knew } = table
+  const { action, minds } = thought(state, seat, knew)
   table = { ...table, minds }
-  act(action)
+  if (act(action)) keepMove(`taroker ${id}`, { seat, state, memory: knew[seat], action: action as SentAction, from: state.log.length, to: table.state.log.length })
 }
 
 /** Your time is up. The rules say what happens then: `wanted` is the hand you had picked, if it was one. */

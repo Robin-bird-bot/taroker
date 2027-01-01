@@ -33,6 +33,9 @@ interface Fetcher {
 interface DurableObjectNamespace<Object> {
   getByName(name: string): Object & Fetcher
 }
+interface KVNamespace {
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>
+}
 declare module 'cloudflare:workers' {
   export class DurableObject<Env> {
     protected ctx: DurableObjectState
