@@ -31,11 +31,11 @@ interface Hall {
   /** What a gem kept for the next auction is worth, next to its number. */
   later: number
 }
-function hallOf(view: WarotView, traits: Traits): Hall {
+function hallOf(view: WarotView, traits: Traits, { keeps }: Mind): Hall {
   const left = view.players.map(({ cardsInDeck, cardsInHand }) => cardsInDeck + cardsInHand)
   // Gems are no use when the game ends before the next auction.
   const isLate = Math.min(...left) <= view.settings.hand + 2
-  return { auction: view.auction!, you: view.you, gems: view.goods.gems, pouches: view.players.map(({ pouches }) => pouches), later: isLate ? 0.12 : 0.5 * (1 - 0.7 * leaning(traits, 'spendGems')) }
+  return { auction: view.auction!, you: view.you, gems: view.goods.gems, pouches: view.players.map(({ pouches }) => pouches), later: isLate ? 0.12 : keeps * (1 - 0.7 * leaning(traits, 'spendGems')) }
 }
 
 const worthIn = ({ worth }: SeenAuction, gem: number) => (gem === 0 ? 0 : (worth ?? gem))
@@ -119,8 +119,8 @@ function taste(key: string, seed: Seed, much: number): number {
   const [luck] = random([...key].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, seed))
   return 1 - much + 2 * much * luck
 }
-const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed, much: number) =>
-  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed, much) + denied(auction, lot, needs)]))
+const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed, mind: Mind) =>
+  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed, mind.taste) + (mind.denies > 0 ? mind.denies * denied(auction, lot, needs) : 0)]))
 
 /** What it is worth that somebody else does not get it: as much as it is to them, shared by everybody who plays against them. */
 function denied(auction: SeenAuction, lot: SeenLot, { view, traits, knows }: Needs): number {
@@ -133,7 +133,7 @@ function denied(auction: SeenAuction, lot: SeenLot, { view, traits, knows }: Nee
   // Whoever is ahead counts more.
   const average = left.reduce((sum, count) => sum + count, 0) / left.length
   const ahead = bidding.length > 0 ? Math.max(...bidding.map((seat) => left[seat])) / average : 0.5
-  return (DENIES * (1 + leaning(traits, 'goForLeader')) * usual * Math.min(1.5, ahead)) / wants.length
+  return ((1 + leaning(traits, 'goForLeader')) * usual * Math.min(1.5, ahead)) / wants.length
 }
 
 /** An auction like this one, as far as it can be seen, to try a spoil in. What is in the pouches of others is made up. */
@@ -170,8 +170,6 @@ function guessHall(view: WarotView, from: Seed): WarotState {
     seed,
   }
 }
-/** How much it counts that others do not get something, next to getting it. */
-const DENIES = 0
 /** What keeping a spoil for another time is worth, in gems. */
 const KEPT = 7
 
@@ -187,22 +185,22 @@ export function auctionMove(view: WarotView, memory: Memory, mind: Mind): { acti
   let luck: number
   ;[luck, seed] = random(seed)
   const done = (action: WarotAction) => ({ action, memory: { ...memory, seed } })
-  const hall = hallOf(view, traits)
-  const values = valuesOf(auction, needs, mood, mind.taste)
+  const hall = hallOf(view, traits, mind)
+  const values = valuesOf(auction, needs, mood, mind)
   const plan = planFor(hall, values)
 
   const spoils = actions.filter((action) => action.type === 'spoil')
   if (spoils.length > 0 && auction.laid === 0) {
     const state = guessHall(view, seed)
     const before = { ...view, auction: warot.viewFor(state, seat).auction }
-    const now = planFor(hallOf(before, traits), values).gain
+    const now = planFor(hallOf(before, traits, mind), values).gain
     const keeps = KEPT * (view.goods.spoils.length > 3 || hall.later < 0.3 ? 0.3 : 1)
     const judged = spoils.flatMap((action) => {
       const result = warot.applyAction(state, action)
       if (!result.ok) return []
       const after = warot.viewFor(result.state, seat)
       const then = { ...view, auction: after.auction, goods: { ...view.goods, gems: after.goods.gems }, players: after.players }
-      return [{ action, gain: planFor({ ...hallOf(then, traits), later: hall.later }, valuesOf(after.auction!, needs, mood, mind.taste)).gain - now }]
+      return [{ action, gain: planFor({ ...hallOf(then, traits, mind), later: hall.later }, valuesOf(after.auction!, needs, mood, mind)).gain - now }]
     })
     const best = judged.reduce<(typeof judged)[number] | null>((a, b) => (!a || b.gain > a.gain ? b : a), null)
     if (best && best.gain > keeps) return done(best.action)
