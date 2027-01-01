@@ -186,6 +186,14 @@
     }
   },
   {
+    "id": "shrug-off",
+    "name": "Shrug Off",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "Immune to all spells, also your own.",
+    "full": "Immune to spells, also your own. A spell aimed at it is used up and does nothing."
+  },
+  {
     "id": "counter",
     "name": "Counter",
     "suit": "wands",

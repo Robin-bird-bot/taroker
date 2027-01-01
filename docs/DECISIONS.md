@@ -591,5 +591,35 @@ Where these differ from the notes of phase 10 above, these count: the first scre
 - A browser that does not let a page read pictures shows everybody in the look of their player colour
 - The number sheet had the collar of the small Hanged Man drawn a little differently from the seven old looks. It now matches them
 
+## 31 December 2026: Warot's items and economy
+Rules: `rules/WAROT-ITEMS.md`.
+
+| | |
+|---|---|
+| Players | 2 to 8, alone and with friends. From six on two auctions at the same time, with changing groups |
+| Auction | Every X − 1 rounds, X players at the start. Up to 2 gems a turn, 2 false bids in each auction, passing is final, bids are gone, a tie carries over |
+| Auction, look | A cloth over the same table, candles. The war tent stays as a setting |
+| Results | Slow, one player at a time; those within 50 of the top in random order |
+| Packs | Open at the very end, everybody at once, so that nobody waits |
+| Luxury and Deflation | Gems keep colour and place, only what they count for changes |
+| False gems | Never have a sound of their own |
+| Private Sounds | A setting: secrets make no sound of their own |
+| Question marks | Small ? beside settings that need context. The only explanations on screen |
+| Spoils | Drawn, not bought: 2 for a loss with up to three players, 1 with more |
+| Spells | No fixed number. One empty slot for each tome, three dealt each round, used ones are gone. Others see only how many |
+| Chaos | A ninth element with Chaos Bolt, Warp and Mind Control |
+| War items | One to start with, up to three a round, played before the first three cards. How many somebody has is secret |
+| Hierophant | One more spell slot, and 1 extra charge for every spell |
+| Wheel of Fortune | One more perk or Tarot to choose from at every free pick |
+| Shrug Off, Thaw | Shrug Off joins: immune to spells. Thaw does not |
+| Battlefields | Items that players play, for the side they pick. Holy and Golden for both. Never by themselves |
+| Banners | Three rounds, only for their owner. Numbers +3, Avenging +1 each time |
+| Revelation | The orb that was called Holy Light |
+| Ice Block | The same ice as on the Icy Battlefield |
+| The Star | Always draws 2 |
+| 2s | Turn back into 2s if they survive the round |
+| Placing cards | 30 seconds, shown only for the last 10 |
+| Balance | Tested once the computer players are good at it. Everything may still change, so nothing is built on today's numbers. Suggestions only; Wyatt decides |
+
 ## Open
 - Needed before star levels are added: Taroker question 7

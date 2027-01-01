@@ -141,8 +141,14 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 - [ ] Star levels 2 and 3, and upgrading
 
 ## Phase 7: Warot items and economy
-- [ ] Item cards, currency and the auction
-- [ ] Balance tool for both games: thousands of bot games, reporting which cards win too often or too rarely
+See `docs/phases/phase-7.md`.
+- [ ] Two to eight players, victory screen, coin
+- [ ] Settings for Warot, Private Sounds, question marks beside settings
+- [ ] Gems, the auction, spoils and packs
+- [ ] 27 spells
+- [ ] War items: plans, orbs, ten Battlefields, eight banners
+- [ ] Computer players that use all of it
+- [ ] Balance test: win rate of every spell and item, with suggestions for Wyatt. The same tool for Taroker later
 
 ## Phase 8: Full visual design
 - [ ] Final look for tables and preview. Menus, win and loss screens: moved to phase 10b

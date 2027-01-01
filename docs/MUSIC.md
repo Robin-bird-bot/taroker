@@ -16,6 +16,8 @@ Made for this game; nobody else has rights to it. Wyatt likes it and may replace
 | | | `table-ascended` | full choir, great organ, drums |
 | | | `table-cosmic` | low horns, fast strings, heavy drums |
 | Warot's table | 320/7 s | `table-warot` | drums further away, a call now and then |
+| | | `table-auction` | in the auction, instead of `table-warot`: the same length, tempo and beat, so one becomes the other in the middle of a bar |
+| End of a tournament | once | `victory` | trumpets for the victory screen. The show follows it: `FEEL.md`, "The end of a tournament" |
 
 **How loud each part is at Taroker's table** (Wyatt: more intense for the higher Constellations):
 
@@ -27,6 +29,8 @@ Made for this game; nobody else has rights to it. Wyatt likes it and may replace
 | Planet, Anomaly | 0.3 | 0.36 | | 1.15 |
 
 The change takes about 3 seconds and happens while the new Constellation arrives. The next round's Constellation takes it back down.
+
+**Warot's table and the auction:** `table-auction` is loaded and runs along silently from the start of the auction day (`ready`). When the cloth rolls out it comes up in 1.5 seconds while `table-warot` goes, and back in 2 seconds at the end. Volumes 0.85 and 0.74.
 
 ## Playing them
 - **The loop:** every file has 0.25 s of its other end on each side. Loop from 0.25 to 0.25 + the length in the table. An `<audio>` element leaves a gap; use Web Audio

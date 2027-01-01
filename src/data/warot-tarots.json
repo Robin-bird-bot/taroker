@@ -117,8 +117,8 @@
   },
   {
     "id": "hierophant",
-    "short": "You have one extra item slot.",
-    "full": "Gain an extra item slot.",
+    "short": "One more spell slot, and 1 extra charge for every spell.",
+    "full": "Gain 1 extra spell slot, and every spell has 1 extra charge.",
     "perkSlots": [
       "cups",
       "pentagrams"
@@ -234,8 +234,8 @@
   },
   {
     "id": "wheel-of-fortune",
-    "short": "Spend 1 gold: gain 1 white mana.",
-    "full": "Spend 1 gold to gain 1 white mana.",
+    "short": "Choose from 1 more perk or Tarot at every free pick.",
+    "full": "Every time the free pick comes up, you choose from 1 extra perk or Tarot.",
     "perkSlots": [
       "pentagrams",
       "wands"
@@ -394,8 +394,8 @@
   },
   {
     "id": "star",
-    "short": "With only 1 card in play, draw 2 cards per turn.",
-    "full": "If only one card is in play, you may draw 2 cards per turn instead of 1.",
+    "short": "Whenever you draw a card, draw 2 instead.",
+    "full": "Whenever you draw a card, you draw 2 instead of 1.",
     "perkSlots": [
       "cups",
       "wands"

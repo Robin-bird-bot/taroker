@@ -2,7 +2,10 @@
 // Everything here is decoration. It is told what already happened and never changes the game.
 const FEEL={pbox:0,fan:1,fx:2,speed:1,vol:.6,skip:false,on:false,run:0,pending:new Set()};   // fx: 2 full, 1 calm, 0 off
 try{Object.assign(FEEL,JSON.parse(localStorage.getItem('feel')||'{}'))}catch{}
-const keepFeel=()=>{try{localStorage.setItem('feel',JSON.stringify({fan:FEEL.fan,fx:FEEL.fx,speed:FEEL.speed,vol:FEEL.vol,mus:FEEL.mus,simple:FEEL.simple,flat:FEEL.flat,pbox:FEEL.pbox,hop:FEEL.hop,sky:FEEL.sky,orb2:FEEL.orb2}))}catch{}};
+// Private Sounds (FEEL.hush): for people who play next to each other. Whatever only you may know sounds the same as everything like it, or makes no sound at all.
+// secret(a, b): a as usual, b while it is on. hushFor(ms): something that nobody else is told about happens without a sound
+let MUTE=0;const secret=(a,b)=>FEEL.hush?b:a,hushFor=ms=>{if(FEEL.hush)MUTE=performance.now()+ms/(FEEL.speed||1)};
+const keepFeel=()=>{try{localStorage.setItem('feel',JSON.stringify({fan:FEEL.fan,fx:FEEL.fx,speed:FEEL.speed,vol:FEEL.vol,mus:FEEL.mus,hush:FEEL.hush,simple:FEEL.simple,flat:FEEL.flat,pbox:FEEL.pbox,hop:FEEL.hop,sky:FEEL.sky,orb2:FEEL.orb2}))}catch{}};
 const perkBox=()=>{if(typeof T!=='undefined'&&typeof G!=='undefined'&&G==='taroker'&&T?.p&&$('#seats')){seats();rTray();if(T.al&&!T.al.off)drawAltar()}document.documentElement.classList.toggle('pbox',!!FEEL.pbox)};document.documentElement.classList.toggle('pbox',!!FEEL.pbox);
 const still=matchMedia('(prefers-reduced-motion:reduce)');const fxLevel=()=>still.matches?0:FEEL.fx;
 // how big a hand feels, 0 to 5
@@ -41,6 +44,8 @@ const SND={
   boom:p=>{tone(110,.75+p*.12,{type:'triangle',v:.5,to:26});tone(62,.5,{v:.09,to:30});hiss(.18,{f:6000,to:900,v:.3});hiss(.7+p*.2,{f:2400+p*500,to:70,v:.36,at:.04});for(let i=0;i<4+p*2;i++)hiss(.05,{f:1500+Math.random()*2500,v:.09,kind:'bandpass',at:.25+i*.07+Math.random()*.04});[0,1,2].slice(0,p).forEach(i=>tone([392,330,247][i],.3,{v:.06,at:.1+i*.12,to:[370,311,196][i]}))},
   ace:()=>{[1245,1865,2490].forEach((f,i)=>tone(f,.34,{v:.055,at:i*.03,to:f*.94}));hiss(.28,{f:7000,to:2500,v:.2,kind:'highpass'});tone(150,.3,{type:'triangle',v:.34,to:44})},
   // the Reaper: one deep bell and a cold wind
+  // the auction bell: brass, struck hard, with a long hum
+  bell:(v=1)=>{[[587,1.9,.17],[1174,1.3,.1],[1409,1.1,.09],[1762,.8,.07],[2371,.6,.05],[3170,.35,.04]].forEach(([f,d,g])=>tone(f,d,{type:'sine',v:g*v,to:f*.997}));tone(293,1.6,{type:'triangle',v:.09*v});hiss(.05,{f:6500,to:2500,v:.2*v})},
   toll:()=>{[[98,1,.2],[147,.7,.09],[261,.5,.05],[392,.3,.03]].forEach(([f,d,v])=>tone(f,2.4*d,{type:'sine',v,to:f*.985}));tone(49,2.2,{type:'triangle',v:.16});hiss(1.6,{f:320,to:900,v:.09,kind:'bandpass',at:.1})},
   // it is your turn: two bells
   mine:()=>{[[587,0],[880,.13]].forEach(([f,at])=>{tone(f,.42,{type:'triangle',v:.15,at});tone(f*2,.2,{v:.028,at})});hiss(.05,{f:1800,to:500,v:.12})},
@@ -59,6 +64,10 @@ const SND={
   swell:()=>{[131,196,262,330,392].forEach((f,i)=>tone(f,1.5,{type:'triangle',v:.11,at:i*.03,hold:.5}));tone(65,1.3,{type:'triangle',v:.2,hold:.4})},settleSky:()=>{hiss(.6,{f:3200,to:300,v:.12,kind:'bandpass'});[784,587,392].forEach((f,i)=>tone(f,.3,{type:'triangle',v:.06,at:i*.13}))},
   glow:()=>[523,784].forEach((f,i)=>tone(f,.28,{type:'triangle',v:.08,at:i*.06})),tap:()=>{hiss(.05,{f:1500,to:400,v:.2});tone(210,.08,{type:'triangle',v:.2,to:110})},
   scythe:()=>{hiss(.32,{f:700,to:7000,v:.26,kind:'bandpass'});[1900,2650].forEach(f=>tone(f,.42,{v:.035,at:.1,to:f*.93}));tone(98,.6,{type:'triangle',v:.26,at:.14,to:46})},
+  // the Storm: thunder a long way off, wind rising, static
+  farThunder:p=>{hiss(1.5,{f:420,to:50,v:.16*p,at:.12});tone(58,1.2,{type:'triangle',v:.13*p,at:.14,to:26});for(let i=0;i<3;i++)hiss(.2,{f:260+Math.random()*160,v:.06*p,at:.4+i*.2+Math.random()*.08})},
+  wind_:()=>{hiss(1.5,{f:300,to:1500,v:.17,kind:'bandpass'});hiss(1.9,{f:900,to:260,v:.12,at:.7,kind:'bandpass'})},gust:()=>{hiss(1,{f:380,to:1900,v:.2,kind:'bandpass'});tone(46,.9,{type:'sawtooth',v:.05,to:74})},
+  spark:p=>{for(let i=0;i<3;i++)hiss(.035,{f:4200+Math.random()*2600,v:.2*p,at:i*.028,kind:'bandpass'});tone(1500+Math.random()*900,.05,{v:.035*p,to:420})},
   thunder:()=>{hiss(.09,{f:8000,to:3000,v:.42});hiss(1.1,{f:1800,to:60,v:.4,at:.05});tone(90,.9,{type:'triangle',v:.46,at:.03,to:27});for(let i=0;i<5;i++)hiss(.09,{f:500+Math.random()*600,v:.12,at:.25+i*.12+Math.random()*.05})},
   trumpet:()=>[[392,0,.1],[392,.13,.07],[523,.22,.1],[659,.35,.32]].forEach(([f,at,l])=>[1,2,3].forEach(k=>tone(f*k,l+.08,{v:.085/k,at,hold:l*.7}))),
   // the horn of Judgement: low brass that swells, with a second voice grinding against it
@@ -78,6 +87,8 @@ const SND={
   defeat:big=>{const n=big?[147,139,110]:[196,165];n.forEach((f,i)=>{tone(f,big?.9:.4,{type:'triangle',v:.3,at:i*(big?.34:.17),to:f*.97});tone(f/2,big?1:.4,{v:.05,at:i*(big?.34:.17)})});hiss(big?.8:.3,{f:900,to:70,v:big?.34:.2});tone(60,big?1.1:.4,{type:'triangle',v:.4,to:26})},
   joker:()=>[494,440,392,311].forEach((f,i)=>tone(f,i===3?.4:.11,{v:.13,at:i*.12,to:i===3?208:f*.96}))};
 
+// a sound that goes wrong must never stop the game
+for(const k of Object.keys(SND)){const f=SND[k];if(typeof f==='function')SND[k]=(...a)=>{if(performance.now()<MUTE)return;try{return f(...a)}catch(x){console.warn('sound',k,x)}}}
 // ---------- pixel particles on one low-resolution canvas ----------
 let bits=[],rings=[],mends=[],CV,CX,PX=3,looping=false;
 const MARK={swords:['..#..','.###.','#####','.###.','..#..'],cups:['.###.','#####','#####','#####','.###.'],pentagrams:['..#..','#####','.###.','.###.','#...#'],wands:['..#..','..#..','#####','..#..','..#..'],crown:['#.#.#','#.#.#','#####','#####','.....']};

@@ -3,7 +3,7 @@
 From Wyatt, 26 December 2026. Numbers in **[?n]** point to an open question at the bottom.
 
 ## Goal
-Take rounds until the other player has no cards left in their deck. Two players. With three to five it is a tournament of rounds between two, see "Tournament" below.
+Take rounds until the other player has no cards left in their deck. Two players. With three to eight it is a tournament of rounds between two, see "Tournament" below. Gems, the auction, spells, spoils, War items, Battlefields and banners: `WAROT-ITEMS.md`, which also has the order of a whole round.
 
 ## Setup
 Each player has their own 52-card deck plus 2 Jokers, and draws 30 random cards from it to be their deck for the game.
@@ -47,7 +47,7 @@ Discarded cards are gone for good unless an ability brings them back.
 ## Using cards in play
 Some cards have an ability that works only while they are in play. Using it takes the whole turn. Jokers and 2s have one. More are coming.
 
-**2:** it turns into a random card and stays in its lane. It can become any card from 3 to Ace, in any suit, but never a 2 or a Joker. The change lasts for the rest of the game, even after the card goes back into the deck or to the discard pile. The opponent is told that a 2 was used and can see which lane, but not what it became.
+**2:** it turns into a random card and stays in its lane. It can become any card from 3 to Ace, in any suit, but never a 2 or a Joker. If it lives through the round, it is a 2 again when it goes back into the deck. If it dies, it stays what it became (Wyatt, 31 December; `WAROT-ITEMS.md`, "Changed cards"). The opponent is told that a 2 was used and can see which lane, but not what it became.
 
 **Joker:** reveal all of the opponent's cards in play, then discard the Joker. The revealed cards turn face down again after a few seconds, shown by a timer bar, or sooner if the player presses Okay. Their hand is not revealed.
 
@@ -56,13 +56,13 @@ Using a Joker that is your last card in play loses you the round.
 A Joker is placed in a lane like any other card. In a fight it loses to every other card. Two Jokers fighting is an ordinary tie.
 
 ## Tournament
-Three or four players, or up to five in singleplayer with four computer players. From Wyatt, 30 December 2026. Lines marked **[assumed]** are not his yet; see `../phases/phase-10c.md`.
+Three to eight players, alone with computer players or with friends. From Wyatt, 30 and 31 December 2026. Lines marked **[assumed]** are not his yet; see `../phases/phase-10c.md`.
 
-- **Every round is an ordinary round between two players.** With four there are always two rounds going on at the same time, with five also two and a third against the Reaper
+- **Every round is an ordinary round between two players.** With an even number everybody plays at the same time: two rounds with four players, four with eight. With an odd number one of them is against the Reaper
 - **Everybody meets everybody in turn.** Four players: 1-2 and 3-4, then 1-3 and 2-4, then 1-4 and 2-3, then again from the start
 - **An odd number of players:** nobody rests. The one left over plays against the Reaper, see below, and it goes round
 - **What is yours stays with you** from opponent to opponent: your deck, the cards you lost, Tarots, perks
-- After a round both pick a card as always: the winner 1 of 3, the loser 1 of 5
+- After a round both pick a card as always: the winner 1 of 3, the loser 1 of 5. When an auction is due (every X − 1 rounds with X players), the pick waits for it
 - **Board:** before every round everyone sees all players' wins, losses, cards left, active Tarots and the perks on them (`../FEEL.md`, "Tournament board")
 - **Wins and losses** are counted for everyone. A round nobody wins counts for neither. They decide the order on the board, not the tournament
 - **While you wait** for another round to end you can watch it. You see only what both of its players can see (`MULTIPLAYER.md`, "Watching")
@@ -97,7 +97,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - Attacked by less than its value: nothing happens, and no card is lost
 - Attacked by its value or more: the shield is destroyed and the attack ends there. The card behind it cannot be attacked while the shield stands
 
-**Mana.** 1 red for attacking, 1 blue for being attacked, win or lose. White counts as either colour. With full mana, gaining a red turns a blue into a white, and gaining a blue turns a red into a white. For now mana is for perks and Tarots; spells come later and stay basic. The limit gets balanced as we play.
+**Mana.** 1 red for attacking, 1 blue for being attacked, win or lose. White counts as either colour. With full mana, gaining a red turns a blue into a white, and gaining a blue turns a red into a white. Mana is for perks, Tarots and spells. The limit gets balanced as we play.
 
 **Perks.** Up to 3 Tarots, and each slot takes one suit of perk.
 - Ace, 2, 3, Jack, Queen and King have their own perks, one in each suit
@@ -105,9 +105,9 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - A card is only changed by one perk. If a new perk has a rank you already have a perk for, the player chooses which one keeps it. See "Two perks on one number" below
 - Perks and Tarots cannot be moved or swapped, only deleted. Deleting a Tarot deletes its perks
 
-**Getting them.** Each player picks 1 of 3 Tarots at the start. After every round the winner picks 1 of 3 cards and the loser 1 of 5: perks, or rarely a Tarot. Coins, items and the auction come in phase 7. The auction is the final way to get cards; the wheel in the notebook is not used.
+**Getting them.** Each player picks 1 of 3 Tarots at the start. After every round the winner picks 1 of 3 cards and the loser 1 of 5: perks, or rarely a Tarot. Since phase 7 there is an auction as well: `WAROT-ITEMS.md`.
 
-**Waiting for later phases:** Wheel of Fortune and Hierophant (coins and items), Thaw and Shrug Off (spells).
+**Wheel of Fortune, Hierophant and Shrug Off** joined in phase 7, with new rules: `WAROT-ITEMS.md`. Thaw stays out (Wyatt, 31 December).
 
 **Assumed in the prototype, waiting for Wyatt:** attacking with a shield in the way still earns mana for both sides, and the card behind is not revealed. Lash Out does not put its own card in danger. The chance of a Tarot among the picks is 8% per card, and one card always fits a free slot if there is one. More numbers on wild perks: 10% have two after round 1, rising to 42% with two and 15% with three from round 4.
 
@@ -118,7 +118,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - Temperance: when you lose a round, take any card from your discard. It goes to the bottom of your deck. The check for the end of the game comes first.
 - World: a fourth lane on the right. It no longer reveals your cards. The opening is still three cards.
 - Tower: at the start of each round, one random lane on your side gets +2 attack for the round. It is picked before the opening cards are placed, and both players see it. With the World it can be any of the four lanes. (Trying this out, Wyatt 27 December. Before: Tower was the fourth lane, World was two lanes with your cards revealed.)
-- Star: with only one card in play, the turn you draw gives two cards.
+- Star: whenever you draw a card, you draw 2 instead of 1 (changed by Wyatt on 2026-12-31; before, only with one card in play).
 - Moon: at the start of a round a random card in your hand is Hidden. The other side never sees it or its name, not in a fight, in the log or in the discard. Hidden beats anything that reveals cards.
 - Sun: at the start of a round a random card in your hand is Glowing: +3 attack and defense, and always face up in play. The card turns yellow with moving light, and a corona of fire burns round its edge. There is no icon. If it also has a perk, the perk's colour is a thin outline and a faint film.
 - Judgement: when you lose a round, look at the top three cards of the other deck. You may discard one, or skip. Never their last card.
@@ -159,7 +159,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 
 **Settled 27 December for these:** an armed card stays armed until it dies or the round ends. A Mine does nothing when the card dies while attacking, or to Lash Out or Death. Scout survives a Mine, because it cannot die attacking. The other player can still see the 2 red mana go, which rewards paying attention. "Right" is right on the screen for both sides. The Leech gets nothing when there is no card to its right, or a Joker. Avenger and Warm Up last for the round. Warm Up counts turns in the hand, not in the deck.
 
-**The other perks (27 December).** All 62 perks are built in the prototype. Only Thaw and Shrug Off are missing, and wait for spells. `src/data/warot-perks.json` has the exact text.
+**The other perks (27 December).** All 63 perks are built in the prototype, Shrug Off since phase 7. Thaw stays out. `src/data/warot-perks.json` has the exact text.
 
 *Settled by Wyatt:* the player chooses the target for Counter and the card for Backup. Tank gets its full shield as attack. A Lamb only dies for its owner's cards and keeps its numbers. An Ace in hand swaps with a 2 to 6 in play. Knight's Queen lasts for the round. Tyrant's -1 is for the King's own suit on both sides. Mighty lasts for that turn. Only the big perks have their own animation, the rest flash in their suit's colour.
 

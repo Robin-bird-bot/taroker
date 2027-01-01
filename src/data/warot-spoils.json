@@ -1,0 +1,93 @@
+[
+ {
+  "id": "exchange",
+  "name": "Exchange",
+  "when": "before the bell",
+  "text": "Trade in any gems for new ones.",
+  "weight": 3
+ },
+ {
+  "id": "haggling",
+  "name": "Haggling",
+  "when": "before the bell",
+  "text": "Minimum bids are 50 lower for you.",
+  "weight": 3
+ },
+ {
+  "id": "stinginess",
+  "name": "Stinginess",
+  "when": "before the bell",
+  "text": "Minimum bids are 50 higher for everyone.",
+  "weight": 2
+ },
+ {
+  "id": "luxury",
+  "name": "Luxury",
+  "when": "before the bell",
+  "text": "Every gem is worth 100 this auction.",
+  "weight": 2
+ },
+ {
+  "id": "deflation",
+  "name": "Deflation",
+  "when": "before the bell",
+  "text": "Every gem is worth 25 this auction.",
+  "weight": 2
+ },
+ {
+  "id": "wares",
+  "name": "Wares",
+  "when": "both",
+  "text": "Adds a random lot.",
+  "weight": 3
+ },
+ {
+  "id": "surplus",
+  "name": "Surplus",
+  "when": "both",
+  "text": "Adds two random lots.",
+  "weight": 2
+ },
+ {
+  "id": "request",
+  "name": "Request",
+  "when": "both",
+  "text": "Adds a perk, Tarot, pack, spell or War item. You choose which.",
+  "weight": 3
+ },
+ {
+  "id": "sight",
+  "name": "Sight",
+  "when": "in your own turn",
+  "text": "See every bid on one lot.",
+  "weight": 3
+ },
+ {
+  "id": "sealing",
+  "name": "Sealing",
+  "when": "both",
+  "text": "Only you can bid on one perk, spell or War item nobody else has bid on.",
+  "weight": 2
+ },
+ {
+  "id": "minor",
+  "name": "Minor Fortune",
+  "when": "both",
+  "text": "Draw 2 gems.",
+  "weight": 4
+ },
+ {
+  "id": "good",
+  "name": "Good Fortune",
+  "when": "both",
+  "text": "Draw 3 gems.",
+  "weight": 2
+ },
+ {
+  "id": "major",
+  "name": "Major Fortune",
+  "when": "both",
+  "text": "Draw 5 gems.",
+  "weight": 1
+ }
+]

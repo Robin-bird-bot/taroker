@@ -146,8 +146,8 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - **Opening cards:** the table starts empty. One empty lane has a purple dashed outline: the leftmost, or another one the player clicked. Clicking a card in the fan puts it there. Dragging a card to any lane works too.
 - **Double tap or double click** a card in the fan to put it in the leftmost free lane.
 - **To play a card later:** pick it in the fan, then click an empty lane, or drag it there. On touch, see "Phone controls". **To draw:** click your deck.
-- **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions.
-- **Bottom left:** your items. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one opens a big window beside it with its ability and each perk. On touch, one tap opens the window and a second tap opens all of that player's Tarots.
+- **The message in the middle** says whose turn it is, or the round while opening cards are placed. Never instructions. Nothing at all while War items are chosen.
+- **Bottom left:** your three spell slots, above the button for Taroker; theirs are at the top left, as backs. Empty slots are left out, and the tomes move up to the first place. Four with the Hierophant; on an upright phone they are then smaller, so that nothing beside them moves. Its charges are small gold diamonds at the lower edge of each tome. **The hand only holds playing cards:** no items and no empty item cards. **Bottom right:** your active Tarots, up to 3, with their perks underneath. The opponent's are at the top left and top right. Pointing at one opens a big window beside it with its ability and each perk. On touch, one tap opens the window and a second tap opens all of that player's Tarots.
 - **Use on a Tarot:** pointing at Justice, Death or the Devil shows a red Use button on it with its mana cost as orbs, dimmed when it cannot be used. On touch the button is in the window.
 - **Choices:** the perk's name and a Skip button in the middle, a dashed outline on the lanes that can be picked, and hand cards that cannot be picked go dark.
 - **Perks used from the hand** (Ranged, Subterfuge, Shield Pack): select the card and the lanes it can be used on get the dashed outline. On a sideways phone the hand lowers after a card is picked.
@@ -155,6 +155,11 @@ Every player, person or computer, is one of the 22 Tarot characters. Wyatt settl
 - **Numbers on perk cards** have no box behind them. A setting for easier reading, off by default, puts them on a dark box with a gold edge and in lighter colours (`.pbox` in the prototype).
 - **A card changed by a perk:** its attack and defense are on small tags at its bottom corners, only when they are not simply its rank. Pointing at it opens a window with the perk and what it does. On touch, hold the card.
 - **Decks and lost cards** are to the right of the table. On an upright phone yours are below it, and the opponent's counts are under their name.
+
+- **Eight player colours:** teal `#2fd0bb` and pink `#ff86cf` are new. Portraits in them are painted from `skins.png` (`skins.json`, places 7 and 8 of `k`), backs are `back-teal.png` and `back-pink.png`
+- **Plans and orbs at work** lie at the edge of the table on their owner's half, 72 x 72 pictures. A click says what they do; Morphing is used that way. Necrosis shows how many are left, orbs show the rank
+- **A Battlefield** covers the half it was played on, or the whole table, edge to edge and moving. Cards, lanes and numbers stay readable: brightness of the ground at most half of a card's
+- **Banners** stand on poles beside their owner, 72 x 116 drawn: the rival's next to their character and cards, yours next to your cards and hand, first left, second right, third behind the first. With four or five lanes they stand at the character's shoulders and at the ends of your hand, smaller. On an upright phone between the rows, at the right. Small diamonds say how many rounds are left
 
 ## Later
 - Phase 3: sounds and animation, described in `docs/FEEL.md`.

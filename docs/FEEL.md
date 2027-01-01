@@ -287,11 +287,11 @@ Between pressing Start and the first Tarot choice, and again after every round b
 
 Off: everything at once, without movement. Turning the phone draws it again with the numbers where they are.
 
-## Tournament board (Warot, three or four players)
+## Tournament board (Warot, three to eight players)
 Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tournament". Code: `design/feel/warot-tournament.js` (`board`). Pictures: `design/phase-10e/board-*`.
 
 **What it shows,** over Warot's red space: "Round 4" at the top, a row for each player, and below them who meets whom.
-- **A row:** place, square portrait, name, **wins** (white), **losses** (light red), cards left beside a card back in their colour, and their Tarots in three places, **each with its perks as small round signs beside it**, empty slots dark. Your own row is brighter and has a full frame. On an upright phone the Tarots are on a second line. Touching somebody's Tarots opens them large with their texts
+- **A row:** place, square portrait, name, **wins – losses** as one pair with a line between them (wins white, losses light red), cards left beside a card back in their colour, and their Tarots in three places, **each with its perks as small round signs beside it**, empty slots dark. Your own row is brighter and has a full frame. On an upright phone the Tarots are on a second line. Touching somebody's Tarots opens them large with their texts
 - **Order:** players who are out come last; then most wins; then fewest losses; then most cards left
 - **Out:** grey, with "Out" where the Tarots were
 - **Below:** each pair as two portraits with "vs" between them, yours first and in a light frame. The Reaper stands there like anyone else
@@ -308,6 +308,52 @@ Before every head to head, also before the first. Rules: `rules/WAROT.md`, "Tour
 **At the end:** "Sam won" or "You won", a gold frame and a crown for the winner, and the winner's bang. The click leads back to the table.
 
 Calm: the same. Off: the finished board at once.
+
+## The end of a tournament (Warot)
+Wyatt, 31 December 2026. Instead of the crown on the board. Code: `warot-victory.js`. Pictures: `design/phase-7/victory-*`.
+- A dark hall in the winner's colour with steps in stone. Trumpets come in from both sides, and **with their notes** the banners roll down (0.45, 1.35 and 2.7 seconds), each with the sword from the winner's own card back
+- On the last chord (3.6 seconds) the winner leaps onto the steps and gets a crown. The swords of everybody they beat drop into the stone beside them, one after another, each in its owner's colour with name and wins – losses
+- **The winner's Tarots float in the air behind them,** in a fan, slowly up and down
+- "Sam won" or "You won", the score, and "Click to continue". An early click jumps to the finished picture. Everybody at the table sees it. Off: the finished picture
+
+## Who goes first (Warot)
+When both lost their last round, or neither did: a coin goes up from the middle of the table. One side in your colour, the other in theirs, each with the sword from the owner's card back. It turns, slower and slower, rings out and lies on the side that won; "You go first" or "Sam goes first". A click makes it faster. The result is settled before it goes up. Code: `warot-coin.js`. Pictures: `design/phase-7/coin-*`.
+
+## The auction day (Warot)
+Rules: `rules/WAROT-ITEMS.md`. Pictures: `design/phase-7/gems-*`, `auction-*`, `pack-*`. One movement, never a cut to a new screen:
+1. **The bare table.** Cards and hands are gone. A bag (for wins) and a chest (for losses) land heavily, rock twice, burst open, and the gems fly out one by one, rare ones with rings and a brighter sound, hang in a row and go into your pouch
+2. **The free pick** on its own screen, as before, with your deck by rank
+3. **The cloth:** it rolls over the very same table while everything around it goes dark and candles light up. The one you just fought slides from their place to the far edge, the others come up from behind it. The lots are thrown onto the table, a Tarot hardest. The music changes on the beat
+4. **Before the bell:** spoils fly to everybody who lost. Your own lie as a small fan beside your gems. A click on a lot shows it large with its text, arrows go to the next. Ready
+5. **The bell** swings down and rings three times
+6. **Bidding:** your gems lie on the mat in front of you: green, blue, purple, gold and the false ones, each with how many there are. When it is your turn, every lot is divided into four coloured quarters and a gray strip: **a click on a quarter bids that gem.** A gem can also be dragged, or clicked first. A switch at the top right, or V: **Bid** or **View**. In View a click only makes the card bigger
+   - A gem flies to the lot and lands with a knock; the card dips. Better gems of your own burst more. **To the others it is a pouch,** and yours looks and sounds the same whether it is false or not, see `MENUS.md`, "Private Sounds"
+   - Two bidders on a lot: small flames at its edges, "Contested"; three: "Fought over"; more: "War". Last gem: "All in"
+   - Luxury and Deflation: every gem stays where it is in its own colour. **Only the number changes,** green when it is more, red when it is less
+   - Computer players bid after about half a second to a second, faster once you are out
+7. **Results:** what nobody fought over flies to its new owner at once. Then lot by lot on a dark table, one player after another, each gem turned over with a rising sum; from the fourth gem on quicker and quicker. The leader is lit, the beaten one goes gray. A small shake before the last one. A click makes everything 2.6 times as fast
+8. **Packs, everybody at once** (Wyatt, 31 December): yours comes to the middle and wobbles. Tear it along the top by dragging, or click. Light, then the cards come out one after another. Where you keep only some, click them and "Keep 2". The others open small ones at their seats at the same moment; only backs come out. After five seconds a pack opens by itself
+9. "Click to continue", the cloth goes. In a tournament the sky closes over it and the board comes in
+
+Lots, packs and items are pictures of 100 x 140 pixels. The name, the icon and how many cards are in it are printed on each pack.
+
+## Casting (Warot)
+Pictures: `design/phase-7/spell-*`.
+- **Three tomes** at the bottom left. The ones you can pay for and use are bright, the others gray
+- **Click a tome:** it comes up large beside the table with its text, and everything it can hit gets a dashed outline. Click a target. A spell without a target is cast by clicking its large picture. Manabolt asks how much mana, Warp which cards
+- **Or drag it** to the target; the arrow is in the element's colour. Clicking anywhere else puts it back
+- **The show:** the tome flies to the side of the table and opens. The first time in a game slowly, page by page; after that it opens at the right page at once. A circle draws itself in the element's colour, turns, and shoots. The card is hit as hard as by an attack: knocked back, the others jump, the number that was lost rises from it
+- Theirs are the same from the other side, and slow enough to read which spell it was
+- Keep the prototype's timing. Calm: no flash or shake. Off: only the result
+
+## War items (Warot)
+Pictures: `design/phase-7/war-items-*`, `battlefield-*`, `banner-*`.
+- After the deal your items lie over the table, and your hand stays in view below. Click up to three, Play; or Save to keep them. Then, if needed, the side for a Battlefield (both halves of the table show what it would do there) and the rank or Tarot for an orb. Back leads one step back
+- The other one's are held up large with their portrait until everybody can read them, about 1.3 seconds each, longer with a choice
+- **No words on the screen in this step**
+- **A Battlefield** opens over the table with its name and one line of text, then becomes the ground: Storm with rain and distant lightning, Magical with turning runes, Fiery with running lava, Icy with cracked ice, Grassy with blades that wave along its edge, never over a card, Holy with rays, Smoky with drifting smoke, Void with a hole that swallows light, Golden with streams of gold, Windy with gusts and leaves. Each has its own way of acting on a card; copy them
+- **A banner** is planted: the cloth unrolls, the pole hits the ground. It moves in the wind all the time, flares when it does something, and falls over when its three rounds are up
+- **The clock** for placing cards is a thin bar at the lower edge of the table, only for the last ten seconds, red and ticking for the last five
 
 ## Who is doing what (Warot)
 Three small pixel signs: a **thought bubble** whose three dots come up one after another while someone picks a card and places perks; **crossed swords** while they fight; a green **check** when they are ready. Code: `doing`, `THINK` in `design/feel/warot-tournament.js`.

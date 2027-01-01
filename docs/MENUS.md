@@ -28,7 +28,7 @@ Settled with Wyatt, 29 December 2026. Everything here works in `design/table-pro
 ## Gallery
 Every card of that game, under tabs. All of them show from the start; nothing is locked or hidden.
 - **Taroker:** Tarots, Burdens (the themed Tarots, a group for each theme that begins with the Burden itself), Rituals (by kind), Constellations (basic, Rising, Ascended, Planets, Anomalies), Playing Cards
-- **Warot:** Tarots with their slots, Perks by suit, Playing Cards with the backs in all six colours. The Wheel and the Hierophant join when they are in the game. A perk that can sit on several ranks shows one of them as an example
+- **Warot:** Tarots with their slots, Perks by suit, Playing Cards with the backs in all six colours. Since phase 7 also Spells by element, War Items (plans, orbs, Battlefields that move, banners), Spoils and Packs, with the same pictures and texts as in the game **[assumed]**. All 22 Tarots are there now. A perk that can sit on several ranks shows one of them as an example
 - Use the same card components as the game, and the texts from `src/data/`, so nothing has to be kept in two places
 - A click shows a card up close over the darkened gallery; things without words on them (Rituals, Burdens) get name and text below. Arrow buttons, arrow keys and swiping go to the next card. A click anywhere else or Escape closes it. Moving art only moves under the mouse and up close
 - Cards outside the window are not drawn (`content-visibility`). There are over 100 pictures on some pages
@@ -40,6 +40,7 @@ For this player on this device only. The game's own rules are on the setup scree
 |---|---|---|
 | Music | 0 to 100 | 50 |
 | Sounds | 0 to 100 | 60 |
+| Private Sounds | Off, On | Off |
 | Effects | Full, Calm, Off | Full |
 | Speed | Slow, Normal, Fast (0.7, 1, 1.6) | Normal |
 | Your cards | Fan, Row | Fan |
@@ -48,7 +49,28 @@ For this player on this device only. The game's own rules are on the setup scree
 | Sky (Taroker) | Normal, Low, Lowest, None | Normal |
 | Planets (Taroker) | Turning, Still | Turning |
 
+**Private Sounds** (Wyatt, 31 December 2026) is for people who sit next to each other with the sound on. On: whatever only you should know sounds the same as everything like it, or makes no sound at all. It does not touch what the other person can see anyway or gains nothing from. Off: sounds may differ. Code: `secret(a, b)` and `hushFor(ms)` in `feel.js`; look for them to find every place.
+
+| | Off | On |
+|---|---|---|
+| Your gem lands on a lot | a better gem sounds brighter. **A false gem always sounds like a green one,** never like itself | every gem like a green one |
+| Gems you are paid or draw | a better gem, a higher note | one note |
+| Arming a Mine, Subterfuge, a hidden perk of yours at work | its sound | silent |
+| Lamb | a bleat-like pop | the same as any perk |
+| Choosing War items, how many you have | rises with the number | always the same |
+| Picking up a spell you cannot pay or use | duller | the same |
+| Taroker: picking cards | rises with the number of cards | one note |
+
+New sounds have to follow the rule too. Test: play both ways, write down which sounds were asked for, and compare.
+
 Every change works at once. If the app already has one of these somewhere else, both places change the same value.
+
+## Question marks
+Wyatt, 31 December 2026. **A small ? beside every setting that needs a word about it,** in both games: in this window, in Taroker's setup screen and in Warot's settings. Pointing at it, tapping it or reaching it with Tab opens a small window: one sentence about what it is, then each choice with what it does. Texts and code: `design/feel/question-marks.js` (`HELP`, by the name on the screen). Pictures: `design/phase-7/question-mark-*`.
+- Settings that explain themselves, such as Music or Cards in hand, have none
+- The window stays inside the screen, goes above the ? when there is no room below, and closes when the pointer leaves, on a tap elsewhere, when scrolling, and with Escape
+- On touch: one tap opens, a second closes. The area to hit is larger than the ? itself. A ? inside a slider's label must not move the slider
+- This is the one place for explanations. The rule against instruction text on the tables stays
 
 ## Shop
 A market stall that is closed: striped awning, dark shelves with shapes you can only guess at, and a "Closed" sign that swings and wobbles when touched. Pictures in `public/art/menu/`. Nothing can be bought until the shop's own phase.
@@ -67,7 +89,7 @@ Name, portrait, the six player colours and "Player Color" or "Card Colors" as be
 
 ## Singleplayer in Warot
 The table from Multiplayer without anything about friends: no QR code, link, password, crown or watchers. You on the left, then the computer players, dark with a chip. Pictures: `design/phase-10f/singleplayer-*`.
-- **Plus** adds a computer player, up to four **[assumed: five players with you]**. **Minus** on a computer player takes them away; the last one stays. How many there are is remembered on this device, one the first time
+- **Plus** adds a computer player, up to seven, eight players with you (Wyatt, 31 December). **Minus** on a computer player takes them away; the last one stays. How many there are is remembered on this device, one the first time
 - They are new every time: random characters and colours, never yours and never the same twice
 - The title is "Warot" with one and "Warot Tournament" from two on (`rules/WAROT.md`)
 - **Start** begins. The one who sits there is the one you meet. After a tournament you come back to this table with as many new ones; after a game against one, Play Again goes straight on against somebody new, as before

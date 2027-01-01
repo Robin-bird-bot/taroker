@@ -52,4 +52,4 @@ function menuHtml(g){const w=g==='warot',W=innerWidth/U,H=innerHeight/U,v=MODE==
 // where the ring and the table's edge are on this screen, as parts of the height
 const menuSpot=()=>MODE==='port'?{base:.5,ry:.335,rr:.2}:MODE==='land'?{base:.76,ry:.49,rr:.36}:{base:.735,ry:.485,rr:.35};
 // the red space with its embers behind Warot's table, for as long as that game is up
-function emberSpace(){$('#wspace')?.remove();if(G!=='warot')return ;const e=document.createElement('div');e.id='wspace';stage.before(e);const A=worlds(e,{k:-.12,back:true});A.front=0}
+function emberSpace(){$('#wspace')?.remove();if(G!=='warot')return fieldTable();const e=document.createElement('div');e.id='wspace';stage.before(e);const A=worlds(e,{k:-.12,back:true});A.front=0}

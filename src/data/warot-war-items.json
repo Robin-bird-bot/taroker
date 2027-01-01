@@ -1,0 +1,308 @@
+[
+ {
+  "id": "scavenge",
+  "name": "Scavenge",
+  "kind": "plan",
+  "text": "The winner takes the cards left in the loser’s hand.",
+  "minimumBid": 50,
+  "weight": 3,
+  "botValue": 70
+ },
+ {
+  "id": "dimensions",
+  "name": "Dimensions",
+  "kind": "plan",
+  "text": "If you lose, the cards left in your hand go under your deck.",
+  "minimumBid": 25,
+  "weight": 3,
+  "botValue": 65
+ },
+ {
+  "id": "morphing",
+  "name": "Morphing",
+  "kind": "plan",
+  "text": "Once a turn, for free, put a hand card under your deck and draw one.",
+  "minimumBid": 50,
+  "weight": 3,
+  "botValue": 85
+ },
+ {
+  "id": "necrosis",
+  "name": "Necrosis",
+  "kind": "plan",
+  "text": "Your first 3 cards that die go under your deck.",
+  "minimumBid": 50,
+  "weight": 3,
+  "botValue": 90
+ },
+ {
+  "id": "battle",
+  "name": "Battle",
+  "kind": "plan",
+  "text": "You have one more lane this round.",
+  "minimumBid": 75,
+  "weight": 2,
+  "botValue": 110
+ },
+ {
+  "id": "tactics",
+  "name": "Tactics",
+  "kind": "plan",
+  "text": "Start with 3 more cards in your hand.",
+  "minimumBid": 50,
+  "weight": 3,
+  "botValue": 85
+ },
+ {
+  "id": "aroma",
+  "name": "Aroma",
+  "kind": "plan",
+  "text": "Each turn, marks the rival card with the most defense.",
+  "minimumBid": 25,
+  "weight": 3,
+  "botValue": 65
+ },
+ {
+  "id": "null",
+  "name": "Null",
+  "kind": "orb",
+  "choose": "a rival Tarot",
+  "text": "Pick a rival Tarot. It and its perks do nothing this round.",
+  "minimumBid": 75,
+  "weight": 2,
+  "botValue": 95
+ },
+ {
+  "id": "rejuvenation",
+  "name": "Rejuvenation",
+  "kind": "orb",
+  "choose": "a rank from 2 to 10",
+  "text": "Pick a number. All cards of it get +4 strength, for both of you.",
+  "minimumBid": 50,
+  "weight": 2.5,
+  "botValue": 70
+ },
+ {
+  "id": "corruption",
+  "name": "Corruption",
+  "kind": "orb",
+  "choose": "any rank",
+  "text": "Pick a rank. All cards of it have 0 strength, for both of you.",
+  "minimumBid": 75,
+  "weight": 2,
+  "botValue": 90
+ },
+ {
+  "id": "revelation",
+  "name": "Revelation",
+  "kind": "orb",
+  "choose": "any rank",
+  "text": "Pick a rank. All cards of it are open, for both of you.",
+  "minimumBid": 25,
+  "weight": 2.5,
+  "botValue": 55
+ },
+ {
+  "id": "chaos",
+  "name": "Chaos",
+  "kind": "orb",
+  "text": "Each card in your hand gets −5 to +5 strength.",
+  "minimumBid": 25,
+  "weight": 2.5,
+  "botValue": 55
+ },
+ {
+  "id": "storm",
+  "name": "Storm",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Each turn, lightning may strike one card on this side. It gains 2 attack and loses 2 defense.",
+  "chance": 0.333,
+  "text": "Pick a side. Each turn, lightning may strike a card there: +2 attack, −2 defense.",
+  "minimumBid": 50,
+  "weight": 2,
+  "botValue": 60
+ },
+ {
+  "id": "magical",
+  "name": "Magical",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Strength is reversed on this side. A 2 is as strong as a King, and a King as weak as a 2.",
+  "text": "Pick a side. Strength is reversed there: 2s are as strong as Kings.",
+  "minimumBid": 75,
+  "weight": 1.2,
+  "botValue": 80
+ },
+ {
+  "id": "fiery",
+  "name": "Fiery",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Cards on this side can catch fire. Each turn, a burning card gains 1 attack and loses 1 defense. It sets fire to what it attacks.",
+  "chance": 0.15,
+  "text": "Pick a side. Cards there can catch fire: +1 attack, −1 defense each turn.",
+  "minimumBid": 50,
+  "weight": 1.2,
+  "botValue": 70
+ },
+ {
+  "id": "icy",
+  "name": "Icy",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Each turn, every card on this side has a 20% chance to freeze for 2 turns. It cannot act, and the ice takes one hit from anyone.",
+  "chance": 0.2,
+  "text": "Pick a side. Each turn, cards there have a 20% chance to freeze for 2 turns.",
+  "minimumBid": 50,
+  "weight": 1.2,
+  "botValue": 65
+ },
+ {
+  "id": "grassy",
+  "name": "Grassy",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Cards on this side stay hidden when they are attacked, but have 2 less defense.",
+  "text": "Pick a side. Cards there stay hidden when attacked, but have −2 defense.",
+  "minimumBid": 50,
+  "weight": 1.2,
+  "botValue": 60
+ },
+ {
+  "id": "holy",
+  "name": "Holy",
+  "kind": "battlefield",
+  "side": "both",
+  "textOnTable": "All cards in play are open, on both sides.",
+  "text": "All cards in play are open, on both sides.",
+  "minimumBid": 25,
+  "weight": 1.2,
+  "botValue": 45
+ },
+ {
+  "id": "smoky",
+  "name": "Smoky",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Cards on this side change places after every turn, but have 1 less attack.",
+  "text": "Pick a side. Cards there change places after every turn and have −1 attack.",
+  "minimumBid": 50,
+  "weight": 1.2,
+  "botValue": 60
+ },
+ {
+  "id": "void",
+  "name": "Void",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Each turn, every card on this side gets a new bonus from −3 to +3 strength.",
+  "text": "Pick a side. Each turn, cards there get a new −3 to +3 strength.",
+  "minimumBid": 25,
+  "weight": 1.2,
+  "botValue": 50
+ },
+ {
+  "id": "golden",
+  "name": "Golden",
+  "kind": "battlefield",
+  "side": "both",
+  "textOnTable": "Both sides get twice as many gems for this round.",
+  "text": "Both of you get twice as many gems for this round.",
+  "minimumBid": 50,
+  "weight": 1.2,
+  "botValue": 75
+ },
+ {
+  "id": "windy",
+  "name": "Windy",
+  "kind": "battlefield",
+  "side": "its player picks",
+  "textOnTable": "Each turn, the wind may swap a card on this side with one from its hand.",
+  "chance": 0.35,
+  "text": "Pick a side. Each turn, a card there may be swapped with one from its hand.",
+  "minimumBid": 25,
+  "weight": 1.2,
+  "botValue": 45
+ },
+ {
+  "id": "bswords",
+  "name": "Swords Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your Swords have +2 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 70
+ },
+ {
+  "id": "bcups",
+  "name": "Cups Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your Cups have +2 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 70
+ },
+ {
+  "id": "bwands",
+  "name": "Wands Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your Wands have +2 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 70
+ },
+ {
+  "id": "bpentagrams",
+  "name": "Pentagrams Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your Pentagrams have +2 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 70
+ },
+ {
+  "id": "bnumbers",
+  "name": "Numbers Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your cards from 2 to 10 have +3 strength.",
+  "minimumBid": 75,
+  "weight": 0.8,
+  "botValue": 105
+ },
+ {
+  "id": "bmiddle",
+  "name": "Middle Lane Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your card in the middle lane has +3 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 85
+ },
+ {
+  "id": "binspiring",
+  "name": "Inspiring Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, your first attack of the round has +5 attack.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 80
+ },
+ {
+  "id": "bavenging",
+  "name": "Avenging Banner",
+  "kind": "banner",
+  "rounds": 3,
+  "text": "For 3 rounds, each time a card of yours dies, your others in play get +1 strength.",
+  "minimumBid": 50,
+  "weight": 0.9,
+  "botValue": 85
+ }
+]

@@ -46,3 +46,10 @@ Decided with Wyatt, 29 December 2026. Working version: `design/feel/setup-screen
 
 ## Constellations
 See CONSTELLATIONS.md, "How often each kind comes".
+
+## Warot
+Its own windows in the same style, opened from the table before a game: Game Rules, Tarots, Perks, Spells, Auction, War Items. Everything counts for every player. Values, limits and what each is called: `src/data/warot-economy.json`. Code: `design/feel/warot-settings.js`. Pictures: `design/phase-7/settings-*`.
+- **War Tent** is the auction's other look: a tent at night instead of the cloth on the table. Only the look
+- **How often** the auction comes: "Everyone once" (every X − 1 rounds) or 1 to 7 rounds
+- Tapping a perk, Tarot, spell, spoil, pack, plan, banner or Battlefield takes it out of the game or puts it back; its text is at the bottom of the window. "All on" and "All off" for each group
+- With everything off, Warot is what it was before phase 7

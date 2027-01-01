@@ -152,7 +152,7 @@ const HALOS=new Map,halo=(x,y,R,col,al)=>{R=Math.max(2,Math.round(R/6)*6);const 
 const ch0=L=>L[0].height/PX,rnd1=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
 // ---- loose cards that move about
 function loose(html,w,x,y,cls=''){const e=document.createElement('div');e.className='tcard '+cls;e.innerHTML=html;e.style.cssText=`width:${w}px;left:${x-w/2}px;top:${y-w*.7}px`;document.body.append(e);e.s={x,y,w,a:0};e.o={x,y,w};return e}
-const pic1=(u,alt='')=>`<img src="${u}" alt="${alt}">`,TB=()=>pic1(PLAY('taroker/back')),face1=c=>pic1(fsrc(c),flabel(c))+veil_(c,ME());
+const pic1=(u,alt='')=>`<img src="${u}" alt="${alt}">`,TB=()=>pic1(PLAY('taroker/back')),face1=c=>pic1(fsrc(c),flabel(c))+(G==='warot'?'':veil_(c,ME()));
 const tf=(e,s)=>`translate(${s.x-e.o.x}px,${s.y-e.o.y}px) rotate(${s.a}deg) scale(${s.w/e.o.w})`;
 function go(e,x,y,{w=e.s.w,a=0,ms=340,arc=0,delay=0,spin=0}={}){const p={...e.s},n={x,y,w,a};e.s=n;e.animate(frames(k=>{const m=soft(k);return{transform:tf(e,{x:mix(p.x,x,m),y:mix(p.y,y,m)-Math.sin(Math.PI*k)*arc*U,w:mix(p.w,w,m),a:mix(p.a,a+spin,m)})}}),{duration:ms/FEEL.speed,delay:delay/FEEL.speed,fill:'both'});return nap(ms+delay)}
 async function turnUp(e,html){e.animate([{scale:'1 1'},{scale:'0 1.05'}],{duration:90/FEEL.speed,fill:'forwards',easing:'ease-in'});await nap(92);e.innerHTML=html;SND.flick(.9);e.animate([{scale:'0 1.05'},{scale:'1 1'}],{duration:110/FEEL.speed,fill:'forwards',easing:'ease-out'});await nap(100)}
