@@ -13,12 +13,12 @@ import { asked, built, crew } from './crew.mjs'
 
 const options = asked({ minutes: '10', cores: '3', seed: '1', file: 'docs/balance/results/taroker-league.json', sets: '4', breed: '6' })
 const file = options.file
-const TRAITS = ['risk', 'discard', 'attackOthers', 'ownHand', 'rituals', 'protect']
+const TRAITS = ['risk', 'discard', 'attackOthers', 'ownHand', 'rituals', 'protect', 'groups']
 // A little less thought than Hard, so that many more games fit into an hour. Everybody gets the same.
-const SKILL = { ahead: 9, guesses: 16, remembers: 1, slips: 0, rivals: 1, lean: 0.6, waits: true, thrift: 8, tries: 3, altar: false, point: 0.012 }
+const SKILL = { ahead: 9, guesses: 16, remembers: 1, slips: 0, rivals: 1, lean: 0.6, waits: true, thrift: 8, tries: 3, altar: false, looks: 6, picky: 7, point: 0.012 }
 const START = {
-  even: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], gambler: [0.95, 0.7, 0.35, 0.6, 0.5, 0.4], steady: [0.15, 0.35, 0.5, 0.5, 0.5, 0.7],
-  hostile: [0.5, 0.5, 1, 0.2, 0.5, 0.4], builder: [0.5, 0.5, 0, 1, 0.5, 0.5],
+  even: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], gambler: [0.95, 0.7, 0.35, 0.6, 0.5, 0.4, 0.5], steady: [0.3, 0.4, 0.5, 0.5, 0.5, 0.7, 0.5],
+  hostile: [0.5, 0.5, 1, 0.2, 0.5, 0.4, 0.5], builder: [0.5, 0.5, 0.4, 0.7, 1, 0.5, 0.5],
 }
 
 const league = existsSync(file) && !options.fresh ? JSON.parse(readFileSync(file, 'utf8')) : { seed: Number(options.seed), turn: 0, born: 0, games: 0, kinds: {}, old: [] }
