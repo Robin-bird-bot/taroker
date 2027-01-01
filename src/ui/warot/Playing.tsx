@@ -2,9 +2,11 @@ import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 're
 import { EmberSpace } from '../door/Backdrop'
 import { useMusic } from '../feel/music'
 import { stopShows } from '../feel/run'
-import { useAtTable, withNames } from '../table/people'
+import { personAt, useAtTable, withNames } from '../table/people'
 import { useScreen, type Screen } from '../table/screen'
 import { useShow } from '../table/useShow'
+import { Auction } from './auction/Auction'
+import { hasAuction, isAtAuction, type AuctionScene } from './auction/auctionData'
 import { CardsScreen } from './between/CardsScreen'
 import { PerkScreen } from './between/PerkScreen'
 import { Duel } from './Duel'
@@ -43,8 +45,16 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   const newest: WarotScene = useMemo(() => withNames(given), [given, people])
   /** Before the game, and after every round but the last. The table stays as it is behind it, even if the game has gone on. */
   const [meeting, setMeeting] = useState(() => (source.ready && (given.phase === 'between' || source.ready[given.you]) ? meetingOf(newest) : null))
-  const latest = meeting?.view ?? newest
+  /** An auction lies over the table, which stays as it was. It is there until its cloth is gone, even if the game has gone on by then. */
+  const [auction, setAuction] = useState<{ table: WarotScene; scene: AuctionScene } | null>(null)
+  /** After which round the last one was. */
+  const [cleared, setCleared] = useState(() => (hasAuction(given) && !isAtAuction(given) ? given.round : null))
+  const latest = meeting?.view ?? auction?.table ?? newest
   const { view, busy } = useShow(latest, playWarot)
+  const isSame = hasAuction(newest) && newest.round === (auction ?? { table: view }).table.round
+  if (auction) {
+    if (isSame && newest !== auction.scene) setAuction({ ...auction, scene: newest })
+  } else if (isSame && !busy && !meeting && hasAuction(view) && cleared !== view.round) setAuction({ table: view, scene: newest })
 
   // The show already gave time to read both cards. If it was cut short they stay up for a moment.
   const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(latest.you) && !latest.watching
@@ -88,9 +98,27 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
       <h1 className="sr-only">Warot</h1>
       <EmberSpace />
       <div ref={box} className="table-room">
-        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} wayOut={wayOut} clock={{ left: source.left ?? null, runs: !isStopped && !meeting }} />}
+        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || auction !== null || data.step !== null} screen={screen} wayOut={wayOut} clock={{ left: source.left ?? null, runs: !isStopped && !meeting }} />}
       </div>
-      {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} others={source.others ?? theOther(data.players.them)} onMenu={() => setOpen({ panel: 'menu' })} />}
+      {screen && !meeting && !auction && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} others={source.others ?? theOther(data.players.them)} onMenu={() => setOpen({ panel: 'menu' })} />}
+      {screen && auction && (
+        <Auction
+          key={auction.table.round}
+          scene={auction.scene}
+          people={auction.scene.players.map((_, seat) => personAt(seat))}
+          screen={screen}
+          isOver={!isSame}
+          hasTable
+          act={source.act}
+          isCovered={open !== null}
+          onMenu={() => (wayOut ? leave() : setOpen({ panel: 'menu' }))}
+          onDone={() => {
+            setCleared(auction.table.round)
+            setAuction(null)
+          }}
+          others={(isBusy) => others({ isBusy, isCovered: open !== null })}
+        />
+      )}
       {meeting && (
         <Duel
           {...meeting}
@@ -119,7 +147,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
           }}
         />
       )}
-      {others({ isBusy: busy || meeting !== null, isCovered: open !== null || meeting !== null })}
+      {!auction && others({ isBusy: busy || meeting !== null, isCovered: open !== null || meeting !== null })}
     </main>
   )
 }

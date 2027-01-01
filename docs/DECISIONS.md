@@ -631,6 +631,16 @@ Small things chosen while building it. Easy to change.
 | Without Tarots | There are no perks to pick either, because nothing could hold them. If nobody has anything to pick, that step is skipped |
 | More mana than usual | The orbs shrink, so that they are never wider than the Tarots beside them |
 | Private Sounds | Also the music cues only you would hear: a rare perk or a Tarot turning up when you choose, your Tarots greeting a card you put down, and the small cheer in Taroker when your cards turn into a better hand |
+| Settings a part of the game had from the start | Games and tables from before there were auctions are played to their end without one |
+| The free pick before an auction | You only take a card. Perks go on your Tarots after the auction, together with what you won there |
+| Two auctions at once, from six players on | Everybody sees who sits at the other one, but not what is sold there. Nobody can watch an auction they are not at |
+| Tied lots | They come back at the next auction. If one of the two is out of the game by then, or sits at the other table, the lot is gone or waits one more time |
+| Cards from packs and lots | They go into your deck, which is shuffled |
+| Out of gems | Your turns end, unless you still hold a Fortune spoil |
+| Auctions that come rarely | One or two more lots, also with two players |
+| False bids | Shown in the purse as a fifth gem worth 0. At home in a game for two you see how the auction ended for as long as you like; whoever only watches goes on after 3.2 seconds |
+| Auction on a phone | Bids lie over the lower edge of the cards on short screens, and the lots lie in as many rows as make them largest. A touch on a lot brings up the gems, or you drag a gem onto it |
+| Gallery | New tabs for Spoils and Packs, later for Spells and War Items |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

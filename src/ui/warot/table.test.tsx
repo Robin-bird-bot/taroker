@@ -9,8 +9,9 @@ import type { WarotState } from '../../games/warot/state'
 import { isOpen } from '../../games/warot/cards'
 import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
 import { playingCardName } from '../cards/catalogue'
-import { sitDown, withNames, type Guest } from '../table/people'
+import { personAt, sitDown, withNames, type Guest } from '../table/people'
 import { screenFor, SHAPES, type Shape } from '../table/screen'
+import { auctionInfo } from './auction/auctionData'
 import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
 import { warLog, type LogFight, type LogLine } from './logData'
@@ -338,8 +339,8 @@ describe('what stays hidden on the Warot table', () => {
     return {
       ...state,
       players: [
-        // While you place perks you may know how many cards of each rank are left, but not their order or their suits.
-        { ...me, deck: me.todo[0]?.type === 'arrange' ? me.deck.map((held) => ({ ...held, card: 'rank' in held.card ? { rank: held.card.rank, suit: 'wands' as const } : held.card })).reverse() : me.deck.map(other) },
+        // While you pick a card and place perks you may know how many cards of each rank are left, but not their order or their suits.
+        { ...me, deck: ['pick', 'arrange'].includes(me.todo[0]?.type) ? me.deck.map((held) => ({ ...held, card: 'rank' in held.card ? { rank: held.card.rank, suit: 'wands' as const } : held.card })).reverse() : me.deck.map(other) },
         {
           ...them,
           deck: seesDeck ? them.deck : them.deck.map(other),
@@ -414,7 +415,19 @@ function offers(state: WarotState, action: WarotAction): boolean {
   const view = warot.viewFor(state, 0)
   const data = dataOf(state)
   const answers = data.message.answers.map(({ id }) => id)
+  const auction = view.auction && auctionInfo({ ...view, auction: view.auction, settled: undefined, showdown: undefined }, [0, 1].map(personAt))
   switch (action.type) {
+    case 'ready':
+    case 'pass':
+      // The perks are placed with the same word.
+      if (view.step?.type === 'arrange') return true
+      return action.type === 'ready' ? auction!.stage === 'viewing' && !auction!.isReady : auction!.isYourTurn
+    case 'bid':
+      return auction!.isYourTurn && auction!.laid < auction!.most && auction!.purse!.some(({ gem, count }) => gem === action.gem && count > 0) && auction!.lots.some(({ key, isShut }) => key === action.lot && !isShut)
+    case 'spoil':
+      return auction!.spoils.some(({ id, canPlay }, at) => canPlay && view.goods.spoils[at] === id)
+    case 'unpack':
+      return view.step?.type === 'pack'
     case 'play':
       return targets(dataOf(state, { held: action.card })).includes(`you ${action.lane}`)
     case 'attack':
@@ -441,7 +454,7 @@ function offers(state: WarotState, action: WarotAction): boolean {
     case 'cancel':
     case 'seen':
       // Only a Joker asks for a button. After a fight the table goes on by itself.
-      return action.type === 'cancel' ? answers.includes('cancel') : state.pending?.type === 'look'
+      return action.type === 'cancel' ? answers.includes('cancel') : state.pending?.type === 'look' || auction?.stage === 'over'
     case 'tie':
       return answers.includes(action.choice)
     case 'shuffle':

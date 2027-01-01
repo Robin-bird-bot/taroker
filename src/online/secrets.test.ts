@@ -3,7 +3,8 @@ import { playBotGame } from '../games/taroker/bots'
 import { taroker } from '../games/taroker/rules'
 import type { TarokerState } from '../games/taroker/state'
 import { playBotGame as playWarot } from '../games/warot/bots'
-import { warot } from '../games/warot/rules'
+import { createGame, warot } from '../games/warot/rules'
+import { CARDS_ONLY } from '../games/warot/settings'
 import type { WarotState } from '../games/warot/state'
 import { tournament } from '../games/warot/tournament'
 import { playBotTournament } from '../games/warot/tournamentBots'
@@ -17,12 +18,12 @@ it('the marks are found when somebody sees the cards of another seat', () => {
   })
   expect([...found]).toEqual(expect.arrayContaining(['hand', 'discards', 'log own', 'name']))
   const inWarot = new Set<string>()
-  playWarot(4, (state: WarotState) => marksIn(JSON.stringify(warot.viewFor(markWarot(state, 1), 0))).forEach((mark) => inWarot.add(mark)))
+  playWarot(4, (state: WarotState) => marksIn(JSON.stringify(warot.viewFor(markWarot(state, 1), 0))).forEach((mark) => inWarot.add(mark)), createGame(['One', 'Two'], 4, CARDS_ONLY))
   expect([...inWarot]).toEqual(expect.arrayContaining(['hand', 'lane', 'log draw', 'log play']))
   // Once by the other one in the same round, and once by somebody who is not in it.
   for (const [spy, marks] of [[1, ['hand', 'lane']], [2, ['bench hand', 'bench lane', 'log', 'option']]] as const) {
     const inTournament = new Set<string>()
-    playBotTournament(4, 4, (state) => marksIn(JSON.stringify(tournament.viewFor(markTournament(state, spy), 0))).forEach((mark) => inTournament.add(mark)))
+    playBotTournament(4, 4, (state) => marksIn(JSON.stringify(tournament.viewFor(markTournament(state, spy), 0))).forEach((mark) => inTournament.add(mark)), CARDS_ONLY)
     expect([...inTournament]).toEqual(expect.arrayContaining([...marks]))
   }
 })

@@ -7,9 +7,11 @@ import { sound } from '../../feel/sound'
 import { go, goBack, type Route, type WarotPage } from '../../router'
 import { Windows } from '../../setup/Windows'
 import type { SetupRoom } from '../../taroker/setup/Setup'
+import { GEM_WORTHS } from '../../../games/warot/goods'
+import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
 import { choose, chosen } from './chosen'
-import { PerksPage, RulesPage, TarotsPage } from './pages'
+import { AuctionPage, PerksPage, RulesPage, TarotsPage } from './pages'
 
 /*
  * What is chosen before a game of Warot: a window for each part of the game over the red sky, and the page each of them
@@ -55,7 +57,7 @@ export const PAGES: Record<WarotPage, Page> = {
   },
   perks: { name: 'Perks', color: '#8f7bff', kinds: ['perks'], contents: () => <PerksPage />, pictures: () => SUITS.map((suit) => picture(`slot-${suit}`)) },
   spells: { name: 'Spells', color: '#57b25a', needs: 'spell', kinds: ['spells'], contents: () => null, pictures: () => null },
-  auction: { name: 'Auction', color: '#e2642e', needs: 'auc', kinds: ['spoils', 'packs'], contents: () => null, pictures: () => null },
+  auction: { name: 'Auction', color: '#e2642e', needs: 'auc', kinds: ['spoils', 'packs'], contents: () => <AuctionPage />, pictures: () => GEM_WORTHS.map((gem) => <span key={gem} className="setup-thing"><Gem gem={gem} /></span>) },
   fields: { name: 'War Items', color: '#6f8fe8', needs: 'field', kinds: ['warItems'], contents: () => null, pictures: () => null },
 }
 /** The windows there are by now. */

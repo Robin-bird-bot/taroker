@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
-import { PERKS, TAROTS, WAROT_ECONOMY } from '../../../data'
-import { KNOWN_PERKS, KNOWN_TAROTS, stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
+import { PERKS, TAROTS, WAROT_ECONOMY, WAROT_SPOILS } from '../../../data'
+import { GEM_WORTHS } from '../../../games/warot/goods'
+import { KNOWN_PACKS, KNOWN_PERKS, KNOWN_TAROTS, stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
 import type { PerkId, TarotId } from '../../../games/warot/state'
 import { Card } from '../../cards/Card'
 import { plainText } from '../../cards/PixelTarot'
 import { suitName } from '../../cards/catalogue'
 import { Chips, Pick, Step, useAbout, type Chip } from '../../setup/controls'
+import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
+import { PackCard, packOf, SpoilCard } from '../pieces/Ware'
+import { packSpan } from '../wareText'
 import { choose, chosen, useChosen } from './chosen'
 
 /* What each window opens. The names, limits and steps are in src/data/warot-economy.json. */
@@ -107,6 +111,50 @@ export function PerksPage() {
         <>
           <Switch of="perk" />
           {perk > 0 && PERK_CHIPS.map(({ suit, chips }) => <Things key={suit} kind="perks" title={suitName(suit)} look="setup-perks" chips={chips} about={about} />)}
+        </>
+      )}
+    </Listing>
+  )
+}
+
+const SPOIL_CHIPS = WAROT_SPOILS.map(({ id, name, text }): Chip<string> => ({ id, name, text, picture: <SpoilCard spoil={id} /> }))
+const PACK_CHIPS = KNOWN_PACKS.map((pack): Chip<string> => ({ id: pack.id, name: pack.name, text: packSpan(pack), picture: <PackCard {...packOf(pack)} /> }))
+export function AuctionPage() {
+  const { auc, spo } = useChosen()
+  return (
+    <Listing>
+      {(about) => (
+        <>
+          <Switch of="auc" />
+          {auc > 0 && (
+            <>
+              <Switch of="place" names={['Table', 'War Tent']} />
+              <Number of="every" />
+              <Number of="lots" />
+              <Switch of="min" />
+              <Number of="turn" />
+              <Number of="fake" />
+              <div className="setup-gems">
+                {GEM_WORTHS.map((gem) => (
+                  <span key={gem}>
+                    <Gem gem={gem} />
+                    {gem}
+                  </span>
+                ))}
+              </div>
+              <Number of="g0" />
+              <Number of="gw" />
+              <Number of="gl" />
+              <Switch of="spo" />
+              {spo > 0 && (
+                <>
+                  <Number of="spl" />
+                  <Things kind="spoils" title="Spoils in the game" look="setup-cards wares" chips={SPOIL_CHIPS} about={about} />
+                </>
+              )}
+              <Things kind="packs" title="Packs in the game" look="setup-cards wares" chips={PACK_CHIPS} about={about} />
+            </>
+          )}
         </>
       )}
     </Listing>

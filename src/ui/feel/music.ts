@@ -3,7 +3,7 @@ import type { Game } from '../../data'
 import type { SkyTier } from '../../data/skies'
 import { asset } from '../assets'
 import { onSettings, settings } from '../settings'
-import { ONCE, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
+import { AUCTION, ONCE, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
 import { audio, onAudio, quietly } from './sound'
 
@@ -65,6 +65,13 @@ export function useMusic(piece: Piece | null) {
     // A game that goes on keeps its Constellation's mix.
     if (piece && wanted?.piece !== piece) playMusic(piece)
   }, [piece])
+}
+
+/** Warot's table on the day of an auction: it gets a little louder, and with the cloth another part takes over. */
+export function musicOfAuction(at: keyof typeof AUCTION) {
+  if (wanted?.piece !== 'table-warot' || wanted.mix === AUCTION[at]) return
+  wanted = { piece: 'table-warot', mix: AUCTION[at] }
+  update(at === 'off' ? 2 : 1.5)
 }
 
 /** Something that is played once has all the speakers to itself. */

@@ -45,20 +45,23 @@ describe('your deck by rank, while you choose a card and place perks', () => {
         expect(JSON.stringify([warot.watch(state).step, WATCHER])).toBe('[null,-1]')
         for (const seat of [0, 1]) {
           const view = warot.viewFor(state, seat)
-          if (view.step?.type !== 'arrange') {
+          // When a card is taken and when perks are placed, which with an auction are two steps.
+          const left = view.step && 'left' in view.step ? view.step.left : undefined
+          if (!left) {
+            expect(view.step?.type).not.toBe('arrange')
             expect(JSON.stringify(view)).not.toContain('"left":')
             continue
           }
           looks++
           const { deck, hand } = state.players[seat]
           const jokers = [...deck, ...hand].filter(({ card }) => isJoker(card)).length
-          expect(view.step.left).toHaveLength(RANKS.length)
-          expect(view.step.left.reduce((sum, count) => sum + count, jokers)).toBe(cardsLeft(state.players[seat]))
+          expect(left).toHaveLength(RANKS.length)
+          expect(left.reduce((sum, count) => sum + count, jokers)).toBe(cardsLeft(state.players[seat]))
           // In any other order, exactly the same is sent.
           const players = state.players.map((player, i) => (i === seat ? { ...player, deck: shuffle(player.deck, seed)[0] } : player))
           expect(JSON.stringify(warot.viewFor({ ...state, players }, seat))).toBe(JSON.stringify(view))
-          // Each card has a name of its own, and none of them is in there either.
-          for (const { key } of deck) expect(JSON.stringify(view)).not.toContain(`"${key}"`)
+          // Each card has a name of its own, and none of them is in there either. Of those you got back from a pack you know.
+          for (const { key } of deck) expect(JSON.stringify({ ...view, log: [] })).not.toContain(`"${key}"`)
         }
       })
     }

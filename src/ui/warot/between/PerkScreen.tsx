@@ -47,7 +47,7 @@ interface Props {
  */
 export function PerkScreen({ title, player: { tarots, spare }, screen, arranging, onArrange, uses = [], onUse, onClose, onMenu, others }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const { options, attaching, mustDelete, hasRoom, left, news } = arranging ?? { options: null, attaching: null, mustDelete: false, hasRoom: false, left: null, news: null }
+  const { options, attaching, mustDelete, hasRoom, onlyTake = false, left, news } = arranging ?? { options: null, attaching: null, mustDelete: false, hasRoom: false, left: null, news: null, onlyTake: false }
   const things = { tarots, spare, options: options ?? [] }
   const isChoosing = options !== null
   const count = things.options.length
@@ -96,7 +96,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
   const thing = thingAt(chosen, things)
   const option = chosen ? things.options.findIndex((offer) => isSame(asChosen(offer), chosen)) : -1
   /** Picked, and not in a slot: it can go into one. */
-  const loose = arranging && chosen && 'perk' in chosen ? (thing?.perk ?? null) : null
+  const loose = arranging && !onlyTake && chosen && 'perk' in chosen ? (thing?.perk ?? null) : null
   const tarot = thing?.tarot && option < 0 ? thing.tarot : null
 
   const back = () => {
@@ -123,7 +123,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
     setTaking(true)
     sound.pick(4)
     // The rules make you ready by yourself after a Tarot with nothing left to place or to delete.
-    const isLast = !offer.perk && spare.length === 0 && hasRoom
+    const isLast = onlyTake || (!offer.perk && spare.length === 0 && hasRoom)
     try {
       if (level()) await burnOthers(cards(), option)
       if (level() && isLast) await flyToShelf(cards()[option])
@@ -251,7 +251,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
             })}
           </div>
         )}
-        {!(isChoosing && isEmpty) && <OwnTarots tarots={tarots} spare={spare} sizes={sizes} chosen={chosen} trying={question || isBusy ? null : loose} hasMarks={!!arranging && !isBusy} onChoose={choose} />}
+        {!(isChoosing && isEmpty) && <OwnTarots tarots={tarots} spare={spare} sizes={sizes} chosen={chosen} trying={question || isBusy ? null : loose} hasMarks={!!arranging && !onlyTake && !isBusy} onChoose={choose} />}
       </div>
       {left && <DeckByRank left={left} lit={isTaking ? [] : ((over?.perk ?? thing?.perk)?.ranks ?? [])} isNew={isNew} />}
       <Caption {...(question ? { text: question.text } : said ? { title: offerTitle(said), text: offerText(said) } : { text: news ?? undefined })} />
@@ -267,7 +267,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
           </>
         ) : (
           <>
-            {arranging && thing && option < 0 && (
+            {arranging && !onlyTake && thing && option < 0 && (
               <button className="tb named" onClick={() => setDeleting(true)}>
                 Delete
               </button>

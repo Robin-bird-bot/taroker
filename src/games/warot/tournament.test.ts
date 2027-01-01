@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { newPlayer } from './rules'
-import { NORMAL } from './settings'
+import { CARDS_ONLY, NORMAL } from './settings'
 import { TAROT_IDS, withPlayer, type Perk, type PerkId, type Player, type WarotState } from './state'
 import { pairKey, pairUp, type Pair, type Pairs, type Past } from './pairs'
 import { newReaper } from './reaper'
@@ -24,7 +24,7 @@ const why = (state: TournamentState, action: TournamentAction) => {
 const NAMES = ['Ann', 'Ben', 'Cid', 'Dee', 'Alex', 'Fay', 'Gus', 'Hal']
 const everyone = (state: TournamentState, type: 'meet' | 'nextRound') => act(state, ...tournament.waitingFor(state).map((seat): TournamentAction => ({ type, seat })))
 /** Everyone has picked a Tarot, and the first pairs stand head to head. */
-const begun = (players: number, seed = 5) => act(createTournament(NAMES.slice(0, players), seed), ...NAMES.slice(0, players).map((_, seat): TournamentAction => ({ type: 'pick', seat, option: 0 })))
+const begun = (players: number, seed = 5) => act(createTournament(NAMES.slice(0, players), seed, CARDS_ONLY), ...NAMES.slice(0, players).map((_, seat): TournamentAction => ({ type: 'pick', seat, option: 0 })))
 
 /** Changes the round that is going on between two of them. */
 const inRound = (state: TournamentState, seat: number, change: (game: WarotState) => WarotState): TournamentState => {
@@ -129,7 +129,7 @@ describe('who meets whom', () => {
 
 describe('a tournament', () => {
   it('begins with a Tarot for everyone, picked at the same time. Then the first pairs meet', () => {
-    const start = createTournament(NAMES.slice(0, 4), 5)
+    const start = createTournament(NAMES.slice(0, 4), 5, CARDS_ONLY)
     expect(tournament.waitingFor(start)).toEqual([0, 1, 2, 3])
     for (const seat of [0, 1, 2, 3]) expect(tournament.viewFor(start, seat)).toMatchObject({ stage: 'tarot', round: 0, duel: null, options: [{}, {}, {}] })
     const [first, second] = [act(start, { type: 'pick', seat: 2, option: 1 }), begun(4)]
@@ -379,7 +379,7 @@ describe('the Reaper', () => {
         sameStrength(game.players[1], game.players[0])
         seen.tarots = Math.max(seen.tarots, game.players[1].tarots.length)
         seen.perks = Math.max(seen.perks, attached(game.players[1]).length)
-      })
+      }, CARDS_ONLY)
       // Everyone once in three rounds, and so nobody twice in a row.
       for (let i = 0; i + 3 <= faced.length; i += 3) expect(new Set(faced.slice(i, i + 3)).size).toBe(3)
       for (let i = 1; i < faced.length; i++) expect(faced[i]).not.toBe(faced[i - 1])
@@ -413,7 +413,7 @@ it('whole tournaments between computer players all finish, and nothing is wrong 
       expect(Math.max(...rows.map(({ tarots }) => tarots.length))).toBeLessThanOrEqual(NORMAL.most)
       if (state.duels.length === 1) seen.outEarly++
       if (seed <= 6) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-    })
+    }, CARDS_ONLY)
     seen.champions.add(end.champion)
     const left = tournament.viewFor(end, 0).rows.flatMap(({ cards }, seat) => (cards > 0 ? [seat] : []))
     expect(left).toEqual(end.champion === null ? [] : [end.champion])

@@ -6,12 +6,14 @@ import type { WarotView } from '../../../games/warot/view'
 import { readyMusic, useMusic } from '../../feel/music'
 import { lasting, level } from '../../feel/run'
 import { useEveryone } from '../../table/people'
+import { Auction } from '../auction/Auction'
+import { isAtAuction, type AuctionScene } from '../auction/auctionData'
 import { PerkScreen } from '../between/PerkScreen'
-import { offerInfo } from '../info'
+import { offerInfo, perkInfo, tarotInfo } from '../info'
 import type { Other } from '../pieces/Doing'
 import { Playing, type Rest } from '../Playing'
 import type { WarotSource } from '../source'
-import type { WarotScene } from '../tableData'
+import { stepInfo, type WarotScene } from '../tableData'
 import { Board } from './Board'
 import { boardOf, type LastSeen } from './boardData'
 import { Space } from './Space'
@@ -54,6 +56,12 @@ export function Tournament({ source }: { source: TournamentSource }) {
   // Most of what happens is in the other round. Your own table must not notice that.
   const text = JSON.stringify(view.duel && { ...view.duel, log: view.log })
   const duel = useMemo(() => JSON.parse(text) as WarotView | null, [text])
+  const hallText = JSON.stringify(view.hall && { seats: view.hall.seats, game: { ...view.hall.game, log: view.log } })
+  const hall = useMemo(() => JSON.parse(hallText) as { seats: number[]; game: AuctionScene } | null, [hallText])
+  /** The auction stays until its cloth is gone, even if everything there is done by then. */
+  const [auction, setAuction] = useState<{ hall: typeof hall & {}; others: number[] } | null>(null)
+  const [cleared, setCleared] = useState(() => (hall && !isAtAuction(hall.game) ? round : null))
+  if (hall && auction?.hall !== hall && cleared !== round) setAuction({ hall, others: view.halls.find((seats) => !seats.includes(view.you)) ?? [] })
   /** What the board showed when it was last there. */
   const last = useRef<LastSeen | null>(null)
   /** The round you have gone on to from the board. */
@@ -80,7 +88,13 @@ export function Tournament({ source }: { source: TournamentSource }) {
   /** The round of two others that you look into while you wait. */
   const watched = duel?.watching ? duel : null
   const records = useMemo(() => view.seats?.map((seat) => view.rows[seat] ?? null), [view.seats, view.rows])
-  const isPlaying = duel !== null && !watched && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd))
+  const isPlaying = duel !== null && !watched && (stage === 'round' || (stage === 'meeting' && met === round) || (stage === 'over' && !hasSeenEnd)) && !auction
+
+  /** After the auction, perks go on Tarots. */
+  const step = hall?.game.step && stepInfo(hall.game, hall.game.step)
+  const arranging = step?.type === 'arrange' ? step : null
+  const own = hall?.game.players[hall.game.you]
+  const mine = { tarots: own?.tarots.map(tarotInfo) ?? [], spare: own?.spare.map(perkInfo) ?? [] }
 
   const goOn = () => {
     if (stage === 'over') return source.next()
@@ -94,7 +108,30 @@ export function Tournament({ source }: { source: TournamentSource }) {
       {(!isPlaying || isSliding) && (
         <Space isLeft={isPlaying} onNewGame={source.newGame ?? undefined} onLeave={source.leave}>
           {(screen, onMenu, isCovered) =>
-            options ? (
+            auction ? (
+              <Auction
+                key={auction.hall.game.round}
+                scene={auction.hall.game}
+                people={auction.hall.seats.map((seat) => people[seat])}
+                elsewhere={auction.others.map((seat) => people[seat])}
+                screen={screen}
+                isOver={!hall}
+                hasTable={false}
+                act={act}
+                isCovered={isCovered}
+                onMenu={onMenu}
+                onDone={() => {
+                  setCleared(auction.hall.game.round)
+                  setAuction(null)
+                }}
+                others={(isBusy) => source.others({ isBusy, isCovered })}
+              />
+            ) : arranging ? (
+              <>
+                <PerkScreen title={arranging.title} player={mine} arranging={arranging} onArrange={act} screen={screen} onMenu={onMenu} others={others} />
+                {source.others({ isBusy: false, isCovered })}
+              </>
+            ) : options ? (
               <>
                 <PerkScreen
                   title="Choose a Tarot"

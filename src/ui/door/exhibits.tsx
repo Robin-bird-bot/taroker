@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
-import { GAME_INFO, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS, type Game, type RitualText, type Tarot } from '../../data'
+import { GAME_INFO, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS, WAROT_PACKS, WAROT_SPELLS, WAROT_SPOILS, WAROT_WAR_ITEMS, type Game, type RitualText, type Tarot } from '../../data'
 import { SKIES } from '../../data/skies'
 import { isJoker, RANKS, SUITS, type Rank } from '../../engine/cards'
 import { COLOR_NAMES } from '../../engine/people'
-import { KNOWN_PERKS, KNOWN_TAROTS } from '../../games/warot/settings'
+import { isReady, KNOWN_PACKS, KNOWN_PERKS, KNOWN_TAROTS } from '../../games/warot/settings'
 import type { PerkId, TarotId } from '../../games/warot/state'
 import { Card } from '../cards/Card'
 import { catalogue, playingCardName, suitName, type AnyCard } from '../cards/catalogue'
 import { plainText } from '../cards/PixelTarot'
-import type { CardSet } from '../router'
+import { CARD_SETS, type CardSet } from '../router'
 import { RitualItem, squareArt } from '../taroker/layouts/Rituals'
 import { burdenArt, SkyCard, SkyName } from '../taroker/pieces'
 import { KINDS as SKY_KINDS } from '../taroker/setup/SkyPage'
@@ -16,6 +16,8 @@ import { RITUAL_KINDS } from '../taroker/setup/pages'
 import { perkInfo, tarotInfo } from '../warot/info'
 import { PerkCard } from '../warot/pieces/Perk'
 import { TarotCard } from '../warot/pieces/TarotCard'
+import { ItemCard, PackCard, packOf, SpoilCard, TomeCard } from '../warot/pieces/Ware'
+import { packSpan } from '../warot/wareText'
 
 /* What there is to see in the gallery. Everything is drawn by what draws it in the game, with the words from src/data/. */
 
@@ -38,7 +40,7 @@ export interface ExhibitGroup {
   name?: string
   cards: Exhibit[]
 }
-export const SET_NAMES: Record<CardSet, string> = { tarots: 'Tarots', burdens: 'Burdens', rituals: 'Rituals', constellations: 'Constellations', perks: 'Perks', playing: 'Playing Cards' }
+export const SET_NAMES: Record<CardSet, string> = { tarots: 'Tarots', burdens: 'Burdens', rituals: 'Rituals', constellations: 'Constellations', perks: 'Perks', spells: 'Spells', items: 'War Items', spoils: 'Spoils', packs: 'Packs', playing: 'Playing Cards' }
 
 const [PLAYING, TAROT] = [1.4, 1.65]
 /** With its slots below it. */
@@ -107,6 +109,33 @@ const perks = (): ExhibitGroup[] =>
     }),
   }))
 
+const spells = (): ExhibitGroup[] =>
+  [...new Set(WAROT_SPELLS.map(({ element }) => element))].map((element) => ({
+    name: `${element[0].toUpperCase()}${element.slice(1)}`,
+    cards: WAROT_SPELLS.filter((spell) => spell.element === element).map(({ id, name }) => ({ id, name, tall: PLAYING, look: () => <TomeCard spell={id} /> })),
+  }))
+const items = (): ExhibitGroup[] =>
+  ([['plan', 'Plans'], ['banner', 'Banners'], ['battlefield', 'Battlefields']] as const).map(([kind, name]) => ({
+    name,
+    cards: WAROT_WAR_ITEMS.filter((item) => item.kind === kind).map(({ id, name }) => ({ id, name, tall: PLAYING, look: () => <ItemCard item={id} /> })),
+  }))
+/** When a spoil can be played. */
+const WHEN: Record<string, string> = {
+  'before the bell': 'Play it before the bidding begins.', both: 'Play it before the bidding begins, or in your turn to bid.', 'in your own turn': 'Play it in your turn to bid.',
+}
+const spoils = (): ExhibitGroup[] => [
+  { cards: WAROT_SPOILS.map(({ id, name, when }) => ({ id, name, tall: PLAYING, text: WHEN[when], look: () => <SpoilCard spoil={id} /> })) },
+]
+const packs = (): ExhibitGroup[] =>
+  ([['Cards', 'card'], ['Spells', 'spell'], ['Perks and Tarots', 'perk tarot']] as const)
+    .map(([name, kinds]) => ({
+      name,
+      cards: WAROT_PACKS.filter((pack) => KNOWN_PACKS.includes(pack) && kinds.split(' ').includes(pack.of)).map((pack) => ({
+        id: pack.id, name: `${pack.name} Pack`, tall: PLAYING, text: `${packSpan(pack)} ${pack.gives[0].toUpperCase()}${pack.gives.slice(1)}.`, look: () => <PackCard {...packOf(pack)} />,
+      })),
+    }))
+    .filter(({ cards }) => cards.length > 0)
+
 function playing(game: Game): ExhibitGroup[] {
   const show = (item: AnyCard, id: string, name: string, tall = PLAYING): Exhibit => ({ id, name, tall, look: () => <Card item={item} game={game} decorative /> })
   const all = catalogue(game, 'playing').filter((item) => item.kind === 'playing')
@@ -125,6 +154,9 @@ function playing(game: Game): ExhibitGroup[] {
   return [...suits, { cards: [...jokers, ...backs, show({ kind: 'back', id: 'back', of: 'tarots' }, 'tarot-back', 'Tarot Back', TAROT)] }]
 }
 
+/** The tabs of a game that have something in them by now. */
+export const tabsOf = (game: Game): CardSet[] => CARD_SETS[game].filter((set) => exhibits(game, set).length > 0)
+
 /** Every card of a game that belongs under one tab. */
 export function exhibits(game: Game, set: CardSet): ExhibitGroup[] {
   switch (set) {
@@ -138,6 +170,14 @@ export function exhibits(game: Game, set: CardSet): ExhibitGroup[] {
       return constellations()
     case 'perks':
       return perks()
+    case 'spells':
+      return isReady('spell') ? spells() : []
+    case 'items':
+      return isReady('field') ? items() : []
+    case 'spoils':
+      return isReady('auc') ? spoils() : []
+    case 'packs':
+      return isReady('auc') ? packs() : []
     case 'playing':
       return playing(game)
   }

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nameOf } from '../../../engine/people'
 import { createTournament, roundId, tournament, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
+import { CARDS_ONLY } from '../../../games/warot/settings'
 import { playBotTournament } from '../../../games/warot/tournamentBots'
 import { isComputerAt, mySeat, personAt, sitDown } from '../../table/people'
 import { screenFor } from '../../table/screen'
@@ -16,7 +17,7 @@ const SCREENS = [[1440, 900], [844, 390], [667, 331], [390, 720], [375, 640]] as
 /** A whole tournament between computer players, as one of them sees it. */
 function seen(count: number, seed: number, you = 0): TournamentView[] {
   const views: TournamentView[] = []
-  playBotTournament(count, seed, (state) => views.push(tournament.viewFor(state, you)))
+  playBotTournament(count, seed, (state) => views.push(tournament.viewFor(state, you)), CARDS_ONLY)
   return views
 }
 const draw = (view: TournamentView, [width, height]: readonly [number, number] = SCREENS[0]) =>

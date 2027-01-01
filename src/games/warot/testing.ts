@@ -8,7 +8,7 @@ import { NO_MANA } from './mana'
 import { numbers } from './numbers'
 import { newTarot } from './picks'
 import { createGame, warot, type WarotAction } from './rules'
-import { STANDARD } from './settings'
+import { CARDS_ONLY, STANDARD } from './settings'
 import { withPlayer, type Goods, type Lane, type Mana, type Perk, type PerkId, type TarotId, type Tome, type WarotState } from './state'
 
 /** "QC" is the Queen of Cups, "10S" the 10 of Swords, "J1" the red Joker and "J2" the black one. */
@@ -59,7 +59,7 @@ export interface Side {
 }
 /** A game in the middle of a round, with exactly these cards. Seat 0 to play. Both have had a turn already. */
 export function table(you: Side, them: Side, seed = 5): WarotState {
-  const base = createGame(['You', 'Ash'], seed)
+  const base = createGame(['You', 'Ash'], seed, CARDS_ONLY)
   const players = [you, them].map(({ lanes = [], hand = [], deck = ['3C', '4C', '5C', '3C', '4C', '5C', '3C', '4C'], lost = [], tarots = [], perks = [], mana = {}, tower = null, marks = [] }, seat) => {
     let next = 0
     const held = (name: string): Held => ({ key: `${seat}-${next++}`, card: card(name) })

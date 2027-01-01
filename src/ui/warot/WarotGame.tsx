@@ -12,7 +12,7 @@ import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
 import { go, goBack, goOn as goOnTo, type Route, type WarotPage } from '../router'
 import { sitAlone } from '../table/people'
-import { placingTime, thinkingTime } from '../table/think'
+import { biddingTime, browsingTime, placingTime, thinkingTime } from '../table/think'
 import { tarotInfo } from './info'
 import { fetchArt } from './pieces/art'
 import { TarotCard } from './pieces/TarotCard'
@@ -118,11 +118,23 @@ function Bot({ state, view, isBusy, isCovered }: Rest & { state: WarotState; vie
   useEffect(() => {
     if (isCovered || isBusy || !warot.waitingFor(state).includes(RIVAL)) return
     // What you put down in the meantime does not make it think again.
-    if (thought.current.about !== about) thought.current = { about, at: performance.now() + (phase === 'playing' ? thinkingTime(warot.viewFor(state, RIVAL).actions.length / 30) : placingTime(isBeside)) }
+    if (thought.current.about !== about) thought.current = { about, at: performance.now() + timeFor(state, isBeside) }
     const timer = window.setTimeout(botMove, Math.max(0, thought.current.at - performance.now()))
     return () => window.clearTimeout(timer)
   }, [state, view, about, phase, isBeside, isCovered, isBusy])
   return null
+}
+
+function timeFor(state: WarotState, isBeside: boolean): number {
+  const { phase, auction, players } = state
+  if (phase === 'playing') return thinkingTime(warot.viewFor(state, RIVAL).actions.length / 30)
+  if (phase === 'between' && auction) {
+    if (auction.stage === 'bidding') return biddingTime(auction.laid)
+    if (auction.stage === 'viewing') return browsingTime()
+    // How it ended is for you to look at.
+    if (players[RIVAL].todo[0]?.type === 'settled') return 0
+  }
+  return placingTime(isBeside)
 }
 
 // ---------- In a room ----------

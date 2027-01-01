@@ -113,8 +113,10 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
     const found = await run<{ x: number; y: number; hit: string | null }>(`(async () => {
       const it = ${find}
       const at = () => { const { x, y, width, height } = it.getBoundingClientRect(); return [x + width / 2, y + height / 2] }
-      it.scrollIntoView({ block: 'nearest' })
       let now = at()
+      // Only if it has to: a hand of cards hangs over the edge of the screen on purpose.
+      if (now[0] < 0 || now[1] < 0 || now[0] > innerWidth || now[1] > innerHeight || it.closest('.setup-page')) it.scrollIntoView({ block: 'nearest' })
+      now = at()
       for (let i = 0, same = 0; i < 90 && same < 4; i++) {
         await new Promise(requestAnimationFrame)
         const next = at()
@@ -129,6 +131,8 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
   }
   return {
     run, until,
+    /** Turns the phone, or makes the window another size. */
+    size: (to: { width: number; height: number }) => send('Emulation.setDeviceMetricsOverride', { ...to, deviceScaleFactor: 1, mobile: isPhone }),
     go: (address: string) => send('Page.navigate', { url: address }),
     async open(address: string) {
       await send('Page.navigate', { url: address })

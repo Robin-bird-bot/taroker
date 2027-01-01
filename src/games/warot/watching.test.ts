@@ -27,8 +27,10 @@ export function leaksOf(state: WarotState): string[] {
     // Of somebody's choice only that they have one: `on` says the same for everybody then.
     const isAsked = pending?.type === 'choice' && view.pending?.type === 'choice' && view.pending.what === null
     // Somebody who is choosing already sees what they chose. Everybody else, how it was before.
+    // At an auction they know their own false bids, and the lowest bid for them alone.
+    const auction = theirs.auction && { ...theirs.auction, fakes: 0, lots: theirs.auction.lots.map((lot, i) => ({ ...lot, least: view.auction!.lots[i].least })) }
     const players = theirs.players.map((player, i) => (state.phase === 'between' && state.before ? { ...player, ...state.before[i] } : player))
-    return more(view, { ...theirs, players, pending: theirs.pending && { ...theirs.pending, ...(look && { seats: look.seats }), ...(isAsked && { on: 'mine' }) } }, `to ${seat}`)
+    return more(view, { ...theirs, players, auction, pending: theirs.pending && { ...theirs.pending, ...(look && { seats: look.seats }), ...(isAsked && { on: 'mine' }) } }, `to ${seat}`)
   })
   // The log line by line, because everyone has other lines left out of it.
   if (state.phase !== 'between') return JSON.stringify(log) === JSON.stringify(state.log.flatMap((entry) => logFor(entry, WATCHER) ?? [])) ? found : [...found, 'the log is another one']

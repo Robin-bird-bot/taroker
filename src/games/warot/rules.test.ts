@@ -4,11 +4,12 @@ import { ABILITIES } from './abilities'
 import { AFTER_TWO, fight, isNumber, strength } from './cards'
 import { PERKS } from './perks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
+import { CARDS_ONLY } from './settings'
 import { inPlay, type Lane, type WarotState } from './state'
 import { act, attack, card, everyCard, names, refuse, seen, table, use } from './testing'
 
 /** A new game in which both took the first Tarot they were offered. */
-const begin = (seed: number) => act(createGame(['You', 'Ash'], seed), { type: 'pick', seat: 0, option: 0 }, { type: 'pick', seat: 1, option: 0 })
+const begin = (seed: number) => act(createGame(['You', 'Ash'], seed, CARDS_ONLY), { type: 'pick', seat: 0, option: 0 }, { type: 'pick', seat: 1, option: 0 })
 /** Goes from the end of a round to the question who goes first: both take their first card and leave it at that. */
 const toFirst = (state: WarotState): WarotState => {
   let now = act(state, { type: 'nextRound' })
@@ -49,7 +50,7 @@ describe('a fight without anything special', () => {
 
 describe('a new game', () => {
   it('gives each player 30 of their own 54 cards, and a hand of 7 once both have a Tarot', () => {
-    const state = createGame(['You', 'Ash'], 3)
+    const state = createGame(['You', 'Ash'], 3, CARDS_ONLY)
     for (const seat of [0, 1]) {
       const cards = names(everyCard(state, seat))
       expect(cards).toHaveLength(30)

@@ -54,7 +54,7 @@ export const STANDARD: WarotSettings = { ...(Object.fromEntries(SETTING_KEYS.map
  * Parts of the game that are still being built. Nobody can play with them yet: whatever comes from a setup screen, a table
  * or a saved choice has them switched off. Tests and the balance test can have them on.
  */
-export const UNFINISHED: SettingKey[] = ['auc', 'spell', 'field']
+export const UNFINISHED: SettingKey[] = ['spell', 'field']
 export const isReady = (key: SettingKey) => !UNFINISHED.includes(key)
 const ready = (settings: WarotSettings): WarotSettings => ({ ...settings, ...Object.fromEntries(UNFINISHED.map((key) => [key, 0])) })
 /** As the game comes out of the box. */
@@ -74,9 +74,9 @@ export function readSettings(from: unknown): WarotSettings {
   })
 }
 
-/** Games from before there were settings are as they were then, without anything that came later. */
-const BEFORE: WarotSettings = { ...STANDARD, auc: 0, spell: 0, field: 0 }
-export const settingsOf = ({ settings }: Pick<WarotState, 'settings'>): WarotSettings => settings ?? BEFORE
+/** Only cards, Tarots and perks. Games from before there were settings are like this. Nothing that came later joins them. */
+export const CARDS_ONLY: WarotSettings = { ...STANDARD, auc: 0, spell: 0, field: 0 }
+export const settingsOf = ({ settings }: Pick<WarotState, 'settings'>): WarotSettings => settings ?? CARDS_ONLY
 
 // ---------- What is in the game ----------
 
@@ -107,5 +107,7 @@ export const packsIn = (settings: WarotSettings) =>
     if (pack.of === 'perk') return perksIn(settings).length > 0
     return pack.of !== 'tarot' || tarotsIn(settings).length > settings.most + 1
   })
+/** The packs there are by now, for the gallery and the setup screens. */
+export const KNOWN_PACKS = WAROT_PACKS.filter(({ of }) => of !== 'spell' || isReady('spell'))
 /** Whether everybody begins with a Tarot. */
 export const startsWithTarot = (settings: WarotSettings) => settings.first > 0 && tarotsIn(settings).length > 0

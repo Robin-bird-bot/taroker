@@ -11,6 +11,8 @@ const PICTURES = {
   bag: ['..XXX..', '.X...X.', 'XXXXXXX', 'XXX.XXX', 'XX.X.XX', 'XXX.XXX', 'XXXXXXX'],
   check: ['......X', '.....XX', 'X...XX.', 'XX.XX..', '.XXX...', '..X....'],
   swords: ['XX.....XX', 'XXX...XXX', '.XXX.XXX.', '..XXXXX..', '...XXX...', 'X.XXXXX.X', '.XXX.XXX.', '.XX...XX.', 'X..X.X..X'],
+  lens: ['.XXX....', 'X...X...', 'X...X...', 'X...X...', '.XXXX...', '....XX..', '.....XX.', '......X.'],
+  gaze: ['....XXXXX....', '..XX.....XX..', '.X...XXX...X.', 'X...XXXXX...X', '.X...XXX...X.', '..XX.....XX..', '....XXXXX....'],
   eye: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X..XXX..X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
 }

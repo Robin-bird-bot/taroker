@@ -2,13 +2,15 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import type { Game } from '../../data'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
-import { CARD_SETS, go, goBack, type CardSet } from '../router'
-import { exhibits, SET_NAMES, type Exhibit } from './exhibits'
+import { go, goBack, type CardSet } from '../router'
+import { exhibits, SET_NAMES, tabsOf, type Exhibit } from './exhibits'
 import { Night, PageBox, TINTS } from './Night'
 import './gallery.css'
 
 /** Every card of a game. It only shows them, and never changes a game. */
-export function Gallery({ game, set, cardId }: { game: Game; set: CardSet; cardId?: string }) {
+export function Gallery({ game, set: asked, cardId }: { game: Game; set: CardSet; cardId?: string }) {
+  const tabs = useMemo(() => tabsOf(game), [game])
+  const set = tabs.includes(asked) ? asked : tabs[0]
   const groups = useMemo(() => exhibits(game, set), [game, set])
   const all = groups.flatMap(({ cards }) => cards)
   const at = all.findIndex(({ id }) => id === cardId)
@@ -34,7 +36,7 @@ export function Gallery({ game, set, cardId }: { game: Game; set: CardSet; cardI
           <div className="gallery-behind" inert={open !== undefined}>
             <PageBox name="Gallery" color={TINTS[game]} className="gallery" onBack={() => goBack({ screen: 'game', game })}>
               <div className="gallery-tabs" role="tablist" aria-label="Kinds of cards">
-                {CARD_SETS[game].map((each) => (
+                {tabs.map((each) => (
                   <button
                     key={each}
                     role="tab"

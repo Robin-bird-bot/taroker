@@ -64,7 +64,8 @@ export function openAuction(before: WarotState, gap: number): WarotState {
   }
   next = { ...next, seed, auction, unsold: next.unsold?.slice(count) }
   while (next.auction!.lots.length < count) next = addLot(next)
-  return note(next, { type: 'auction' })
+  const held = (state: WarotState, seat: Seat) => goodsOf(state.players[seat]).spoils.length
+  return note(next, { type: 'auction', drew: seats.map((seat) => held(next, seat) - held(before, seat)) })
 }
 function addLot(state: WarotState, kind?: WareKind): WarotState {
   const [lot, next] = newLot(state, kind)

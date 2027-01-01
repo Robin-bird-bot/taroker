@@ -1,0 +1,58 @@
+/* What can be bid on: books, packs, War items, spoils and cards, as pictures of 100 x 140 pixels */
+.ware-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 140;
+  container-type: inline-size;
+}
+.ware-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ware-copies {
+  position: absolute;
+  right: -4cqw;
+  bottom: 3cqw;
+  padding: 4cqw 5cqw;
+  background: #0a0508;
+  box-shadow: 0 0 0 2cqw #ffd35a;
+  color: #fff6e6;
+  font: 400 max(17cqw, 8px) / 1 EditUndo, monospace;
+}
+/* How much is in it is a strip of its own, 19 pixels high */
+.ware-card > .pack-name {
+  top: 79.286%;
+  height: 13.571%;
+}
+:is(.spoil-card, .item-card) > span {
+  position: absolute;
+  left: 9cqw;
+  right: 9cqw;
+  top: 90cqw;
+  height: 41cqw;
+  display: grid;
+  place-content: center;
+  color: #fff2dc;
+  text-align: center;
+  text-wrap: balance;
+  font: max(8.4cqw, 6px) / 1.16 DotGothic, sans-serif;
+}
+.loose-cards > img { image-rendering: pixelated; }
+.loose-cards.of-2 > img {
+  width: 86%;
+  height: 86%;
+  rotate: -5deg;
+}
+.loose-cards.of-2 > img + img {
+  left: 14%;
+  top: 14%;
+  rotate: 4deg;
+}
+/* Tall cards take up the height of the others */
+.ware-tarot {
+  width: 75%;
+  margin: 0 auto;
+}

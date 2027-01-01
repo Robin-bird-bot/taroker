@@ -570,4 +570,22 @@ export const sound = safe({
     ;[1568, 2093].forEach((f, i) => tone(f, 0.24, { type: soft, v: 0.03, at: 0.06 + i * 0.05 }))
   },
   comet: () => hiss(0.25, { f: 5200, to: 900, v: 0.15, kind: band }),
+  /** Somebody's last gem. */
+  allIn: () => brass(110, 0.4, 0.3),
+  /** Nobody gets it. */
+  lose: () => {
+    tone(330, 0.18, { type: soft, v: 0.15 })
+    tone(247, 0.34, { type: soft, v: 0.15, at: 0.12 })
+  },
+  /** A candle lights up. */
+  kindling: () => {
+    for (let i = 0; i < 3; i++) hiss(0.035, { f: 4200 + Math.random() * 2600, v: 0.05, at: i * 0.028, kind: band })
+    tone(1500 + Math.random() * 900, 0.05, { v: 0.009, to: 420 })
+  },
+  /** A brass bell that is struck hard, with a long hum. */
+  bell: () => {
+    for (const [f, length, v] of [[587, 1.9, 0.17], [1174, 1.3, 0.1], [1409, 1.1, 0.09], [1762, 0.8, 0.07], [2371, 0.6, 0.05], [3170, 0.35, 0.04]]) tone(f, length, { type: 'sine', v, to: f * 0.997 })
+    tone(293, 1.6, { type: soft, v: 0.09 })
+    hiss(0.05, { f: 6500, to: 2500, v: 0.2 })
+  },
 })

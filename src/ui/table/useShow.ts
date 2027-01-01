@@ -16,9 +16,9 @@ export type Play<View> = (from: View, to: View, set: (view: View) => void) => Pr
  * What the table shows, which can lag a little behind the game while something is being played out.
  * `busy` is true until the table has caught up. A show that is cut short simply ends on the newest view.
  * `before` is how a table that has just been set up looks at first, if that is not the newest view, and `isNothing`
- * whether there is nothing to show between two views.
+ * whether there is nothing to show between two views. What comes at an `isStop` is never jumped over.
  */
-export function useShow<View>(latest: View, play: Play<View>, { before, isNothing }: { before?: () => View | null; isNothing?: (from: View, to: View) => boolean } = {}): { view: View; busy: boolean } {
+export function useShow<View>(latest: View, play: Play<View>, { before, isNothing, isStop }: { before?: () => View | null; isNothing?: (from: View, to: View) => boolean; isStop?: (from: View, to: View) => boolean } = {}): { view: View; busy: boolean } {
   /** What is on the table, and the newest view it has caught up with. */
   const [shown, setShown] = useState(() => {
     const first = before?.() ?? latest
@@ -40,11 +40,16 @@ export function useShow<View>(latest: View, play: Play<View>, { before, isNothin
     await Promise.resolve()
     while (alive.current && queue.current.length > 0) {
       // In a room others can be faster than what is shown here. A little behind, it goes faster. Far behind, it jumps.
-      if (queue.current.length > FAR) {
-        from = queue.current.at(-1)!
-        queue.current = []
-        show(from, from)
-        continue
+      const waiting = queue.current
+      if (waiting.length > FAR) {
+        const stop = isStop ? waiting.findIndex((to, i) => isStop(waiting[i - 1] ?? from, to)) : -1
+        if (stop !== 0) {
+          const next = stop < 0 ? waiting.length : stop
+          from = waiting[next - 1]
+          queue.current = waiting.slice(next)
+          show(from, from)
+          continue
+        }
       }
       const to = queue.current.shift()!
       hurry(queue.current.length > 0)

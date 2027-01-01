@@ -12,11 +12,14 @@ import { ring } from '../../feel/particles'
 import { begin, dress, frames, level, move, nap, settle, soft } from '../../feel/run'
 import { inSecret, secret, sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
+import { musicOfAuction } from '../../feel/music'
+import { COLORS, personAt } from '../../table/people'
 import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
 import { flip, fly } from './clash'
 import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
 import { whoBegins } from './coin'
+import { loot } from './loot'
 import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
 import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
@@ -203,8 +206,17 @@ async function startOfTurn(t: Telling, news: LogEntry[]): Promise<boolean> {
 
 // ---------- Between rounds ----------
 
+const colorAt = (seat: number) => COLORS[personAt(seat).color]
+
 async function betweenRounds(t: Telling, news: LogEntry[]) {
-  const { to, sideOf } = t
+  const { from, to, sideOf } = t
+  if (news.some(({ type }) => type === 'paid')) musicOfAuction('ready')
+  for (const entry of news) {
+    if (entry.type !== 'paid' || entry.seat !== to.you || to.watching) continue
+    t.show({ ...to, step: null, say: '' })
+    const known = (gems: (number | null)[]) => gems.filter((gem) => gem !== null)
+    await loot({ won: known(entry.won), lost: known(entry.lost) }, from.goods.gems.length, colorAt(to.you))
+  }
   for (const entry of news) {
     const isCard = entry.type === 'tookBack' || (entry.type === 'judged' && entry.card !== null)
     // You are still choosing something yourself, and it stays on the screen. There it says what happened.

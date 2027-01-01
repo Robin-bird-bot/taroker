@@ -7,9 +7,11 @@ import { manaHeld } from './mana'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { createGame, legalActions, warot } from './rules'
-import { KNOWN_PERKS, KNOWN_TAROTS, NORMAL } from './settings'
+import { CARDS_ONLY, perksIn, tarotsIn } from './settings'
 import { withPlayer, type WarotState } from './state'
 import { everyCard } from './testing'
+
+const [TAROTS, PERKS] = [tarotsIn(CARDS_ONLY), perksIn(CARDS_ONLY)]
 
 /** Something the other player did that this one is never told about: only mana goes down. */
 const isUntold = (entry: LogEntry, you: number) => 'seat' in entry && entry.seat !== you && (entry.type === 'armed' || (entry.type === 'perk' && entry.perk?.id === 'mighty'))
@@ -82,15 +84,15 @@ export function otherwise(state: WarotState, you: number): WarotState {
 
 /** A game where both have three Tarots from the start, with a perk in every slot, so that many of them meet. */
 export function fullStart(seed: number): WarotState {
-  let state = createGame(['Bot 1', 'Bot 2'], seed)
+  let state = createGame(['Bot 1', 'Bot 2'], seed, CARDS_ONLY)
   for (const seat of [0, 1]) {
-    const [ids, next] = shuffle(KNOWN_TAROTS, state.seed)
+    const [ids, next] = shuffle(TAROTS, state.seed)
     state = { ...state, seed: next }
-    const tarots = ids.slice(0, NORMAL.most).map(newTarot)
+    const tarots = ids.slice(0, CARDS_ONLY.most).map(newTarot)
     const taken = new Set<string>()
     for (const { id, perks } of tarots) {
       perks.forEach((_, slot) => {
-        const [able, after] = shuffle(KNOWN_PERKS.filter((perk) => fits(perk, id, slot) && ranksFor(perk).some((rank) => !taken.has(rank))), state.seed)
+        const [able, after] = shuffle(PERKS.filter((perk) => fits(perk, id, slot) && ranksFor(perk).some((rank) => !taken.has(rank))), state.seed)
         if (able.length === 0) return
         const [ranks, last] = shuffle(ranksFor(able[0]).filter((rank) => !taken.has(rank)), after)
         perks[slot] = { key: `perk-${state.made}`, id: able[0], ranks: ranks.slice(0, 2) }
@@ -114,7 +116,7 @@ const doneIn = (log: LogEntry[]) =>
     return [entry.how, entry.shield && 'shield hit', entry.mine && 'mine exploded', entry.scout && 'scout lived', entry.kamikaze && 'kamikaze', entry.why === 'missed' && 'missed', entry.why === 'cautious' && 'cautious', entry.lost.some(({ back }) => back) && 'came back', entry.lost.some(({ instead }) => instead !== undefined) && 'lamb died'].filter((what) => typeof what === 'string')
   })
 const EVERYTHING = [
-  ...KNOWN_TAROTS, ...KNOWN_PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
+  ...TAROTS, ...PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
   'attack', 'justice', 'lash-out', 'ranged', 'counter', 'shield hit', 'mine exploded', 'scout lived', 'came back', 'lamb died',
   'bomb', 'turnedBack', 'kamikaze', 'missed', 'cautious',
   ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'intel', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
@@ -132,12 +134,12 @@ export function checkGames(from: number, to: number) {
     // Every other game starts with perks everywhere.
     const isFull = i % 2 === 1
     const game = playBotGame(i * 7919, (state) => {
-      for (const { mana } of state.players) if (Math.min(...Object.values(mana)) < 0 || manaHeld(mana) > NORMAL.mana) throw new Error(`Wrong mana: ${JSON.stringify(mana)}`)
+      for (const { mana } of state.players) if (Math.min(...Object.values(mana)) < 0 || manaHeld(mana) > CARDS_ONLY.mana) throw new Error(`Wrong mana: ${JSON.stringify(mana)}`)
       for (const entry of state.log.slice(read)) if (entry.type === 'fight') checkNumbers(entry)
       read = state.log.length
       for (const seat of [0, 1]) {
         const keys = everyCard(state, seat).map(({ key }) => key)
-        if (keys.length !== NORMAL.deck || new Set(keys).size !== NORMAL.deck) throw new Error(`Player ${seat} has ${keys.length} cards`)
+        if (keys.length !== CARDS_ONLY.deck || new Set(keys).size !== CARDS_ONLY.deck) throw new Error(`Player ${seat} has ${keys.length} cards`)
         // A 2 that was used is only something else while the round goes on.
         const { deck, lost } = state.players[seat]
         if ((state.phase === 'playing' ? [...deck, ...lost] : everyCard(state, seat)).some(({ marks }) => marks?.two)) throw new Error('A 2 did not turn back')
@@ -151,7 +153,7 @@ export function checkGames(from: number, to: number) {
         checkLog(state, view.log, you)
         if (!shows(state, you) && view.step?.type !== 'judge') expect(JSON.stringify(warot.viewFor(otherwise(state, you), you))).toBe(JSON.stringify(view))
       }
-    }, isFull ? fullStart(i) : undefined)
+    }, isFull ? fullStart(i) : createGame(['Bot 1', 'Bot 2'], i * 7919, CARDS_ONLY))
     expect(game.phase).toBe('gameOver')
     for (const what of doneIn(game.log)) used.add(what)
     if (isFull) continue

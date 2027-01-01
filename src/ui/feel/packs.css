@@ -1,0 +1,30 @@
+/* A pack of foil that is torn open. Yours is in the middle of the screen, those of the others are small, beside them. */
+.pack-open,
+.pack-small { position: absolute; inset: 0; z-index: 40; touch-action: none; }
+.pack-small { pointer-events: none; }
+.pack-small > * { position: absolute; }
+.pack-dark { position: absolute; inset: 0; background: #05030ad9; }
+.auc-screen .pack-whole { position: absolute; z-index: 2; padding: 0; background: none; outline: 0; touch-action: none; }
+/* The pack is 100 x 140 pixels of a picture of 150 x 196 */
+.pack-foil { position: absolute; left: -25%; top: -32.857%; width: 150%; height: 140%; image-rendering: pixelated; pointer-events: none; }
+.pack-whole.is-waiting { animation: pack-wobble 1.5s 0.5s steps(12) infinite; }
+@keyframes pack-wobble {
+  0%, 62%, 100% { transform: none; }
+  68%, 80% { transform: rotate(-2.4deg) scale(1.02); }
+  74%, 86% { transform: rotate(2.4deg) scale(1.02); }
+}
+.auc-screen .pack-card { position: absolute; padding: 0; background: none; filter: drop-shadow(0 calc(0.8 * var(--u)) 0 #000a); outline: 0; }
+.pack-card > img { width: 100%; }
+.pack-card .ware-tarot { width: 100%; }
+.pack-card.can-pick { transition: translate 0.12s steps(4); }
+.auc-screen .pack-card.can-pick:not(.is-on) { filter: drop-shadow(0 calc(0.8 * var(--u)) 0 #000a) brightness(0.82); }
+.pack-card.is-on { translate: 0 calc(-2 * var(--u)); }
+.pack-card:is(.is-on, :focus-visible)::after { content: ''; position: absolute; inset: calc(-0.7 * var(--u)); box-shadow: 0 0 0 calc(0.6 * var(--u)) #ffd35a; pointer-events: none; }
+.auc-screen .pack-keep { position: absolute; z-index: 6; left: 50%; bottom: calc(5 * var(--u)); translate: -50% 0; }
+.sideways.auc-screen .pack-keep { left: auto; right: calc(3 * var(--u)); bottom: calc(2.4 * var(--u)); translate: none; }
+.sideways .pack-words { left: 41%; width: 66%; gap: calc(0.6 * var(--u)); }
+.sideways .pack-words > b { font-size: calc(3 * var(--u)); }
+.sideways .pack-words > span { font-size: max(calc(2.1 * var(--u)), var(--f)); }
+.pack-words { position: absolute; z-index: 5; left: 50%; translate: -50% 0; width: 92%; pointer-events: none; }
+.upright.auc-screen .pack-keep { bottom: calc(9 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .pack-whole.is-waiting { animation: none; } }

@@ -469,6 +469,22 @@
   text-overflow: ellipsis;
 }
 .setup.upright .setup-perks { grid-template-columns: 1fr 1fr; }
+.setup-cards.wares { grid-template-columns: repeat(auto-fill, minmax(calc(9.4 * var(--u)), 1fr)); }
+/* What each gem is worth */
+.setup-gems {
+  display: flex;
+  justify-content: center;
+  gap: calc(4 * var(--u));
+  padding: calc(0.6 * var(--u)) 0;
+}
+.setup-gems span {
+  display: flex;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  font: calc(2.2 * var(--f)) / 1 EditUndo, monospace;
+}
+.setup-gems .auc-gem { width: calc(4 * var(--u)); height: auto; }
+.setup-thing .auc-gem { width: 100%; height: auto; }
 /* A small picture in a window, such as a slot */
 .setup-thing {
   display: block;

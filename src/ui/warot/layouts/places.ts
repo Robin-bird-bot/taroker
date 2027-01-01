@@ -55,6 +55,9 @@ const WATCHED: Record<Shape, Partial<Sizes>> = {
   upright: { top: 17, bottom: 19.5, side: 1.2, pitch: 15.6, above: 2.4, below: 2.4, card: 13.4, between: 5 },
 }
 
+/** How far the table's edges are from those of the screen, for something else that lies on it. */
+export const edgesOf = (shape: Shape): Pick<Sizes, 'top' | 'bottom' | 'side'> => SIZES[shape]
+
 export interface Box {
   left: number
   top: number

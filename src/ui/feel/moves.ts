@@ -11,16 +11,18 @@ export const TILT = 40
 
 // ---------- The table ----------
 
-/** Shakes the whole table for a moment. */
-export function shake(power: number) {
-  if (level() < 2 || isSkipping()) return
+const shaken = new Set<HTMLElement>()
+/** Shakes the whole table for a moment, or what lies over it. */
+export function shake(power: number, table = stage.element) {
+  if (level() < 2 || isSkipping() || !table) return
+  shaken.add(table)
   const going = alive()
   let left = 9
   let now = power
   const again = () => {
-    const table = stage.element
-    if (!table || !going()) return
+    if (!going()) return
     if (left-- <= 0) {
+      shaken.delete(table)
       table.style.translate = ''
       return
     }
@@ -32,7 +34,8 @@ export function shake(power: number) {
   again()
 }
 onStop(() => {
-  if (stage.element) stage.element.style.translate = ''
+  for (const table of shaken) table.style.translate = ''
+  shaken.clear()
 })
 
 /** A side of the screen flashes red: the bottom when you lose something, the top for the player across the table. */

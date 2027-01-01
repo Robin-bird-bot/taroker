@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TAROTS as TEXTS } from '../../data'
 import { addMana, manaHeld } from './mana'
 import { createGame, legalActions, warot } from './rules'
-import { NORMAL } from './settings'
+import { CARDS_ONLY, NORMAL } from './settings'
 import { TAROT_IDS, type TarotId, type WarotState } from './state'
 import { TAROTS } from './tarots'
 import { act, attack, card, lanesOf, lastFight, names, pair, pass, refuse, seen, table, use, useTarot, type Side } from './testing'
@@ -12,7 +12,7 @@ const mana = (state: WarotState, seat = 0) => state.players[seat].mana
 const RED2 = { red: 2, blue: 0, white: 0 }
 /** The start of a round for a player with these Tarots. */
 const round = (tarots: TarotId[], seed = 5) => {
-  const game = createGame(['You', 'Ash'], seed)
+  const game = createGame(['You', 'Ash'], seed, CARDS_ONLY)
   const players = game.players.map((player, seat) => ({ ...player, tarots: seat === 0 ? tarots.map((id) => ({ id, perks: [] })) : [], todo: seat === 0 ? [] : player.todo }))
   return act({ ...game, players }, { type: 'pick', seat: 1, option: 0 })
 }

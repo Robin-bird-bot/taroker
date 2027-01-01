@@ -6,7 +6,7 @@ import { isRoomId } from '../online/messages'
 /** The tabs of each game's gallery. */
 export const CARD_SETS = {
   taroker: ['tarots', 'burdens', 'rituals', 'constellations', 'playing'],
-  warot: ['tarots', 'perks', 'playing'],
+  warot: ['tarots', 'perks', 'spells', 'items', 'spoils', 'packs', 'playing'],
 } as const
 export type CardSet = (typeof CARD_SETS)[Game][number]
 export const SETUP_PAGES = { taroker: ['players', 'rules', 'tarots', 'rituals', 'sky'], warot: ['rules', 'tarots', 'perks', 'spells', 'auction', 'fields'] } as const

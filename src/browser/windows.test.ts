@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { GAMES, type Game } from '../data'
-import { CARD_SETS, SETUP_PAGES } from '../ui/router'
+import { tabsOf } from '../ui/door/exhibits'
+import { SETUP_PAGES } from '../ui/router'
 import { openChrome, serveBuilt, type Chrome, type Size, type Tab } from './chrome.testing'
 
 /* Every window of the main menus in the built game and a real browser: open it, press something, scroll, and go back. In
@@ -34,10 +35,12 @@ async function scrolls(tab: Tab, selector: string) {
 
 async function gallery(tab: Tab, game: Game) {
   await tab.press(inMenu('Gallery'))
-  for (const [i, set] of CARD_SETS[game].entries()) {
+  for (const [i, set] of tabsOf(game).entries()) {
     await tab.press(`.gallery-tabs button:nth-child(${i + 1})`)
     await at(tab, `#/cards/${game}/${set}`)
-    expect(await scrolls(tab, '.gallery-page'), `${set} is longer than the window`).toBeGreaterThan(0)
+    const room = await scrolls(tab, '.gallery-page')
+    // A few dozen cards fit at once.
+    if (!['spoils', 'packs'].includes(set)) expect(room, `${set} is longer than the window`).toBeGreaterThan(0)
   }
   await tab.press('.gallery-card')
   await tab.until(`document.querySelector('.up-close')`)

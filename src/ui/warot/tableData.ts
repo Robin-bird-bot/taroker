@@ -147,6 +147,8 @@ export interface ArrangeInfo {
   mustDelete: boolean
   /** One more Tarot can be kept. */
   hasRoom: boolean
+  /** Nothing more than taking a card: perks go on Tarots later. */
+  onlyTake?: boolean
   /** How many cards of each rank you still have, Ace to King. Null before the first round, when nobody has lost any. */
   left: number[] | null
   /** What the other player did to you meanwhile. */
@@ -495,10 +497,11 @@ function sentCard(view: WarotScene, shown: Shown[]): TableLane | null {
 
 const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, item: asItem(card), name: cardName(asItem(card)) }))
 
-function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
+/** What is on the screen for this step. Null for what has none of its own here, such as an auction. */
+export function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
   switch (step.type) {
     case 'pick':
-      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, left: null, news: null }
+      return { type: 'arrange', title: step.free ? 'Choose one' : 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, onlyTake: true, left: step.left ?? null, news: step.free ? judgement(view) : null }
     case 'takeBack': {
       const strong = (held: Held) => ('rank' in held.card ? ORDER.indexOf(held.card.rank) : -1)
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
@@ -571,7 +574,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   if (view.watching) return say(watched(view))
   if (phase === 'between') {
     if (step?.type === 'first') return say('Who goes first?', { answers: [{ id: 'you', label: 'You' }, { id: 'them', label: rival }], isWhoFirst: true })
-    return say(!step && isChoosing(view, 1 - you) ? `${rival} is choosing` : '')
+    return say((!step || step.type === 'auction') && isChoosing(view, 1 - you) ? `${rival} is choosing` : '')
   }
   const isMine = pending && 'seat' in pending ? pending.seat === you : pending?.type === 'look' && pending.seats.includes(you)
   switch (pending?.type) {

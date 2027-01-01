@@ -139,7 +139,8 @@ export type LogEntry =
   | { type: 'handed'; seat: Seat; to: Seat; cards: (PlayingCard | null)[] }
   /** Gems for the rounds somebody won, and for the others. Null for a gem of somebody else. */
   | { type: 'paid'; seat: Seat; won: (number | null)[]; lost: (number | null)[] }
-  | { type: 'auction' }
+  /** `drew`: how many spoils everybody got. */
+  | { type: 'auction'; drew?: number[] }
   | { type: 'spoil'; seat: Seat; spoil: string; ware?: Ware; kind?: WareKind }
   | { type: 'lot'; ware: Ware; how: 'won' | 'tied' | 'gone'; winner: Seat | null; total: number }
   /** What somebody kept from a pack. Nobody else learns what it was. */

@@ -99,12 +99,13 @@ function check(state: WarotState, settings: WarotSettings) {
   })
 }
 describe.each(UNUSUAL)('games with %s', (_, settings) => {
-  it('end, and hold to it', () => {
+  it('end, and hold to it, without an auction that brings more cards', () => {
     const before = JSON.stringify(settings)
     for (let seed = 1; seed <= 12; seed++) {
-      const end = playBotGame(seed * 31, (state) => check(state, settings), createGame(['A', 'B'], seed * 31, settings))
+      const end = playBotGame(seed * 31, (state) => check(state, settings), createGame(['A', 'B'], seed * 31, { ...settings, auc: 0, spell: 0, field: 0 }))
       expect(end.phase).toBe('gameOver')
     }
+    // With everything there is.
     for (const players of [3, 4]) expect(playBotTournament(players, players * 7, undefined, settings).phase).toBe('over')
     expect(JSON.stringify(settings)).toBe(before)
   })

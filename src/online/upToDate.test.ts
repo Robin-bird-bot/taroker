@@ -7,7 +7,7 @@ import { upToDate } from './upToDate'
 
 /** A game for two, right after its first round. */
 function between(): Hub {
-  const hub = new Hub('warot', 5)
+  const hub = new Hub('warot', 5, { auc: 0 })
   hub.join('one', { character: 1 }, warotBrain(1))
   hub.say(hub.devices[0], { type: 'start' })
   const hasOffers = () => (hub.room!.play!.state as WarotState).players.some(({ todo }) => todo[0]?.type === 'arrange' && todo[0].options)
@@ -36,7 +36,7 @@ it('brings a game that an older version has stored into the form of today', () =
   expect(upToDate(old)).toEqual({ ...room, play: { ...room.play, movedAt: [123, 123] } })
 })
 it('gives a tournament of 30 December its losses, and whoever rested then waits out that round', () => {
-  const hub = new Hub('warot', 7)
+  const hub = new Hub('warot', 7, { auc: 0 })
   for (let i = 0; i < 3; i++) hub.join(`P${i}`, {}, warotBrain(i))
   hub.say(hub.devices[0], { type: 'start' })
   for (const device of hub.devices) hub.say(device, { type: 'action', number: device.number, action: device.brain(device.view!) })

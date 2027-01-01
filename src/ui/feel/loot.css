@@ -1,0 +1,11 @@
+/* The gems you get on the day of an auction: a bag or a chest on the table, and your pouch below it. */
+.loot { position: fixed; inset: 0; z-index: 62; overflow: hidden; font-family: EditUndo, monospace; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.loot-dark { position: absolute; inset: 0; background: #05030a9c; }
+.loot-box { position: absolute; transform-origin: 50% 100%; }
+.loot-box > img { display: block; width: 100%; height: 100%; }
+.loot-gem { position: absolute; z-index: 3; }
+.loot-gem > img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.loot-gem > b { position: absolute; left: 0; right: 0; top: 104%; font-weight: 400; line-height: 1; text-align: center; text-shadow: 0 0.12em 0 #05030a; }
+.loot-purse { position: absolute; left: 50%; bottom: 0.5em; translate: -50% 0; display: flex; align-items: center; gap: 0.25em; color: #fff6e6; line-height: 1; }
+.loot-purse > b { font-weight: 400; }
+.loot-purse > .auc-pouch { width: 1.6em; height: 1.6em; }

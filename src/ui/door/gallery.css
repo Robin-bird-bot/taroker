@@ -45,7 +45,8 @@
 .sideways .gallery-cards { --across: 6; }
 .sideways .of-rituals .gallery-cards { --across: 9; }
 .sideways .of-playing .gallery-cards { --across: 10; }
-.sideways .of-perks .gallery-cards { --across: 7; }
+.sideways :is(.of-perks, .of-spells, .of-items, .of-spoils, .of-packs) .gallery-cards { --across: 7; }
+.computer :is(.of-spells, .of-items, .of-spoils, .of-packs) .gallery-cards { --across: 8; }
 .upright .gallery-cards { --across: 3; }
 .upright .of-rituals .gallery-cards { --across: 4; }
 .upright .of-playing .gallery-cards { --across: 5; }

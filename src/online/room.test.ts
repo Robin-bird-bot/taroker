@@ -459,11 +459,11 @@ describe('the settings of a table of Warot', () => {
   it('are changed by the host alone, before the game, and it is played with them', () => {
     const hub = new Hub('warot', 3, { deck: 20 })
     const [host, guest] = [0, 1].map((i) => hub.join(`P${i}`, {}, warotBrain(i)))
-    expect(guest.room).toMatchObject({ settings: { deck: 20, hand: 7, auc: 0 } })
+    expect(guest.room).toMatchObject({ settings: { deck: 20, hand: 7, auc: 1, field: 0 } })
     hub.say(guest, { type: 'settings', settings: { deck: 50 } })
     expect(guest.room).toMatchObject({ settings: { deck: 20 } })
-    hub.say(host, { type: 'settings', settings: { deck: 24, hand: 5, auc: 1, off: { tarots: ['moon'] } } })
-    expect(guest.room).toMatchObject({ settings: { deck: 24, hand: 5, auc: 0, off: { tarots: ['moon'] } } })
+    hub.say(host, { type: 'settings', settings: { deck: 24, hand: 5, auc: 0, field: 1, off: { tarots: ['moon'] } } })
+    expect(guest.room).toMatchObject({ settings: { deck: 24, hand: 5, auc: 0, field: 0, off: { tarots: ['moon'] } } })
     hub.say(host, { type: 'start' })
     const state = hub.room!.play!.state as WarotState
     expect(state.settings).toMatchObject({ deck: 24, hand: 5 })
@@ -503,8 +503,8 @@ describe('head to head in Warot', () => {
   const ready = (device: Device) => device.room!.ready
   const sayReady = (hub: Hub, device: Device, number = device.number) => hub.say(device, { type: 'ready', number })
   /** The game has begun, and the two stand across from each other. */
-  function meeting(people = 2) {
-    const hub = new Hub('warot', 5)
+  function meeting(people = 2, settings = {}) {
+    const hub = new Hub('warot', 5, settings)
     const devices = Array.from({ length: people }, (_, i) => hub.join(`P${i}`, {}, warotBrain(i)))
     hub.say(devices[0], { type: 'start' })
     return [hub, ...devices] as const
@@ -555,7 +555,8 @@ describe('head to head in Warot', () => {
     expect(ready(one)).toBeNull()
   })
   it('after a round nobody waits before they are ready, also with a slow connection', () => {
-    const [hub, one, two] = meeting()
+    // An auction is the one thing they do together.
+    const [hub, one, two] = meeting(2, { auc: 0 })
     for (const device of [one, two]) sayReady(hub, device)
     untilRoundEnd(hub, [one, two])
     for (const device of [one, two]) sayReady(hub, device)
