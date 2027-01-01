@@ -294,7 +294,7 @@ export function endRound(state: TarokerState): TarokerState {
     ),
   )
   waiting.sort((a, b) => a.order - b.order)
-  return later(state, ...waiting.map(({ at }) => ({ do: 'lateTarot' as const, at })), { do: 'judge' }, { do: 'askAtEnd' })
+  return later(state, ...waiting.map(({ at }) => ({ do: 'lateTarot' as const, at })), { do: 'feast' }, { do: 'judge' }, { do: 'askAtEnd' })
 }
 /** If there will be another round, some Rituals still ask something. */
 export function askAtEnd(state: TarokerState): TarokerState {

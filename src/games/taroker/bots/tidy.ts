@@ -8,8 +8,8 @@ import type { TarokerView } from '../view'
 import { cardWorth } from './judge'
 
 /*
- * How a bot keeps its cards in order. Infection reaches the cards beside a sick one, and Sanguine cards feed on each
- * other and drain the rest. So the thirsty ones lie together at one end, the sick ones beside them, and between those
+ * How a bot keeps its cards in order. Infection reaches the cards beside a sick one, and Sanguine cards drain those
+ * of other suits beside them. So the thirsty ones lie together at one end, the sick ones beside them, and between those
  * and the healthy cards lies whatever is worth the least.
  */
 

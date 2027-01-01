@@ -114,8 +114,16 @@ describe('what Burdens did to a card', () => {
   })
   it('Sanguine cards are those of the suit, for as long as the Burden lasts', () => {
     const owner = { burdens: [{ id: 'corrupted' as const, stacks: 3, suit: 'cups' as const }], active: [] }
-    expect(lookOf(cards('9c')[0], owner, true)).toMatchObject({ layers: ['corrupted'], chip: '+1', why: [{ text: 'Every turn, cards next to it get +1 if they are Cups, and -3 if not. They keep it.' }] })
+    expect(lookOf(cards('9c')[0], owner, true)).toMatchObject({ layers: ['corrupted'], chip: '', why: [{ text: 'Every turn, cards next to it lose 3, unless they are Cups.' }] })
     expect(look('9s', { bled: 3 }, owner)).toMatchObject({ layers: [], chip: '-3' })
+  })
+  it('a played hand shows which cards were Sanguine when they were played, and when they have fed', () => {
+    const owner = { burdens: [{ id: 'corrupted' as const, stacks: 2, suit: 'cups' as const }], active: [] }
+    const lying = (marks?: TableCard['marks']) => lookOf({ ...cards('9c')[0], ...(marks && { marks }) }, owner, false)
+    expect(lying()).toBeUndefined()
+    expect(lying({ thirst: 1 })).toMatchObject({ layers: ['corrupted'], why: [{ text: 'Next turn, cards next to it lose 2 once, unless they are Cups.' }] })
+    expect(lying({ thirst: 2 })).toMatchObject({ layers: ['corrupted'], isDocile: true, why: [{ text: 'It has fed, and does nothing more.' }] })
+    expect(renderToStaticMarkup(<OnCard look={lying({ thirst: 2 })} />)).toContain('is-docile')
   })
   it('Relic of Protection stops the losses, and the window says so', () => {
     const safe = { burdens: [], active: [{ id: 70 }] }

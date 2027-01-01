@@ -1,5 +1,5 @@
 import { firstAble, leftOf, type Seat } from '../../engine/turns'
-import { goBlind, openEyes, strikeAll } from './burdens'
+import { feast, goBlind, openEyes, strikeAll } from './burdens'
 import { keyOf, nameOf, type TableCard } from './cards'
 import { constellation } from './constellations'
 import { drawCards, dropCards, handSizeOf, worksFor } from './drawing'
@@ -43,7 +43,9 @@ export type Task =
   /** They saw this many cards more than they may keep, on top of those they had. */
   | { do: 'sift'; seat: Seat; had: string[]; count: number }
   | { do: 'nextTurn'; seat: Seat }
-  /** The last turn is over. Some Rituals still ask something. */
+  /** The last turn is over. The Sanguine cards in the hands on the table have their bite, if they have not had it yet. */
+  | { do: 'feast' }
+  /** Some Rituals still ask something at the end of the round. */
   | { do: 'askAtEnd' }
   /** The Constellation adds to the scores, now that they are final. */
   | { do: 'judge' }
@@ -84,6 +86,8 @@ function run(state: TarokerState, task: Task): TarokerState {
       return skyDrew(state, task.seat)
     case 'sift':
       return sift(state, task)
+    case 'feast':
+      return turnOrder(state).reduce(feast, state)
     case 'judge': {
       const { judges } = constellation(state.constellation)
       return judges ? turnOrder(state).reduce((next, seat) => judges(next, seat), state) : state

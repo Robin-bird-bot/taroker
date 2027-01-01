@@ -6,7 +6,8 @@ import type { Burden, TarokerState } from '../state'
 import { act, backToMe, burden, cards, choose, give, hold, marked, missing, newRound, refusal, start, table, totals, withRituals } from '../testing'
 import { discardAction, playAction, taroker } from '../rules'
 import { THEMES, type Theme } from '../themes'
-import { burdenOf, chanceOf, drainOf, goBlind, openEyes, spreadOf, strikeAll } from '.'
+import { goOn } from '../tasks'
+import { burdenOf, chanceOf, drainOf, feast, goBlind, openEyes, spreadOf, strikeAll } from '.'
 import { cure, owe, receive } from './stacks'
 
 const HAND = 'Ks 9c 9s 4p 2w 7w Jc'
@@ -103,11 +104,12 @@ describe('Infected', () => {
 
 describe('Sanguine', () => {
   const thirst = (stacks: number): Burden => ({ id: 'corrupted', stacks, suit: 'cups' })
-  it('feeds its own suit beside it and takes from the others, by the order of the hand', () => {
-    //                       9c feeds 7c and is fed by it; the King loses 3 to the 9 and the 2 loses 3 to the 7
+  it('takes from cards of other suits beside it, by the order of the hand, and gives nothing', () => {
+    //                       The King loses 3 to the 9 and the 2 loses 3 to the 7. The two Cups do nothing to each other.
     const state = struck(cards('Ks 9c 7c 2w 4p'), [thirst(3)])
-    expect(held(state).map(({ marks }) => marks)).toEqual([{ bled: 3 }, { fed: 1 }, { fed: 1 }, { bled: 3 }, undefined])
+    expect(held(state).map(({ marks }) => marks)).toEqual([{ bled: 3 }, undefined, undefined, { bled: 3 }, undefined])
   })
+  it('takes from a Joker beside it too', () => expect(held(struck(cards('9c *'), [thirst(2)])).map(({ marks }) => marks)).toEqual([undefined, { bled: 2 }]))
   it.each([[1, 1], [3, 3], [5, 5], [7, 5]])('with %i stacks a card between two of them loses twice %i', (stacks, loss) => {
     expect(held(struck(cards('9c Ks 7c'), [thirst(stacks)]))[1].marks).toEqual({ bled: 2 * loss })
   })
@@ -115,8 +117,50 @@ describe('Sanguine', () => {
     const once = struck(cards('9c Ks'), [thirst(1)])
     expect(held(strikeAll(once, 0))[1].marks).toEqual({ bled: 2 })
   })
-  it('makes every card of the suit worth 1 more, on the table too', () => {
-    expect(totals(burden(table(start(2), 0, '9c 9s'), 0, thirst(2)), 0)).toEqual([19])
+  it('makes no card worth more, in the hand or on the table', () => {
+    expect(totals(burden(table(start(2), 0, '9c 9s'), 0, thirst(2)), 0)).toEqual([totals(table(start(2), 0, '9c 9s'), 0)[0]])
+  })
+
+  /** Plays this hand with the Burden, and lets the other one play too, so that it is the first player's turn again. */
+  const played = (text: string, stacks: number, more = '') => {
+    const state = act({ ...hold(burden(start(2), 0, thirst(stacks)), 0, `${text} ${more}`), turn: 0 }, playAction(0, cards(text)))
+    return state
+  }
+  const lying = ({ players }: TarokerState) => players[0].played.at(-1)!.cards.map(({ card }) => card.marks)
+  const around = (state: TarokerState) => act(state, { type: 'play', seat: 1, cards: [state.players[1].hand[0]].map(keyOf) })
+  it('bites once in a played hand, at the start of the next turn of its player, and is docile then', () => {
+    const now = played('Ks Kc Kw', 3)
+    const before = totals(now, 0)[0]
+    expect(lying(now).map((marks) => marks?.bled ?? 0)).toEqual([0, 0, 0])
+    const next = around(now)
+    expect(next.turn).toBe(0)
+    const at = next.players[0].played[0].cards.findIndex(({ card }) => 'suit' in card && card.suit === 'cups')
+    expect(lying(next)[at]).toEqual({ thirst: 2 })
+    // In the middle it takes from both, at the end from one.
+    const taken = at === 1 ? 6 : 3
+    expect(before - totals(next, 0)[0]).toBe(taken)
+    // Never again.
+    expect(feast(next, 0)).toBe(next)
+  })
+  it('bites in the hands of the last turn when the round is over, before the points are counted', () => {
+    const state = played('Ks Kc', 5)
+    const last = { ...state, players: state.players.map((player) => ({ ...player, handsLeft: 0 })), turn: 1, todo: [{ do: 'nextTurn' as const, seat: 1 }] }
+    const over = goOn(last)
+    expect(over.phase).not.toBe('playing')
+    expect(totals(state, 0)[0] - totals(over, 0)[0]).toBe(5)
+  })
+  it('does nothing any more in a played hand once it is cured, and a hand played without it has nothing', () => {
+    const state = played('Ks Kc', 4)
+    const free = cure(state, 0, 49)
+    expect(lying(free)).toContainEqual({ thirst: 2 })
+    expect(totals(feast(free, 0), 0)).toEqual(totals(state, 0))
+    const plain = act({ ...hold(start(2), 0, 'Ks Kc'), turn: 0 }, playAction(0, cards('Ks Kc')))
+    expect(lying(plain)).toEqual([undefined, undefined])
+  })
+  it('takes nothing from a card on the table that a Relic protects', () => {
+    const state = played('Ks Kc', 4)
+    const safe = { ...state, players: state.players.map((player, seat) => (seat ? player : { ...player, active: [{ id: 70 as const }] })) }
+    expect(totals(feast(safe, 0), 0)).toEqual(totals(safe, 0))
   })
   it('keeps the suit it began with, and picks a new one after it has ended', () => {
     const suits = RUNS.slice(0, 40).map((n) => {
@@ -277,8 +321,7 @@ describe('together with Rituals', () => {
   const bad = marked('9c 9s Ks 4p', { '9c': { burnt: true }, '9s': { infected: 4, bled: 2 }, Ks: { cursed: 3 } })
   it('Relic of Protection stops every loss, and leaves what is gained', () => {
     const state = act(ready([...bad], ALL, 1, withRituals([PROTECTION], { seats: 2 })), playAction(0, bad.slice(0, 2)))
-    // 9 and 1 for the thirsty suit, and 9.
-    expect(totals(state, 0)).toEqual([19])
+    expect(totals(state, 0)).toEqual([18])
   })
   it('Tome of Stonewall does so for its ranks only', () => {
     const wall = choose(withRituals([STONEWALL], { seats: 2, hand: HAND }), '9', '2', '3', 'A')

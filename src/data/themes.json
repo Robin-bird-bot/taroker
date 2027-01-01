@@ -21,7 +21,7 @@
   "color": "#ff3a3a",
   "about": "Corrupted cards bend the rules, twisting your hands into things they should not be.",
   "burden": "Sanguine",
-  "does": "A suit becomes bloodthirsty, increasing its own value at the cost of cards with other suits next to it."
+  "does": "A suit becomes bloodthirsty, and drains the value of cards with other suits next to it."
  },
  {
   "id": "plagued",

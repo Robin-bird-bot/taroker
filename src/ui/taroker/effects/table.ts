@@ -69,7 +69,7 @@ export function markedFace(card: TableCard, owner: PublicPlayer): HTMLElement {
   if (!look) return face
   const whole = document.createElement('span')
   whole.className = 'with-spot'
-  whole.append(face, ...look.layers.map((layer) => Object.assign(document.createElement('i'), { className: `on-card burden-${layer}`, style: `background-image:url(${burdenArt(`card-${layer}`)})` })))
+  whole.append(face, ...look.layers.map((layer) => Object.assign(document.createElement('i'), { className: `on-card burden-${layer}${look.isDocile && layer === 'corrupted' ? ' is-docile' : ''}`, style: `background-image:url(${burdenArt(`card-${layer}`)})` })))
   return whole
 }
 /** A copy of a Tarot's picture. Every one of them waits unseen beside the table. */

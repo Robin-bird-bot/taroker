@@ -26,6 +26,8 @@ export interface CardLook {
   chip: string
   isGain: boolean
   why: BurdenLine[]
+  /** A Sanguine card in a played hand that has had its bite. */
+  isDocile?: true
 }
 /** A Burden on a player's portrait. */
 export interface BurdenInfo {
@@ -41,11 +43,11 @@ const percent = (chance: number) => `${Math.round(chance * 100)}%`
 const line = (id: Theme, name: string, amount: string | number, text: string): BurdenLine => ({ id, name, amount: typeof amount === 'number' ? signed(amount) : amount, text })
 
 const [SICKER, SICKEST] = [3, 5]
-function layersOf({ marks = {}, ...card }: TableCard, thirsty?: Suit): string[] {
+function layersOf({ marks = {}, ...card }: TableCard, isHeld: boolean, thirsty?: Suit): string[] {
   if (marks.blind !== undefined) return ['blind']
   const { infected = 0 } = marks
   return [
-    'suit' in card && card.suit === thirsty && 'corrupted',
+    (isHeld ? 'suit' in card && card.suit === thirsty : marks.thirst) && 'corrupted',
     marks.cursed && 'hexed',
     infected && `infected${infected < SICKER ? 1 : infected < SICKEST ? 2 : 3}`,
     marks.burnt ? 'burnt' : marks.fire && 'fiery',
@@ -55,13 +57,13 @@ function layersOf({ marks = {}, ...card }: TableCard, thirsty?: Suit): string[] 
 /** What Burdens did to a card, for the one who holds it or has played it. Undefined when they did nothing. */
 export function lookOf(card: TableCard, { burdens, active }: Owner, isHeld: boolean): CardLook | undefined {
   const sanguine = burdenOf(burdens, 'corrupted')
-  const layers = layersOf(card, sanguine?.suit)
+  const layers = layersOf(card, isHeld, sanguine?.suit)
   const plain = (why: BurdenLine): CardLook => ({ layers, chip: card.stand ? '0' : '', isGain: false, why: [why] })
   if (card.stand) return plain(line('plagued', 'Plagued Fool', '', 'Worth 0. Put the same rank back here to be rid of it.'))
   if (isBlind(card)) return { layers, chip: '', isGain: false, why: [line('celestial', 'Blind', '', 'You can play this card, but you cannot see it until the turn is over.')] }
-  const { fire, burnt, infected, cursed, fed, bled } = card.marks ?? {}
+  const { fire, burnt, infected, cursed, bled, thirst } = card.marks ?? {}
   const joker = card.veil === undefined ? [] : [line('celestial', 'Face-down Joker', '', isHeld ? 'Counts as a Joker.' : 'Swap in the card it stands for to take the real one.')]
-  if (layers.length === 0 && !fed && !bled) return joker.length > 0 ? plain(joker[0]) : undefined
+  if (layers.length === 0 && !bled) return joker.length > 0 ? plain(joker[0]) : undefined
   const works = worksOf(active)
   const safe = isSafe(card, works)
   const { change, isAsh } = changeByBurdens(card, burdens, works)
@@ -69,15 +71,16 @@ export function lookOf(card: TableCard, { burdens, active }: Owner, isHeld: bool
   const loses = (id: Theme, name: string, amount: number, text: string) => why.push(safe ? line(id, name, '', 'A Ritual keeps this card from losing any points.') : line(id, name, -amount, text))
   if (burnt) why.push(line('fiery', 'Burnt', '', safe ? 'A Ritual keeps this card from losing any points.' : 'Worth 0.'))
   else if (fire) why.push(line('fiery', 'On fire', 2, isHeld ? "Burns up if you don't play it this turn. Then it is worth 0." : 'It was played while on fire.'))
-  if (sanguine?.suit && !isJoker(card) && card.suit === sanguine.suit) {
-    const suit = suitName(sanguine.suit)
-    why.push(line('corrupted', 'Sanguine', 1, isHeld ? `Every turn, cards next to it get +1 if they are ${suit}, and -${drainOf(sanguine)} if not. They keep it.` : 'A card of the bloodthirsty suit.'))
+  const isDocile = !isHeld && thirst === 2
+  if (isDocile) why.push(line('corrupted', 'Sanguine', '', 'It has fed, and does nothing more.'))
+  else if (sanguine?.suit && !isJoker(card) && (isHeld ? card.suit === sanguine.suit : thirst)) {
+    const suit = suitName(card.suit)
+    why.push(line('corrupted', 'Sanguine', '', isHeld ? `Every turn, cards next to it lose ${drainOf(sanguine)}, unless they are ${suit}.` : `Next turn, cards next to it lose ${drainOf(sanguine)} once, unless they are ${suit}.`))
   }
-  if (fed) why.push(line('corrupted', 'Sanguine neighbors', fed, 'Given by Sanguine cards of the same suit.'))
   if (bled) loses('corrupted', 'Sanguine neighbors', bled, 'Taken by Sanguine cards next to it.')
   if (infected) loses('plagued', 'Infected', infected, `Loses 1 more every turn, with a ${percent(spreadOf(burdenOf(burdens, 'plagued')))} chance to infect each card next to it.`)
   if (cursed) loses('hexed', 'Cursed', cursed, cursed > 1 ? `Changed into another card ${cursed} times.` : 'Changed into another card.')
-  return { layers, chip: isAsh ? '0' : change ? signed(change) : '', isGain: change > 0, why }
+  return { layers, chip: isAsh ? '0' : change ? signed(change) : '', isGain: change > 0, why, ...(isDocile && { isDocile }) }
 }
 
 /** What a player's Burdens do to them every turn. */
@@ -88,7 +91,7 @@ export function burdenLines({ burdens }: Pick<Owner, 'burdens'>): BurdenLine[] {
     const says: Record<Theme, () => string> = {
       fiery: () => `Every turn, each card in hand has a ${chance} chance to catch fire. It is worth 2 more, but burns up if it isn't played that turn.`,
       celestial: () => `Every turn, each card in hand has a ${chance} chance to go blind until the turn is over.`,
-      corrupted: () => `${suitName(suit)} get +1. Every turn they give +1 to ${suitName(suit)} next to them and take ${drainOf(burden)} from other cards next to them.`,
+      corrupted: () => `Every turn, ${suitName(suit)} take ${drainOf(burden)} from cards of other suits next to them. In a played hand they do it only once.`,
       plagued: () => `Every turn, each card in hand has a ${chance} chance to be infected, and infected cards have a ${percent(spreadOf(burden))} chance to spread it.`,
       hexed: () => `Every turn, each card in hand has a ${chance} chance to change into another card, worth 1 less each time.`,
     }

@@ -2,6 +2,7 @@ import { allowed, refused, type GameRules, type Outcome, type Watchable } from '
 import { takeCards } from '../../engine/piles'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { atAltar, choosers, type AltarAction } from './altar'
+import { thirsting } from './burdens'
 import { charge } from './burdens/stacks'
 import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
@@ -117,6 +118,8 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
     }
   }
   const at = state.log.length
+  const thirsty = thirsting(made.cards.map(({ card }) => card), player.burdens)
+  const madeOf = made.cards.map((each, i) => ({ ...each, card: thirsty[i] }))
   const place = { seat, hand: player.played.length }
   let next = withPlayer(state, seat, ({ played, handsLeft }) => ({
     hand: cards.rest,
@@ -125,7 +128,7 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
     sky: { ...player.sky, kind: player.sky.kind ?? made.hand, used: [...player.sky.used, ...tarots] },
     played: [
       ...played,
-      { id: at, hand: made.hand, cards: made.cards, tarots: [], size: made.cards.length, ...(setting.empress && { empress: true as const }), ...(setting.follows && { follows: true as const }), ...(faceDown && { faceDown }) },
+      { id: at, hand: made.hand, cards: madeOf, tarots: [], size: made.cards.length, ...(setting.empress && { empress: true as const }), ...(setting.follows && { follows: true as const }), ...(faceDown && { faceDown }) },
     ],
     tarots: player.tarots.filter((id) => !tarots.includes(id)),
     discards: [...player.discards, ...spare],

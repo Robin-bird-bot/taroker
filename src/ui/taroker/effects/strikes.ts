@@ -23,7 +23,7 @@ import { fanCard, onTable, type SetScene } from './table'
 
 const STEPS = 'steps(8)'
 const layerOf = (element: HTMLElement, name: string) => element.querySelector<HTMLElement>(`.on-card[class*="burden-${name}"]`)
-const amount = (card: TableCard, name: 'infected' | 'cursed' | 'fed' | 'bled') => card.marks?.[name] ?? 0
+const amount = (card: TableCard, name: 'infected' | 'cursed' | 'bled') => card.marks?.[name] ?? 0
 
 /** One card that something happens to, and where it is on the screen, if it is there. */
 interface Struck {
@@ -61,24 +61,17 @@ export async function strikes(scene: TarokerScene, to: TarokerScene, set: SetSce
 
   scene = await sicken(scene, to, set, all())
 
-  // Sanguine cards feed their own suit and drain the others beside them.
+  // Sanguine cards drain the others beside them: once in every played hand, and every turn in the hand.
+  scene = await feast(scene, to, set)
   const suit = burdenOf(yourself(to).burdens, 'corrupted')?.suit
-  const gain = ({ before, after }: Struck) => amount(after, 'fed') - amount(before, 'fed') - (amount(after, 'bled') - amount(before, 'bled'))
-  const touched = all().filter(({ before, after }) => amount(after, 'fed') !== amount(before, 'fed') || amount(after, 'bled') !== amount(before, 'bled'))
+  const touched = all().filter(({ before, after }) => amount(after, 'bled') !== amount(before, 'bled'))
   if (touched.length > 0) {
-    if (moving && suit) await lash(scene.hand, suit, touched)
-    const gains = touched.map((card) => ({ key: keyOf(card.before), by: gain(card) }))
-    change(touched, (card) => take(card, 'fed', 'bled'))
+    if (moving && suit) await lash(inHand(scene.hand, suit, touched))
+    const losses = touched.map(({ before, after }) => ({ key: keyOf(before), by: amount(before, 'bled') - amount(after, 'bled') }))
+    change(touched, (card) => take(card, 'bled'))
     if (moving) {
-      for (const { key, by } of gains) {
-        const element = fanCard(key)
-        if (!element || !by) continue
-        const { top } = element.getBoundingClientRect()
-        float([middle(element)[0], top + stage.u * 2], signed(by), by > 0 ? 'fx' : 'bad', 0.95)
-        kick(element.firstElementChild, 1.08, 200)
-      }
-      if (gains.some(({ by }) => by > 0)) sound.pop(4)
-      else sound.sag()
+      for (const { key, by } of losses) lose(fanCard(key), by)
+      sound.sag()
       await nap(430)
     }
   }
@@ -99,6 +92,46 @@ export async function strikes(scene: TarokerScene, to: TarokerScene, set: SetSce
     if (moving) await ignite(alight.flatMap(({ before }) => fanCard(keyOf(before)) ?? []))
   }
   return scene
+}
+
+function lose(element: HTMLElement | null, by: number) {
+  if (!element || !by) return
+  float([middle(element)[0], element.getBoundingClientRect().top + stage.u * 2], signed(by), 'bad', 0.95)
+  kick(element.firstElementChild, 1.08, 200)
+}
+
+/** The Sanguine cards in played hands have their bite. Their tentacles are faint after that. */
+export async function feast(scene: TarokerScene, to: TarokerScene, set: SetScene): Promise<TarokerScene> {
+  const isFed = (before: TableCard | undefined, after: TableCard) => before?.marks?.thirst === 1 && after.marks?.thirst === 2
+  const hands = to.players.flatMap(({ played }, seat) =>
+    played.flatMap(({ cards }, i) => {
+      const old = scene.players[seat].played[i]?.cards
+      return old?.length === cards.length && cards.some(({ card }, j) => isFed(old[j].card, card)) ? [{ seat, i, old, cards }] : []
+    }),
+  )
+  if (hands.length === 0) return scene
+  const places = hands.map(({ seat, i }) => onTable(handKey(seat, i))?.cards ?? [])
+  if (level() > 0) {
+    await lash(
+      hands.flatMap(({ old, cards }, n) =>
+        cards.flatMap(({ card }, j) =>
+          amount(card, 'bled') > amount(old[j].card, 'bled')
+            ? [j - 1, j + 1].flatMap((k) => (cards[k] && isFed(old[k].card, cards[k].card) && places[n][k] && places[n][j] ? [{ from: places[n][k], to: places[n][j] }] : []))
+            : [],
+        ),
+      ),
+    )
+    hands.forEach(({ old, cards }, n) => cards.forEach(({ card }, j) => lose(places[n][j] ?? null, amount(old[j].card, 'bled') - amount(card, 'bled'))))
+    sound.sag()
+  }
+  // The hands keep the score they had until it is counted again.
+  const next: TarokerScene = {
+    ...scene,
+    players: scene.players.map((player, seat) => ({ ...player, played: player.played.map((hand, i) => ({ ...hand, cards: hands.find((one) => one.seat === seat && one.i === i)?.cards ?? hand.cards })) })),
+  }
+  set(next)
+  if (level() > 0) await nap(300)
+  return next
 }
 
 /** Every sick card loses one more, and some reach the cards beside them, in your hand and in every hand on the table. */
@@ -205,16 +238,23 @@ async function ignite(elements: HTMLElement[]) {
   await nap(330)
 }
 
-/** A tentacle whips over from each Sanguine card to the cards beside it. */
-async function lash(hand: TableCard[], suit: Suit, touched: Struck[]) {
+interface Lash {
+  from: HTMLElement
+  to: HTMLElement
+}
+/** Which of your Sanguine cards reach which cards beside them. */
+function inHand(hand: TableCard[], suit: Suit, touched: Struck[]): Lash[] {
   const isThirsty = (card: TableCard | undefined) => card !== undefined && !isBlind(card) && !isJoker(card) && card.suit === suit
-  const lashes = touched.flatMap(({ before, element }) => {
+  return touched.flatMap(({ before, element }) => {
     const at = hand.indexOf(before)
     return [hand[at - 1], hand[at + 1]].flatMap((beside) => {
       const from = isThirsty(beside) ? fanCard(keyOf(beside)) : null
       return from && element ? [{ from, to: element }] : []
     })
   })
+}
+/** A tentacle whips over from each Sanguine card to the cards beside it. */
+async function lash(lashes: Lash[]) {
   const { u } = stage
   lashes.forEach(({ from, to }, i) => {
     const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()]

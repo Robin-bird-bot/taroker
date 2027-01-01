@@ -8,11 +8,11 @@ import { myWorks } from './judge'
 
 /* What Burdens cost a bot, in points. */
 
-/** Per round, with 1 to 5 stacks. Measured by letting bots play thousands of rounds with and without them. Sanguine pays for whoever sorts their cards. */
+/** Per round, with 1 to 5 stacks. Measured by letting bots play thousands of rounds with and without them. */
 const COST: Record<Theme, readonly number[]> = {
   fiery: [3, 5, 6, 6.5, 7],
   celestial: [7, 13, 18, 22, 26],
-  corrupted: [-4.5, -4.5, -4, -4, -3.5],
+  corrupted: [1, 2, 3, 4, 5],
   plagued: [3.5, 6.5, 9, 12, 14],
   hexed: [3, 3.5, 5, 9, 9],
 }

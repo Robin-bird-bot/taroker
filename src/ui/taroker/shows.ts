@@ -29,7 +29,7 @@ import { playRitual, putBack, takePicks } from './effects/rituals'
 import { afterEach, keptCards } from './effects/steps'
 import { awake } from './effects/themed'
 import { changeOthers, ringOfLight, strike, type Entry } from './effects/strike'
-import { strikes } from './effects/strikes'
+import { feast, strikes } from './effects/strikes'
 import { pickTheirs, tossTheirs } from './effects/theirs'
 import { faceOf, fanCard, inFan, markedFace, onTable, pile, portrait, tarotFace, without, withPlayer, type SetScene } from './effects/table'
 import { yourself } from './sight'
@@ -122,7 +122,7 @@ export const playTaroker: Play<TarokerScene> = async (from, to, set) => {
         dues.push(next)
         at++
       }
-      scene = await endRound(scene, now, set, dues)
+      scene = await endRound(await feast(scene, now, set), now, set, dues)
       if (now.phase === 'gameOver') rest = scene
     } else if (entry.type === 'ritual') {
       if (entry.seat === you && (entry.did === 'away' || (entry.did === 'placed' && known > 0))) {

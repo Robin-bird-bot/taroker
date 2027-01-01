@@ -18,7 +18,7 @@ export function OnCard({ look }: { look: CardLook | undefined }) {
   return (
     <>
       {look.layers.map((layer) => (
-        <i key={layer} className={`on-card burden-${layer}`} style={picture(`card-${layer}`)} />
+        <i key={layer} className={`on-card burden-${layer}${look.isDocile && layer === 'corrupted' ? ' is-docile' : ''}`} style={picture(`card-${layer}`)} />
       ))}
       {look.chip && <b className={`chip burden-chip ${look.isGain ? 'gain' : 'loss'}`}>{look.chip}</b>}
     </>

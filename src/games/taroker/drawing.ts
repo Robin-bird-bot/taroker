@@ -1,7 +1,7 @@
 import { isJoker, type SuitedCard } from '../../engine/cards'
 import { shuffle } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { keyOf, open, turnInto, type TableCard } from './cards'
+import { keyOf, mark, open, turnInto, type TableCard } from './cards'
 import { constellation } from './constellations'
 import { having, RITUALS, sumOf, worksOf } from './rituals'
 import { noteRitual, withPlayer, type Active, type Player, type RitualId, type TarokerState, type Work } from './state'
@@ -77,7 +77,8 @@ export function refill(state: TarokerState, seat: Seat): TarokerState {
 }
 /** A card comes into the hand from somewhere else. */
 export const takeIn = (state: TarokerState, seat: Seat, cards: TableCard[]): TarokerState =>
-  settle(withPlayer(state, seat, ({ hand }) => ({ hand: [...hand, ...cards] })), seat)
+  // What was Sanguine in a played hand is so in this hand only if its new holder is.
+  settle(withPlayer(state, seat, ({ hand }) => ({ hand: [...hand, ...cards.map((card) => (card.marks?.thirst ? mark(card, { thirst: undefined }) : card))] })), seat)
 
 /** Takes these cards out of a player's deck and hand for the rest of the round. What left the hand is drawn again. */
 export function banish(state: TarokerState, seat: Seat, isGone: (card: SuitedCard) => boolean): TarokerState {

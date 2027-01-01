@@ -69,8 +69,8 @@ describe('a cure in the middle of a round', () => {
   const handAfter = (hand: TableCard[], which?: Theme[]) => cure(sick(hand), 0, PURITY, which).players[0].hand
 
   it('gives a hand back everything that was taken from it, and puts out fires', () => {
-    const hand = marked('Ks 9c 4p 7w 8s', { Ks: { infected: 2 }, '9c': { burnt: true }, '4p': { bled: 3, fed: 1 }, '7w': { fire: true }, '8s': { fed: 2 } })
-    expect(handAfter(hand).map(({ marks }) => marks)).toEqual([undefined, undefined, { fed: 1 }, undefined, { fed: 2 }])
+    const hand = marked('Ks 9c 4p 7w 8s', { Ks: { infected: 2 }, '9c': { burnt: true }, '4p': { bled: 3 }, '7w': { fire: true }, '8s': { bled: 1 } })
+    expect(handAfter(hand).map(({ marks }) => marks)).toEqual([undefined, undefined, undefined, undefined, undefined])
   })
   it('turns a cursed card in the hand back into what it was', () => {
     expect(handAfter([cursed])).toEqual(cards('Ks'))

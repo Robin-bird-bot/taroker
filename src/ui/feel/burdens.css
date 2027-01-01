@@ -37,6 +37,8 @@
 .on-card.burden-blind { animation-duration: 3.2s; }
 .on-card.burden-burnt { animation-duration: 2.4s; }
 .on-card.burden-corrupted { animation-duration: 2.1s; }
+/* A Sanguine card in a played hand that has had its bite. */
+.on-card.is-docile { opacity: 0.38; animation: none; }
 .on-card:is(.burden-infected1, .burden-infected2, .burden-infected3) { animation-duration: 2.4s; }
 .on-card.burden-hexed { animation-duration: 2.8s; }
 .on-face.burden-celestial { animation-duration: 3.2s; }

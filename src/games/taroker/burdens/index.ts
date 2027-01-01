@@ -60,7 +60,32 @@ function curse(card: TableCard, seed: Seed): [TableCard, Seed] {
   return [mark(turnInto(card, others[at]), { cursed: (card.marks?.cursed ?? 0) + 1 }), next]
 }
 
-const isThirsty = (card: TableCard, { suit }: Burden) => !isJoker(card) && card.suit === suit
+const isSanguine = (card: TableCard, { suit }: Burden) => !isJoker(card) && card.suit === suit
+/** What is left of a row of cards once some of them have taken from those beside them. Sanguine cards spare each other. */
+const bitten = (row: readonly TableCard[], bites: (card: TableCard) => boolean, isSpared: (card: TableCard) => boolean, loss: number, isSafe: (card: TableCard) => boolean) =>
+  row.map((card, i) => {
+    const beside = [row[i - 1], row[i + 1]].filter((other) => other && bites(other)).length
+    return beside === 0 || isSpared(card) || isSafe(card) ? card : mark(card, { bled: (card.marks?.bled ?? 0) + beside * loss })
+  })
+/** Cards somebody plays: the Sanguine ones among them will take from those beside them in that hand, once. */
+export const thirsting = (cards: readonly TableCard[], burdens: readonly Burden[]): TableCard[] => {
+  const burden = burdenOf(burdens, 'corrupted')
+  return cards.map((card) => (burden && isSanguine(card, burden) ? mark(card, { thirst: 1 }) : card.marks?.thirst ? mark(card, { thirst: undefined }) : card))
+}
+/** In every hand on somebody's table that has not had it yet, the Sanguine cards take from those beside them. Then they are docile. */
+export function feast(state: TarokerState, seat: Seat): TarokerState {
+  const { played, burdens } = state.players[seat]
+  const burden = burdenOf(burdens, 'corrupted')
+  const isHungry = (card: TableCard) => card.marks?.thirst === 1
+  if (!played.some(({ cards }) => cards.some(({ card }) => isHungry(card)))) return state
+  const works = worksFor(state, seat)
+  return withPlayer(state, seat, () => ({
+    played: played.map((each) => {
+      const row = bitten(each.cards.map(({ card }) => card), isHungry, ({ marks }) => marks?.thirst !== undefined, burden ? drainOf(burden) : 0, (card) => isSafe(card, works))
+      return { ...each, cards: each.cards.map((scored, i) => ({ ...scored, card: isHungry(row[i]) ? mark(row[i], { thirst: 2 }) : row[i] })) }
+    }),
+  }))
+}
 
 /** What each Burden does. They go by the name of their theme, because every theme has one. */
 export const BURDENS: Record<Theme, BurdenEffect> = {
@@ -75,20 +100,15 @@ export const BURDENS: Record<Theme, BurdenEffect> = {
   },
   /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.1, 0.17, 0.24, 0.3, 0.36], heals: open },
   /* Sanguine */ corrupted: {
-    strikes(state, seat, burden) {
+    strikes(before, seat, burden) {
+      const state = feast(before, seat)
       const works = worksFor(state, seat)
-      return withPlayer(state, seat, ({ hand }) => ({
-        hand: hand.map((card, i) => {
-          const beside = [hand[i - 1], hand[i + 1]].filter((other) => other && isThirsty(other, burden)).length
-          if (beside === 0) return card
-          if (isThirsty(card, burden)) return mark(card, { fed: (card.marks?.fed ?? 0) + beside })
-          return isSafe(card, works) ? card : mark(card, { bled: (card.marks?.bled ?? 0) + beside * drainOf(burden) })
-        }),
-      }))
+      const isThirsty = (card: TableCard) => isSanguine(card, burden)
+      return withPlayer(state, seat, ({ hand }) => ({ hand: bitten(hand, isThirsty, isThirsty, drainOf(burden), (card) => isSafe(card, works)) }))
     },
-    gives: (card, burden) => (card.marks?.fed ?? 0) + (burden && isThirsty(card, burden) ? 1 : 0),
     takes: ({ marks }) => marks?.bled ?? 0,
-    heals: (card) => mark(card, { bled: undefined }),
+    // A card in a played hand is docile then, without a bite.
+    heals: (card, lies) => mark(card, { bled: undefined, thirst: lies && card.marks?.thirst ? 2 : undefined }),
   },
   /* Infected */ plagued: {
     odds: [0.08, 0.14, 0.19, 0.24, 0.29],

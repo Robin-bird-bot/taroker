@@ -33,9 +33,10 @@ export interface Marks {
   infected?: number
   /** How many times it was changed by a curse. */
   cursed?: number
-  /** What Sanguine cards beside it gave it and took from it, all in all. */
-  fed?: number
+  /** What Sanguine cards beside it took from it, all in all. */
   bled?: number
+  /** It was Sanguine when it was played. 1: it still takes from the cards beside it in that hand. 2: it has done so, and is docile. */
+  thirst?: 1 | 2
   /** How many times Celestial Moon has shone on it. It gains points for each. */
   shone?: number
 }
