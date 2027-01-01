@@ -1,11 +1,12 @@
 import { random, type Seed } from '../../../engine/random'
 import type { TableCard } from '../cards'
+import type { HandId } from '../hands'
 import type { HandScore } from '../scoring'
 import type { TarokerView } from '../view'
 import { constellation } from '../constellations'
 import { afterShedding, outlookOf, piles, playOut, settle, type Outlook, type Pile } from './ahead'
 import { handsNow, highest } from './judge'
-import { bent, type Mind } from './levels'
+import { bent, fondOf, type Mind } from './levels'
 
 /* Which hand to play, or what to throw away: every sensible move is tried in the same imagined rounds. */
 
@@ -87,7 +88,8 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
   const { discardsLeft } = view.players[view.you]
   const hands = sees(view, mind)
   const discards = mayDiscard ? discardsLeft : 0
-  const before = outlookOf(view, undefined, mind.remembers)
+  const fond = bent(mind, 'risk') === 0 ? undefined : (hand: HandId) => fondOf(mind, hand)
+  const before = outlookOf(view, undefined, mind.remembers, fond)
   const all = piles(before, mind.guesses, seed)
   const outlook = settle(before, all.slice(0, 20), hands, discards)
   const options = sensible(view, outlook, hands, discards).map((each) => ({ ...each, totals: [] as number[], value: 0 }))
@@ -100,14 +102,15 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
   const outlookAfter = ({ play }: Places) => {
     if (!play || !sky.addIn || hands < 2) return outlook
     let after = changed.get(play)
-    if (!after) changed.set(play, (after = { ...outlookOf(withHand(view, play), undefined, mind.remembers), strictness: outlook.strictness }))
+    if (!after) changed.set(play, (after = { ...outlookOf(withHand(view, play), undefined, mind.remembers, fond), strictness: outlook.strictness }))
     return after
   }
   const look = (option: (typeof options)[number], some: Pile[]) => {
     const after = outlookAfter(option)
+    const points = option.points + (option.play && fond ? fond(option.play.hand) : 0)
     const kept = afterShedding(after, option.kept.map((i) => older[i]))
     for (const pile of some) {
-      option.totals.push(option.points + playOut(after, pile, kept, 0, option.play ? hands - 1 : hands, option.play ? discardsLeft : discards - 1))
+      option.totals.push(points + playOut(after, pile, kept, 0, option.play ? hands - 1 : hands, option.play ? discardsLeft : discards - 1))
     }
   }
   const risk = bent(mind, 'risk') * 0.5

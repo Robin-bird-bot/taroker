@@ -7,10 +7,10 @@
   ],
   "archetypes": [
    {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},
-   {"id": "gambler", "name": "Gambler", "says": "Goes for big hands, whatever the odds.", "traits": {"risk": 0.9, "discard": 0.85, "attackOthers": 0.3, "ownHand": 0.6, "rituals": 0.5, "protect": 0.3}},
-   {"id": "steady", "name": "Steady", "says": "Takes the points it is sure of.", "traits": {"risk": 0.15, "discard": 0.3, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.7}},
-   {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.9, "ownHand": 0.35, "rituals": 0.5, "protect": 0.3}},
-   {"id": "builder", "name": "Builder", "says": "Cares about its own hands and little else.", "traits": {"risk": 0.45, "discard": 0.55, "attackOthers": 0.15, "ownHand": 0.9, "rituals": 0.8, "protect": 0.5}}
+   {"id": "gambler", "name": "Gambler", "says": "Goes for big hands, whatever the odds.", "traits": {"risk": 0.95, "discard": 0.7, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.4}},
+   {"id": "steady", "name": "Steady", "says": "Takes the points it is sure of.", "traits": {"risk": 0.15, "discard": 0.35, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.7}},
+   {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 1, "ownHand": 0.2, "rituals": 0.5, "protect": 0.4}},
+   {"id": "builder", "name": "Builder", "says": "Cares about its own hands and little else.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0, "ownHand": 1, "rituals": 0.5, "protect": 0.5}}
   ]
  },
  "warot": {

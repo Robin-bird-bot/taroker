@@ -37,6 +37,8 @@ function expect(state: TarokerState, seat: Seat, worths: Worths, piles: number, 
 const PILES = 5
 /** After so many guesses it stops with those that do not look worth it. */
 const FIRST = 3
+/** And never more than about so many guesses in one move. */
+const ENOUGH = 18
 
 export interface Tried {
   held: HeldTarot
@@ -60,6 +62,8 @@ export function tryAlone(view: TarokerView, mind: Mind, worths: Worths, rivalWor
   // Two of the same need only one try.
   const list = wanted.filter(({ held, at }, i) => wanted.findIndex((each) => tarotOf(each.held) === tarotOf(held) && each.at === at) === i)
   if (list.length === 0) return []
+  // With many to try there is less time for each.
+  const tries = Math.max(FIRST, Math.min(mind.tries, Math.round(ENOUGH / list.length)))
   const begun = view.players[you].score
   const none = view.players.map(() => 0)
   const mine = (state: TarokerState, i: number) => expect(state, you, worths, PILES, seed + i * 31)
@@ -80,7 +84,7 @@ export function tryAlone(view: TarokerView, mind: Mind, worths: Worths, rivalWor
     const shifts = [...none]
     let more = 0
     let gain = 0
-    for (let i = 0; i < mind.tries; i++) {
+    for (let i = 0; i < tries; i++) {
       const start = startAt(i)
       const end = settle(start.state, { type: 'tarot', seat: you, tarot: held, ...(at !== undefined && { at }) }, worths)
       if (!end || end.soFar.double || end.soFar.chain || end.soFar.trance || end.soFar.empress) {
@@ -97,7 +101,7 @@ export function tryAlone(view: TarokerView, mind: Mind, worths: Worths, rivalWor
       after.push(mine(end, i))
       more += end.players[you].tarots.length - start.state.players[you].tarots.length + 1
       const count = i + 1
-      if (count !== FIRST && count !== mind.tries) continue
+      if (count !== FIRST && count !== tries) continue
       const change = shifts.map((sum) => sum / count)
       const goodness = (all: number[][], by: readonly number[]) => mean(all.flatMap((totals) => totals.map((total) => good(total - begun, by))))
       gain = goodness(after, change) - goodness(before, none) + (more / count) * mind.thrift * mind.point - price

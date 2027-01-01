@@ -14,7 +14,7 @@ import { isPlain, worthAhead } from './altarAhead'
 import { weigh } from './hands'
 import { quickAnswer } from './picking'
 import { GOOD_ENOUGH, handsNow, myWorks, rulesOf, valueOf } from './judge'
-import { bent, mindOf, type Mind } from './levels'
+import { bent, keeps, mindOf, type Mind } from './levels'
 import { powerMove } from './powers'
 import { worthsFor, type Worths } from './terms'
 import { tryAlone, type Tried } from './trying'
@@ -75,7 +75,7 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
     const plain = (target === undefined ? me.score + points : valueOf(view, me.score + points, 0)) * mind.point
     return chance ? mind.rivals * chance(me.score + points, shifts && shifts.map((shift, other) => (other === seat ? shift : shift * hits))) + (1 - mind.rivals) * plain : plain
   }
-  const price = mind.thrift * (1 + bent(mind, 'protect')) * mind.point * laterCounts(view)
+  const price = mind.thrift * mind.point * laterCounts(view)
   // Tarots that can wait are not even looked at before the last turn.
   const now = mind.waits ? { ...view, tarots: tarots.filter((held) => !canWait(view, held)) } : view
   if (!isLate && mind.tries > 0) {
@@ -83,7 +83,7 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
     const worthsOf = (other: Seat) => known.get(other) ?? known.set(other, worthsFor(view, other)).get(other)!
     const tried = tryAlone(view, mind, worthsFor(view), worthsOf, good, seed, price)
     LISTEN.tried?.(view, tried, price)
-    const [first] = tried.filter(({ gain }) => gain > price).sort((a, b) => b.gain - a.gain)
+    const [first] = tried.filter(({ gain, at }) => gain > price * keeps(mind, at !== undefined)).sort((a, b) => b.gain - a.gain)
     if (first) return { type: 'tarot', seat, tarot: first.held, ...(first.at !== undefined && { at: first.at }) }
   }
   const helper = isLate || mind.tries > 0 ? null : tarotForCards(now, GOOD_ENOUGH)
@@ -93,8 +93,8 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   if (!best) return chooseMove(view)
   const isLast = me.handsLeft <= handsPerTurn(me)
   if (best.play && mind.waits && isLast && !isLate) {
-    const everyones = (shifts: readonly number[]) => good(shifts[seat] * (shifts[seat] > 0 ? 1 + bent(mind, 'ownHand') * 0.5 : 1), shifts)
-    const ends = lastHands(view, best.play).map((each) => finishWith(view, each, mind, everyones, () => price))
+    const everyones = (shifts: readonly number[]) => good(shifts[seat], shifts)
+    const ends = lastHands(view, best.play).map((each) => finishWith(view, each, mind, everyones, price))
     const end = ends.reduce((top, each) => (each.value > top.value + 1e-9 ? each : top))
     if (end.first) return { type: 'tarot', seat, ...end.first }
     return playIt(view, { hand: end.hand, tarots: end.tarots, total: 0, worth: 0 })

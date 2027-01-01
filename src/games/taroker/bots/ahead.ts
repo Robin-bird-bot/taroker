@@ -3,8 +3,9 @@ import type { Seat } from '../../../engine/turns'
 import { mark, type TableCard } from '../cards'
 import { constellation } from '../constellations'
 import { handsPerTurn } from '../drawing'
+import type { HandId } from '../hands'
 import type { TarokerView } from '../view'
-import { lookerFor, mixed, numbersOf, type Looker, type Numbers } from './quick'
+import { KINDS, lookerFor, mixed, numbersOf, type Terms, type Looker, type Numbers } from './quick'
 import { guess } from './guess'
 import { worthsFor, type Worths } from './terms'
 import { deckOf, unseenBy } from './unseen'
@@ -43,8 +44,6 @@ export interface Outlook {
   strictness: number
 }
 
-const join = (...lists: Numbers[]): Numbers => ({ rank: lists.flatMap(({ rank }) => rank), suit: lists.flatMap(({ suit }) => suit), value: lists.flatMap(({ value }) => value) })
-
 /** A card that is kept for another turn: a fire burns out, and an infection gets worse. */
 function aged(card: TableCard): TableCard {
   const { marks } = card
@@ -54,11 +53,13 @@ function aged(card: TableCard): TableCard {
 }
 
 /** Everything this player needs to imagine the rest of its round. */
-export function outlookOf(view: TarokerView, worths: Worths = worthsFor(view), remembers = 1): Outlook {
+export function outlookOf(view: TarokerView, worths: Worths = worthsFor(view), remembers = 1, fond?: (hand: HandId) => number): Outlook {
+  if (fond) worths = { ...worths, terms: liking(worths.terms, fond), last: worths.last && { ...worths.last, terms: liking(worths.last.terms, fond) } }
   const { hand, nextCards, players, you, handSize } = view
   const deck = [...nextCards, ...without(unseenBy(view, remembers), nextCards)]
   return outlook(hand, deck, worths, handSize, handsPerTurn(players[you]), nextCards.length, turnsOf(view))
 }
+const liking = (terms: Terms, fond: (hand: HandId) => number): Terms => ({ ...terms, plus: terms.plus.map((plus, i) => plus + fond(KINDS[i])) })
 /** The same for a rival, about whom only the table says anything. */
 export function rivalOutlook(view: TarokerView, seat: Seat, worths: Worths = worthsFor(view, seat)): Outlook {
   return outlook([], deckOf(view, seat), worths, Math.max(view.players[seat].cardsInHand, Math.min(view.handSize, 7)), handsPerTurn(view.players[seat]), 0, turnsOf(view))
@@ -83,7 +84,7 @@ export function outlook(hand: TableCard[], deck: TableCard[], { terms, worth, la
   const looker = lookerFor(numbers, terms)
   return {
     hand, numbers, looker, size, perTurn, next, grows, sheds, sees, strictness: 1,
-    last: last ? lookerFor(join(numbersOf(cards, last.worth)), last.terms) : looker,
+    last: last ? lookerFor(numbersOf(cards, last.worth), last.terms) : looker,
     first: hand.length * 2,
     end: cards.length,
   }
@@ -127,7 +128,7 @@ export function playOut(outlook: Outlook, pile: Pile, cards: readonly number[], 
     const total = look.best(hand)
     const used = look.cards()
     if (discards > 0) {
-      const { worth, cards: kept } = look.keep(hand, size)
+      const { worth, cards: kept } = look.keep(hand, size, true)
       if (worth - strict(hands, discards) * outlook.strictness > total) {
         hand = [...kept]
         discards--

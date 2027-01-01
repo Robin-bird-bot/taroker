@@ -1,5 +1,6 @@
 import type { Brain } from '../../../engine/brains'
 import { BOT_KINDS } from '../../../data'
+import type { HandId } from '../hands'
 
 /*
  * How well a computer player thinks, and what it likes. All the numbers are in `src/data/bot-archetypes.json`, so that
@@ -55,5 +56,12 @@ export function mindOf({ level, archetype }: Brain): Mind {
   const traits = KINDS.archetypes.find(({ id }) => id === archetype)?.traits
   return { name: `${level} ${archetype}`, ...SHARP, ...skill, point: POINT, traits: { ...EVEN, ...traits } }
 }
+/** The hands that take some luck, and how big they are next to each other. */
+const BIG: Partial<Record<HandId, number>> = { 'royal-flush': 1.5, 'straight-flush': 1.5, 'four-of-a-kind': 1.5, flush: 1, straight: 1, 'full-house': 0.5, 'two-pair': -0.5, pair: -1, 'high-card': -1 }
+/** How much more this player likes a kind of hand than it is worth, in points. Who loves risk goes for flushes and straights. */
+export const fondOf = (mind: Mind, hand: HandId) => (BIG[hand] ?? 0) * bent(mind, 'risk') * 14
+/** What a Tarot is worth to keep, next to the usual: those who like attacking, or helping their own hands, spend them more freely on that. */
+export const keeps = (mind: Mind, isAttack: boolean) => Math.max(0.2, 1 + bent(mind, 'protect') - 1.4 * bent(mind, isAttack ? 'attackOthers' : 'ownHand'))
+
 /** How a trait bends things, from -1 to 1. */
 export const bent = ({ lean, traits }: Mind, trait: keyof Traits) => (traits[trait] - 0.5) * 2 * lean

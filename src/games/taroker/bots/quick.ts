@@ -37,23 +37,16 @@ export const PLAIN: Terms = {
 
 /** Cards as numbers: a place in these lists is a card. */
 export interface Numbers {
-  rank: number[]
-  suit: number[]
-  value: number[]
+  rank: Int8Array
+  suit: Int8Array
+  value: Float64Array
 }
 export const numbersOf = (cards: readonly TableCard[], worth: (card: TableCard) => number = plainWorth): Numbers => ({
-  rank: cards.map((card) => (isJoker(card) ? JOKER : RANKS.indexOf(card.rank))),
-  suit: cards.map((card) => (isJoker(card) ? -1 : SUITS.indexOf(card.suit))),
-  value: cards.map(worth),
+  rank: Int8Array.from(cards, (card) => (isJoker(card) ? JOKER : RANKS.indexOf(card.rank))),
+  suit: Int8Array.from(cards, (card) => (isJoker(card) ? -1 : SUITS.indexOf(card.suit))),
+  value: Float64Array.from(cards, worth),
 })
 const plainWorth = (card: TableCard) => (isJoker(card) ? LONE_JOKER : rankPoints(card.rank))
-
-/** What was found last. Read it before the next look. */
-export interface Found {
-  total: number
-  kind: number
-  cards: number[]
-}
 
 /** The most cards it looks at. More than that only ever comes together by a lot of luck. */
 const MOST = 24
@@ -122,7 +115,12 @@ export function lookerFor({ rank, suit, value }: Numbers, { times, plus, allowed
   let [one, two, three] = [0, 0, 0]
   const offer = (which: number, sum: number, a: number, b = 0, c = 0) => {
     const total = scoreOf(which, sum)
-    if (total > bestTotal) [bestTotal, bestKind, one, two, three] = [total, which, a, b, c]
+    if (total <= bestTotal) return
+    bestTotal = total
+    bestKind = which
+    one = a
+    two = b
+    three = c
   }
 
   /** The best hand in these cards, by its total. The cards are only put together when they are asked for. */
@@ -235,14 +233,17 @@ export function lookerFor({ rank, suit, value }: Numbers, { times, plus, allowed
   const hope = (way: number, sum: number, kept: number, size: number, at: number) => {
     const [base, each, more] = hopes[way]
     const worth = base + each * sum + more * (size - kept)
-    if (worth > topWorth) [topWorth, topWay, topAt] = [worth, way, at]
+    if (worth <= topWorth) return
+    topWorth = worth
+    topWay = way
+    topAt = at
   }
   /**
    * The best part of these cards to build on, when the rest is thrown away and the hand is filled up to `size`, and
-   * what the best hand will probably be worth then. Jokers always stay.
+   * what the best hand will probably be worth then. Jokers always stay. `isSame` says that it is the hand of the last look.
    */
-  function keep(hand: readonly number[], size: number): { worth: number; cards: number[] } {
-    sort(hand)
+  function keep(hand: readonly number[], size: number, isSame = false): { worth: number; cards: number[] } {
+    if (!isSame) sort(hand)
     topWorth = -Infinity
     let joy = 0
     for (let i = 0; i < wilds; i++) joy += value[jokers[i]]

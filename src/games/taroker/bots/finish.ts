@@ -7,7 +7,7 @@ import { cannotAim, cannotJoin, noTarotsNow, type TarokerView } from '../view'
 import type { TarokerAction } from '../rules'
 import { costOfTarot } from './burdens'
 import { attached, isReal, rulesOf, scoreAfter, without } from './judge'
-import type { Mind } from './levels'
+import { keeps, type Mind } from './levels'
 import { moreFrom } from './themed'
 
 /*
@@ -44,9 +44,9 @@ type Lying = Omit<TableHand, 'name' | 'steps' | 'total'>
 
 /**
  * The best way to play this hand as the last one. `good` says how good it is when everyone's score has changed by so
- * much, and `price` what a Tarot is worth in later rounds.
+ * much, and `price` what a Tarot is usually worth in later rounds.
  */
-export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good: (shifts: readonly number[]) => number, price: (held: HeldTarot) => number): Finish {
+export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good: (shifts: readonly number[]) => number, price: number): Finish {
   const { you, players, inRound } = view
   const me = players[you]
   const used = hand.cards.map(({ card }) => card)
@@ -64,7 +64,6 @@ export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good:
   const spent: Spent[] = []
   const total = [...begin]
   let free = noTarotsNow(view) ? [] : view.tarots.filter((held) => ['on', 'on-or-with'].includes(rulesOf(held).play))
-  const pays = (held: HeldTarot) => price(held) + costOfTarot(view, held) * mind.point
   while (free.length > 0 && spent.length < 8) {
     const now = good(total)
     let best: (Spent & { gain: number; table: Lying[]; seat: Seat }) | null = null
@@ -72,8 +71,9 @@ export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good:
       const { clears, burnsFaces, play } = rulesOf(held)
       const cards: TableCard[] = burnsFaces ? faces : []
       if (burnsFaces && (faces.length === 0 || spent.some((each) => rulesOf(each.held).burnsFaces))) continue
-      const cost = pays(held)
+      const burden = costOfTarot(view, held) * mind.point
       for (const seat of inRound) {
+        const cost = burden + price * keeps(mind, seat !== you)
         table[seat].forEach((_, index) => {
           const isWith = seat === you && index === fresh
           if (isWith ? play !== 'on-or-with' || cannotJoin(view, tarotOf(held), used.map(keyOf), { hand: hand.hand, cards: used }) : cannotAim(view, tarotOf(held), { on: { seat, hand: index } })) return
