@@ -4,6 +4,8 @@
 //   npm run balance -- --only "spell mindcontrol" "item icy"     only these
 //   npm run balance -- --against "tarot temperance"              everything there is against this one, to find what stops it
 //   npm run balance -- --change "spell mindcontrol cost ww" --only "spell mindcontrol"     with other numbers
+//   npm run balance -- --economy 400 100 50                      so many whole games for two, four and eight: what is sold, used and won
+//   npm run balance -- --economy 400 --set gl=3                  the same with another setting, here three gems for the loser
 // It never changes a rule or a number of the game. Results go to docs/balance/.
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -13,7 +15,7 @@ import { build } from 'vite'
 
 const root = join(import.meta.dirname, '../..')
 const out = join(root, 'node_modules/.cache/balance')
-const options = { only: [], change: [], care: ['3'], cores: [String(Math.max(1, availableParallelism() - 1))], most: ['12000'], name: [], group: [], against: [] }
+const options = { only: [], change: [], care: ['3'], cores: [String(Math.max(1, availableParallelism() - 1))], most: ['12000'], name: [], group: [], against: [], economy: [], set: [] }
 const switches = new Set()
 let last = null
 for (const word of process.argv.slice(2)) {
@@ -41,6 +43,34 @@ const [care, cores, most] = [Number(options.care[0]), Number(options.cores[0]), 
 /** So many situations in one go. Small, so that no core waits long for the others. */
 const PIECE = 12
 
+if (options.economy.length > 0) {
+  const settings = Object.fromEntries(options.set.map((text) => text.split('=')).map(([key, value]) => [key, Number(value)]))
+  const all = {}
+  const add = (to, news) => { for (const [key, value] of Object.entries(news)) to[key] = (to[key] ?? 0) + value }
+  const jobs = [2, 4, 8].flatMap((players, i) => Array.from({ length: Math.ceil(Number(options.economy[i] ?? 0) / 2) }, (_, at) => ({ economy: players, from: at * 2, to: at * 2 + 2 })))
+  await Promise.all(Array.from({ length: cores }, () => new Promise((resolve, reject) => {
+    const worker = new Worker(join(out, 'worker.mjs'), { resourceLimits: { maxOldGenerationSizeMb: 700 } })
+    let job
+    const go = () => ((job = jobs.pop()) ? worker.postMessage({ ...job, things: [], care, changes: options.change, settings }) : worker.terminate().then(resolve))
+    worker.on('message', (news) => { add((all[job.economy] ??= {}), news); go() })
+    worker.on('error', reject)
+    go()
+  })))
+  mkdirSync(join(root, 'docs/balance/results'), { recursive: true })
+  writeFileSync(join(root, 'docs/balance/results', `${options.name[0] ?? 'economy'}.json`), JSON.stringify({ care, settings, all }, null, 1) + '\n')
+  for (const [players, c] of Object.entries(all)) {
+    const per = (a, b) => ((c[a] ?? 0) / (c[b] ?? 1)).toFixed(2)
+    const part = (a, b) => `${((100 * (c[a] ?? 0)) / (c[b] || 1)).toFixed(0)}%`
+    console.log(`\n${players} players, ${c.games} games: ${per('rounds of a game', 'games')} rounds, ${per('turns', 'rounds')} turns a round, whoever goes first wins ${part('rounds the first won', 'rounds')}`)
+    for (const many of [1, 2, 3]) if (c[`won the first ${many}`]) console.log(`  won the first ${many}: wins the game ${part(`won the first ${many} and the game`, `won the first ${many}`)} of ${c[`won the first ${many}`]}`)
+    for (const many of [0, 1, 2]) if (c[`won ${many} of 2`]) console.log(`  won ${many} of the first 2: wins it all ${part(`won ${many} of 2 and the game`, `won ${many} of 2`)}`)
+    console.log(`  tomes ${per('tomes', 'dealt')} each, three empty slots ${part('dealt nothing', 'dealt')}, rounds with a Battlefield ${part('rounds with a Battlefield', 'rounds')}, with two ${part('rounds with two Battlefields', 'rounds')}, with a banner ${part('rounds with a banner', 'rounds')}`)
+    const lots = ['won', 'tied', 'gone'].map((how) => c[`lots ${how}`] ?? 0)
+    const offered = lots.reduce((sum, one) => sum + one, 0) || 1
+    console.log(`  lots: won ${((100 * lots[0]) / offered).toFixed(0)}%, tied ${((100 * lots[1]) / offered).toFixed(0)}%, nobody wanted ${((100 * lots[2]) / offered).toFixed(0)}%, fought over ${((100 * (c['lots fought'] ?? 0)) / offered).toFixed(0)}%, paid ${per('lots paid', 'lots won')}, by the others for nothing ${per('lots paid by others', 'lots won')}, gems kept ${per('gems kept', 'bidders')}`)
+  }
+  process.exit()
+}
 const tallies = new Map()
 const results = () => things.flatMap((thing) => (tallies.has(nameOf(thing)) ? [resultOf(nameOf(thing), tallies.get(nameOf(thing)))] : []))
 const isDone = (thing) => { const tally = tallies.get(nameOf(thing)); return tally && tally.n >= 200 && isExact(resultOf(nameOf(thing), tally), times) }

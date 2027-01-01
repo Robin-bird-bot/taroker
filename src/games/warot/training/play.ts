@@ -74,6 +74,7 @@ export function playTwo(seed: number, two: Character[], isPlain = false, look?: 
   const habits = two.map(none)
   const wins = [0, 0]
   let had = state.players.map(left)
+  let began = 0
   for (let step = 0; step < 20_000; step++) {
     if (state.phase === 'gameOver') return { champion: state.champion, wins, habits }
     const views = [0, 1].map((seat) => warot.viewFor(state, seat))
@@ -110,11 +111,12 @@ export function playTwo(seed: number, two: Character[], isPlain = false, look?: 
       const now = state.players.map(left)
       habits.forEach((own, at) => {
         own.rounds++
-        own.length += state.turns
+        own.length += state.turns - began
         if (state.winner === at) own.won++
         if (state.winner === at) own.paidWon += had[at] - now[at]
         else own.paidLost += had[at] - now[at]
       })
+      began = state.turns
       if (state.winner !== null) wins[state.winner]++
       had = now
     }

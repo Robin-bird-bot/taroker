@@ -1,5 +1,7 @@
 import { parentPort } from 'node:worker_threads'
 import { change } from './data'
+import { addCounts, playEconomy, type Counts } from './economy'
+import { STANDARD, type WarotSettings } from '../settings'
 import { samplesFrom, type Sample } from './measure'
 import { count, none, type Tally } from './tally'
 import type { Counter, Pair, Thing } from './things'
@@ -11,11 +13,20 @@ export interface Job {
   to: number
   care: number
   changes: string[]
+  /** Or whole games with so many players, to count what is sold and used. */
+  economy?: number
+  /** With other settings than usual, like one gem more or less for the loser. */
+  settings?: Partial<WarotSettings>
 }
 let isChanged = false
-parentPort?.on('message', ({ things, from, to, care, changes }: Job) => {
+parentPort?.on('message', ({ things, from, to, care, changes, economy, settings }: Job) => {
   if (!isChanged) changes.forEach(change)
   isChanged = true
+  if (economy) {
+    let counts: Counts = {}
+    for (let i = from; i < to; i++) counts = addCounts(counts, playEconomy(economy, 60_000_001 + i * 7919 + economy, care, { ...STANDARD, ...settings }))
+    return parentPort!.postMessage(counts)
+  }
   const tallies: Record<string, Tally> = {}
   for (let i = from; i < to; i++) {
     for (const sample of samplesFrom(i, things, care) as Sample[]) tallies[sample.name] = count(tallies[sample.name] ?? none(sample.round !== null), sample)

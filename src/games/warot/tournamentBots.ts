@@ -61,10 +61,10 @@ export const hardness = (view: TournamentView, { duel }: Memory): number => {
 }
 
 /** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0 }: bots.Style = bots.WILD): TournamentState {
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0, brains = [] }: bots.Style = bots.WILD): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
   // One more for the Reaper.
-  let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
+  let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1, brains[seat]))
   for (let step = 0; step < 40_000; step++) {
     onState?.(state)
     if (state.phase === 'over') return state

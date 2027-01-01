@@ -1,4 +1,5 @@
-import { playBotGame, quickly } from '../bots'
+import { BOT_KINDS } from '../../../data'
+import { measuring, playBotGame } from '../bots'
 import { goodsOf, itemText } from '../goods'
 import { createGame } from '../rules'
 import { cardsLeft } from '../rounds'
@@ -101,7 +102,9 @@ function counter(counts: Counts) {
 export function playEconomy(players: number, seed: number, care: number, settings: WarotSettings = STANDARD): Counts {
   const counts: Counts = { games: 1 }
   const look = counter(counts)
-  const style = { mind: quickly(care) }
+  // Everybody plays hard, and the archetypes take turns.
+  const { archetypes } = BOT_KINDS.warot
+  const style = { mind: measuring(care), brains: Array.from({ length: players }, (_, seat) => ({ level: 'hard', archetype: archetypes[(seed + seat * 3) % archetypes.length].id })) }
   if (players === 2) {
     const firsts: (Seat | null)[] = []
     /** The chance somebody had to win by the cards they had, and whether they did, is what `ahead` is for. */

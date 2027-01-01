@@ -1,3 +1,4 @@
+import type { Brain } from '../../../engine/brains'
 import { isJoker, RANKS, type PlayingCard, type Rank } from '../../../engine/cards'
 import { random, type Seed } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
@@ -430,7 +431,7 @@ function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: 
     choices: judged.map(({ action, worth, ends, afters, worths }) => {
       const liked = mind.bends ? mind.bends * charm(traits, view.you, action, guesses, afters, worths) : 0
       // The same attack again and again goes nowhere.
-      const again = action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0
+      const again = action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.03 : 0
       const change = (after: Guess, i: number, seat: Seat) => alive(after.state, seat) - alive((guesses[i] ?? guesses[0]).state, seat)
       const isKnown = action.type === 'attack' && (view.players[other(view.you)].lanes[action.target]?.card ?? memory.known[action.target])
       const inVain = !!isKnown && afters.every((after, i) => change(after, i, view.you) < 0 && change(after, i, other(view.you)) >= 0)
@@ -487,6 +488,8 @@ export function bestMoves(view: WarotView, memory: Memory, mind: Mind = mindOf(m
 export interface Style {
   mind?: Mind
   whim?: number
+  /** Who sits where. Otherwise everybody is the same plain one. */
+  brains?: Brain[]
 }
 /** For checking the rules: quick, and with strange moves in between that nobody would think of. */
 export const WILD: Style = { mind: quickly(1), whim: 0.1 }
@@ -502,9 +505,9 @@ export function onAWhim(actions: WarotAction[], whim: number, seed: Seed): Warot
 }
 
 /** Plays a whole game with a bot in both seats, quickly and not always well. Used to check the rules, and that games always finish. */
-export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { mind, whim = 0 }: Style = WILD): WarotState {
+export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { mind, whim = 0, brains = [] }: Style = WILD): WarotState {
   let state = start
-  let memories: Memory[] = [newMemory(seed + 1), newMemory(seed + 2)]
+  let memories: Memory[] = [newMemory(seed + 1, brains[0]), newMemory(seed + 2, brains[1])]
   for (let step = 0; step < 20_000; step++) {
     onState?.(state)
     if (state.phase === 'gameOver') return state
