@@ -79,9 +79,9 @@ const EXPERIENCE = 6
 
 /**
  * Which War items to use. One that looks better now than it usually is gets used, and the others are kept. What they usually
- * are worth comes from the balance test.
+ * are worth comes from the balance test, and that test can also force a bot to use what it has.
  */
-export function chosenItems(view: WarotView, memory: Memory, count: number): { action: WarotAction; memory: Memory } {
+export function chosenItems(view: WarotView, memory: Memory, count: number, isForced = false): { action: WarotAction; memory: Memory } {
   const { you: seat, arming } = view
   const { most, choices } = arming!
   const all = guessesOf(view, memory, count * 2)
@@ -116,7 +116,7 @@ export function chosenItems(view: WarotView, memory: Memory, count: number): { a
       const usual = itemStrength(choice, seat)
       return { choice, usual, gain: (gain * count * 2 + usual * EXPERIENCE) / (count * 2 + EXPERIENCE) }
     })
-    .filter(({ gain, usual }) => gain > Math.max(0.002, isLate ? 0 : usual * 0.6))
+    .filter(({ gain, usual }) => isForced || gain > Math.max(0.002, isLate ? 0 : usual * 0.6))
     .sort((a, b) => b.gain - a.gain)
   for (const { choice } of good) {
     const isField = itemText(choice.item).kind === 'battlefield'

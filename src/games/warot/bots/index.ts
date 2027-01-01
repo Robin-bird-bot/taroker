@@ -395,12 +395,15 @@ function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle:
   let ending = actions[0]
   let [most, best] = [now + PRICE, -Infinity]
   for (const { action, worth, ends } of judge(guesses, view.you, actions)) {
+    if (!ends) {
+      if (worth > most) [free, most] = [action, worth]
+      continue
+    }
     let luck: number
     ;[luck, seed] = random(seed)
     // The same attack again and again goes nowhere.
     const score = worth + luck * MOOD - (action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0)
-    if (ends && score > best) [ending, best] = [action, score]
-    if (!ends && worth > most) [free, most] = [action, worth]
+    if (score > best) [ending, best] = [action, score]
   }
   return { action: free ?? ending, memory: { ...memory, seed } }
 }

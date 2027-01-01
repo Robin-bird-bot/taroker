@@ -55,7 +55,8 @@ export function waresNow(state: WarotState): WareKind[] {
 }
 
 const perkMinimum = ({ ranks }: Perk) => (ranks.length > 2 ? LEAST.perkForThreeRanks : ranks.length > 1 || ['J', 'Q', 'K'].includes(ranks[0]) ? LEAST.perkForTwoRanksOrFaces : LEAST.perk)
-const packMinimum = ({ minimum: { bid = 0, from = 1, each = 0, after = 0 } }: PackText, count: number) => (count >= from ? bid : 0) + each * Math.max(0, count - after)
+/** The least a pack with so much in it goes for. */
+export const packMinimum = ({ minimum: { bid = 0, from = 1, each = 0, after = 0 } }: PackText, count: number) => (count >= from ? bid : 0) + each * Math.max(0, count - after)
 
 function somewhere([least, most]: [number, number], state: WarotState): [number, WarotState] {
   const [more, seed] = randomBelow(most - least + 1, state.seed)

@@ -1,0 +1,144 @@
+import { random } from '../../../engine/random'
+import type { Seat } from '../../../engine/turns'
+import { needsOf, packedValue } from '../bots/value'
+import { goodsOf, itemText, packText, withGoods } from '../goods'
+import { newPerk, newTarot } from '../picks'
+import { warot } from '../rules'
+import { STANDARD } from '../settings'
+import { withPlayer, type ItemChoice, type Packed, type WarotState } from '../state'
+import { openPack, unpack } from '../wares'
+import { playRounds, type Outcome } from './play'
+import { auctionDay, dealt, plainStart, situation, type Situation } from './situations'
+import { nameOf, type Pair, type Thing } from './things'
+
+/** What one situation says about a thing: how much better it went with it, for both players one after the other. */
+export interface Sample {
+  name: string
+  /** More rounds won, from -1 to 1. Null for what only matters for the whole game. */
+  round: number | null
+  /** More chance to win the game. */
+  game: number
+  /** How many of the two used it, and in how many of those the round was won. */
+  used: number
+  wonWith: number
+  /** How many of the two it could be tried for. */
+  of: number
+}
+
+const TESTED = 'tested'
+const withTome = (state: WarotState, seat: Seat, id: string, key: string) => withGoods(state, seat, { tomes: [...goodsOf(state.players[seat]).tomes, { key, id }] })
+const withItem = (state: WarotState, seat: Seat, id: string) => withGoods(state, seat, { items: [...goodsOf(state.players[seat]).items, id] })
+
+/** Takes perks and Tarots in hand before the round is dealt, as after a free pick. */
+const arranging = (state: WarotState, seat: Seat): WarotState => withPlayer(state, seat, { todo: [{ type: 'arrange', options: null, attaching: null }] })
+
+/** Opens a pack and keeps what this player likes best. */
+function opened(state: WarotState, seat: Seat, id: string): WarotState {
+  const pack = packText(id)
+  const some = ([least, most]: [number, number]) => least + Math.floor(random(state.seed + 11)[0] * (most - least + 1))
+  const count = some(pack.howMany ?? pack.keep!)
+  const see = pack.see && Math.max(count, pack.from === 'discard' ? Math.min(some(pack.see), state.players[seat].lost.length) : some(pack.see))
+  const [options, next] = openPack(state, seat, { pack: id, count, ...(see && { see }) })
+  const needs = needsOf(warot.viewFor(next, seat))
+  const kept = options.map((one): { one: Packed; worth: number } => ({ one, worth: packedValue(needs, one) })).sort((a, b) => b.worth - a.worth).slice(0, count)
+  const after = unpack(next, seat, kept.map(({ one }) => one))
+  return pack.of === 'perk' || pack.of === 'tarot' ? arranging(after, seat) : after
+}
+
+const partsOf = (thing: Thing | Pair): Thing[] => (thing.kind === 'pair' ? thing.parts : [thing])
+const isItem = (thing: Thing) => thing.kind === 'item'
+/** How a thing has to be measured. */
+interface Way {
+  /** It is there for an auction. */
+  atAuction: boolean
+  /** There are auctions later, because it gives gems. */
+  hasAuctions: boolean
+  /** How many rounds are played. */
+  rounds: number
+}
+const ALL = 99
+function wayOf(thing: Thing | Pair): Way {
+  const parts = partsOf(thing)
+  const atAuction = parts.some(({ kind }) => kind === 'spoil' || kind === 'gem')
+  const items = parts.flatMap((one) => (one.kind === 'item' ? [itemText(one.id)] : []))
+  const hasAuctions = atAuction || items.some(({ times }) => times)
+  const lasts = hasAuctions || parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk')
+  return { atAuction, hasAuctions, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
+}
+
+/** Plays from a situation, with these things for one player. With none of them it is what everything is compared to. */
+function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[], { atAuction, hasAuctions, rounds }: Way, care: number): Outcome {
+  if (atAuction) {
+    const spoils = things.flatMap((thing) => (thing.kind === 'spoil' ? [thing.id] : []))
+    const gems = things.flatMap((thing) => (thing.kind === 'gem' ? [thing.worth] : []))
+    return playRounds(withGoods(from, seat, { spoils, gems: [...goodsOf(from.players[seat]).gems, ...gems] }), seat, seed, care, rounds)
+  }
+  let state = plainStart({ seed, state: from })
+  if (hasAuctions) state = { ...state, settings: { ...state.settings!, auc: STANDARD.auc } }
+  for (const thing of things) {
+    if (thing.kind === 'item') state = withItem(state, seat, thing.id)
+    if (thing.kind === 'pack') state = opened(state, seat, thing.id)
+    if (thing.kind === 'tarot') state = arranging(withPlayer(state, seat, { tarots: [...state.players[seat].tarots, newTarot(thing.id)] }), seat)
+    if (thing.kind === 'perk') {
+      const [perk, next] = newPerk(state, [thing.id], state.round)
+      state = arranging(withPlayer(next, seat, { spare: [...next.players[seat].spare, perk] }), seat)
+    }
+  }
+  const isAlone = things.every(({ kind }) => kind !== 'spell' && kind !== 'item')
+  if (isAlone && state.players[seat].todo.length > 0) return playRounds(state, seat, seed, care, rounds)
+  state = withPlayer(state, seat, { todo: [] })
+  let next = dealt(state, seat)
+  // One slot is empty to begin with, or is made empty. The spells to try go in there, and into the next ones.
+  const slots = [...(next.players[seat].slots ?? [null, null, null])]
+  const first = Math.max(0, slots.indexOf(null))
+  slots[first] = null
+  things.filter((thing) => thing.kind === 'spell').forEach(({ id }, i) => {
+    const key = `${TESTED}-${i}`
+    next = withTome(next, seat, id, key)
+    slots[(first + i) % slots.length] = key
+  })
+  next = withPlayer(next, seat, { slots })
+  // Which side a Battlefield lies on is part of what is tried. Everything else there is to pick, the bot picks.
+  const sides = new Map(things.flatMap((thing) => (thing.kind === 'item' && thing.side ? [[thing.id, thing.side === 'own' ? seat : 1 - seat] as const] : [])))
+  const force = { seat, may: ({ item, side }: ItemChoice) => !sides.has(item) || side === sides.get(item) }
+  return playRounds(next, seat, seed, care, rounds, things.some(isItem) ? force : undefined)
+}
+
+/** Tries all of these things in the i-th situation. */
+export function samplesFrom(i: number, things: (Thing | Pair)[], care: number): Sample[] {
+  const ways = things.map(wayOf)
+  const plain = ways.some(({ atAuction }) => !atAuction) ? situation(i) : null
+  const auction = ways.some(({ atAuction }) => atAuction) ? auctionDay(i) : null
+  // What everything is compared to is only played once.
+  const without = new Map<string, Outcome>()
+  return things.flatMap((thing, at): Sample[] => {
+    const way = ways[at]
+    const start = way.atAuction ? auction : plain
+    if (!start) return []
+    // Whole games take long, and there what happens later matters more than the best move.
+    const careful = way.rounds === ALL ? 1 : care
+    const sample: Sample = { name: nameOf(thing), round: way.rounds === ALL ? null : 0, game: 0, used: 0, wonWith: 0, of: 0 }
+    for (const seat of [0, 1]) {
+      const { tarots } = start.state.players[seat]
+      if (partsOf(thing).some((one) => one.kind === 'tarot' && tarots.some(({ id }) => id === one.id))) return []
+      const key = JSON.stringify([seat, way])
+      if (!without.has(key)) without.set(key, playWith(start, seat, [], way, careful))
+      const before = without.get(key)!
+      const after = playWith(start, seat, partsOf(thing), way, careful)
+      if (sample.round !== null) sample.round += (after.rounds - before.rounds) / 2
+      sample.game += (after.game - before.game) / 2
+      if (partsOf(thing).every((one) => wasUsed(after, seat, one))) {
+        sample.used += 1
+        sample.wonWith += after.rounds
+      }
+      sample.of += 1
+    }
+    return [sample]
+  })
+}
+function wasUsed({ log }: Outcome, seat: Seat, thing: Thing): boolean {
+  if (thing.kind === 'spell') return log.some((entry) => entry.type === 'cast' && entry.seat === seat && entry.spell === thing.id)
+  if (thing.kind === 'spoil') return log.some((entry) => entry.type === 'spoil' && entry.seat === seat && entry.spoil === thing.id)
+  if (thing.kind === 'item') return log.some((entry) => entry.type === 'item' && entry.seat === seat && entry.item === thing.id)
+  return true
+}
