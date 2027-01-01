@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { MASTER } from '../../../engine/brains'
 import { nameOf, type Person } from '../../../engine/people'
 import type { Seat } from '../../../engine/turns'
 import { createTournament, tournament, watchedBy, type TournamentAction, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
@@ -6,7 +7,8 @@ import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
 import { ONLINE, type OnlineGame } from '../../../online/games'
 import { lasting } from '../../feel/run'
 import { clearSave, readSave, writeSave } from '../../saves'
-import { guestsHere, seatComputers, sitAlone, sitDown } from '../../table/people'
+import { settleBots, wordsFor } from '../../table/bots'
+import { guestsHere, seatComputers, setBrains, sitAlone, sitDown } from '../../table/people'
 import type { Rest } from '../Playing'
 import { chosen } from '../setup/chosen'
 import { leaveGame, newGame, YOU } from '../store'
@@ -43,6 +45,8 @@ const saved = readSave<Saved>('tournament', SAVE_VERSION, ({ state, memories, ha
   if (!Array.isArray(hand.order)) throw new Error('No order')
 })
 let table: AloneTournament | null = saved && { ...saved, id: 0, watched: null, view: tournament.viewFor(saved.state, YOU) }
+/** What everybody was like is shown when it is over. Your own place and the Reaper's are left out. */
+const reveal = (memories: Memory[]) => setBrains('warot', memories.slice(1, -1).map(({ duel }) => wordsFor('warot', duel.brain ?? MASTER)))
 let games = 0
 /** Whether it is on the screen. Nobody moves while it is not. */
 let isOpen = false
@@ -52,6 +56,8 @@ let screen: Rest = { isBusy: true, isCovered: false }
 function everyone(state: TournamentState): Seat[] {
   return [...state.entrants.keys(), ...rules.extras(state)].filter((seat) => seat !== YOU)
 }
+
+if (table) reveal(table.memories)
 
 const listeners = new Set<() => void>()
 function tell() {
@@ -134,7 +140,9 @@ export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random(
   leaveGame()
   seatComputers('warot', opponents)
   const state = createTournament(guestsHere().map(nameOf), seed, chosen())
-  const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat))
+  const brains = settleBots('warot', opponents.length, seed)
+  const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat, brains[seat - 1] ?? MASTER))
+  reveal(memories)
   set(settle({ state, memories, hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
 }
 /** It is on the screen now. */

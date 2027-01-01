@@ -14,7 +14,8 @@ let closeLast: (() => void) | null = null
 /** From the edges of the screen, and from the ? itself. */
 const GAP = 8
 
-export function QuestionMark({ about }: { about: string }) {
+/** `help`: what it says, if that is not in the list of all of them. */
+export function QuestionMark({ about, help = HELP[about] }: { about: string; help?: Help }) {
   const mark = useRef<HTMLElement>(null)
   const [isOpen, setOpen] = useState(false)
   const id = useId()
@@ -72,7 +73,7 @@ export function QuestionMark({ about }: { about: string }) {
       >
         ?
       </i>
-      {isOpen && <Tip id={id} help={HELP[about]} mark={mark} />}
+      {isOpen && <Tip id={id} help={help} mark={mark} />}
     </>
   )
 }

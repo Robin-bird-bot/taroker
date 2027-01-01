@@ -1,4 +1,5 @@
 import type { Game } from '../data'
+import type { Brain } from '../engine/brains'
 import type { Outcome } from '../engine/game'
 import { COMPUTER_COLORS } from '../engine/people'
 import { random, type Seed } from '../engine/random'
@@ -6,6 +7,7 @@ import { bidding, browsing, choosing, placing, placingBeside, thinking } from '.
 import { WATCHER, type Seat } from '../engine/turns'
 import { freePlaces } from '../games/taroker/altar'
 import * as tarokerBots from '../games/taroker/bots'
+import * as tarokerMind from '../games/taroker/bots/mind'
 import { createGame as createTaroker, MAX_PLAYERS, MIN_PLAYERS, taroker, type TarokerAction } from '../games/taroker/rules'
 import { readSettings, type GameSettings } from '../games/taroker/settings'
 import type { TarokerState } from '../games/taroker/state'
@@ -75,7 +77,7 @@ export interface OnlineGame<State, Memory> {
   thought(state: State, seat: Seat, luck: number, isAlone: boolean): Thought | null
   /** What it does then. It can be several moves that nobody sees one by one. */
   play(state: State, seat: Seat, memory: Memory, luck: Seed): { state: State; memory: Memory }
-  newMemory(state: State, seed: Seed): Memory
+  newMemory(state: State, seed: Seed, brain: Brain): Memory
   /** A computer player takes in how things stand now, and does what takes no time. */
   notice(state: State, seat: Seat, memory: Memory): { state: State; memory: Memory }
 
@@ -92,7 +94,7 @@ const mustBeAllowed = <State>(outcome: Outcome<State>): State => {
   return outcome.state
 }
 
-const tarokerOnline: OnlineGame<TarokerState, null> = {
+const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
   seats: [MIN_PLAYERS, MAX_PLAYERS],
   computers: MAX_PLAYERS - 1,
   computerColor: (free) => COMPUTER_COLORS.find((color) => free.includes(color)) ?? COMPUTER_COLORS[0],
@@ -122,14 +124,22 @@ const tarokerOnline: OnlineGame<TarokerState, null> = {
   },
   play(state, seat, memory, luck) {
     if (state.phase === 'themes') return { state: mustBeAllowed(taroker.applyAction(state, { type: 'themes', seat, themes: tarokerBots.chooseThemes(luck) })), memory }
+    const move = () => {
+      const { action, memory: next } = tarokerMind.think(taroker.viewFor(state, seat), memory)
+      state = mustBeAllowed(taroker.applyAction(state, action))
+      memory = next
+    }
     // Everything at the altar in one go, ending with Begin.
-    if (isAtAltar(state)) while (state.players[seat].choosing?.isReady === false) state = mustBeAllowed(taroker.applyAction(state, tarokerBots.chooseMove(taroker.viewFor(state, seat))))
-    else state = mustBeAllowed(taroker.applyAction(state, tarokerBots.chooseMove(taroker.viewFor(state, seat))))
+    if (isAtAltar(state)) while (state.players[seat].choosing?.isReady === false) move()
+    else move()
     return { state, memory }
   },
-  newMemory: () => null,
+  newMemory: (_, seed, brain) => tarokerMind.newMemory(seed, brain),
   // They sort their cards while the others play, like anyone would.
-  notice: (state, seat, memory) => ({ state: tarokerBots.tidyUp(state, [seat]), memory }),
+  notice(before, seat, memory) {
+    const state = tarokerBots.tidyUp(before, [seat])
+    return { state, memory: tarokerMind.watch(memory, taroker.viewFor(state, seat)) }
+  },
 
   timer: (settings) => (settings as GameSettings).timer,
   timeFor: (state, seat) => timeFor(taroker.viewFor(state, seat)),
@@ -205,7 +215,7 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   },
   timeFor: timeForPlacing,
   whenTimeIsUp: (state, seat) => (timeForPlacing(state, seat) ? placeRest(seat) : null),
-  newMemory: (_, seed) => warotBots.newMemory(seed),
+  newMemory: (_, seed, brain) => warotBots.newMemory(seed, brain),
   notice: (state, seat, memory) => ({ state, memory: warotBots.watch(memory, warot.viewFor(state, seat)) }),
 }
 
@@ -263,7 +273,7 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
     return mine && state.phase === 'rounds' && !mine.duel.end && mine.duel.ready.every(Boolean) ? timeForPlacing(mine.duel.game, mine.me) : null
   },
   whenTimeIsUp: (state, seat) => (warTournament.timeFor(state, seat) ? placeRest(seat) : null),
-  newMemory: (_, seed) => tournamentBots.newMemory(seed),
+  newMemory: (_, seed, brain) => tournamentBots.newMemory(seed, brain),
   notice: (state, seat, memory) => ({ state, memory: tournamentBots.watch(memory, tournament.viewFor(state, seat)) }),
 }
 
@@ -283,7 +293,7 @@ const warotOnline: OnlineGame<WarotState | TournamentState, warotBots.Memory | t
   meets: (state) => warOf(state).meets(state),
   thought: (state, seat, luck, isAlone) => warOf(state).thought(state, seat, luck, isAlone),
   play: (state, seat, memory, luck) => warOf(state).play(state, seat, memory, luck),
-  newMemory: (state, seed) => warOf(state).newMemory(state, seed),
+  newMemory: (state, seed, brain) => warOf(state).newMemory(state, seed, brain),
   notice: (state, seat, memory) => warOf(state).notice(state, seat, memory),
   timeFor: (state, seat) => warOf(state).timeFor(state, seat),
   whenTimeIsUp: (state, seat, wanted) => warOf(state).whenTimeIsUp(state, seat, wanted),

@@ -79,6 +79,14 @@
 .victory-sword .win-loss { font: 400 1em / 1 EditUndo, DotGothic, monospace; color: #fff6e6; }
 .victory-sword .win-loss [data-number='wins'] { color: inherit; }
 .victory-sword .win-loss [data-number='losses'] { color: #ff9a86; }
+/* What kind of computer player it was */
+.victory-kind { width: max-content; font: 400 1em / 1.15 DotGothic, monospace; color: #e8dccb; -webkit-text-stroke: 0; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; }
+.victory-kind i { font-style: normal; }
+.victory-sword .victory-kind { text-wrap: balance; }
+.victory-name > div { display: flex; justify-content: center; align-items: center; gap: calc(1.6 * var(--u)); }
+.victory-name .victory-kind { font-size: calc(1.9 * var(--f)); white-space: nowrap; }
+.upright .victory-sword .victory-kind i { display: block; }
+.upright.many .victory-sword .victory-kind i:first-child { display: none; }
 .upright .victory-sword > span { gap: calc(0.4 * var(--u)); padding-top: calc(0.4 * var(--u)); }
 
 .victory-tarots { position: absolute; inset: 0; pointer-events: none; }

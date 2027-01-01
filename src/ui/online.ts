@@ -3,6 +3,7 @@ import type { Game } from '../data'
 import { Connection, type Line, type Sight, type Status } from '../online/connection'
 import { isRoomId, RAISED_EVERY, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
 import { chosen } from './taroker/setup/chosen'
+import { chosenBots, MOST_BOTS, wordsFor } from './table/bots'
 import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
 import { myPeople, sitDown } from './table/people'
@@ -62,7 +63,7 @@ function tell() {
   }
   // Everyone at the table, as they were in this game.
   const { you = 0, seats = null } = (table?.sight.view ?? {}) as unknown as { you?: number; seats?: [number, number] | null }
-  sitDown(table && table.news.seats.map(({ person, away, kind }) => ({ ...person, away, isComputer: kind === 'computer' })), you, seats)
+  sitDown(table && table.news.seats.map(({ person, away, kind, brain }) => ({ ...person, away, isComputer: kind === 'computer', ...(brain && { brain: wordsFor(table!.news.game, brain) }) })), you, seats)
   listeners.forEach((listener) => listener())
 }
 
@@ -291,7 +292,7 @@ export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
 /** Makes a table. Null if that did not work. */
 export async function makeRoom(game: Game): Promise<string | null> {
   try {
-    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : chosenForWarot() }), signal: AbortSignal.timeout(10_000) })
+    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : chosenForWarot(), bots: chosenBots(game, MOST_BOTS) }), signal: AbortSignal.timeout(10_000) })
     const { id } = (await answer.json()) as { id: string }
     if (answer.ok && isRoomId(id)) return id
   } catch {

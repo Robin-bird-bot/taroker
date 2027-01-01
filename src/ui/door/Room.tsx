@@ -8,6 +8,7 @@ import { readSettings } from '../../games/warot/settings'
 import { sound } from '../feel/sound'
 import { REFUSALS, say, takeOver, useOnline, type Online, type OnTable } from '../online'
 import { askFirst, go, goBack, goOn, isPageOf, type RoomPage } from '../router'
+import { chooseBot, chooseEveryBot, chosenBots, forgetBot } from '../table/bots'
 import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import { Portrait } from '../table/Portrait'
@@ -22,6 +23,7 @@ import { isOutOf } from '../warot/tournament/boardData'
 import { chooseFor as chooseForWarot } from '../warot/setup/chosen'
 import { Setup as WarotSetup } from '../warot/setup/Setup'
 import { WarotInRoom } from '../warot/WarotGame'
+import { BotWindow } from './BotWindow'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
 import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
@@ -129,11 +131,33 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
     sound.pick(3)
     go({ screen: 'room', id, page })
   }
+  /** Which of the computer players this one is. The host's device remembers what was chosen for each. */
+  const placeOf = (seat: number) => seats.slice(0, seat).filter(({ kind }) => kind === 'computer').length
+  const computers = placeOf(seats.length)
+  /** The seat of the one whose window is open. */
+  const [chosenSeat, setChosenSeat] = useState<number | null>(null)
   // Only whoever comes in while you are here rises from below the table.
   const isFirst = useRef(true)
   useEffect(() => void (isFirst.current = false), [])
+  const bot = chosenSeat !== null && isHost ? seats[chosenSeat] : undefined
+  if (bot?.chosen) {
+    const { person, chosen } = bot
+    return (
+      <BotWindow
+        key="bot"
+        game={game}
+        person={person}
+        chosen={chosen}
+        screen={screen}
+        onChoose={(next) => say({ type: 'bot', seat: chosenSeat!, chosen: next }) && chooseBot(game, placeOf(chosenSeat!), next)}
+        onEvery={computers > 1 ? () => say({ type: 'bot', seat: 'all', chosen }) && chooseEveryBot(game, chosen) : undefined}
+        onBack={() => (sound.drop(), setChosenSeat(null))}
+      />
+    )
+  }
   return (
     <PageBox
+      key="table"
       // From three players on, Warot is a tournament.
       name={game === 'warot' && seats.length > 2 ? 'Warot Tournament' : GAME_INFO[game].name}
       color={GAME_COLORS[game]}
@@ -157,10 +181,11 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
             isHost={i === host}
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
-            onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && sound.drop() : undefined}
+            onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && (forgetBot(game, placeOf(i)), sound.drop()) : undefined}
+            kind={seat.chosen && { game, chosen: seat.chosen, onOpen: isHost ? () => (sound.pick(3), setChosenSeat(i)) : undefined }}
           />
         ))}
-        {hasAdd && <AddSeat onAdd={() => say({ type: 'seat', change: 'add' }) && sound.pick(4)} />}
+        {hasAdd && <AddSeat onAdd={() => say({ type: 'seat', change: 'add', chosen: chosenBots(game, computers + 1)[computers] }) && sound.pick(4)} />}
       </ul>
       <div className="room-watchers">
         <PixelPicture name="eye" label="Watching" />

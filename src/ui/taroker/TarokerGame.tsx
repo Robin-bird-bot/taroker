@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import { SKIES } from '../../data/skies'
 import { everyPlayingCard, SUITS } from '../../engine/cards'
-import { chooseMove, difficulty } from '../../games/taroker/bots'
+import { difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
 import type { TarokerState } from '../../games/taroker/state'
 import type { TarokerView } from '../../games/taroker/view'
@@ -33,7 +33,7 @@ import { Setup } from './setup/Setup'
 import { isRearranged, playTaroker } from './shows'
 import { sceneOf, undealt } from './sight'
 import type { TarokerSource } from './source'
-import { act, arrangeHand, isUnseen, newGame, runOut, seen, turnOver, useTaroker, YOU } from './store'
+import { act, arrangeHand, botMove, isUnseen, newGame, runOut, seen, turnOver, useTaroker, YOU } from './store'
 import { isAtAltar, stillChoosing, type PanelName, type TarokerScene } from './tableData'
 import { isChoosingTime, useChoosingBots } from './useChoosingBots'
 import { useTable } from './useTable'
@@ -120,7 +120,7 @@ function Bots({ state, isBusy, isCovered, scene }: Rest & { state: TarokerState 
     const about = [state.log, state.pending, state.soFar, seat]
     const now = performance.now()
     if (about.some((each, i) => each !== thinking.current.about[i])) thinking.current = { about, since: now }
-    const timer = window.setTimeout(() => act(chooseMove(bots)), Math.max(0, thinkingTime(difficulty(bots)) - (now - thinking.current.since)))
+    const timer = window.setTimeout(() => botMove(seat), Math.max(0, thinkingTime(difficulty(bots)) - (now - thinking.current.since)))
     return () => window.clearTimeout(timer)
   }, [state, isCovered, isBusy])
   useChoosingBots(state, !isCovered && (isAtAltar(scene) || stillChoosing(scene).length > 0))

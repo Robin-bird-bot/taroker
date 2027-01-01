@@ -48,7 +48,7 @@ const lobbyOf = (env: Env) => env.LOBBY.getByName('lobby')
 
 async function makeRoom(request: Request, env: Env): Promise<Response> {
   const text = await request.text()
-  let wanted: { game?: unknown; settings?: unknown } | null = null
+  let wanted: { game?: unknown; settings?: unknown; bots?: unknown } | null = null
   try {
     if (text.length <= LARGEST) wanted = JSON.parse(text)
   } catch {
@@ -57,7 +57,7 @@ async function makeRoom(request: Request, env: Env): Promise<Response> {
   if (!isGame(wanted?.game)) return says(400, 'Which game?')
   for (let i = 0; i < 3; i++) {
     const id = `${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}`
-    if (await env.ROOM.getByName(id).make(id, wanted.game, wanted.settings)) return Response.json({ id })
+    if (await env.ROOM.getByName(id).make(id, wanted.game, wanted.settings, wanted.bots)) return Response.json({ id })
   }
   return says(503, 'No room is free')
 }
@@ -91,9 +91,9 @@ export class Room extends DurableObject<Env> {
   }
 
   /** False if there is a room with this name already. */
-  async make(id: string, game: Game, settings: unknown): Promise<boolean> {
+  async make(id: string, game: Game, settings: unknown, bots?: unknown): Promise<boolean> {
     if (this.room) return false
-    this.room = newRoom(id, game, settings, Date.now(), anySeed())
+    this.room = newRoom(id, game, settings, Date.now(), anySeed(), bots)
     await this.ctx.storage.put('room', this.room)
     // Nobody may ever come.
     await this.happens({ type: 'time', quiet: [] })

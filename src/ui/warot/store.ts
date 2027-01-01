@@ -4,7 +4,8 @@ import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
 import { nameOf, type Person } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
-import { personAt, seatComputers } from '../table/people'
+import { settleBots, wordsFor } from '../table/bots'
+import { personAt, seatComputers, setBrains } from '../table/people'
 import { chosen } from './setup/chosen'
 
 /** The person at this device, and the bot across the table. */
@@ -33,7 +34,10 @@ const saved = readSave<Saved>('warot', SAVE_VERSION, ({ state, memory, order }) 
   watch(memory, warot.viewFor(state, RIVAL))
   if (!Array.isArray(order)) throw new Error('No order')
 })
+/** Everyone at the table will know at the end what kind of player the computer was. */
+const reveal = ({ brain }: Memory) => brain && setBrains('warot', [wordsFor('warot', brain)])
 let table: Table | null = saved && { ...saved, id: 0 }
+if (table) reveal(table.memory)
 let games = 0
 
 const listeners = new Set<() => void>()
@@ -47,7 +51,9 @@ function set(next: Table | null) {
 /** Against the one who sits at the table, or against somebody new. */
 export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[]) {
   seatComputers('warot', opponents)
-  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, chosen()), memory: newMemory(seed ^ 0x5eed), order: [], haveMet: false, id: ++games })
+  const memory = newMemory(seed ^ 0x5eed, settleBots('warot', 1, seed)[0])
+  reveal(memory)
+  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, chosen()), memory, order: [], haveMet: false, id: ++games })
 }
 /** On from the head to head: to the first Tarots, or to what comes after a round. */
 export function goOn() {

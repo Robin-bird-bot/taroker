@@ -222,6 +222,22 @@
   font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
 }
 .ending-foot p:not(:empty) { margin-bottom: calc(1.2 * var(--f)); }
+/* What kind of computer players they were, once the game is over */
+.ending-brains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.4 * var(--f)) calc(1.8 * var(--f));
+  max-width: 94vw;
+  margin: 0 0 calc(1 * var(--f));
+  padding: 0;
+  list-style: none;
+  font: calc(1.9 * var(--f)) / 1.2 DotGothic, monospace;
+  color: #e8dccb;
+}
+.ending-brains b { font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif; color: var(--c); }
+.upright .ending-brains { flex-direction: column; align-items: center; gap: calc(0.25 * var(--f)); font-size: calc(1.6 * var(--f)); }
+.upright .ending-brains b { font-size: calc(1.8 * var(--f)); }
 /* The winning score with the stars, one of them new */
 .ending-winners {
   display: flex;

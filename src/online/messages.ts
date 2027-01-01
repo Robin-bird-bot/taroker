@@ -1,4 +1,5 @@
 import type { Game } from '../data'
+import type { Brain, Chosen } from '../engine/brains'
 import type { Person } from '../engine/people'
 
 /*
@@ -26,8 +27,10 @@ export type ToRoom =
   | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true }
   /** They changed their name, character or colour. */
   | { type: 'person'; person: Person }
-  /** The host adds a computer player, or takes the one in this seat away. */
-  | { type: 'seat'; change: 'add' | number }
+  /** The host adds a computer player, or takes the one in this seat away. `chosen`: what the new one is like. */
+  | { type: 'seat'; change: 'add' | number; chosen?: Chosen }
+  /** The host chooses how well a computer player thinks and how it likes to play, or how all of them do. */
+  | { type: 'bot'; seat: number | 'all'; chosen: Chosen }
   /** Before a game: gives up their own seat to look on, or takes one again. */
   | { type: 'stand' }
   | { type: 'sit' }
@@ -58,6 +61,10 @@ export interface RoomSeat {
   kind: 'person' | 'computer'
   /** No connection right now, or gone so long that the computer plays on for them. Someone who left stays `played`. */
   away: 'lost' | 'played' | null
+  /** A computer player: what the host has chosen for it. */
+  chosen?: Chosen
+  /** What it really was, for everybody, once the game is over and never before. */
+  brain?: Brain
 }
 /** What everyone in a room may know about it. */
 export interface RoomNews {

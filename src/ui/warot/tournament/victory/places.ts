@@ -38,6 +38,9 @@ const LETTERS: Record<Shape, { won: number; wonMany: number; name: number; nameM
   sideways: { won: 5.4, wonMany: 4.6, name: 2.3, nameMany: 2 },
   upright: { won: 6.6, wonMany: 5.6, name: 2.4, nameMany: 2.1 },
 }
+/** What the computer players were like, under their rounds, in f: on an upright phone in two lines, and with many of them only how they play. */
+const KIND: Record<Shape, number> = { computer: 1.5, sideways: 1.4, upright: 1.35 }
+const KIND_MANY = 1.2
 /** How wide a letter of Alagard is, on average, in parts of its size. */
 const LETTER = 0.54
 
@@ -55,22 +58,23 @@ function swordsAside(shape: Shape, count: number): number[] {
 
 /** An upright phone that is not so high, and what its floor is at. */
 const SHORT = { below: 100, floor: 0.53 }
-/** Under the swords: the button to go on, and the two lines each of them has. */
-const BUTTON = 3.5
-const linesOf = (letter: number) => 1.2 + 2 * letter
+/** Under the swords: the button to go on, and the lines each of them has. */
+const BUTTON = 4.3
+const linesOf = (letter: number, kind: number) => 1.2 + 2 * letter + (kind && 0.4 + 1.15 * kind)
 /**
  * On an upright phone the swords are below the winner's name, in two lines from five on. Gives back how high they are, and
  * where the stone is that each line of them stands in.
  */
-function swordsBelow(height: number, from: number, isMany: boolean, letter: number) {
-  const text = linesOf(letter)
+function swordsBelow(height: number, from: number, isMany: boolean, letter: number, kind: number) {
+  const text = linesOf(letter, kind)
   const rows = isMany ? 2 : 1
   const sword = Math.min(isMany ? MANY.upright : SIZES.upright.sword, (height - BUTTON - from) / rows - text)
   const last = Math.min(height * (isMany ? 0.907 : 0.885), height - BUTTON - text)
   return { sword, lines: isMany ? [last - sword - text, last] : [last] }
 }
 
-export function victoryPlaces({ shape, full, height }: Screen, others: number, tarots: number, winner: number) {
+/** `hasKinds`: below each name is also what kind of computer player it was. */
+export function victoryPlaces({ shape, full, height, f, u }: Screen, others: number, tarots: number, winner: number, hasKinds = false) {
   const size = SIZES[shape]
   const isMany = others > 4
   const isUpright = shape === 'upright'
@@ -84,8 +88,9 @@ export function victoryPlaces({ shape, full, height }: Screen, others: number, t
   const wide = isUpright ? full - 4 : 2 * (Math.min(...aside.map(Math.abs)) - room / 2) - 1
   const won = Math.min(letters[isMany ? 'wonMany' : 'won'], wide / (winner * LETTER))
   const letter = letters[isMany ? 'nameMany' : 'name']
+  const kind = hasKinds ? ((isMany && isUpright ? KIND_MANY : KIND[shape]) * f) / u : 0
   const { sword, lines } = isUpright
-    ? swordsBelow(height, floor + size.name + won + 5.4, isMany, letter)
+    ? swordsBelow(height, floor + size.name + won + 5.4, isMany, letter, isMany ? kind : 2 * kind)
     : { sword: isMany ? MANY[shape] : size.sword, lines: [floor + (shape === 'computer' ? 3 : 1.6)] }
   return {
     isMany,
@@ -108,6 +113,8 @@ export function victoryPlaces({ shape, full, height }: Screen, others: number, t
     /** How large the names of the others are, by how many letters they have. */
     name: (length: number) => Math.min(letter, room / (length * LETTER)),
     score: letter,
+    /** Letters of what kind they were, and how wide that can be. */
+    kind: { size: kind, wide: isUpright && !isMany ? 11 : room + 0.6 },
     banners: BANNERS[shape](floor).map(([x, width, long], i) => ({ aside: x, width, long, rolls: ROLLS[i], sways: i * 1.7 })),
     trumpets: TRUMPETS[shape].at.map(([isRight, down], i) => ({ isRight, down, long: TRUMPETS[shape].long * (i % 2 && shape !== 'sideways' ? 0.86 : 1), sways: i })),
   }

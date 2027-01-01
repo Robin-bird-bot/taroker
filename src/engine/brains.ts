@@ -48,6 +48,3 @@ export function settleBrain(from: unknown, kinds: Kinds, seed: Seed): Brain {
   const [oneArchetype] = randomBelow(kinds.archetypes.length, next)
   return { level: level === RANDOM ? kinds.levels[oneLevel].id : level, archetype: archetype === RANDOM ? kinds.archetypes[oneArchetype].id : archetype }
 }
-/** "Hard Defensive". */
-export const brainName = ({ level, archetype }: Brain, { levels, archetypes }: Kinds) =>
-  [levels.find(({ id }) => id === level)?.name, archetypes.find(({ id }) => id === archetype)?.name].filter(Boolean).join(' ')

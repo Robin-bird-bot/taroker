@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { Game } from '../../data'
+import type { Chosen } from '../../engine/brains'
 import { nameOf } from '../../engine/people'
 import type { RoomSeat } from '../../online/messages'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
+import { wordsFor } from '../table/bots'
 import { COLORS } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import { Sitter } from '../table/Portrait'
@@ -36,9 +38,11 @@ interface Props {
   isNew: boolean
   onYou?: () => void
   onRemove?: () => void
+  /** What is chosen for a computer player. `onOpen` is for whoever may change it. */
+  kind?: { game: Game; chosen: Chosen; onOpen?: () => void }
 }
 /** Somebody at the long table of a room, with their piece of its edge and their name. */
-export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove }: Props) {
+export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kind: plate }: Props) {
   const { person, kind, away } = seat
   const box = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
@@ -69,7 +73,18 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove }: P
           –
         </button>
       )}
+      {plate && <Plate {...plate} name={name} />}
     </li>
+  )
+}
+/** How well a computer player thinks and how it likes to play. */
+function Plate({ game, chosen, onOpen, name }: NonNullable<Props['kind']> & { name: string }) {
+  const [level, archetype] = wordsFor(game, chosen)
+  return (
+    <button className="bot-plate" disabled={!onOpen} onClick={onOpen} aria-label={`${name}: ${level}, ${archetype}`}>
+      <b>{level}</b>
+      <i>{archetype}</i>
+    </button>
   )
 }
 

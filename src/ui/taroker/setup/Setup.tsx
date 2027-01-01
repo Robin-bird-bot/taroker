@@ -8,6 +8,7 @@ import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { go, goBack, goOn, type RoomPage, type Route, type SetupPage } from '../../router'
 import { Windows } from '../../setup/Windows'
+import { resetBots } from '../../table/bots'
 import { resetComputers, useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
@@ -144,6 +145,7 @@ function Page({ page, screen, onBack }: { page: SetupPage; screen: Screen; onBac
     if (page === 'players') {
       chooseSeats(NORMAL.seats)
       resetComputers()
+      resetBots('taroker')
     }
     choose(Object.fromEntries(ABOUT[page].map((setting) => [setting, STANDARD[setting]])))
   }

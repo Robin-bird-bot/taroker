@@ -1,4 +1,5 @@
-import { GAMES, type Game } from '../data'
+import { BOT_KINDS, GAMES, type Game } from '../data'
+import { MASTER, readChosen, settleBrain, STAND_IN, USUAL, type Brain, type Chosen } from '../engine/brains'
 import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
 import { WATCHER } from '../engine/turns'
@@ -30,6 +31,8 @@ interface Sitting {
   hasLeft?: true
   /** In a tournament, the round they look into while they wait. The game says whether they may. */
   watches?: number | null
+  /** A computer player: what the host has chosen for it. Rooms from before there was a choice have none. */
+  chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
 interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches'> {
@@ -58,6 +61,8 @@ interface Play {
   /** What the computer player on each seat remembers. Null while a person has always played there. Players of the game's own come behind the seats. */
   memories: ({ memory: unknown } | null)[]
   thinking: (Thinking | null)[]
+  /** What each computer player of this game really is. Nobody is told before it is over. Null where a person began. */
+  brains?: (Brain | null)[]
   /** The turn timer of each seat. */
   clocks: ({ about: string; from: number | null } | null)[]
   /** Nothing goes on until everyone is ready. `from` is the number of the state they are asked about. */
@@ -128,10 +133,14 @@ const GRACE = 1_500
 /** More moves than this in one go, with nobody else to wait for, would mean that something is stuck. */
 const MANY = 300
 
-export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed): Room => ({
+/** `bots`: what the one who makes the room has chosen for its computer players. */
+export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed, bots?: unknown): Room => ({
   id,
   game,
-  seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>((seats) => [...seats, spareComputer(game, seats, chances(seed ^ seats.length))], []),
+  seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>(
+    (seats) => [...seats, { ...spareComputer(game, seats, chances(seed ^ seats.length)), ...(Array.isArray(bots) && bots[seats.length] && { chosen: readChosen(bots[seats.length], BOT_KINDS[game]) }) }],
+    [],
+  ),
   watchers: [],
   settings: ONLINE[game].readSettings(settings),
   password: '',
@@ -173,10 +182,11 @@ function newsOf(room: Room, now: number): RoomNews {
     host: hostOf(room, now) ?? 0,
     watchers: play ? [] : watchers.map(({ person }) => person),
     eyes: watchers.length,
-    seats: room.seats.map((seat): RoomSeat => ({
+    seats: room.seats.map((seat, i): RoomSeat => ({
       person: seat.person,
       kind: seat.kind,
       away: seat.hasLeft || isGone(seat, now) ? 'played' : seat.lostAt !== null ? 'lost' : null,
+      ...(seat.kind === 'computer' && !seat.hasLeft && { chosen: seat.chosen ?? USUAL, ...(play && !isPlaying && play.brains?.[i] && { brain: play.brains[i] }) }),
     })),
   }
 }
@@ -204,7 +214,9 @@ function chances(seed: Seed): () => number {
 function spareComputer(game: Game, seats: Sitting[], luck: () => number): Sitting {
   const free = COLOR_NAMES.map((_, color) => color).filter((color) => !seats.some(({ kind, hasLeft, wanted }) => kind === 'computer' && !hasLeft && wanted === color))
   const color = ONLINE[game].computerColor(free, luck())
-  return computer(computerPlayer(anyCharacter(luck(), seats.map(({ person }) => person.character)), color))
+  // It is like the last one before it.
+  const like = seats.findLast(({ kind, hasLeft }) => kind === 'computer' && !hasLeft)?.chosen
+  return { ...computer(computerPlayer(anyCharacter(luck(), seats.map(({ person }) => person.character)), color)), ...(like && { chosen: like }) }
 }
 /** No computer player has the character of somebody else at the table. */
 function settleCharacters({ seats }: Room, luck: () => number) {
@@ -340,12 +352,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     change(play, result.state)
     notice(play)
   }
+  /** Somebody the game itself brings along is a master. Whoever takes over for a person is a plain one. */
+  const brainOf = (play: Play, seat: number) => (room!.seats[seat] ? (play.brains?.[seat] ?? STAND_IN) : MASTER)
   /** The computer players take in what has happened. */
   function notice(play: Play) {
     for (const i of everyone(play)) {
       if (!isComputer(i)) continue
       // Whoever has just taken over a seat reads up on the game so far.
-      const { state, memory } = rules.notice(play.state, i, (play.memories[i] ?? { memory: rules.newMemory(play.state, play.luck ^ i) }).memory)
+      const { state, memory } = rules.notice(play.state, i, (play.memories[i] ?? { memory: rules.newMemory(play.state, play.luck ^ i, brainOf(play, i)) }).memory)
       play.memories = put(play.memories, i, { memory })
       play.state = state
     }
@@ -358,6 +372,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     for (const seat of seats) delete seat.watches
     room!.play = {
       state, number: 1, since: each(1), sent: each(1), shown: each(0), movedAt: each(now), memories: each(null), thinking: each(null), clocks: each(null), meeting: null,
+      brains: seats.map(({ kind, chosen }, i) => (kind === 'computer' ? settleBrain(chosen, BOT_KINDS[room!.game], (chance.seed ^ 0x3c6ef3) + i * 7919) : null)),
       // Not the seed of the game: what a computer player does must say nothing about the cards.
       luck: randomBelow(2 ** 31, chance.seed ^ 0x2f6b1c)[1],
     }
@@ -639,10 +654,19 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (!isHost || !isWaiting) return refuse(link, 'move')
         const { change: wanted } = message
         const [least, most] = rules.seats
-        if (wanted === 'add' && seats.length < most) seats.push(spare())
+        if (wanted === 'add' && seats.length < most) seats.push({ ...spare(), ...(message.chosen !== undefined && { chosen: readChosen(message.chosen, BOT_KINDS[room!.game]) }) })
         else if (typeof wanted === 'number' && seats[wanted]?.kind === 'computer' && seats.length > least) seats.splice(wanted, 1)
         else return refuse(link, 'move')
         settle()
+        isChanged = true
+        return
+      }
+      case 'bot': {
+        if (!isHost || !isWaiting) return refuse(link, 'move')
+        const chosen = readChosen(message.chosen, BOT_KINDS[room!.game])
+        const those = seats.filter(({ kind }, i) => kind === 'computer' && (message.seat === 'all' || message.seat === i))
+        if (those.length === 0) return refuse(link, 'move')
+        for (const each of those) each.chosen = chosen
         isChanged = true
         return
       }

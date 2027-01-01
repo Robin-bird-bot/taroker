@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from 'react'
-import { chooseMove, chooseThemes, tidyUp } from '../../games/taroker/bots'
+import type { Brain } from '../../engine/brains'
+import { chooseThemes, tidyUp } from '../../games/taroker/bots'
+import { newMemory, think, watch, type Memory } from '../../games/taroker/bots/mind'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
 import { clearSave, readSave, writeSave } from '../saves'
 import { nameOf } from '../../engine/people'
-import { personAt, seatComputers } from '../table/people'
+import { settleBots, wordsFor } from '../table/bots'
+import { personAt, seatComputers, setBrains } from '../table/people'
 import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
@@ -15,14 +18,23 @@ export const YOU = 0
 /** What is kept on the device. Raise the version when any of it changes shape. */
 interface Saved extends Kept {
   state: TarokerState
+  /** What the computer players remember, by seat, yours left empty. Never in the game, so no view can leak it. Games from before they had any have none. */
+  minds?: (Memory | null)[]
 }
 const SAVE_VERSION = 10
 
 interface Table extends Saved {
   /** Another game gets another number. */
   id: number
+  minds: (Memory | null)[]
 }
 
+const anySeed = () => Math.floor(Math.random() * 2 ** 32)
+/** One for everybody but you. What they are like is shown when the game is over. */
+function mindsFor(brains: Brain[]): (Memory | null)[] {
+  setBrains('taroker', brains.map((brain) => wordsFor('taroker', brain)))
+  return [null, ...brains.map((brain) => newMemory(anySeed(), brain))]
+}
 const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }) => {
   const problem = settingsProblem(state.settings)
   if (problem) throw new Error(problem)
@@ -30,18 +42,18 @@ const saved = readSave<Saved>('taroker', SAVE_VERSION, ({ state, order, closed }
   taroker.waitingFor(state)
   if (!Array.isArray(order) || !Array.isArray(closed)) throw new Error('No order')
 })
-let table: Table | null = saved && { ...saved, id: 0 }
+let table: Table | null = saved && { ...saved, id: 0, minds: saved.minds ?? mindsFor(settleBots('taroker', saved.state.players.length - 1, anySeed())) }
+if (table) setBrains('taroker', table.minds.flatMap((mind) => (mind ? [wordsFor('taroker', mind.brain)] : [])))
 let games = 0
 
 const listeners = new Set<() => void>()
 function set(next: Table | null) {
   table = next
   if (!table || table.state.phase === 'gameOver') clearSave('taroker')
-  else writeSave('taroker', SAVE_VERSION, { state: table.state, order: table.order, closed: table.closed } satisfies Saved)
+  else writeSave('taroker', SAVE_VERSION, { state: table.state, order: table.order, closed: table.closed, minds: table.minds } satisfies Saved)
   listeners.forEach((listener) => listener())
 }
 
-const anySeed = () => Math.floor(Math.random() * 2 ** 32)
 export function newGame(opponents: number, settings: GameSettings = STANDARD, seed = anySeed()) {
   seatComputers('taroker')
   // The table writes everyone's name itself. In the rules a seat only needs one.
@@ -52,7 +64,7 @@ export function newGame(opponents: number, settings: GameSettings = STANDARD, se
     if (result.ok) state = result.state
   }
   unseen = ++games
-  set({ state, order: [], closed: state.players[YOU].rituals, id: games })
+  set({ state, order: [], closed: state.players[YOU].rituals, id: games, minds: notice(state, mindsFor(settleBots('taroker', opponents, seed))) })
 }
 /** The game that has begun but has not been on the table yet. Its first round still has to be dealt there. */
 let unseen: number | null = null
@@ -76,12 +88,29 @@ export function act(action: TarokerAction): boolean {
   if (!result.ok) return false
   // The computer players sort their cards while the others play, like anyone would.
   const bots = result.state.players.flatMap((_, seat) => (seat === YOU ? [] : [seat]))
+  const state = tidyUp(result.state, bots)
   set({
     ...table,
-    state: tidyUp(result.state, bots),
+    state,
+    minds: notice(state, table.minds),
     ...keepUp(table, yours(table.state), yours(result.state)),
   })
   return true
+}
+
+/** The computer players take in how things stand now. */
+const notice = (state: TarokerState, minds: (Memory | null)[]) => minds.map((mind, seat) => mind && watch(mind, taroker.viewFor(state, seat)))
+/** What a computer player does now. It remembers what it was thinking. */
+function thought(state: TarokerState, seat: number, minds: (Memory | null)[]) {
+  const { action, memory } = think(taroker.viewFor(state, seat), minds[seat]!)
+  return { action, minds: minds.with(seat, memory) }
+}
+/** A computer player makes its move. */
+export function botMove(seat: number) {
+  if (!table) return
+  const { action, minds } = thought(table.state, seat, table.minds)
+  table = { ...table, minds }
+  act(action)
 }
 
 /** Your time is up. The rules say what happens then: `wanted` is the hand you had picked, if it was one. */
@@ -93,13 +122,15 @@ export function runOut(wanted: TarokerAction | null) {
 /** Everything a computer player does at their altar, all at once, ending with Begin. Nobody sees any of it. */
 export function chooseRituals(seat: number) {
   if (!table) return
-  let { state } = table
+  let { state, minds } = table
   while (state.players[seat].choosing?.isReady === false) {
-    const result = taroker.applyAction(state, chooseMove(taroker.viewFor(state, seat)))
+    const chosen = thought(state, seat, minds)
+    minds = chosen.minds
+    const result = taroker.applyAction(state, chosen.action)
     if (!result.ok) throw new Error(result.reason)
     state = result.state
   }
-  set({ ...table, state })
+  set({ ...table, state, minds: notice(state, minds) })
 }
 
 /** For the Test panel only: puts the game into another position without a move. */

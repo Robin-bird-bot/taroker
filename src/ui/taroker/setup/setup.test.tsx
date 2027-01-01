@@ -40,11 +40,13 @@ describe('what was chosen', () => {
 })
 
 describe('the pages', () => {
-  it('show a line for every computer player, whose choices come later', () => {
+  it('show for every computer player how well it thinks and how it likes to play', () => {
     chooseSeats(3)
     const html = draw(<PlayersPage screen={screenFor(1440, 900)} />)
     expect(myPeople().slice(1).map((person) => html.includes(`placeholder="${nameOf(person)}"`))).toEqual([true, true, false])
-    expect(count(html, /disabled=""/g)).toBe(12)
+    expect(count(html, />Difficulty</g)).toBe(2)
+    expect(count(html, />Archetype</g)).toBe(2)
+    expect(count(html, /disabled=""/g)).toBe(0)
   })
   it('say Off and None instead of 0', () => {
     expect(count(draw(<RulesPage />), /<output>Off<\/output>/g)).toBe(2)

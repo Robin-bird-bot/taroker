@@ -47,6 +47,15 @@ const SWORDS = 5
 const GOLD = '#ffd36a'
 const PALE = '#fff6d8'
 
+/** What a computer player was like all along. */
+const Kind = ({ of: { brain }, style }: { of: Guest; style?: CSSProperties }) =>
+  brain && (
+    <small className="victory-kind" style={style}>
+      <i>{brain[0]} </i>
+      <i>{brain[1]}</i>
+    </small>
+  )
+
 const inU = (value: number) => `calc(${value.toFixed(3)} * var(--u))`
 
 export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
@@ -63,8 +72,9 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
   const name = (seat: number) => (seat === you ? 'You' : nameOf(people[seat]))
   const title = `${name(champion)} won`
   const others = rows.map((_, seat) => seat).filter((seat) => seat !== champion && people[seat]).sort((a, b) => rows[b].wins - rows[a].wins || rows[a].losses - rows[b].losses || a - b)
+  const hasKinds = people.some(({ brain }) => brain)
   const tarots = useMemo(() => rows[champion].tarots.map(tarotInfo), [rows, champion])
-  const places = useMemo(() => victoryPlaces(screen, others.length, tarots.length, title.length), [screen, others.length, tarots.length, title.length])
+  const places = useMemo(() => victoryPlaces(screen, others.length, tarots.length, title.length, hasKinds), [screen, others.length, tarots.length, title.length, hasKinds])
 
   const [back, front] = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
   useLayoutEffect(() => paintHall([back.current!, front.current!], screen, places, winner.color, () => (performance.now() - first.current) / 1000), [screen, places, winner.color])
@@ -232,7 +242,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
   return (
     <div
       ref={root}
-      className={['victory', screen.shape, wantsStillness() && 'still'].filter(Boolean).join(' ')}
+      className={['victory', screen.shape, places.isMany && 'many', wantsStillness() && 'still'].filter(Boolean).join(' ')}
       style={{ ...screenStyle(screen), width: '100%', height: '100%', '--own': own } as CSSProperties}
       role="dialog"
       aria-label={`${title} the tournament`}
@@ -267,13 +277,17 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
               <em style={{ fontSize: inU(places.score) }}>
                 <Score wins={rows[seat].wins} losses={rows[seat].losses} />
               </em>
+              <Kind of={people[seat]} style={{ fontSize: inU(places.kind.size), maxWidth: inU(places.kind.wide) }} />
             </span>
           </div>
         )
       })}
       <div className={`victory-name ${on(NAME)}`} style={{ top: inU(places.won.top) }}>
         <h2 style={{ fontSize: inU(places.won.size) }}>{title}</h2>
-        <Score wins={rows[champion].wins} losses={rows[champion].losses} />
+        <div>
+          <Score wins={rows[champion].wins} losses={rows[champion].losses} />
+          <Kind of={winner} />
+        </div>
       </div>
       {!isPlain && <div className="victory-flash" />}
       {isDone && !goesOn && <button className="victory-go">{isTouch ? 'Tap' : 'Click'} to continue</button>}

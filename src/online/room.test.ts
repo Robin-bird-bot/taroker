@@ -8,6 +8,9 @@ import type { WarotState } from '../games/warot/state'
 import { everyCard } from '../games/warot/testing'
 import { Hub, ID, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import { ID_LENGTH, ID_LETTERS, isRoomId, isSamePassword, typedPassword, type FromRoom } from './messages'
+import { USUAL } from '../engine/brains'
+import { BOT_KINDS } from '../data'
+import { upToDate } from './upToDate'
 import { FORGOTTEN, isInGame, lettersFrom, LOOKS, PATIENCE } from './room'
 
 /** A computer player has no name but that of its character, which is another one every time. */
@@ -474,6 +477,71 @@ describe('the settings of a table of Warot', () => {
     for (const player of state.players) expect(everyCard(state, state.players.indexOf(player))).toHaveLength(24)
     hub.say(host, { type: 'settings', settings: { deck: 50 } })
     expect((hub.room!.play!.state as WarotState).settings).toMatchObject({ deck: 24 })
+  })
+})
+
+describe('what the computer players are like', () => {
+  const hard = { level: 'hard', archetype: 'random' }
+  const chosenIn = (device: Device) => device.room!.seats.map(({ chosen }) => chosen)
+  it('is chosen by the host alone, for one or for all, and everybody sees it', () => {
+    const hub = new Hub('taroker', 4)
+    const [host, guest] = [hub.join('Host'), hub.join('Guest')]
+    expect(chosenIn(guest)).toEqual([undefined, undefined, USUAL, USUAL])
+    hub.say(guest, { type: 'bot', seat: 2, chosen: hard })
+    expect(guest.refusals).toEqual(['move'])
+    hub.say(host, { type: 'bot', seat: 3, chosen: hard })
+    expect(chosenIn(guest)).toEqual([undefined, undefined, USUAL, hard])
+    hub.say(host, { type: 'bot', seat: 'all', chosen: { level: 'easy', archetype: 'nonsense' } })
+    expect(chosenIn(guest).slice(2)).toEqual([0, 1].map(() => ({ level: 'easy', archetype: 'random' })))
+    // Nobody chooses what a person is like.
+    hub.say(host, { type: 'bot', seat: 1, chosen: hard })
+    expect(chosenIn(host)[1]).toBeUndefined()
+    expect(host.refusals).toEqual(['move'])
+  })
+  it('a new one is like the last before it', () => {
+    const hub = new Hub('warot', 4)
+    const host = hub.join('Host')
+    hub.say(host, { type: 'bot', seat: 1, chosen: hard })
+    hub.say(host, { type: 'seat', change: 'add' })
+    hub.say(host, { type: 'seat', change: 'add', chosen: { level: 'easy' } })
+    expect(chosenIn(host)).toEqual([undefined, hard, hard, { level: 'easy', archetype: 'random' }])
+  })
+  it('what Random became is told to nobody before the game is over, and then to everybody', () => {
+    const hub = new Hub('taroker', 3, { wins: 1 })
+    const [one, two] = [0, 1].map((i) => hub.join(`P${i}`, {}, tarokerBrain(i)))
+    hub.say(one, { type: 'bot', seat: 2, chosen: hard })
+    let sent = ''
+    hub.onSent = (_, message) => {
+      if (message.type === 'room' && !message.room.isPlaying) return
+      sent += JSON.stringify(message)
+    }
+    hub.say(one, { type: 'start' })
+    const { brains } = hub.room!.play!
+    expect(brains!.slice(0, 2)).toEqual([null, null])
+    expect(brains![2]!.level).toBe('hard')
+    expect(BOT_KINDS.taroker.archetypes.map(({ id }) => id)).toContain(brains![2]!.archetype)
+    hub.play()
+    expect(sent).not.toContain('"brain')
+    for (const { archetype } of brains!.slice(2) as { archetype: string }[]) expect(sent).not.toContain(`"archetype":"${archetype}"`)
+    expect(two.room!.seats.map(({ brain }) => brain ?? null)).toEqual(brains)
+    // Next time it is chosen anew.
+    hub.say(one, { type: 'again' })
+    expect(JSON.stringify(two.room)).not.toContain('"brain"')
+    expect(chosenIn(two)[2]).toEqual(hard)
+  })
+  it('a game from before goes on, and nobody has anything to tell', () => {
+    const hub = new Hub('taroker', 3, { wins: 1 })
+    const one = hub.join('P0', {}, tarokerBrain(0))
+    hub.say(one, { type: 'start' })
+    const old = JSON.parse(JSON.stringify(hub.room)) as NonNullable<Hub['room']>
+    delete old.play!.brains
+    old.play!.memories = old.play!.memories.map((each) => each && { memory: null })
+    for (const seat of old.seats) delete seat.chosen
+    hub.room = upToDate(old)
+    hub.play()
+    expect(one.room!.isPlaying).toBe(false)
+    expect(JSON.stringify(one.room)).not.toContain('"brain"')
+    expect(chosenIn(one).slice(1)).toEqual([USUAL, USUAL, USUAL])
   })
 })
 

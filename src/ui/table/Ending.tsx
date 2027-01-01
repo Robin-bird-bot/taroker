@@ -2,11 +2,12 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSPropertie
 import { asset } from '../assets'
 import { find, middle, stage } from '../feel/stage'
 import { kick, redSide, shake } from '../feel/moves'
-import type { Person } from '../../engine/people'
+import { nameOf, type Person } from '../../engine/people'
 import { burst, confetti, emblemRain, paperRain, ring, rise, twinkles, WHITE } from '../feel/particles'
 import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
 import { duckMusic } from '../feel/music'
 import { sound } from '../feel/sound'
+import { COLORS, useAtTable } from './people'
 import { comeUp, Podium } from './Podium'
 import type { Screen } from './screen'
 import { EMPTY_STAR, newestStar, Stars } from './Star'
@@ -44,6 +45,21 @@ export interface EndingInfo {
   goal?: number
   /** For whoever only watches: it goes on by itself, so there is nothing to click. */
   goesOn?: true
+}
+
+/** What the computer players were like all along, now that the game is over. */
+function Brains() {
+  const people = useAtTable().filter(({ brain }) => brain)
+  if (people.length === 0) return null
+  return (
+    <ul className="ending-brains">
+      {people.map((person) => (
+        <li key={person.color} style={{ '--c': COLORS[person.color] } as CSSProperties}>
+          <b>{nameOf(person)}</b> {person.brain!.join(' ')}
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 interface Props extends EndingInfo {
@@ -296,6 +312,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
       {won && isGame && !isUp && <img className="ending-crown" src={asset('art/effects/crown.png')} alt="" />}
       <div className="ending-foot">
         <p>{note}</p>
+        {isGame && <Brains />}
         {winners.length > 0 && (
           <ul className="ending-winners">
             {winners.map(({ seat, name, color, score, stars }) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOT_KINDS } from '../data'
-import { brainName, readChosen, settleBrain, USUAL } from './brains'
+import { readChosen, settleBrain, USUAL } from './brains'
 
 const KINDS = BOT_KINDS.taroker
 
@@ -16,7 +16,6 @@ describe('what kind of computer player somebody is', () => {
     for (const { id } of KINDS.levels) expect(all.filter(({ level }) => level === id).length / 3000).toBeCloseTo(1 / KINDS.levels.length, 1)
     for (const { id } of KINDS.archetypes) expect(all.filter(({ archetype }) => archetype === id).length / 3000).toBeCloseTo(1 / KINDS.archetypes.length, 1)
   })
-  it('has a name', () => expect(brainName({ level: 'hard', archetype: 'steady' }, KINDS)).toBe('Hard Steady'))
   it('the usual one, the stand-in and the master exist in both games', () => {
     for (const { levels, archetypes } of Object.values(BOT_KINDS)) {
       expect(levels.map(({ id }) => id)).toEqual(expect.arrayContaining(['normal', 'hard']))

@@ -10,11 +10,14 @@ import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, 
 /** For names, frames and hands, in the order of `COLOR_NAMES`. The last one is the Reaper's, and nobody can choose it. */
 export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8', '#2fd0bb', '#ff86cf', '#a9a2bd']
 
+export type BrainWords = readonly [level: string, archetype: string]
 /** Somebody at a table in a room. */
 export interface Guest extends Person {
   /** Their connection is gone, or it was gone so long that the computer plays on for them. */
   away: 'lost' | 'played' | null
   isComputer?: boolean
+  /** What kind of computer player it is, in words: "Hard", "Defensive". Only shown once the game is over, and a room does not tell it before. */
+  brain?: BrainWords
 }
 /** You, or one of Taroker's computer players. `isChosen`: you picked this character. Everyone else is somebody new in every game. */
 export interface Local extends Person {
@@ -150,7 +153,13 @@ export function sitAlone(which: Game) {
   if (!seated[which]) seatComputers(which)
   alone = atHome()
 }
-const atHome = (): Person[] => settle([mine[0], ...(seated[game] ?? mine.slice(1))])
+/** What the computer players of the games on this device are like. The games keep it, beside what those remember. */
+const brainsHere: Partial<Record<Game, BrainWords[]>> = {}
+export function setBrains(which: Game, brains: BrainWords[]) {
+  brainsHere[which] = brains
+  tell()
+}
+const atHome = (): (Person & { brain?: BrainWords })[] => settle([mine[0], ...(seated[game] ?? mine.slice(1)).map((person, i) => ({ ...person, brain: brainsHere[game]?.[i] }))])
 let alone = atHome()
 /** You and the computer players of the game on this device, as guests at a table. */
 export const guestsHere = (): Guest[] => alone.map((person, i) => ({ ...person, away: null, isComputer: i > 0 }))
@@ -166,7 +175,8 @@ export function sitDown(people: Guest[] | null, you = 0, two: readonly [number, 
   facing = people && two && two.map((seat) => people[seat] ?? THE_REAPER)
   tell()
 }
-const everyone = (): (Person & { away?: Guest['away'] })[] => guests ?? alone
+type Someone = Person & Partial<Pick<Guest, 'away' | 'brain'>>
+const everyone = (): Someone[] => guests ?? alone
 /** Everybody in the room, also those who play each other at another table. */
 export const useEveryone = () => useSyncExternalStore(subscribe, everyone, everyone)
 const atTable = () => facing ?? everyone()

@@ -8,11 +8,13 @@ import {
 import type { MajorId, RitualId } from '../../../games/taroker/state'
 import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
+import { chooseBot, useChosenBots } from '../../table/bots'
 import { changePerson, COLORS, useMyPeople } from '../../table/people'
 import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
 import { WhoPicker } from '../../door/WhoPicker'
+import { BotKind } from '../../setup/BotKind'
 import { Chips, Name, Pick, refuse, Step, useAbout } from '../../setup/controls'
 import { RitualItem } from '../layouts/Rituals'
 import { choose, chooseSeats, chosen, useChosen } from './chosen'
@@ -26,6 +28,7 @@ const byOne = (name: keyof typeof LIMITS) => (by: number) => choose({ [name]: ch
 export function PlayersPage({ screen }: { screen: Screen }) {
   const { seats } = useChosen()
   const people = useMyPeople()
+  const bots = useChosenBots('taroker', seats - 1)
   /** Whose character is being chosen: 0 is you. */
   const [who, setWho] = useState<number | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -52,11 +55,7 @@ export function PlayersPage({ screen }: { screen: Screen }) {
                       <input value={person.name} onChange={(event) => changePerson(i, { name: typedName(event.target.value) })} placeholder={nameOf({ ...person, name: '' })} maxLength={LONGEST_NAME} autoComplete="off" spellCheck={false} aria-label="Name of this computer player" />
                       <PixelPicture name="pen" />
                     </label>
-                    <div className="setup-later">
-                      <Later label="Difficulty" choices={['Easy', 'Normal', 'Hard']} />
-                      <Later label="Behavior" choices={['Careful', 'Balanced', 'Bold']} />
-                    </div>
-                    <em>Later</em>
+                    <BotKind game="taroker" chosen={bots[i - 1]} onChoose={(chosen) => chooseBot('taroker', i - 1, chosen)} />
                   </>
                 )}
               </li>
@@ -74,19 +73,6 @@ export function PlayersPage({ screen }: { screen: Screen }) {
     </div>
   )
 }
-/** Not in the game yet: only what it will look like. */
-const Later = ({ label, choices }: { label: string; choices: string[] }) => (
-  <div className="setup-line wide">
-    <span>{label}</span>
-    <div className="setup-choices">
-      {choices.map((name, i) => (
-        <button key={name} disabled aria-pressed={i === 1}>
-          {name}
-        </button>
-      ))}
-    </div>
-  </div>
-)
 
 // ---------- Game Rules ----------
 
