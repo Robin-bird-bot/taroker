@@ -1,4 +1,4 @@
-// How the game goes online at Cloudflare. What it means and how to use it: docs/ONLINE.md
+// How the game goes online at Cloudflare: the rooms. The address people open is in wrangler.address.jsonc. What it means and how to use it: docs/ONLINE.md
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "taroker",
@@ -9,8 +9,8 @@
     "binding": "ASSETS",
     // Any other address, such as a table's /t/m4kq7wd2xv, opens the app as well.
     "not_found_handling": "single-page-application",
-    // Only these are for the server: making a room, connecting to one, and the list of open tables.
-    "run_worker_first": ["/api/*"]
+    // For the server: making a room, connecting to one, and the list of open tables. And every page, because the old address sends them on.
+    "run_worker_first": ["/*", "!/assets/*", "!/art/*", "!/audio/*", "!/fonts/*"]
   },
   // Every room is one of these, and remembers itself while it sleeps. The lobby is a single one: the list of open tables.
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },

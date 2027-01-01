@@ -177,7 +177,7 @@ See `docs/phases/phase-7b.md`.
 
 ## Phase 10: Multiplayer
 See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.
-Online since 29 December 2026 at https://taroker.taroker.workers.dev.
+Online since 29 December 2026 at https://taroker.taroker.workers.dev. Since 1 January 2027 the address is https://multiplayer.taroker.workers.dev.
 - [x] The game as it is, at an address everyone can open
 - [x] The 22 characters and the front door
 - [x] Rooms: friends join by code, link or QR code
@@ -197,7 +197,7 @@ See `docs/phases/phase-10b.md`. Step 1 first, then the open tables of phase 10, 
 - [x] 6. Gallery, settings, shop
 
 ## Phases 10c and 10d: smaller improvements, and a Warot tournament
-See `docs/phases/phase-10d.md`. The brief of phase 10c has not arrived in the project yet; what it asks for is in `docs/FEEL.md` and `docs/rules/WAROT.md`.
+See `docs/phases/phase-10c.md` and `docs/phases/phase-10d.md`. The brief of phase 10c came into the project on 1 January 2027, when everything in it was built already. Where its older pictures and the newer notes differ, the notes count.
 - [x] 1. The Magician in the browser tab, with nothing behind them
 - [x] 2. The first screen's characters stand low enough that no edge shows
 - [x] 3. Keys for the hand in both games

@@ -1,11 +1,27 @@
 # Putting the game online
 
-The game runs on Cloudflare's free plan: one Worker that serves the app and holds the rooms. Every room is one Durable Object, a tiny server of its own that keeps the cards.
+The game runs on Cloudflare's free plan. Every room is one Durable Object, a tiny server of its own that keeps the cards.
+
+## The address (since 1 January 2027)
+**`https://multiplayer.taroker.workers.dev`**. Two Workers make it:
+| Worker | File | What it does |
+|---|---|---|
+| `multiplayer` | `wrangler.address.jsonc`, `server/address.ts` | The address people open. Holds the app, and passes everything for rooms on to the other one |
+| `taroker` | `wrangler.jsonc`, `server/index.ts` | The rooms, the list of open tables and the reported bad moves. Its own address, `https://taroker.taroker.workers.dev`, was the address of the game before |
+
+- The rooms stayed where they were, so nothing was lost by moving
+- The old address sends everybody on, to the same table. What the browser kept there (settings, shop, saved games, seats) comes along, once for each device: `server/moved.ts` and `public/move-in.html`. Somebody who opens the new address first, without the old one, starts with an empty shop; opening the old address once after that still brings what is missing
+- Do not delete the Worker `taroker`
+
+**What can change in the address:** it is always `<Worker>.<account>.workers.dev`.
+- The first word is the name of the Worker. Any word with letters, digits and dashes, and Claude Code can change it. Every change makes a new address, and the old one needs a way to send people on, like now
+- The second word belongs to the whole Cloudflare account. Wyatt can change it in the dashboard, under Workers & Pages, "Your subdomain", Change. It has to be a word nobody else has. `multiplayer` is taken, `taroker` is ours. Changing it moves every Worker at once, and the old addresses stop
+- `.workers.dev` stays. Without it the game needs a domain of its own, such as `taroker.com`, which costs money every year
 
 ## What Wyatt does himself
 1. Go to `https://dash.cloudflare.com/sign-up`, make a free account and confirm the email. The free plan is enough. Do not add a payment card; if a page insists on one, stop and say so.
 2. When Claude Code says it is ready, it runs `npx wrangler login`. A page opens in the browser. Check that it is Cloudflare, then press Allow.
-3. The first time, Cloudflare asks for a name for your addresses, such as `wyatt`. It becomes part of the link: `https://taroker.wyatt.workers.dev`.
+3. The first time, Cloudflare asks for a name for your addresses, such as `wyatt`. It becomes part of the link: `https://taroker.wyatt.workers.dev`. (Done. It is `taroker`.)
 
 Never paste a password, token or key into the chat or into a file.
 
@@ -33,7 +49,7 @@ As read on 29 December 2026, `wrangler.jsonc` looks like this:
 ```
 The free plan only has the SQLite kind of storage. Older guides use a `migrations` list in place of `exports`.
 
-Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts it online (`wrangler deploy`).
+Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts both Workers online (`npm run release` does only the last part). The app goes first: whoever has the game open loads it again when the rooms have changed, and has to find the new one then.
 
 ## The free plan
 | What | Per day |
@@ -47,15 +63,15 @@ They start again at midnight UTC, which is 4 in the afternoon in California in w
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
 
 ## What was learned
-- The address is `https://taroker.taroker.workers.dev`. `npm run deploy` puts a new version there, whenever a step is done and everything passes (`CLAUDE.md`). It cuts connections for a moment; everybody comes back into the same game by themselves
-- **Back to the last working version:** `npx wrangler deployments list` shows the versions, the newest last. `npx wrangler rollback <version id>` puts an older one back within seconds. Rooms keep what they have stored, so a version that cannot read what a newer one wrote needs care
+- `npm run deploy` puts a new version online, whenever a step is done and everything passes (`CLAUDE.md`). It cuts connections for a moment; everybody comes back into the same game by themselves
+- **Back to the last working version:** `npx wrangler deployments list --name multiplayer` shows the versions of the app, the newest last, and `--name taroker` those of the rooms. `npx wrangler rollback <version id> --name multiplayer` puts an older one back within seconds, and the same with `--name taroker`. Always put back both, or a device is told again and again that its version is not the right one. Rooms keep what they have stored, so a version that cannot read what a newer one wrote needs care
 - A game can still be stored from before. If what a room or a game writes down changes, `src/online/upToDate.ts` has to bring the old form into the new one, or those games are stuck. Try it with games made by the version that is online
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
 
 ## Reporting a bad move of a computer player
 Only for testing. Nobody else ever sees the button.
-1. Open `https://taroker.taroker.workers.dev/?test` once on the device. From then on a small red flag is beside Log. `?test=off` takes it away again
+1. Open `https://multiplayer.taroker.workers.dev/?test` once on the device. From then on a small red flag is beside Log. `?test=off` takes it away again
 2. Click the flag during a game, pick the move, write what was wrong with it, Send. Without a connection the report waits on the device
 3. Claude Code fetches new ones with `npm run badmoves`. They land in `docs/bots/bad-moves/`, and the tests play each of these positions again
 

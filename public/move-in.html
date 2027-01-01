@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moving in</title>
+<!-- The old address of the game opens this inside its page, and sends what the browser kept there: server/moved.ts -->
+<script>
+  const old = location.origin.replace('//multiplayer.', '//taroker.')
+  const DONE = 'taroker.movedIn'
+  // What is here already is newer. And only once, or a game that is long over would come back.
+  const keep = (storage, things, isFirst) => {
+    for (const [key, value] of Object.entries(things ?? {})) {
+      if (isFirst && key.startsWith('taroker') && storage.getItem(key) === null) storage.setItem(key, value)
+    }
+  }
+  if (old !== location.origin && parent !== window) {
+    addEventListener('message', ({ origin, data }) => {
+      if (origin !== old) return
+      try {
+        keep(localStorage, data.local, localStorage.getItem(DONE) === null)
+        keep(sessionStorage, data.session, sessionStorage.getItem(DONE) === null)
+        for (const storage of [localStorage, sessionStorage]) storage.setItem(DONE, '1')
+      } catch {
+        // No room for it, or the browser keeps nothing.
+      }
+      parent.postMessage('done', old)
+    })
+    parent.postMessage('ready', old)
+  }
+</script>

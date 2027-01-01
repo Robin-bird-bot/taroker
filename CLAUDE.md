@@ -46,7 +46,7 @@ When a step is done and all tests and the build pass: commit, merge into the mai
 - `reference/old-taroker/` (if present, not in git): the earlier single-file Taroker. Look things up in it; do not copy its structure
 
 ## Tech
-TypeScript, Vite, React, Vitest. No game engine: cards are HTML/CSS, animated with CSS transforms. Hosted on Cloudflare: one Worker that serves the app and holds the online rooms (`docs/ONLINE.md`). Add other libraries only when there is a clear need, and say why.
+TypeScript, Vite, React, Vitest. No game engine: cards are HTML/CSS, animated with CSS transforms. Hosted on Cloudflare: one Worker for the address and the app, one for the online rooms (`docs/ONLINE.md`). Add other libraries only when there is a clear need, and say why.
 
 ## Code layout
 ```

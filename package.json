@@ -15,7 +15,8 @@
     "preview": "vite preview --host",
     "online": "npm run build && wrangler dev",
     "wifi": "npm run build && echo \"\n  On every device in this Wi-Fi, open  http://$(ipconfig getifaddr en0 || ipconfig getifaddr en1):8787\n\" && wrangler dev --port 8787 --ip 0.0.0.0",
-    "deploy": "npm test && npm run build && wrangler deploy"
+    "release": "wrangler deploy --config wrangler.address.jsonc && wrangler deploy",
+    "deploy": "npm test && npm run build && npm run release"
   },
   "dependencies": {
     "react": "^19.3.1",

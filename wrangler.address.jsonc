@@ -1,0 +1,14 @@
+// The address people open, and the app behind it. The rooms are in the other Worker: wrangler.jsonc. What it means: docs/ONLINE.md
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The first word of the address. Changing it makes a new Worker. The old one stays until somebody deletes it.
+  "name": "multiplayer",
+  "main": "server/address.ts",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "services": [{ "binding": "SERVER", "service": "taroker" }]
+}

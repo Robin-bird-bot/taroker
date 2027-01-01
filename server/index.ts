@@ -5,6 +5,7 @@ import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/on
 import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
 import { isGame, isInGame, lettersFrom, newRoom, step, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 import { upToDate } from '../src/online/upToDate'
+import { moving, newHome } from './moved'
 
 /*
  * The thin part that belongs to Cloudflare. The Worker makes rooms and passes connections on. Each room is a Durable Object: it
@@ -33,6 +34,10 @@ const A_LITTLE_EARLY = 1000
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname, host } = new URL(request.url)
+    if (!pathname.startsWith('/api/')) {
+      const home = newHome(request)
+      return home ? moving(home) : env.ASSETS.fetch(request)
+    }
     // Only the game itself has any business here, not another page that somebody has open.
     const origin = request.headers.get('Origin')
     if (origin && new URL(origin).host !== host) return says(403, 'Not from here')
