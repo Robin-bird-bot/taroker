@@ -25,6 +25,7 @@ export interface Option {
 
 /** With more cards than this there are too many ways to throw some away to look at them all. */
 const EVERY_WAY = 8
+const USUAL_HAND = 7
 
 interface Places {
   play?: HandScore
@@ -94,7 +95,8 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
   const discards = mayDiscard ? discardsLeft : 0
   const fond = !isFond(mind) ? undefined : (hand: HandId) => fondOf(mind, hand)
   const before = outlookOf(view, undefined, mind.remembers, fond)
-  const all = piles(before, mind.guesses, seed)
+  // A bigger hand takes longer to look at, so there are fewer looks.
+  const all = piles(before, Math.ceil(mind.guesses * Math.min(1, USUAL_HAND / view.hand.length)), seed)
   const outlook = mind.guesses < 10 ? before : settle(before, all.slice(0, 20), hands, discards)
   const options = sensible(view, outlook, hands, discards, mind.looks).map((each) => ({ ...each, totals: [] as number[], value: 0 }))
   const { hand } = outlook

@@ -1,3 +1,4 @@
+import { typeOf } from '../rituals'
 import type { TarokerState } from '../state'
 import { nameOf, newClock, playGame, type Clock, type Who } from './play'
 
@@ -60,7 +61,10 @@ export function playSet(who: Who[], luck: number): Record<string, Stats> {
       } else if (action.type === 'discard') {
         tell(seat, 'discards')
         tell(seat, 'thrown', action.cards.length)
-      } else if (action.type === 'place') tell(seat, 'rituals')
+      } else if (action.type === 'place') {
+        tell(seat, 'rituals')
+        if (typeOf(action.ritual) === 'sigil') tell(seat, 'sigils')
+      }
       else if (action.type === 'power') tell(seat, 'powers')
       if (state.pending) tell(seat, 'asked')
     })

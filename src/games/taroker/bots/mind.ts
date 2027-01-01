@@ -55,9 +55,9 @@ export const LISTEN: { tried?: (view: TarokerView, tried: Tried[], price: number
 function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   const { you: seat, hand, pending, phase, soFar, players, tarots } = view
   if (phase === 'rituals' && !pending) {
-    const worth = mind.altar ? worthAhead(view, seed, mind.guesses) : (id: RitualId) => worthNow(view, id)
+    const worth = mind.altar ? worthAhead(view, seed, Math.min(mind.guesses, 40)) : (id: RitualId) => worthNow(view, id)
     // Some like what helps their own hands, others what gets in everybody's way.
-    return altarMove(view, (id) => worth(id) * (1 + bent(mind, isPlain(id) ? 'ownHand' : 'attackOthers')), STAYS + 8 * bent(mind, 'rituals'))
+    return altarMove(view, (id) => worth(id) * (1 + bent(mind, isPlain(id) ? 'ownHand' : 'attackOthers')), STAYS, mind.picky * (1 + 4 * Math.max(0, bent(mind, 'rituals'))))
   }
   if (pending && mind.tries > 0) return { type: 'choose', seat, ...quickAnswer(view, worthsFor(view)) }
   if (pending || phase !== 'playing') return chooseMove(view)

@@ -30,6 +30,8 @@ export interface Skill {
   altar: boolean
   /** So many plays, and as many ways to throw away, get a closer look. */
   looks: number
+  /** A Ritual that is usually worth less than this, in points, is not kept for later, so that new ones come. */
+  picky: number
 }
 /** What it likes, each from 0 to 1. One half is neither for nor against. */
 export interface Traits {
@@ -50,7 +52,7 @@ export interface Mind extends Skill {
 const POINT = 0.012
 
 const EVEN: Traits = { risk: 0.5, discard: 0.5, attackOthers: 0.5, ownHand: 0.5, rituals: 0.5, protect: 0.5, groups: 0.5 }
-const SHARP: Skill = { ahead: 9, guesses: 40, remembers: 1, slips: 0, rivals: 1, lean: 0.3, waits: true, thrift: 8, tries: 8, altar: true, looks: 6 }
+const SHARP: Skill = { ahead: 9, guesses: 40, remembers: 1, slips: 0, rivals: 1, lean: 0.3, waits: true, thrift: 8, tries: 8, altar: true, looks: 6, picky: 7 }
 
 const KINDS = BOT_KINDS.taroker as unknown as { levels: ({ id: string; skill?: Partial<Skill> })[]; archetypes: { id: string; traits?: Partial<Traits> }[] }
 /** The numbers behind a name. What is missing is as with the best, and without any leaning. */

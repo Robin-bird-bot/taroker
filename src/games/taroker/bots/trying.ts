@@ -7,7 +7,7 @@ import { fullScore, tableHands, tarotRefusal, type TarokerView } from '../view'
 import { outlook, playOut, type Outlook } from './ahead'
 import { costOfTarot } from './burdens'
 import { guess } from './guess'
-import { handsNow, rivalsOf, rulesOf } from './judge'
+import { handsNow, highest, rivalsOf, rulesOf } from './judge'
 import type { Mind } from './levels'
 import { quickAnswer } from './picking'
 import { mixed } from './quick'
@@ -54,9 +54,11 @@ export interface Tried {
 export function tryAlone(view: TarokerView, mind: Mind, worths: Worths, rivalWorths: (seat: Seat) => Worths, good: (points: number, shifts?: readonly number[]) => number, seed: Seed, enough: number): Tried[] {
   const { you } = view
   const rivals = rivalsOf(view).filter((seat) => view.players[seat].handsLeft > 0)
+  // With many at the table, only those with the most points are worth aiming at.
+  const aims = highest(rivals, (seat) => view.players[seat].score).slice(0, 2)
   const wanted = view.tarots.flatMap((held): { held: HeldTarot; at?: Seat }[] => {
     const { play } = rulesOf(held)
-    if (play === 'player') return rivals.filter((at) => !tarotRefusal(view, held, { at })).map((at) => ({ held, at }))
+    if (play === 'player') return aims.filter((at) => !tarotRefusal(view, held, { at })).map((at) => ({ held, at }))
     return play === 'alone' && !tarotRefusal(view, held) ? [{ held }] : []
   })
   // Two of the same need only one try.

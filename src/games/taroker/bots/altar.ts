@@ -127,10 +127,10 @@ function plays(view: TarokerView, worthIt: Worth, stays: number): Play[] {
 /** Better than an old Sigil by this much before that has to go. */
 const MARGIN = 4
 /** Not kept for a later round, so that a new one is drawn instead. */
-const POOR = 7
+export const POOR = 7
 
-/** One step at the altar at a time: make room, play the best, throw away what is poor, and begin. `stays` is what it is worth that a Ritual stays for more rounds. */
-export function altarMove(view: TarokerView, worth: Worth = (id) => worthNow(view, id), stays = STAYS): TarokerAction {
+/** One step at the altar at a time: make room, play the best, throw away what is poor, and begin. `stays` is what it is worth that a Ritual stays for more rounds, and what is worth less than `poorest` is not kept. */
+export function altarMove(view: TarokerView, worth: Worth = (id) => worthNow(view, id), stays = STAYS, poorest = POOR): TarokerAction {
   const { you: seat } = view
   const best = plays(view, worth, stays).reduce<Play | null>((top, play) => (play.value > (top?.value ?? 0) ? play : top), null)
   if (best) {
@@ -144,7 +144,7 @@ export function altarMove(view: TarokerView, worth: Worth = (id) => worthNow(vie
     const [weakest] = view.players[seat].active.map((active) => ({ id: active.id, value: worthOf(active, worth) + stays })).sort((a, b) => a.value - b.value)
     if (weakest && better > weakest.value + MARGIN) return { type: 'throwAway', seat, ritual: weakest.id }
   }
-  const poor = stillHeld(view).find((id) => usual(id) < POOR)
+  const poor = stillHeld(view).find((id) => usual(id) < poorest)
   if (poor !== undefined) return { type: 'throwAway', seat, ritual: poor }
   return { type: 'begin', seat }
 }

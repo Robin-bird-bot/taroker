@@ -52,7 +52,7 @@ for (const name of names) {
   const { percent, error } = share(stats)
   const { rounds, points, games, clock, did, roundWins } = stats
   const per = (what) => ((did[what] ?? 0) / rounds).toFixed(2)
-  console.log(`${name.padEnd(18)} ${percent.toFixed(1)}% ±${error.toFixed(1)} of ${games} | rounds ${(roundWins / rounds * 100).toFixed(1)}% | points ${(points / rounds).toFixed(1)} | discards ${per('discards')} (${(did.thrown / did.discards).toFixed(1)}) | Tarots ${per('tarots')}, at others ${per('attacks')} | Rituals ${per('rituals')} | ${(clock.total / clock.moves).toFixed(2)} ms, max ${clock.most.toFixed(0)}`)
+  console.log(`${name.padEnd(18)} ${percent.toFixed(1)}% ±${error.toFixed(1)} of ${games} | rounds ${(roundWins / rounds * 100).toFixed(1)}% | points ${(points / rounds).toFixed(1)} | discards ${per('discards')} (${(did.thrown / did.discards).toFixed(1)}) | Tarots ${per('tarots')}, at others ${per('attacks')} | Rituals ${per('rituals')}, of them Sigils ${per('sigils')} | ${(clock.total / clock.moves).toFixed(2)} ms, max ${clock.most.toFixed(0)}`)
   console.log('   ' + ['royal-flush', 'straight-flush', 'four-of-a-kind', 'full-house', 'flush', 'straight', 'three-of-a-kind', 'two-pair', 'pair', 'high-card'].map((hand) => `${hand} ${((did[hand] ?? 0) / did.plays * 100).toFixed(1)}`).join(', '))
 }
 console.log(`${Math.round((Date.now() - began) / 1000)} seconds`)
