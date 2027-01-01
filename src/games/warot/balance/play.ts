@@ -59,9 +59,9 @@ export interface Outcome {
 /** Plays so many rounds and says what came of them for this player. */
 export function playRounds(from: WarotState, seat: Seat, seed: number, care: number, count: number, force?: Force): Outcome {
   const last = from.round + count - 1
-  // What a Tarot does for whoever lost still belongs to the round.
+  // What a Tarot does for whoever lost still belongs to the round. They get it once it goes on from there.
   const isOpen = ({ players }: WarotState) => players.some(({ todo }) => todo.some(({ type }) => type === 'takeBack' || type === 'judge'))
-  const isEnd = (state: WarotState) => state.phase === 'roundEnd' && state.round >= last && !isOpen(state)
+  const isEnd = (state: WarotState) => state.round > last || (state.round === last && state.phase === 'between' && !isOpen(state))
   const end = playOn(from, seed, care, isEnd, force)
   const log = end.log.slice(from.log.length)
   const played = log.flatMap((entry) => (entry.type === 'roundEnd' ? [entry.winner === null ? 0.5 : +(entry.winner === seat)] : []))
