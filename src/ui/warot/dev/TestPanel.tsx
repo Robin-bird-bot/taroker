@@ -7,7 +7,7 @@ import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
 import { tarotName } from '../info'
 import { act, tryOut } from '../store'
-import { card, endRound, fullMana, picks, shieldAll, tryFight, tryJoker, tryPerk, tryTarot, tryTwo, twoPerks, yourTurn, type Try } from './tries'
+import { card, endRound, fullMana, picks, shieldAll, tryFight, tryJoker, tryPerk, tryTarot, tryTwo, tryTwoBack, twoPerks, yourTurn, type Try } from './tries'
 import '../../table/test-panel.css'
 
 const FIGHTS = [
@@ -54,6 +54,7 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
         ))}
         <button onClick={() => go(tryJoker)}>Use a Joker</button>
         <button onClick={() => go(tryTwo)}>Use a 2</button>
+        <button onClick={() => go(tryTwoBack)}>A 2 turns back</button>
       </div>
       <p>More</p>
       <div>

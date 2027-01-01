@@ -175,6 +175,14 @@ const useCard = (mine: PlayingCard, ability: string): Try => ({
 })
 export const tryJoker = useCard(JOKER, 'joker')
 export const tryTwo = useCard(card('2', 'cups'), 'two')
+/** You win a round with a 2 that was used, and it is that 2 again. */
+export const tryTwoBack: Try = {
+  before(state) {
+    const ready = lay(lay(yourTurn(state), YOU, [card('9', 'swords'), KING, card('7', 'pentagrams')]), RIVAL, [null, card('3', 'cups'), null])
+    return you(ready, ({ lanes }) => ({ lanes: lanes.map((each, lane) => (each && lane === 1 ? { ...each, marks: { two: card('2', 'cups') } } : each)) }))
+  },
+  moves: () => [attack()],
+}
 
 export const shieldAll = (state: WarotState): WarotState =>
   [YOU, RIVAL].reduce((now, seat) => withPlayer(now, seat, { lanes: now.players[seat].lanes.map((each) => each && { ...each, marks: { ...each.marks, shield: 3 + Math.floor(Math.random() * 7) } }) }), yourTurn(state))

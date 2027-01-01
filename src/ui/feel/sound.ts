@@ -156,7 +156,23 @@ const soft = 'triangle' as const
 const band = 'bandpass' as const
 let lastFlick = 0
 
-export const sound = {
+/**
+ * Nothing that goes wrong with a sound may stop the game. A wrong number in one once ended a turn halfway. It is said in the
+ * console, and everything goes on.
+ */
+export function quietly<Out>(make: () => Out, instead: Out): Out {
+  try {
+    return make()
+  } catch (reason) {
+    console.warn('A sound could not be played.', reason)
+    return instead
+  }
+}
+type Sounds = Record<string, (...how: never[]) => void>
+const safe = <All extends Sounds>(all: All): { [Name in keyof All]: (...how: Parameters<All[Name]>) => void } =>
+  Object.fromEntries(Object.entries(all).map(([name, make]) => [name, (...how: never[]) => quietly(() => make(...how), undefined)])) as All
+
+export const sound = safe({
   // ---------- Cards in the hand ----------
   pick: (n: number) => tone(note(n, 440), 0.06, { v: 0.05, type: soft }),
   drop: () => tone(300, 0.06, { v: 0.05, type: soft, to: 220 }),
@@ -540,4 +556,4 @@ export const sound = {
     ;[1568, 2093].forEach((f, i) => tone(f, 0.24, { type: soft, v: 0.03, at: 0.06 + i * 0.05 }))
   },
   comet: () => hiss(0.25, { f: 5200, to: 900, v: 0.15, kind: band }),
-}
+})

@@ -3,7 +3,7 @@ import { GAME_INFO, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS, type Gam
 import { SKIES } from '../../data/skies'
 import { isJoker, RANKS, SUITS, type Rank } from '../../engine/cards'
 import { COLOR_NAMES } from '../../engine/people'
-import { TAROT_IDS, type PerkId, type TarotId } from '../../games/warot/state'
+import { PERK_IDS, TAROT_IDS, type PerkId, type TarotId } from '../../games/warot/state'
 import { Card } from '../cards/Card'
 import { catalogue, playingCardName, suitName, type AnyCard } from '../cards/catalogue'
 import { plainText } from '../cards/PixelTarot'
@@ -93,12 +93,14 @@ const constellations = (): ExhibitGroup[] =>
     })),
   }))
 
+/** Some cards have their words already, and join the gallery as soon as they are in the game. */
+const isIn = (ids: readonly string[], id: string) => ids.includes(id)
 /** The ranks of "4-10" take turns, so that not every perk shows a 4. */
 const EXAMPLES: Rank[] = ['4', '5', '6', '7', '8', '9', '10']
 const perks = (): ExhibitGroup[] =>
   (['swords', 'cups', 'wands', 'pentagrams'] as const).map((suit) => ({
     name: suitName(suit),
-    cards: PERKS.filter((perk) => perk.suit === suit).map(({ id, name, ranks, short, full }, i) => {
+    cards: PERKS.filter((perk) => perk.suit === suit && isIn(PERK_IDS, perk.id)).map(({ id, name, ranks, short, full }, i) => {
       const perk = perkInfo({ key: id, id: id as PerkId, ranks: [ranks.includes('-') ? EXAMPLES[i % EXAMPLES.length] : (ranks as Rank)] })
       return { id, name, tall: PLAYING, ...more(short, full), look: () => <PerkCard perk={perk} /> }
     }),
@@ -126,8 +128,7 @@ function playing(game: Game): ExhibitGroup[] {
 export function exhibits(game: Game, set: CardSet): ExhibitGroup[] {
   switch (set) {
     case 'tarots':
-      // The other two join as soon as they are in the game.
-      return [{ cards: game === 'taroker' ? TAROTS.taroker.map((card) => tarot(game, card)) : TAROTS.warot.filter(({ id }) => (TAROT_IDS as readonly string[]).includes(id)).map(slotted) }]
+      return [{ cards: game === 'taroker' ? TAROTS.taroker.map((card) => tarot(game, card)) : TAROTS.warot.filter(({ id }) => isIn(TAROT_IDS, id)).map(slotted) }]
     case 'burdens':
       return burdens()
     case 'rituals':

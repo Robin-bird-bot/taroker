@@ -178,9 +178,10 @@ describe('Tarots at the start of a round or a turn', () => {
       expect(JSON.stringify(marked)).not.toContain('joker')
     }
   })
-  it('Star: draws 2 with exactly one card in play', () => {
+  it('Star: always draws 2, as long as there are that many', () => {
     const drawn = (lanes: string[], deck = ['3C', '4C', '5C']) => pass(table({ lanes, deck, tarots: ['star'] }, { lanes: ['8C'] })).players[0].hand.length
-    expect([drawn(['8S']), drawn(['8S', '9S']), drawn(['8S'], ['3C'])]).toEqual([2, 1, 1])
+    expect([drawn(['8S']), drawn(['8S', '9S']), drawn(['8S', '9S', 'KS']), drawn(['8S'], ['3C'])]).toEqual([2, 2, 2, 1])
+    expect(pass(table({ lanes: ['8S'] }, { lanes: ['8C'] })).players[0].hand).toHaveLength(1)
   })
 })
 

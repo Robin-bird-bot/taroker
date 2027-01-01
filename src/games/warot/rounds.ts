@@ -1,7 +1,7 @@
 import { drawTo } from '../../engine/piles'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { mark, plain, turnBack, type Held } from './cards'
+import { itself, mark, plain, turnBack, type Held } from './cards'
 import { NO_MANA } from './mana'
 import { changedBy } from './numbers'
 import { firstTarots, LOSER_PICKS_FROM, offers, WINNER_PICKS_FROM } from './picks'
@@ -26,7 +26,7 @@ export const cardsLeft = ({ deck, hand, lanes }: Player) => deck.length + hand.l
 export function deal({ before: _, ...state }: WarotState): WarotState {
   const players = state.players.map((player): Player => {
     // After a draw they agreed on, there are still cards in the hand.
-    const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(plain))
+    const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(itself))
     return {
       ...player, hand, deck: pile, lost: player.lost.map(plain), lanes: Array.from({ length: lanesFor(player) }, () => null),
       mana: NO_MANA, tower: null, used: [], begun: false, rally: null, asksDraw: false, todo: [],
@@ -96,8 +96,8 @@ export function checkRound(state: WarotState): WarotState | null {
 export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' | 'quiet'): WarotState {
   const players = state.players.map((player, seat): Player => {
     const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null, asksDraw: false, sore: winner !== null && seat !== winner }
-    if (seat === winner) return { ...after, deck: [...player.deck, ...[...inPlay(player), ...player.hand].map(plain)] }
-    if (draw === 'asked') return { ...after, hand: player.hand.map(plain), lost: [...player.lost, ...inPlay(player)] }
+    if (seat === winner) return { ...after, deck: [...player.deck, ...[...inPlay(player), ...player.hand].map(itself)] }
+    if (draw === 'asked') return { ...after, hand: player.hand.map(itself), lost: [...player.lost, ...inPlay(player)] }
     return { ...after, lost: [...player.lost, ...inPlay(player), ...player.hand] }
   })
   // What was Hidden stays hidden until the next round begins. Everything else on the cards is over.

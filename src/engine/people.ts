@@ -23,8 +23,8 @@ export const CHARACTERS = 22
 /** The colours of a character that can be changed. */
 export const SLOTS = 5
 export const SCHEMES = 18
-/** The palette, and behind it the colours of the seven looks that everybody can have without choosing. */
-export const PLACES = 180 + 7
+/** The palette, and behind it the colours of the looks that everybody can have without choosing. */
+export const PLACES = 180 + 9
 export const COLOR_NAMES = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Gray'] as const
 export const LONGEST_NAME = 12
 

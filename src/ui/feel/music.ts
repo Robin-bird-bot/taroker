@@ -5,7 +5,7 @@ import { asset } from '../assets'
 import { onSettings, settings } from '../settings'
 import { PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
-import { audio, onAudio } from './sound'
+import { audio, onAudio, quietly } from './sound'
 
 /*
  * Which music is heard where. Every screen says what it wants; it only starts once a browser allows sound, after the first
@@ -24,7 +24,8 @@ const load = (context: AudioContext) => async (part: Part) => {
   return context.decodeAudioData(await answer.arrayBuffer())
 }
 
-function update(seconds = 1.2) {
+const update = (seconds = 1.2) => quietly(() => change(seconds), undefined)
+function change(seconds: number) {
   const context = audio()
   if (!context) return
   if (!wanted || settings().music === 0) return player?.stop()
@@ -64,5 +65,5 @@ export function musicOfSky(tier: SkyTier) {
 }
 
 /** Goes down while something else has the stage, and then comes back. */
-export const duckMusic = (seconds: number, to = 0.14) => player?.duck(seconds, to)
-export const unduckMusic = () => player?.unduck()
+export const duckMusic = (seconds: number, to = 0.14) => quietly(() => player?.duck(seconds, to), undefined)
+export const unduckMusic = () => quietly(() => player?.unduck(), undefined)

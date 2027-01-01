@@ -2,7 +2,7 @@ import { isJoker, type PlayingCard } from '../../engine/cards'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { fight, isHidden, isOpen, leaveTable, mark, type Held, type Why, type Winner } from './cards'
+import { backToHand, fight, isHidden, isOpen, leaveTable, mark, type Held, type Why, type Winner } from './cards'
 import { namedOf, openness, type FightEntry, type ManaGain, type Shown, type Side } from './log'
 import { gain } from './mana'
 import { changedBy, effectWith, isChanged, numbers, perksOf, perkWith, plus, type Numbers } from './numbers'
@@ -74,7 +74,7 @@ function bury(state: WarotState, seat: Seat, lane: Lane): [state: WarotState, ba
   const without = withLane(state, seat, lane, null)
   const { hand, lost } = without.players[seat]
   if (effectWith(without.players[seat], held.card, 'comesBack')) {
-    const again = mark(leaveTable(held), { deaths: (held.marks?.deaths ?? 0) + 1 })
+    const again = mark(backToHand(held), { deaths: (held.marks?.deaths ?? 0) + 1 })
     const left = numbers(without.players, seat, again, null)
     if (left && left.attack > 0 && left.defense > 0) return [withPlayer(without, seat, { hand: [...hand, again] }), true]
   }

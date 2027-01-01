@@ -145,7 +145,8 @@ describe('the board of a tournament', () => {
     expect(html.match(/The computer plays for them/g)?.length).toBe(boardOf(view).rows.filter(({ isOut }) => !isOut).length)
   })
   it('knows that you are out, and not only between two hands of cards', () => {
-    const views = seen(4, 5)
+    // Any tournament that goes on without you.
+    const views = Array.from({ length: 12 }, (_, seed) => seed + 1).map((seed) => seen(4, seed)).find((each) => each.some((view) => isOutOf(view) && view.stage !== 'over'))!
     const first = views.findIndex(isOutOf)
     expect(first).toBeGreaterThan(0)
     for (const view of views.slice(first)) if (view.stage !== 'over') expect([isOutOf(view), view.duel]).toEqual([true, null])

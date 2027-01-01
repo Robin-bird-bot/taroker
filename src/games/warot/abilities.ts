@@ -74,14 +74,15 @@ export const ABILITIES: Record<string, Ability> = {
   },
   two: {
     name: 'Use',
-    text: 'Turn this 2 into a random card from 3 to Ace, for the rest of the game.',
+    text: 'Turn this 2 into a random card from 3 to Ace. If it lives through the round, it is a 2 again.',
     takesTurn: true,
     resolve(state, { seat, lane, held }) {
       const [pick, seed] = randomBelow(AFTER_TWO.length, state.seed)
       const card = AFTER_TWO[pick]
       const perk = perkWith(state.players[seat], held.card, 'changes') ?? perkWith(state.players[seat], held.card, 'changesFree')
-      // It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of.
-      const next = note(withLane({ ...state, seed }, seat, lane, { ...held, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
+      // It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of. A copy of a 2 is no 2 of its own.
+      const changed = held.marks?.was ? held : mark(held, { two: held.card })
+      const next = note(withLane({ ...state, seed }, seat, lane, { ...changed, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
       return perksOf(state.players[seat], held.card).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
     },
   },

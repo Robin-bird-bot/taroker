@@ -25,11 +25,12 @@ export interface SeenCard {
   /** Everyone sees these two. */
   taunting: boolean
   bomb: boolean
-  /** Only its owner knows these three, and which card a copy really is. */
+  /** Only its owner knows these three, which card a copy really is, and which 2 turned into it. */
   hidden: boolean
   armed: boolean
   lamb: boolean
   was: PlayingCard | null
+  two: PlayingCard | null
   /** The shield in front of it, which everyone sees, and the perk of another card that gave it, if you may know. */
   shield: number
   shieldFrom: Perk | null
@@ -132,7 +133,7 @@ function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you:
   const isMine = seat === you
   const base = {
     shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
-    taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null,
+    taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null, two: null,
   }
   if (!isMine && !isOpen(held)) return { card: null, numbers: null, perks: [], ...base }
   const now = numbers(state.players, seat, held, lane)
@@ -147,6 +148,7 @@ function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you:
     armed: isMine && marks?.armed === true,
     lamb: isMine && marks?.lamb === true,
     was: isMine ? (marks?.was ?? null) : null,
+    two: isMine ? (marks?.two ?? null) : null,
   }
 }
 

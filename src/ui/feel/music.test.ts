@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const played: string[] = []
 const tell: (() => void)[] = []
 let isAllowed = false
-vi.mock('./sound', () => ({ audio: () => (isAllowed ? {} : null), onAudio: (act: () => void) => void tell.push(act) }))
+vi.mock('./sound', () => ({ audio: () => (isAllowed ? {} : null), onAudio: (act: () => void) => void tell.push(act), quietly: (make: () => unknown) => make() }))
 vi.mock('./player', () => ({
   playerFor: () => ({ play: (piece: string, mix: object) => void played.push(`${piece}: ${Object.keys(mix).join(' ')}`), stop: () => void played.push('stop'), setVolume() {}, duck() {}, unduck() {} }),
 }))

@@ -13,7 +13,8 @@ export type Part =
   | 'first-base' | 'first-taroker' | 'first-warot'
   | 'menu-taroker' | 'menu-warot'
   | 'table-taroker' | 'table-rising' | 'table-ascended' | 'table-cosmic'
-  | 'table-warot'
+  | 'table-warot' | 'table-auction'
+  | 'victory'
 export type Piece = 'first' | `menu-${Game}` | `table-${Game}`
 
 /** Every file has this much of its other end on each side, in seconds, so that going back to the start is never heard. */
@@ -32,6 +33,18 @@ export const SIDES: Record<Game, Mix> = {
   taroker: { 'first-base': 0.62, 'first-taroker': 0.9, 'first-warot': 0.05 },
   warot: { 'first-base': 0.62, 'first-taroker': 0.05, 'first-warot': 1.1 },
 }
+/**
+ * At Warot's table on an auction day. Both files have the same beat, so one becomes the other in the middle of a bar. While
+ * it is `ready` the second one is loaded and runs along without being heard.
+ */
+const UNHEARD = 0.0001
+export const AUCTION: Record<'off' | 'ready' | 'on', Mix> = {
+  off: PIECES['table-warot'].mix,
+  ready: { 'table-warot': 0.85, 'table-auction': UNHEARD },
+  on: { 'table-warot': UNHEARD, 'table-auction': 0.74 },
+}
+/** Files that are played once and do not go round. */
+export const ONCE: Part[] = ['victory']
 /** At Taroker's table: the higher the Constellation, the more of the music there is. */
 const COSMIC: Mix = { 'table-taroker': 0.3, 'table-rising': 0.36, 'table-cosmic': 1.15 }
 export const TIERS: Record<SkyTier, Mix> = {

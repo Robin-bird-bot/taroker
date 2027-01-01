@@ -1,7 +1,7 @@
 import { asset } from '../assets'
 import { duckMusic, unduckMusic } from './music'
 import { isSkipping, lasting, onSkip, onStop } from './run'
-import { speakers } from './sound'
+import { quietly, speakers } from './sound'
 
 /*
  * The recorded music of the rare Constellations: one file for each cue, loaded once its Constellation has been drawn.
@@ -68,10 +68,10 @@ const playing = new Set<Playing>()
  * Plays a cue. One that is still loading joins in at the place it would have reached by then. Music cannot go faster or
  * slower with the Speed setting, so where its big moment `lands`, in milliseconds, it starts further on or a little later.
  */
-export function cue(name: Cue, { v = 1, rate = 1, lands = 0 } = {}): Playing {
+export const cue = (name: Cue, how: { v?: number; rate?: number; lands?: number } = {}): Playing => quietly(() => start(name, how), { stop: () => {} })
+function start(name: Cue, { v = 1, rate = 1, lands = 0 }: { v?: number; rate?: number; lands?: number }): Playing {
   const on = speakers()
-  const nothing = { stop: () => {} }
-  if (!on || isSkipping()) return nothing
+  if (!on || isSkipping()) return { stop: () => {} }
   const { context, volume } = on
   const loudness = context.createGain()
   loudness.gain.value = v * LOUDNESS[name]
@@ -84,11 +84,13 @@ export function cue(name: Cue, { v = 1, rate = 1, lands = 0 } = {}): Playing {
       if (isOver) return
       isOver = true
       playing.delete(mine)
-      const end = context.currentTime + ms / 1000
-      loudness.gain.cancelScheduledValues(context.currentTime)
-      loudness.gain.setValueAtTime(loudness.gain.value, context.currentTime)
-      loudness.gain.linearRampToValueAtTime(0, end)
-      source?.stop(end + 0.03)
+      quietly(() => {
+        const end = context.currentTime + ms / 1000
+        loudness.gain.cancelScheduledValues(context.currentTime)
+        loudness.gain.setValueAtTime(loudness.gain.value, context.currentTime)
+        loudness.gain.linearRampToValueAtTime(0, end)
+        source?.stop(end + 0.03)
+      }, undefined)
     },
   }
   playing.add(mine)
@@ -107,6 +109,9 @@ export function cue(name: Cue, { v = 1, rate = 1, lands = 0 } = {}): Playing {
     // The music behind everything makes room for the longer ones.
     const long = (recording.duration - Math.max(0, late)) / rate
     if (recording.duration > 2.4) duckMusic(long - 0.6)
+  }).catch((reason) => {
+    playing.delete(mine)
+    console.warn('A sound could not be played.', reason)
   })
   return mine
 }

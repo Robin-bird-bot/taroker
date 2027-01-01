@@ -53,13 +53,15 @@ export interface Marks {
   effects?: Effect[]
   /** The real card, while it is a copy of another one or a Knight's Queen. */
   was?: PlayingCard
+  /** The 2 that was used. If the card lives through the round it is that 2 again. If it dies, it stays what it became. */
+  two?: PlayingCard
   /** How many ends of its owner's turns until it turns back. Without it, it does so at the end of the round. */
   copyFor?: number
 }
 
 /**
- * One card in a player's deck. Its key stays the same all game, but what it is can change: a 2 can become
- * another card, so a deck may hold the same card twice.
+ * One card in a player's deck. Its key stays the same all game, but what it is can change: a 2 that was used and then
+ * died stays what it became, so a deck may hold the same card twice.
  */
 export interface Held {
   key: string
@@ -72,13 +74,19 @@ export function mark({ key, card, marks: old }: Held, change: Marks): Held {
   const marks = Object.fromEntries(Object.entries({ ...old, ...change }).filter(([, value]) => value !== undefined)) as Marks
   return { key, card, ...(Object.keys(marks).length > 0 && { marks }) }
 }
-/** The real card, without anything that happened to it. */
+/** The card without anything that happened to it. This is for the dead: a 2 that was used stays what it became. */
 export const plain = ({ key, card, marks }: Held): Held => ({ key, card: marks?.was ?? card })
+/** A card that lives through the round, or goes back into the deck, is what it was before the round. */
+export const itself = ({ key, card, marks }: Held): Held => ({ key, card: marks?.two ?? marks?.was ?? card })
 /** A copy, or a Knight's Queen, is itself again. Whatever else was done to it stays. */
 export const turnBack = (held: Held): Held => ({ ...mark(held, { was: undefined, copyFor: undefined }), card: held.marks?.was ?? held.card })
-/** What stays on a card when it leaves the table. */
-export const leaveTable = (held: Held): Held =>
-  held.marks ? mark(plain(held), { glowing: held.marks.glowing, hidden: held.marks.hidden, deaths: held.marks.deaths }) : held
+const keptOff = ({ marks }: Held): Marks => ({ glowing: marks?.glowing, hidden: marks?.hidden, deaths: marks?.deaths })
+/** What stays on a card when it leaves the table and dies. */
+export const leaveTable = (held: Held): Held => (held.marks ? mark(plain(held), keptOff(held)) : held)
+/** The same for a card that goes back into the hand. It can still turn back into the 2 it was. */
+export const backToHand = (held: Held): Held => (held.marks ? mark(plain(held), { ...keptOff(held), two: held.marks.two }) : held)
+/** The same for a card that goes into the deck during a round. */
+export const backToDeck = (held: Held): Held => (held.marks ? mark(itself(held), keptOff(held)) : held)
 /**
  * This card takes the other one's place in a lane, and the other player may not notice. So whatever they could see
  * there stays in the lane: what stands in front of it, what it does to others, and whether it lies face up.

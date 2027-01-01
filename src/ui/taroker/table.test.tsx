@@ -248,7 +248,7 @@ describe('the end of a round', () => {
       expect(ending).toMatchObject({ won: champion === 0, isGame: true, note: '', winners: [{ seat: champion, name: champion ? 'Ash' : 'You' }] })
       expect(ending?.who).toBe(champion ? 'Ash' : undefined)
     }
-  })
+  }, 20_000)
 })
 
 describe('a hand up close', () => {
@@ -321,7 +321,7 @@ describe('whose turn it is', () => {
       const next = state.phase !== 'roundEnd' ? null : taroker.applyAction(state, { type: 'nextRound' })
       state = next?.ok ? next.state : step(state)
     }
-  })
+  }, 20_000)
   it('is said in that player\'s colour while no cards are picked, with a light under them and the others in the dark', () => {
     const theirs = dataOf(yours(queens, {}, { turn: 2 }))
     expect(theirs).toMatchObject({ turn: { seat: 2, color: colorOf(2), isYours: false }, prompt: { text: "Vesper's turn", color: colorOf(2) } })

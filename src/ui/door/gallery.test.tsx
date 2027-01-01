@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GAMES, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import { SKIES } from '../../data/skies'
 import { COLOR_NAMES } from '../../engine/people'
-import { TAROT_IDS } from '../../games/warot/state'
+import { PERK_IDS, TAROT_IDS } from '../../games/warot/state'
 import { plainText } from '../cards/PixelTarot'
 import { CARD_SETS, parseRoute } from '../router'
 import { exhibits, SET_NAMES, type Exhibit } from './exhibits'
@@ -20,7 +20,7 @@ describe('the gallery', () => {
     expect(cardsOf('taroker', 'constellations').map(({ id }) => id).sort()).toEqual(SKIES.map(({ id }) => id).sort())
     expect(cardsOf('taroker', 'playing')).toHaveLength(54 + 2)
     expect(cardsOf('warot', 'tarots').map(({ id }) => id)).toEqual(TAROTS.warot.map(({ id }) => id).filter((id) => (TAROT_IDS as readonly string[]).includes(id)))
-    expect(cardsOf('warot', 'perks').map(({ id }) => id).sort()).toEqual(PERKS.map(({ id }) => id).sort())
+    expect(cardsOf('warot', 'perks').map(({ id }) => id).sort()).toEqual([...PERK_IDS].sort())
     expect(cardsOf('warot', 'playing')).toHaveLength(54 + COLOR_NAMES.length + 1)
   })
   it.each(everyTab)('can draw everything in %s, %s, in the list and up close', (game, set) => {
@@ -51,7 +51,7 @@ describe('the gallery', () => {
   })
   it('shows an example of a perk that can sit on several ranks', () => {
     const perks = cardsOf('warot', 'perks')
-    for (const { id, ranks } of PERKS) {
+    for (const { id, ranks } of PERKS.filter((perk) => perks.some((shown) => shown.id === perk.id))) {
       const [, rank] = draw(perks.find((perk) => perk.id === id)!).match(/rank-(\w+)/)!
       expect(ranks === rank || (ranks === '4-10' && Number(rank) >= 4 && Number(rank) <= 10), `${id} ${ranks} ${rank}`).toBe(true)
     }

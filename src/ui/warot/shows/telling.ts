@@ -55,7 +55,7 @@ const earned = (news: LogEntry[], seat: number): Color[] =>
   })
 
 export const FACE_DOWN: SeenCard = {
-  card: null, numbers: null, perks: [], open: false, glowing: false, taunting: false, bomb: false, hidden: false, armed: false, lamb: false, was: null, shield: 0, shieldFrom: null,
+  card: null, numbers: null, perks: [], open: false, glowing: false, taunting: false, bomb: false, hidden: false, armed: false, lamb: false, was: null, two: null, shield: 0, shieldFrom: null,
 }
 /** Whatever kills cards. */
 type Blow = Extract<LogEntry, { type: 'fight' | 'reaped' | 'bomb' | 'blast' }>

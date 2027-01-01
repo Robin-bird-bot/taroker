@@ -538,8 +538,8 @@ describe('twos', () => {
     expect(act(asking, choose(null)).turn).toBe(1)
   })
   it('stay Glowing or Hidden, and keep a shield', () => {
-    expect(change('strong', { marks: [{ glowing: true, shield: 4 }] }).players[0].lanes[0]!.marks).toEqual({ glowing: true, shield: 4 })
-    expect(change('strong', { marks: [{ hidden: true }] }).players[0].lanes[0]!.marks).toEqual({ hidden: true })
+    expect(change('strong', { marks: [{ glowing: true, shield: 4 }] }).players[0].lanes[0]!.marks).toEqual({ glowing: true, shield: 4, two: card('2S') })
+    expect(change('strong', { marks: [{ hidden: true }] }).players[0].lanes[0]!.marks).toEqual({ hidden: true, two: card('2S') })
   })
 })
 

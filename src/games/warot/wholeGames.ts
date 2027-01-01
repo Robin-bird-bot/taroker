@@ -137,6 +137,9 @@ export function checkGames(from: number, to: number) {
       for (const seat of [0, 1]) {
         const keys = everyCard(state, seat).map(({ key }) => key)
         if (keys.length !== DECK_SIZE || new Set(keys).size !== DECK_SIZE) throw new Error(`Player ${seat} has ${keys.length} cards`)
+        // A 2 that was used is only something else while the round goes on.
+        const { deck, lost } = state.players[seat]
+        if ((state.phase === 'playing' ? [...deck, ...lost] : everyCard(state, seat)).some(({ marks }) => marks?.two)) throw new Error('A 2 did not turn back')
       }
       if (!isClose) return
       // Someone who has to do something always can. Saved as text and read back, it is the same game.

@@ -17,7 +17,7 @@ import {
   DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
 } from './state'
-import { TAROTS } from './tarots'
+import { drawsOf } from './tarots'
 import { answerChoice, goOn } from './tasks'
 import { resolveUse, sameAim, USES, useProblem, type Aim } from './uses'
 import { viewFor, type WarotView } from './view'
@@ -136,8 +136,7 @@ function play(state: WarotState, { seat, card: key, lane }: Move<'play'>): Outco
 function draw(state: WarotState, seat: Seat): Outcome<WarotState> {
   const player = state.players[seat]
   if (player.deck.length === 0) return refused('Your deck is empty.')
-  const count = Math.max(1, ...player.tarots.map(({ id }) => TAROTS[id].draws?.(player) ?? 1))
-  const { hand, pile } = drawTo(player.hand.length + count, player.hand, player.deck)
+  const { hand, pile } = drawTo(player.hand.length + drawsOf(player), player.hand, player.deck)
   const cards = hand.slice(player.hand.length).map(({ card }) => card)
   return allowed(thenEndTurn(note(withPlayer(state, seat, { hand, deck: pile }), { type: 'draw', seat, cards })))
 }

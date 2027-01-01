@@ -207,17 +207,6 @@ describe('using a 2', () => {
     }
     expect(results.size).toBe(48)
   })
-  it('keeps the new card in the deck and the discard pile', () => {
-    const state = act(start(1), use(1, 'two'))
-    const became = cardId(state.players[0].lanes[1]!.card)
-    const won = seen(act({ ...state, turn: 0, players: [state.players[0], { ...state.players[1], lanes: [null, { key: 'x', card: card('J1') }, null] }] }, attack(1, 1)))
-    expect(won.phase).toBe('roundEnd')
-    expect(names(won.players[0].deck).slice(-2)).toEqual(['swords-9', became])
-    const beats = became.endsWith('A') ? '5C' : became.endsWith('K') ? 'AP' : 'KS'
-    const attacker = { ...state.players[1], lanes: [{ key: 'x', card: card(beats) }, null, null] }
-    const lost = act({ ...state, turn: 1, players: [state.players[0], attacker] }, attack(0, 1, 1))
-    expect(names(lost.players[0].lost)).toEqual([became])
-  })
   it('never tells the other player what it became, until it is shown in a fight or by a Joker', () => {
     for (let seed = 0; seed < 60; seed++) {
       const state = act(start(seed), use(1, 'two'))

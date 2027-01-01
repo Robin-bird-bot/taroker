@@ -16,7 +16,7 @@ import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
 import { flip, fly } from './clash'
 import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
-import { perk, spin, turnReal } from './perks'
+import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
 import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
 
@@ -421,7 +421,8 @@ async function endRound(t: Telling): Promise<WarotScene> {
   }
   if (winner === you || from.hand.length === 0) {
     t.show(scene)
-    return scene
+    if (winner === you && !to.watching) await backToTwos(t, you)
+    return t.scene()
   }
   const hand = inFan().map((element) => ({ element, id: element.dataset.card! }))
   const cards = hand.map(({ element, id }) => ({ id, element, ink: inkOf(from.hand.find(({ key }) => key === id)!.card), hasPieces: true }))

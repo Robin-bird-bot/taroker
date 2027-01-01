@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OVERLAP, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
+import { AUCTION, ONCE, OVERLAP, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
 
 const FILES = 'public/audio/music'
@@ -55,11 +55,12 @@ afterEach(() => vi.useRealTimers())
 describe('the files', () => {
   it('are all there, all used, and as long as each other within a piece', () => {
     const files = readdirSync(FILES).map((file) => file.replace('.mp3', '')).sort()
-    const mixes = [...Object.values(PIECES).map(({ mix }) => mix), ...Object.values(SIDES), ...Object.values(TIERS)]
-    expect([...new Set(mixes.flatMap(partsIn))].sort()).toEqual(files)
+    const mixes = [...Object.values(PIECES).map(({ mix }) => mix), ...Object.values(SIDES), ...Object.values(TIERS), ...Object.values(AUCTION)]
+    expect([...new Set([...mixes.flatMap(partsIn), ...ONCE])].sort()).toEqual(files)
     const sizes = (mix: Mix[]) => new Set(mix.flatMap(partsIn).map((part) => statSync(`${FILES}/${part}.mp3`).size))
     expect(sizes([PIECES.first.mix]).size).toBe(1)
     expect(sizes(Object.values(TIERS)).size).toBe(1)
+    expect(sizes(Object.values(AUCTION)).size).toBe(1)
   })
 })
 

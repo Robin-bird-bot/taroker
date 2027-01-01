@@ -28,8 +28,8 @@ export interface TarotEffect {
   deathMana?: true
   /** After an attack of yours that kills, you may shuffle your cards in play. */
   shuffles?: true
-  /** How many cards a draw gives. */
-  draws?: (player: Player) => number
+  /** How many cards a draw gives, whatever it is that lets you draw. */
+  draws?: number
   /** What you may do after losing a round, if there is anything to do. */
   lostRound?: (state: WarotState, seat: Seat) => Step | null
 }
@@ -87,10 +87,13 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
       return note(withPlayer({ ...state, seed }, seat, { tower }), { type: 'tower', seat, lane: tower })
     },
   },
-  star: { draws: (player) => (inPlay(player).length === 1 ? 2 : 1) },
+  star: { draws: 2 },
   moon: { roundStarts: marksOne('moon', { hidden: true }) },
   sun: { numbers: ({ held }) => (held.marks?.glowing ? [3, 3] : null), roundStarts: marksOne('sun', { glowing: true }) },
   // Never the last card of a deck, or losing a round could win the game.
   judgement: { lostRound: (state, seat) => (state.players[other(seat)].deck.length > 1 ? { type: 'judge' } : null) },
   world: { lanes: 1 },
 }
+
+/** How many cards this player gets whenever something lets them draw. */
+export const drawsOf = ({ tarots }: Pick<Player, 'tarots'>) => Math.max(1, ...tarots.map(({ id }) => TAROTS[id].draws ?? 1))

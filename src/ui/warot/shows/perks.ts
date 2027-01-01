@@ -16,7 +16,7 @@ import type { Lane } from '../tableData'
 import { flip, fly, toBase, unflip } from './clash'
 import { shieldUp } from './fights'
 import { entrance } from './tarots'
-import { cardIn, flare, handPose, laneOf, sideColor, pileOf, theirHand, type Telling } from './telling'
+import { cardIn, FACE_DOWN, flare, handPose, laneOf, sideColor, pileOf, theirHand, type Telling } from './telling'
 
 /*
  * What each perk looks like when it does something. One without an entry here only says its name. For the other
@@ -276,6 +276,27 @@ export async function spin(t: Telling, seat: number, lane: Lane) {
   await nap(225)
   sound.land(0.8)
   ripple(element, sideColor('you'), 0.6)
+}
+
+/** The round is over, and each 2 of yours that was used and lived is that 2 again. */
+export async function backToTwos(t: Telling, seat: number): Promise<void> {
+  const twos = t.scene().players[seat].lanes.flatMap((held, lane) => (held?.two ? [{ lane, two: held.two }] : []))
+  if (twos.length === 0) return
+  const turn = () => {
+    // Its numbers were those of the other card.
+    for (const { lane, two } of twos) t.lane(seat, lane, { ...FACE_DOWN, card: two })
+  }
+  if (!level()) return turn()
+  await nap(420)
+  sound.magic()
+  for (const { lane } of twos) {
+    const element = laneOf(t.sideOf(seat), lane)
+    burst(middle(element), { n: 30, colors: ['#b98aff', WHITE, '#6a3cc0'], speed: 2.4, up: 1, life: 30, spread: element.offsetWidth * 0.5 })
+    move(cardIn(element), [{ scale: '1 1', filter: 'none' }, { scale: '.08 1.1', filter: 'brightness(2.4)', offset: 0.5 }, { scale: '1 1', filter: 'none' }], 320)
+  }
+  await nap(150)
+  turn()
+  await nap(260)
 }
 
 /** A copy turns over once more, and is the real card again. */
