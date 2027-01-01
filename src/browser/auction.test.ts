@@ -47,6 +47,8 @@ const NEXT = `(() => {
     if ((count.gem ?? 0) < 3) return press('gem', all('.auc-quarters button').find((it) => getComputedStyle(it.parentElement).opacity === '1')) ?? press('lot', all('.auc-lot')[1])
     return press('pass', pass)
   }
+  // War items stay where they are. They have a test of their own.
+  if (all('[data-arm]')[0]) return press('save', named('Save'))
   if (named('Take')) return press('take', named('Take'))
   if (all('.option')[0] && !all('.option[aria-pressed=true]')[0]) return press('option', all('.option')[0])
   if (named('Ready')) return press('placed', named('Ready'))

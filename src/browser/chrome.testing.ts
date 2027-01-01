@@ -113,8 +113,9 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
   const spot = async (selector: string) => {
     const find = `document.querySelector(${JSON.stringify(selector)})`
     await until(find, `${selector} is there`)
-    const found = await run<{ x: number; y: number; hit: string | null }>(`(async () => {
+    const look = () => run<{ x: number; y: number; hit: string | null }>(`(async () => {
       const it = ${find}
+      if (!it) return { x: 0, y: 0, hit: 'gone' }
       const at = () => { const { x, y, width, height } = it.getBoundingClientRect(); return [x + width / 2, y + height / 2] }
       let now = at()
       // Only if it has to: a hand of cards hangs over the edge of the screen on purpose.
@@ -126,9 +127,16 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
         same = next[0] === now[0] && next[1] === now[1] ? same + 1 : 0
         now = next
       }
+      if (!it.isConnected) return { x: 0, y: 0, hit: 'gone' }
       const top = document.elementFromPoint(...now)
       return { x: now[0], y: now[1], hit: it.contains(top) ? null : top ? top.tagName + ' ' + top.className : 'nothing' }
     })()`)
+    // It can be drawn anew in just that moment, and something that flies away can still be in front of it.
+    let found = await look()
+    for (const end = Date.now() + 2_000; found.hit !== null && Date.now() < end; ) {
+      await wait(50)
+      found = await look()
+    }
     if (found.hit !== null) throw new Error(`A click on ${selector} lands on ${found.hit}`)
     return found
   }
