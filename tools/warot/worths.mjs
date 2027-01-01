@@ -2,7 +2,8 @@
 // With --into, computer players go by it from then on. With --who it also tells what is worth more or less to one archetype than to the others.
 // Every belonging gets a number: how much it adds to the chance to win the game, in points of a hundred, for somebody who is
 // exactly as well off as the other one. All of them are found at once, so nothing is counted twice.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const words = process.argv.slice(2)
 const given = (name) => (words.includes(name) ? words.splice(words.indexOf(name), 2)[1] : null)
@@ -93,12 +94,48 @@ for (const g of ['log', 'all', 'gems', 'card', 'tarot', 'perk', 'spare', 'spell'
   const some = list.filter(({ name, by, give }) => groupOf(name) === g && (g !== 'with' || Math.abs(by) > 0.6 * give)).sort((a, b) => b.by - a.by)
   if (some.length > 0) console.log(`\n${g}\n` + some.map(({ name, by, give, n }) => `  ${name.padEnd(28)} ${by.toFixed(1).padStart(6)} ±${give.toFixed(1)}  (${n})`).join('\n'))
 }
+/**
+ * Whole games say little about something that is rare. The balance test knows much better what it does in one round. So
+ * what goes with a round like that, for things of its kind, counts as well: the more, the less sure the whole games are.
+ */
+function withRounds(list) {
+  const file = join(import.meta.dirname, '../../docs/balance/results/warot-one-round.json')
+  if (!existsSync(file)) return list
+  const inRound = new Map()
+  for (const { name, game } of JSON.parse(readFileSync(file, 'utf8')).results) {
+    // A Battlefield goes to the side where it is good.
+    const thing = name.replace(/ (own|rival)$/, '')
+    if (game && !name.includes('+') && (inRound.get(thing)?.by ?? -Infinity) < game.by) inRound.set(thing, game)
+  }
+  const better = new Map()
+  for (const kind of ['perk', 'spell', 'item']) {
+    const both = list.filter(({ name }) => groupOf(name) === kind && inRound.has(name)).map((one) => ({ ...one, x: inRound.get(one.name).by, off: one.give / 1.96 }))
+    if (both.length < 8) continue
+    const fit = (own) => {
+      const weigh = (value) => both.reduce((sum, one) => sum + value(one) / (one.off ** 2 + own ** 2), 0)
+      const [n, x, y] = [weigh(() => 1), weigh((one) => one.x), weigh((one) => one.by)]
+      const slope = Math.max(0, (weigh((one) => one.x * one.by) - (x * y) / n) / (weigh((one) => one.x ** 2) - x ** 2 / n))
+      return { slope, start: (y - slope * x) / n, n }
+    }
+    // How far things of this kind really are from that line, apart from luck.
+    let own = 2
+    for (let i = 0; i < 20; i++) {
+      const { slope, start } = fit(own)
+      const extra = both.reduce((sum, one) => sum + ((one.by - start - slope * one.x) ** 2 - one.off ** 2), 0) / both.length
+      own = Math.max(0.5, Math.sqrt(Math.max(0, (own ** 2 + extra) / 2)))
+    }
+    const { slope, start } = fit(own)
+    console.log(`\n${kind}: in a whole game ${start.toFixed(1)} and ${slope.toFixed(1)} times what it does in one round, give or take ${own.toFixed(1)}`)
+    for (const one of both) better.set(one.name, ((start + slope * one.x) / own ** 2 + one.by / one.off ** 2) / (1 / own ** 2 + 1 / one.off ** 2))
+  }
+  return list.map((one) => (better.has(one.name) ? { ...one, by: better.get(one.name) } : one))
+}
 if (into) {
   const by = (name) => Math.round(100 * (list.find((one) => one.name === name)?.by ?? 0)) / 100
   // What is measured as good as nothing can still be off by as much as it says, so everything stays close to the others of its kind.
-  const worth = Object.fromEntries(list.filter(({ name }) => ['card', 'tarot', 'perk', 'spell', 'item'].includes(groupOf(name))).sort((a, b) => (a.name < b.name ? -1 : 1)).map(({ name, by: points }) => [name, Math.round(100 * points) / 100]))
-  // What Tarots do in a single round, and how much of a pack is worth something, comes from the balance test (--rest --short, --group pack) and stays as it is.
-  const { round = {}, packs = {} } = JSON.parse(readFileSync(into, 'utf8'))
-  writeFileSync(into, JSON.stringify({ games: games.length, gems: by('gems'), cards: [by('log cards'), Math.round(10 * by(SUM)) / 100], worth, round, packs }, null, 1) + '\n')
+  const worth = Object.fromEntries(withRounds(list).filter(({ name }) => ['card', 'tarot', 'perk', 'spell', 'item'].includes(groupOf(name))).sort((a, b) => (a.name < b.name ? -1 : 1)).map(({ name, by: points }) => [name, Math.round(100 * points) / 100]))
+  // What Tarots do in a single round comes from the balance test (npm run balance -- --rest --short) and stays as it is.
+  const { round = {} } = JSON.parse(readFileSync(into, 'utf8'))
+  writeFileSync(into, JSON.stringify({ games: games.length, gems: by('gems'), cards: [by('log cards'), Math.round(10 * by(SUM)) / 100], worth, round }, null, 1) + '\n')
 }
 if (out) writeFileSync(out, JSON.stringify({ games: games.length, list }, null, 1))

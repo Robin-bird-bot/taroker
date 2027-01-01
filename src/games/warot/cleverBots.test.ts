@@ -121,7 +121,7 @@ describe('a bot at an auction', () => {
 
   it('bids on the perk that has a place and cards to work on', () => {
     // Strong is for Swords, and The Emperor has two places for those. Curse has none.
-    const lots = bids(hall([{ perk: perk('strong 9 10') }, { perk: perk('curse 4') }], { gems: [50] })).map(({ lot }) => lot)
+    const lots = bids(hall([{ perk: perk('strong 9 10') }, { perk: perk('curse 4') }], { gems: [25] })).map(({ lot }) => lot)
     expect(lots.length).toBeGreaterThan(15)
     expect(lots.every((lot) => lot === 'lot-0')).toBe(true)
   })

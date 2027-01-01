@@ -61,7 +61,7 @@ Wyatt had no advice for these yet. This is what wins games:
 2. They try every move in every guess, by the real rules, and look at what the table is like afterwards
 3. How good a table is, they learned from 315,000 positions out of real games: who won the game from there
 4. Normal and Hard look a second time at their best moves: what would the other one answer?
-5. What Tarots, perks, spells, War items and cards are worth comes from a file with measurements (`src/data/warot-measured.json`). `npm run train` makes it anew after you change a rule or a number
+5. What Tarots, perks, spells, War items and cards are worth comes from a file with measurements (`src/data/warot-measured.json`). `npm run train` makes it anew after you change a rule or a number. Whole games say little about rare things, so what the balance test found for one round counts as well. Before that, they left Arrows lying in three of four auctions, though it is the best spell with two stars
 
 They only ever get what a person in their seat can see. A test changes everything that is hidden and checks that they make the same move.
 
@@ -70,4 +70,5 @@ They only ever get what a person in their seat can see. A test changes everythin
 - **More training of the same kind.** A second round with 92,000 new positions, played by the better players, judged new positions no better than before. In games it was ahead by a little (53.9 ±4.0) and was taken over. After that there was nothing more to gain this way
 - **Warlord,** an archetype that collects War items. It played like everybody else and won 46 of 100
 - **A Mystic that wants spells above all else** won only 41 to 48 of 100. The one that is in the game now likes them less and is as good as the others
+- **Paying less for packs of cards.** The balance test says that a pack of cards brings less than what is in it, above all Militia with its many low cards. Players who therefore bid less for packs won 47.3 of 100 games (±3.1) against the version before, and those who did not won 51.5 (±3.1). That is likely, not proven, but there is no reason to keep it: what you do not buy, the other one gets
 - **Saving gems as a playstyle.** Thrifty saves cards. When it also hoarded gems it lost more (46 of 100)
