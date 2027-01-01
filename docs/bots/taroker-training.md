@@ -86,6 +86,11 @@ To look for ways to play that nobody had thought of, 12 rounds of a league were 
 - Leaving the others alone came near the bottom (48.3% ±8.9), but with that error it is a hint, not a finding
 - No new style was clearly better, so none was added. A collector of cards of one rank was easy to tell apart (29% full houses, the others 18 to 24%) but won 47.7% (±4.0) when it was tried against the rest
 
+## What the balance test taught them
+These two came after the comparison above, so its numbers do not include them.
+- **Relic of Swiftness.** They thought that they would draw new cards before the second hand of a turn, so they hardly ever threw cards away (0.4 times a round) and made 104 points. Now they know that the second hand comes out of what the first one leaves. In the same 38 rounds they throw cards away 3 times and make 149 points, against 139 without the Relic
+- **What Burdens cost.** They took them too lightly, and the number for Sanguine was a guess. Now they use what was measured, and save themed Tarots more often. It made them no stronger: 50.2% (±2.0) in 460 games
+
 ## What did not work
 - Spending Tarots more freely made Hard weaker: it won only 42.5% (±5.6) against itself with the usual patience
 - Looking further at the altar made no difference that could be measured: without it, 49.5% (±2.6). The table of what Rituals are usually worth was good already
