@@ -38,7 +38,7 @@ const mean = (values: number[]) => sum(values) / values.length
 /** How much of what somebody has in play the other one can tell, strong cards more than weak ones. */
 const shown = (state: WarotState, seat: Seat, known: Guess['known']) =>
   sum(inPlay(state.players[seat]).filter(({ key, marks }) => marks?.glowing || marks?.revealed || known[1 - seat].includes(key)).map(({ card }) => (isJoker(card) ? 0.3 : card.rank === 'A' ? 1 : strength(card.rank) / 13)))
-const alive = ({ players }: WarotState, seat: Seat) => players[seat].deck.length + players[seat].hand.length + inPlay(players[seat]).length
+export const alive = ({ players }: WarotState, seat: Seat) => players[seat].deck.length + players[seat].hand.length + inPlay(players[seat]).length
 const isHit = ({ type }: WarotAction) => type === 'attack' || type === 'crack'
 
 /**

@@ -14,8 +14,11 @@ export type Thing =
 /** Two things at once, to see whether they are more together than each by itself. Measured in one round. */
 export type Pair = { kind: 'pair'; parts: [Thing, Thing] }
 
-export const nameOf = (thing: Thing | Pair): string =>
-  thing.kind === 'pair' ? thing.parts.map(nameOf).join(' + ') : thing.kind === 'gem' ? `gem ${thing.worth}` : `${thing.kind} ${thing.id}${'side' in thing && thing.side ? ` ${thing.side}` : ''}`
+/** Something strong, and something the other one has against it. Measured in one round: how much of the strong thing is left. */
+export type Counter = { kind: 'counter'; strong: Thing; against: Thing }
+
+export const nameOf = (thing: Thing | Pair | Counter): string =>
+  thing.kind === 'counter' ? `${nameOf(thing.strong)} vs ${nameOf(thing.against)}` : thing.kind === 'pair' ? thing.parts.map(nameOf).join(' + ') : thing.kind === 'gem' ? `gem ${thing.worth}` : `${thing.kind} ${thing.id}${'side' in thing && thing.side ? ` ${thing.side}` : ''}`
 
 /** Everything the brief asks for. */
 export function everyThing(): Thing[] {
@@ -53,3 +56,6 @@ export function pairs(): Pair[] {
     pair(tarot('hierophant'), spell('thunderstorm')), pair(tarot('hierophant'), spell('firebolt')), pair(tarot('strength'), item('bnumbers')),
   ]
 }
+/** Everything there is, against this one. */
+export const counters = (strong: Thing, all: Thing[]): Counter[] =>
+  all.filter((against) => ['spell', 'item', 'tarot', 'perk'].includes(against.kind) && nameOf(against) !== nameOf(strong)).map((against) => ({ kind: 'counter', strong, against }))

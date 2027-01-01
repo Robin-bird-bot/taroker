@@ -16,13 +16,14 @@ import { chosenItems, openingCard } from './before'
 import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
 import { worthAfter, worthAnswered } from './rollout'
+import type { Guess } from './imagine'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
 import { valueOf } from './strength'
-import { charm, softened, traitsOf } from './style'
+import { alive, charm, softened, traitsOf } from './style'
 import { keptValue, needsOf, packedValue } from './value'
 
 export { newMemory, watch, type Memory } from './memory'
-export { MINDS, mindOf, quickly, type Mind } from './mind'
+export { measuring, MINDS, mindOf, quickly, type Mind } from './mind'
 
 /** What a card is worth keeping for. A Joker is weak in a fight but useful, and an Ace beats every face card. */
 const worth = (card: PlayingCard, now = { attack: 0, defense: 0 }) => {
@@ -408,6 +409,8 @@ interface Choice {
   action: WarotAction
   worth: number
   ends: boolean
+  /** It loses a card of its own by it, as far as it knows for sure, and nobody else does. */
+  inVain: boolean
 }
 /** Everything it could do in its turn and what that is worth to it, and what it is worth to have done nothing yet. */
 function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: Mind): { now: number; choices: Choice[] } {
@@ -421,7 +424,9 @@ function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: 
       const liked = mind.bends ? mind.bends * charm(traits, view.you, action, guesses, afters, worths) : 0
       // The same attack again and again goes nowhere.
       const again = action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0
-      return { action, ends, worth: worth + liked - again }
+      const change = (after: Guess, i: number, seat: Seat) => alive(after.state, seat) - alive((guesses[i] ?? guesses[0]).state, seat)
+      const inVain = action.type === 'attack' && afters.every((after, i) => change(after, i, view.you) < 0 && change(after, i, other(view.you)) >= 0)
+      return { action, ends, worth: worth + liked - again, inVain }
     }),
   }
 }
@@ -433,8 +438,8 @@ function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], mind:
   let free: WarotAction | null = null
   let ending = actions[0]
   let [most, best] = [now + PRICE, -Infinity]
-  const endings: { action: WarotAction; score: number }[] = []
-  for (const { action, worth, ends } of choices) {
+  const endings: { action: WarotAction; score: number; inVain: boolean }[] = []
+  for (const { action, worth, ends, inVain } of choices) {
     if (!ends) {
       if (worth > most) [free, most] = [action, worth]
       continue
@@ -442,12 +447,12 @@ function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], mind:
     let luck: number
     ;[luck, seed] = random(seed)
     const score = worth + luck * MOOD
-    endings.push({ action, score })
+    endings.push({ action, score, inVain })
     if (score > best) [ending, best] = [action, score]
   }
   if (!free && mind.slips > 0) {
-    // Not quite awake: the second or third best, but never something that is far worse.
-    const others = endings.filter(({ action, score }) => action !== ending && score > best - mind.slack).sort((a, b) => b.score - a.score).slice(0, 2)
+    // Not quite awake: the second or third best, but never something that is far worse, or a card thrown away for nothing.
+    const others = endings.filter(({ action, score, inVain }) => action !== ending && !inVain && score > best - mind.slack).sort((a, b) => b.score - a.score).slice(0, 2)
     const [luck, next] = random(seed)
     seed = next
     if (luck < mind.slips && others.length > 0) ending = others[Math.floor((luck / mind.slips) * others.length)].action

@@ -2,11 +2,11 @@ import { parentPort } from 'node:worker_threads'
 import { change } from './data'
 import { samplesFrom, type Sample } from './measure'
 import { count, none, type Tally } from './tally'
-import type { Pair, Thing } from './things'
+import type { Counter, Pair, Thing } from './things'
 
 /** One of several that play at the same time. It is told which things to try in which situations, and sends back what it counted. */
 export interface Job {
-  things: (Thing | Pair)[]
+  things: (Thing | Pair | Counter)[]
   from: number
   to: number
   care: number

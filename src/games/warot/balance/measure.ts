@@ -9,7 +9,7 @@ import { withPlayer, type ItemChoice, type Packed, type WarotState } from '../st
 import { openPack, unpack } from '../wares'
 import { playOn, playRounds, type Outcome } from './play'
 import { auctionDay, dealt, plainStart, situation, type Situation } from './situations'
-import { nameOf, type Pair, type Thing } from './things'
+import { nameOf, type Counter, type Pair, type Thing } from './things'
 
 /** What one situation says about a thing: how much better it went with it, for both players one after the other. */
 export interface Sample {
@@ -23,7 +23,7 @@ export interface Sample {
   wonWith: number
   /** How many of the two it could be tried for. */
   of: number
-  /** For a pair: how much more the two did together than each by itself added up. */
+  /** For a pair: how much more the two did together than each by itself added up. For a counter: how much more or less the strong thing did against it. */
   extra?: number
 }
 
@@ -47,7 +47,7 @@ function opened(state: WarotState, seat: Seat, id: string): WarotState {
   return pack.of === 'perk' || pack.of === 'tarot' ? arranging(after, seat) : after
 }
 
-const partsOf = (thing: Thing | Pair): Thing[] => (thing.kind === 'pair' ? thing.parts : [thing])
+const partsOf = (thing: Thing | Pair | Counter): Thing[] => (thing.kind === 'pair' ? thing.parts : thing.kind === 'counter' ? [thing.strong] : [thing])
 const isItem = (thing: Thing) => thing.kind === 'item'
 /** How a thing has to be measured. */
 interface Way {
@@ -59,18 +59,18 @@ interface Way {
   rounds: number
 }
 const ALL = 99
-function wayOf(thing: Thing | Pair): Way {
+function wayOf(thing: Thing | Pair | Counter): Way {
   const parts = partsOf(thing)
   const atAuction = parts.some(({ kind }) => kind === 'spoil' || kind === 'gem')
   const items = parts.flatMap((one) => (one.kind === 'item' ? [itemText(one.id)] : []))
   const hasAuctions = atAuction || items.some(({ times }) => times)
   const lasts = hasAuctions || parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk')
-  if (thing.kind === 'pair') return { atAuction: false, hasAuctions: false, rounds: 1 }
+  if (thing.kind === 'pair' || thing.kind === 'counter') return { atAuction: false, hasAuctions: false, rounds: 1 }
   return { atAuction, hasAuctions, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
 }
 
-/** Plays from a situation, with these things for one player. With none of them it is what everything is compared to. */
-function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[], { atAuction, hasAuctions, rounds }: Way, care: number): Outcome {
+/** Plays from a situation, with these things for one player, and others for the other one. With none of them it is what everything is compared to. */
+function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[], { atAuction, hasAuctions, rounds }: Way, care: number, theirs: Thing[] = []): Outcome {
   if (atAuction) {
     const spoils = things.flatMap((thing) => (thing.kind === 'spoil' ? [thing.id] : []))
     const gems = things.flatMap((thing) => (thing.kind === 'gem' ? [thing.worth] : []))
@@ -78,28 +78,32 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
   }
   let state = plainStart({ seed, state: from })
   if (hasAuctions) state = { ...state, settings: { ...state.settings!, auc: STANDARD.auc } }
-  for (const thing of things) {
-    if (thing.kind === 'item') state = withItem(state, seat, thing.id)
-    if (thing.kind === 'pack') state = opened(state, seat, thing.id)
-    if (thing.kind === 'tarot') state = arranging(withPlayer(state, seat, { tarots: [...state.players[seat].tarots, newTarot(thing.id)] }), seat)
+  const both: [Seat, Thing[]][] = [[seat, things], [1 - seat, theirs]]
+  for (const [who, list] of both) for (const thing of list) {
+    if (thing.kind === 'item') state = withItem(state, who, thing.id)
+    if (thing.kind === 'pack') state = opened(state, who, thing.id)
+    if (thing.kind === 'tarot') state = arranging(withPlayer(state, who, { tarots: [...state.players[who].tarots, newTarot(thing.id)] }), who)
     if (thing.kind === 'perk') {
       const [perk, next] = newPerk(state, [thing.id], state.round)
-      state = arranging(withPlayer(next, seat, { spare: [...next.players[seat].spare, perk] }), seat)
+      state = arranging(withPlayer(next, who, { spare: [...next.players[who].spare, perk] }), who)
     }
   }
   // Perks and Tarots are put in their places first.
   const isDealt = ({ phase }: WarotState) => phase === 'arming' || phase === 'placing'
-  let next = state.players[seat].todo.length > 0 ? playOn(state, seed, 1, isDealt) : dealt(state)
+  let next = state.players.some(({ todo }) => todo.length > 0) ? playOn(state, seed, 1, isDealt) : dealt(state)
   // One slot is empty to begin with, or is made empty. The spells to try go in there, and into the next ones.
-  const slots = [...(next.players[seat].slots ?? [null, null, null])]
-  const first = Math.max(0, slots.indexOf(null))
-  slots[first] = null
-  things.filter((thing) => thing.kind === 'spell').forEach(({ id }, i) => {
-    const key = `${TESTED}-${i}`
-    next = withTome(next, seat, id, key)
-    slots[(first + i) % slots.length] = key
-  })
-  next = withPlayer(next, seat, { slots })
+  for (const [who, list] of both) {
+    if (who !== seat && list.length === 0) continue
+    const slots = [...(next.players[who].slots ?? [null, null, null])]
+    const first = Math.max(0, slots.indexOf(null))
+    slots[first] = null
+    list.filter((thing) => thing.kind === 'spell').forEach(({ id }, i) => {
+      const key = `${TESTED}-${who}-${i}`
+      next = withTome(next, who, id, key)
+      slots[(first + i) % slots.length] = key
+    })
+    next = withPlayer(next, who, { slots })
+  }
   // Which side a Battlefield lies on is part of what is tried. Everything else there is to pick, the bot picks.
   const sides = new Map(things.flatMap((thing) => (thing.kind === 'item' && thing.side ? [[thing.id, thing.side === 'own' ? seat : 1 - seat] as const] : [])))
   const force = { seat, may: ({ item, side }: ItemChoice) => !sides.has(item) || side === sides.get(item) }
@@ -107,7 +111,7 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
 }
 
 /** Tries all of these things in the i-th situation. */
-export function samplesFrom(i: number, things: (Thing | Pair)[], care: number): Sample[] {
+export function samplesFrom(i: number, things: (Thing | Pair | Counter)[], care: number): Sample[] {
   const ways = things.map(wayOf)
   const plain = ways.some(({ atAuction }) => !atAuction) ? situation(i) : null
   const auction = ways.some(({ atAuction }) => atAuction) ? auctionDay(i) : null
@@ -126,6 +130,18 @@ export function samplesFrom(i: number, things: (Thing | Pair)[], care: number): 
       const key = JSON.stringify([seat, way])
       if (!without.has(key)) without.set(key, playWith(start, seat, [], way, careful))
       const before = without.get(key)!
+      if (thing.kind === 'counter') {
+        // The strong thing against somebody who has the other one, next to nothing against somebody who has it.
+        const { against } = thing
+        const theirTarots = start.state.players[1 - seat].tarots
+        if (against.kind === 'tarot' && theirTarots.some(({ id }) => id === against.id)) return []
+        const [alone, only, met] = [playWith(start, seat, [thing.strong], way, careful), playWith(start, seat, [], way, careful, [against]), playWith(start, seat, [thing.strong], way, careful, [against])]
+        sample.round! += (met.rounds - only.rounds) / 2
+        sample.game += (met.game - only.game) / 2
+        sample.extra = (sample.extra ?? 0) + (met.rounds - only.rounds - alone.rounds + before.rounds) / 2
+        sample.of += 1
+        continue
+      }
       const after = playWith(start, seat, partsOf(thing), way, careful)
       if (sample.round !== null) sample.round += (after.rounds - before.rounds) / 2
       sample.game += (after.game - before.game) / 2

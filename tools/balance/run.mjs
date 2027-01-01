@@ -2,6 +2,7 @@
 // Without anything behind it, it measures everything until the numbers are exact enough, which takes some hours.
 //   npm run balance -- --quick                                  everything, roughly
 //   npm run balance -- --only "spell mindcontrol" "item icy"     only these
+//   npm run balance -- --against "tarot temperance"              everything there is against this one, to find what stops it
 //   npm run balance -- --change "spell mindcontrol cost ww" --only "spell mindcontrol"     with other numbers
 // It never changes a rule or a number of the game. Results go to docs/balance/.
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { build } from 'vite'
 
 const root = join(import.meta.dirname, '../..')
 const out = join(root, 'node_modules/.cache/balance')
-const options = { only: [], change: [], care: ['3'], cores: [String(Math.max(1, availableParallelism() - 1))], most: ['12000'], name: [], group: [] }
+const options = { only: [], change: [], care: ['3'], cores: [String(Math.max(1, availableParallelism() - 1))], most: ['12000'], name: [], group: [], against: [] }
 const switches = new Set()
 let last = null
 for (const word of process.argv.slice(2)) {
@@ -26,11 +27,15 @@ await build({
   root, configFile: false, logLevel: 'error',
   build: { ssr: true, outDir: out, emptyOutDir: true, minify: false, rollupOptions: { input: { worker: join(root, 'src/games/warot/balance/worker.ts'), all: join(root, 'src/games/warot/balance/index.ts') }, output: { entryFileNames: '[name].mjs' } } },
 })
-const { addUp, everyThing, theRest, pairs, none, resultOf, isExact, nameOf, tablesOf } = await import(join(out, 'all.mjs'))
+const { addUp, counters, everyThing, theRest, pairs, none, resultOf, isExact, nameOf, tablesOf } = await import(join(out, 'all.mjs'))
 
 let things = switches.has('rest') ? theRest() : switches.has('pairs') ? pairs() : everyThing()
 if (options.only.length > 0) things = [...everyThing(), ...theRest(), ...pairs()].filter((thing) => options.only.some((name) => nameOf(thing) === name || nameOf(thing).startsWith(`${name} `)))
-if (options.group.length > 0) things = things.filter(({ kind }) => options.group.includes(kind))
+if (options.against.length > 0) {
+  const all = [...everyThing(), ...theRest()]
+  things = all.filter((thing) => options.against.includes(nameOf(thing))).flatMap((strong) => counters(strong, options.only.length > 0 ? things : all))
+}
+if (options.group.length > 0) things = things.filter((thing) => options.group.includes((thing.against ?? thing).kind))
 const times = switches.has('quick') ? 2.5 : 1
 const [care, cores, most] = [Number(options.care[0]), Number(options.cores[0]), Number(options.most[0])]
 /** So many situations in one go. Small, so that no core waits long for the others. */

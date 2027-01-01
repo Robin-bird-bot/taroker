@@ -42,5 +42,7 @@ export const MINDS: Record<string, Mind> = {
 }
 
 export const mindOf = ({ brain }: { brain?: { level: string } }): Mind => MINDS[brain?.level ?? 'normal'] ?? MINDS.normal
+/** Plays like the best, but looks less far, so that many thousands of games can be measured. */
+export const measuring = (care: number): Mind => ({ ...MINDS.hard, care, closer: 0 })
 /** Quick and simple, with so many guesses. For checking the rules, and for testing thousands of games. */
 export const quickly = (care: number): Mind => ({ ...MINDS.normal, care, closer: 0 })

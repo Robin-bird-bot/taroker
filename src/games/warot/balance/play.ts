@@ -1,5 +1,6 @@
 import type { Seat } from '../../../engine/turns'
-import { chooseMove, newMemory, quickly, watch, type Memory } from '../bots'
+import { BOT_KINDS } from '../../../data'
+import { chooseMove, measuring, newMemory, watch, type Memory } from '../bots'
 import { chosenItems } from '../bots/before'
 import { gameChance } from '../bots/position'
 import type { LogEntry } from '../log'
@@ -22,10 +23,13 @@ export const playOn = (from: WarotState, seed: number, care: number, isOver: (st
 /** The same, and what both of them remember by then. */
 export function playing(from: WarotState, seed: number, care: number, isOver: (state: WarotState) => boolean, force?: Force): { state: WarotState; memories: Memory[] } {
   let state = from
-  let memories: Memory[] = [0, 1].map((seat) => ({ ...newMemory(seed + seat * 7919 + 1), read: from.log.length }))
+  // Every archetype gets its turn, and always the same two in the same situation.
+  const { archetypes } = BOT_KINDS.warot
+  const mind = measuring(care)
+  let memories: Memory[] = [0, 1].map((seat) => ({ ...newMemory(seed + seat * 7919 + 1, { level: 'hard', archetype: archetypes[Math.floor(seed / (seat ? archetypes.length : 1)) % archetypes.length].id }), read: from.log.length }))
   for (let step = 0; step < 20_000; step++) {
     const views = [0, 1].map((seat) => warot.viewFor(state, seat))
-    memories = memories.map((memory, seat) => watch(memory, views[seat]))
+    memories = memories.map((memory, seat) => watch(memory, views[seat], mind))
     if (state.phase === 'gameOver' || isOver(state)) return { state, memories }
     const [seat] = warot.waitingFor(state)
     let action: WarotAction = { type: 'nextRound' }
@@ -33,7 +37,7 @@ export function playing(from: WarotState, seed: number, care: number, isOver: (s
       const view = views[seat]
       const chosen = seat === force?.seat && view.arming
         ? chosenItems({ ...view, arming: { ...view.arming, choices: view.arming.choices.filter(force.may) } }, memories[seat], Math.ceil(care / 2), true)
-        : chooseMove(view, memories[seat], quickly(care))
+        : chooseMove(view, memories[seat], mind)
       // Choosing War items does not change what they guess later, so that two rounds stay as alike as they can be.
       memories[seat] = state.phase === 'arming' ? { ...chosen.memory, seed: memories[seat].seed } : chosen.memory
       action = chosen.action
