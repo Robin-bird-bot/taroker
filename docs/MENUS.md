@@ -41,6 +41,7 @@ For this player on this device only. The game's own rules are on the setup scree
 | Music | 0 to 100 | 50 |
 | Sounds | 0 to 100 | 60 |
 | Private Sounds | Off, On | Off |
+| Bot reactions | Off, Pictures, Both | Both |
 | Effects | Full, Calm, Off | Full |
 | Speed | Slow, Normal, Fast (0.7, 1, 1.6) | Normal |
 | Your cards | Fan, Row | Fan |
@@ -94,6 +95,9 @@ The table from Multiplayer without anything about friends: no QR code, link, pas
 - The title is "Warot" with one and "Warot Tournament" from two on (`rules/WAROT.md`)
 - **Start** begins. The one who sits there is the one you meet. After a tournament you come back to this table with as many new ones; after a game against one, Play Again goes straight on against somebody new, as before
 - Back leads to the main menu
+
+## Computer players at the table
+Under each computer player is a plate with its difficulty and its archetype. The host touches it: a window with the portrait, both choices and "Use for every bot". The others see the plates, but they do nothing. The same at Singleplayer's table in Warot. Meaning: `bots/BOTS.md`. Pictures: `design/phase-7b/table-*`, `choose-*`.
 
 ## Open tables, and the table
 - **Open Tables:** one wide row per table in the host's colour: the host's square portrait, "Sam's Table", the game in small capitals, a gold lock if there is a password, and a small square for every seat, filled or empty. New Table is at the top right. **A table that is being played** is darker, below the open ones, with a yellow eye and "Watch"; on an upright phone only the eye. Pictures: `design/phase-10e/list-*`

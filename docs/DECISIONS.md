@@ -660,5 +660,21 @@ Small things chosen while building it. Easy to change.
 | How smooth it is | Measured on a phone screen with the processor six times slower: with any Battlefield, three banners each and a full hand it stays at 60 pictures a second, and no wait is longer than 33 ms. So nothing had to be made coarser |
 | Mouse over a plan, a banner or the name of a Battlefield | Shows what it does. With a finger that is a tap. Morphing is used with a click |
 
+## 31 December 2026: Computer players
+Details: `bots/BOTS.md`.
+
+| | |
+|---|---|
+| Difficulty | Easy, Normal, Hard: memory, planning, how clever and how deceptive. Never an advantage in the game |
+| Archetypes | What they like to do. Found in training. Tactical is the strongest, because it always looks for the best move. Easy ones have tunnel vision, hard ones only lean |
+| Choosing | For each of them, with Random. Random stays hidden until the game ends |
+| Characters | Do not decide how somebody plays yet. Traits are kept apart so that the campaigns can |
+| Reactions | Pictures and words, by archetype |
+| Thinking time | Players may read it. Hard ones may use that |
+| Bad move | A button for testing, with room to say why |
+| Taroker's computer players | Already quite good. Difficulty is about odds, planning hands, Rituals and Tarots; archetypes about risk, and about rivals or oneself |
+| Sanguine | Only takes. Once in each played hand, then docile |
+| Order | First phase 7 with computer players good enough to test, then this, then the balance test again with all Tarots and perks |
+
 ## Open
 - Needed before star levels are added: Taroker question 7

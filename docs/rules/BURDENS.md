@@ -14,7 +14,7 @@ Changed by Wyatt on 28 December 2026. These replace the Burden cards from April.
 |---|---|---|---|---|---|---|
 | Burned (Fiery) | Chance per card in hand each turn to catch fire. +2, but burnt and worth 0 if not played that turn | 18% | 30% | 42% | 54% | 65% |
 | Blind (Celestial) | Chance per card to be blind until the end of the turn. It can be played unseen | 10% | 17% | 24% | 30% | 36% |
-| Sanguine (Corrupted) | One random suit, chosen the first time and kept. Its cards are +1. Every turn they give +1 to cards of the suit beside them and take from the others beside them, for good | -1 | -2 | -3 | -4 | -5 |
+| Sanguine (Corrupted) | One random suit, chosen the first time and kept. Every turn its cards take from cards of other suits beside them, for good. In each played hand they do it once, then they are docile. They give nothing, and gain nothing (Wyatt, 31 December 2026) | -1 | -2 | -3 | -4 | -5 |
 | Infected (Plagued) | Chance per card in hand each turn to be infected. -1, and 1 more every turn, in the hand and on the table | 8% | 14% | 19% | 24% | 29% |
 | Infected: spreading | Chance to reach each card beside it, every turn | 25% | 30% | 35% | 40% | 45% |
 | Cursed (Hexed) | Chance per card in hand each turn to change into another card, -1 each time | 20% | 35% | 48% | 60% | 60% |
@@ -23,11 +23,13 @@ Changed by Wyatt on 28 December 2026. These replace the Burden cards from April.
 Fiery cards that were left burn up, infection worsens and spreads, new infections, Sanguine, Cursed, new fires.
 Blind is decided while cards are drawn at the end of the turn before, so a new card is never seen first. Blind cards already held go black at once and trade places with each other.
 
+**Sanguine in played hands:** together with the one in the hand, at the start of that player's next turn, for every hand that has not had it yet. Hands of the last turn have it when the round is over, before anything is counted. Cards lie in the order of the hand on the table, highest first. Only cards that were Sanguine when they were played bite. Afterwards their tentacles are faint. If the Burden was cured in between, the hand is docile without a bite. A card between two of them loses twice. Relic of Protection and Stonewall stop it as always.
+
 ## Playing blind cards
 The game shows "?" instead of the kind of hand. If the cards make no hand, the best hand among them counts and the rest are discarded. `viewFor` must not send the player their own blind cards.
 
 ## What the odds cost
-Simulated, 12,000 rounds each, by a simple player: one stack of Burned, Infected or Blind costs very roughly 5 to 13% of a round's points, Cursed about 3%. Sanguine costs about 6% if cards are left where they fall, and pays about 5% if they are arranged well. The balance tool of phase 7 must check these again.
+Simulated, 12,000 rounds each, by a simple player: one stack of Burned, Infected or Blind costs very roughly 5 to 13% of a round's points, Cursed about 3%. Sanguine as it was until 31 December paid about 5% if the cards were arranged well. Since then it costs 5, 8, 11, 13 and 15% with one to five stacks when they are, and about twice that when they are left where they fall. The balance tool of phase 7 must check these again.
 
 ## Curing
 - A cure also heals the cards of whoever is cured, in the hand, in their piles and in hands on the table (Wyatt, 28 December). Burnt cards count again, infection and everything Sanguine took is gone, blind cards can be seen, and a cursed card in the hand is what it was again. Fires in the hand go out. *Assumed:* in a hand on the table a cursed card keeps its new face and only gets its points back, so a cure never breaks up a hand, and a card that was played on fire keeps its +2.
@@ -63,7 +65,7 @@ The Burden of Corrupted Tarots is called **Sanguine**, and that of Hexed Tarots 
 | Plagued | Offensive, rotting your rivals' hands and digging through discards |
 | Hexed | Risky, creating the potential for big plays, or big failures |
 
-- Sanguine: a suit becomes bloodthirsty, increasing its own value at the cost of cards with other suits next to it.
+- Sanguine: a suit becomes bloodthirsty, and drains the value of cards with other suits next to it.
 - Infected: cards may become sick, losing 1 value every turn, and infecting their neighbors.
 - Cursed: cards may randomly change into others, losing value when they do.
 

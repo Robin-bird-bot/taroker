@@ -46,3 +46,6 @@ body.port #setup .cols .wsee{display:grid;grid-template-columns:auto 1fr;column-
 #setup .wst .stq{padding:0;background:none;box-shadow:none;min-width:0;display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--u));cursor:pointer;text-transform:none;filter:none}#setup .wst .stq b{font:calc(1.75*var(--f))/1 Alagard;color:#c9c0e0;white-space:nowrap;text-transform:none}#setup .wst .stq.on b{color:#fbf1de}#setup .wst .gp{display:block}#setup .wst .stq.on .gp,#setup .wst .stq:hover .gp,#setup .wst .stq:focus-visible .gp{--l:#fbf1de;outline:calc(.45*var(--u)) solid #fbf1de}#setup .wst .stq:focus-visible{outline:0}
 body.land #setup .wst{grid-template-columns:repeat(9,1fr);row-gap:calc(1.4*var(--u))}body.land #setup .wst .stq b{font-size:calc(1.3*var(--f))}body.port #setup .wst{grid-template-columns:repeat(4,1fr);gap:calc(1.5*var(--u))}body.port #setup .wst .stq b{font-size:calc(1.7*var(--f))}
 #setup.g-taroker .wst button.stq:not(.tab),#setup.g-warot .wst button.stq:not(.tab){background:none;box-shadow:none;padding:0;text-transform:none}body.port #setup .cols .wst{gap:calc(1.1*var(--u)) calc(1.5*var(--u))}
+
+/* a Sanguine card in a played hand that has had its bite */
+.b-corrupted.calm{opacity:.38;animation:none!important}

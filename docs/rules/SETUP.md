@@ -13,7 +13,7 @@ Decided with Wyatt, 29 December 2026. Working version: `design/feel/setup-screen
 - **Names:** every computer player has a text box with its name, up to 12 letters. It shows the name of its Tarot until the player types something else. See "Names" in `TABLES.md`
 - In a room the host opens the same windows without Players and Ready. The others can look but not change anything
 - Number of players: 2 to 4. Standard 4
-- Computer difficulty (Easy, Normal, Hard) and behavior (Careful, Balanced, Bold) are shown per computer player but switched off, with "Later". These names are placeholders. Not decided yet
+- **Difficulty** (Easy, Normal, Hard, Random) and **Archetype** (arrows through the list, Random at the end) for each computer player, each with a question mark. Standard: Normal and Random. What they mean: `../bots/BOTS.md`. Pictures: `design/phase-7b/players-*`
 
 ## Game Rules
 | Setting | From | To | Standard |

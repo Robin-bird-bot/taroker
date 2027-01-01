@@ -404,6 +404,12 @@ Opened with Watch on the board, or by watching a Warot table. Code: `design/feel
 
 Calm: a third of the rain, no jump. Off: the finished picture at once. Code: `endShow`, `podium`, `rise`, `hail`.
 
+## What computer players show
+Rules for it: `bots/BOTS.md`. Code: `react` in `design/feel/computer-players.js`. Pictures: `design/phase-7b/reaction-*`, `reveal-*`.
+- **The bubble:** cream with a dark pixel edge, a small picture and two to five words. In Warot to the left of the face, pointing at it; in Taroker below the portrait. It pops up in five steps, stays 1.5 seconds and a little longer for more words, and shrinks away. A soft pop. It never lies over cards that can be clicked and never catches a click
+- **When:** it loses or kills a face card or an Ace, wins or loses a round, plays a big hand, thinks for long. By chance, and never two within seven seconds
+- **The reveal:** at the end of a game, under the result: every computer player's name in its colour with "Hard Defensive". On the victory screen of a tournament under each sword and under the winner
+
 ## Computer players
 They should feel like people and give the player time to follow. This is not in the prototype.
 - They stop to think before acting, for a slightly different time each turn: about 1 to 2.5 seconds, longer when they have more to weigh up

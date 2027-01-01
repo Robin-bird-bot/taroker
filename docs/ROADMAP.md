@@ -130,11 +130,12 @@ See `docs/phases/phase-6c.md`.
 
 ## Order after phase 6c
 Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, so that he can test with other people. The phase numbers stay as they are, because other files refer to them.
-1. Phase 10: Multiplayer
-2. Phase 8: Full visual design
-3. Phase 6d: star levels
-4. Phase 7: Warot items and economy
-5. Phase 9: Shop and progress
+1. Phase 10: Multiplayer, with the visual design of phase 8 (10 to 10f, done)
+2. Phase 7: Warot items and economy
+3. Phase 7b: computer players that think, both games
+4. Phase 9: Shop and progress
+5. Phase 6d: Taroker's star levels, because the shop is where they are unlocked
+6. Phases 11 and 12: the campaigns
 6. Phases 11 and 12: the campaigns
 
 ## Phase 6d: star levels
@@ -149,6 +150,16 @@ See `docs/phases/phase-7.md`.
 - [x] War items: plans, orbs, ten Battlefields, eight banners
 - [ ] Computer players that use all of it
 - [ ] Balance test: win rate of every spell and item, with suggestions for Wyatt. The same tool for Taroker later
+
+## Phase 7b: computer players that think
+See `docs/phases/phase-7b.md`.
+- [ ] Sanguine only takes, and bites once in each played hand
+- [ ] Difficulty and archetype for each computer player, with Random that is revealed at the end
+- [ ] "Bad move" for testing
+- [ ] Warot: memory, guesses, planning, deception, by Wyatt's guide
+- [ ] Taroker: better odds and planning
+- [ ] Training, archetypes, reactions
+- [ ] Balance test again, now with every Tarot, perk and Ritual
 
 ## Phase 8: Full visual design
 - [ ] Final look for tables and preview. Menus, win and loss screens: moved to phase 10b

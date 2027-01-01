@@ -30,6 +30,8 @@ When a step is done and all tests and the build pass: commit, merge into the mai
 - `docs/rules/TAROKER.md`, `docs/rules/WAROT.md`: the rules to build from. Taroker's Rituals and Burdens are in `RITUALS.md` and `BURDENS.md` beside them
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
 - `docs/rules/WAROT-ITEMS.md`: Warot's gems, auctions, spells, War items, spoils and packs
+- `docs/bots/`: the computer players of both games: difficulties, archetypes, Wyatt's guide to Warot and what training found. Read before any work on them
+- `docs/balance/`: how strong everything is, measured by computer players, and the suggestions that came out of it
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
 - `docs/MENUS.md`: first screen, main menus, gallery, settings, shop

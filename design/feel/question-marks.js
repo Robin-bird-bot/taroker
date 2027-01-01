@@ -8,6 +8,10 @@ const HELP={
 'Played hands':['How solid played hands look. Lower lets more of the sky show through.'],
 'Sky':['How bright the constellation behind the table is.'],
 'Planets':['How planets look in the sky.',['Turning','They slowly spin.'],['Still','They look like the drawings on the cards.']],
+'Bot reactions':['How computer players react to what happens.',['Off','They keep quiet.'],['Pictures','A small picture beside them.'],['Both','A picture and a few words.']],
+'Difficulty':['How well a computer player thinks. It never gets extra cards and never sees yours.',['Easy','Forgets cards, thinks one turn ahead and sticks to one plan.'],['Normal','Remembers most things and expects your answer.'],['Hard','Remembers everything, plans the whole round and bluffs.'],['Random','Nobody knows until the game ends.']],
+'Archetype':['How it likes to play.',['Tactical','Does whatever is best right now.'],['Offensive','Hits hard and builds cards nothing can stop.'],['Defensive','Protects its cards and lets you run into them.'],['Random','You have to work it out. It is shown when the game ends.']],
+'Archetype ':['How it likes to play.',['Tactical','Does whatever is best right now.'],['Gambler','Goes for big hands, whatever the odds.'],['Steady','Takes the points it is sure of.'],['Hostile','Spends its Tarots on ruining your hands.'],['Builder','Cares about its own hands and little else.'],['Random','You have to work it out. It is shown when the game ends.']],
 // ---- Taroker
 'Last round':['The game ends after this round, and whoever has the most victories wins.',['Off','The game goes on until someone has enough victories.']],
 'Turn timer':['How long a turn may take. When it runs out, the cards you picked are played, or your best single card.'],
