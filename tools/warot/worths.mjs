@@ -1,5 +1,5 @@
 // Tells what everything is worth out of the files of holdings.mjs: node tools/warot/worths.mjs <files…> [--json <out.json>] [--into src/data/warot-measured.json]
-// With --into, computer players go by it from then on.
+// With --into, computer players go by it from then on. With --who it also tells what is worth more or less to one archetype than to the others.
 // Every belonging gets a number: how much it adds to the chance to win the game, in points of a hundred, for somebody who is
 // exactly as well off as the other one. All of them are found at once, so nothing is counted twice.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -7,11 +7,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const words = process.argv.slice(2)
 const given = (name) => (words.includes(name) ? words.splice(words.indexOf(name), 2)[1] : null)
 const [out, into] = [given('--json'), given('--into')]
+const byWho = words.includes('--who') && words.splice(words.indexOf('--who'), 1).length > 0
 const games = words.flatMap((file) => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line)))
 const rows = []
 const count = new Map()
 const SUM = 'all the cards'
-for (const { seed, owned } of games) for (const { own, game, round } of owned) {
+for (const { seed, owned, who } of games) for (const { own, game, round } of owned) {
   const x = new Map()
   const cards = own.map((one) => Object.entries(one).reduce((sum, [name, much]) => sum + (name.startsWith('card ') ? much : 0), 0))
   if (!cards[0] || !cards[1]) continue
@@ -20,6 +21,7 @@ for (const { seed, owned } of games) for (const { own, game, round } of owned) {
   for (const [side, sign] of [[0, 1], [1, -1]]) for (const [name, much] of Object.entries(own[side])) {
     // A card counts next to the average card, which is in the sum already.
     x.set(name, (x.get(name) ?? 0) + sign * much)
+    if (byWho && who && /^(tarot|perk|spell|item|banner) /.test(name)) { const own = `with ${who[side]}: ${name}`; x.set(own, (x.get(own) ?? 0) + sign * much) }
   }
   for (const name of x.keys()) count.set(name, (count.get(name) ?? 0) + 1)
   rows.push({ seed, x, y: game, round })
@@ -30,7 +32,7 @@ const K = names.length
 for (const row of rows) row.f = [...row.x].flatMap(([name, much]) => (index.has(name) && much ? [[index.get(name), much]] : []))
 // Perks, spells and so on are usually about as good as the others of their kind: each is drawn towards the middle of its group.
 const groupOf = (name) => name.split(' ')[0]
-const spread = { card: 0.06, tarot: 0.3, perk: 0.2, spare: 0.2, spell: 0.15, item: 0.15, banner: 0.2, spoil: 0.15 }
+const spread = { card: 0.06, tarot: 0.3, perk: 0.2, spare: 0.2, spell: 0.15, item: 0.15, banner: 0.2, spoil: 0.15, with: 0.1 }
 const groups = new Map()
 names.forEach((name, i) => { const g = groupOf(name); if (g in spread) groups.set(g, [...(groups.get(g) ?? []), i]) })
 const squash = (v) => 1 / (1 + Math.exp(-v))
@@ -87,8 +89,8 @@ for (const s of byGame.values()) for (const [i, a] of s) for (const [j, b] of s)
 const off = names.map((_, i) => { const unit = new Float64Array(K); unit[i] = 1; const h = solveOne(unit); let v = 0; for (let a = 0; a < K; a++) { let t = 0; for (let b = 0; b < K; b++) t += M[a][b] * h[b]; v += h[a] * t } return Math.sqrt(v) })
 console.log(games.length, 'games', rows.length, 'rounds', K, 'things')
 const list = names.map((name, i) => ({ name, by: 25 * w[i], give: 49 * off[i], n: count.get(name) }))
-for (const g of ['log', 'all', 'gems', 'card', 'tarot', 'perk', 'spare', 'spell', 'item', 'banner', 'spoil']) {
-  const some = list.filter(({ name }) => groupOf(name) === g).sort((a, b) => b.by - a.by)
+for (const g of ['log', 'all', 'gems', 'card', 'tarot', 'perk', 'spare', 'spell', 'item', 'banner', 'spoil', 'with']) {
+  const some = list.filter(({ name, by, give }) => groupOf(name) === g && (g !== 'with' || Math.abs(by) > 0.6 * give)).sort((a, b) => b.by - a.by)
   if (some.length > 0) console.log(`\n${g}\n` + some.map(({ name, by, give, n }) => `  ${name.padEnd(28)} ${by.toFixed(1).padStart(6)} ±${give.toFixed(1)}  (${n})`).join('\n'))
 }
 if (into) {

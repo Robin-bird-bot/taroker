@@ -1,6 +1,7 @@
 // Everyone against everyone, two at a time, or many at one table. What was played is kept in a file, so it can be stopped and go on later:
 //   node tools/warot/table.mjs <file> <pairs of games for each two> [players at a table, 2] <<< '{"rasher": {"level":"hard","traits":{…}}, …}'
 //   node tools/warot/table.mjs <file>            only says what there is so far
+// Names with a ? at the end are only being tried: they play against all the others, and not against each other.
 // Every game for two is played twice with the same cards, once from each side.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { crew, say, share } from './crew.mjs'
@@ -12,10 +13,12 @@ if (+pairs > 0) {
   const names = Object.keys(cast)
   const one = (name) => ({ name, ...cast[name] })
   const jobs = []
+  const isTried = (name) => name.endsWith('?')
+  const meet = (a, b) => !names.some(isTried) || isTried(a) !== isTried(b)
   for (let i = 0; i < +pairs; i++) {
     const seed = 3_000_017 + i * 7919
     if (+players === 2) {
-      for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) for (const who of [[names[a], names[b]], [names[b], names[a]]]) jobs.push({ key: `${seed} ${who}`, seed, who, all: who.map(one) })
+      for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) if (meet(names[a], names[b])) for (const who of [[names[a], names[b]], [names[b], names[a]]]) jobs.push({ key: `${seed} ${who}`, seed, who, all: who.map(one) })
     } else {
       // Everybody equally often, and every time beside somebody else.
       const who = Array.from({ length: +players }, (_, seat) => names[(i + seat * (1 + (i % Math.max(1, names.length - 1)))) % names.length])
