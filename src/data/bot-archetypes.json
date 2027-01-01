@@ -1,16 +1,16 @@
 {
  "taroker": {
   "levels": [
-   {"id": "easy", "name": "Easy", "says": "Looks at the hand it holds now and makes mistakes.", "skill": {"ahead": 0, "guesses": 6, "remembers": 0, "slips": 11, "rivals": 0, "lean": 1, "waits": false, "thrift": 0, "tries": 0, "altar": false}},
-   {"id": "normal", "name": "Normal", "says": "Thinks about its next hand and about what you have on the table.", "skill": {"ahead": 1, "guesses": 12, "remembers": 0.5, "slips": 6, "rivals": 0.5, "lean": 0.8, "waits": true, "thrift": 4, "tries": 0, "altar": false}},
-   {"id": "hard", "name": "Hard", "says": "Plans all its hands, counts cards and saves its Tarots for when they decide the round.", "skill": {"ahead": 9, "guesses": 40, "remembers": 1, "slips": 0, "rivals": 1, "lean": 0.6, "waits": true, "thrift": 8, "tries": 8, "altar": true}}
+   {"id": "easy", "name": "Easy", "says": "Looks at the hand it holds now and makes mistakes.", "skill": {"ahead": 0, "guesses": 6, "remembers": 0, "slips": 8, "rivals": 0, "lean": 1, "waits": false, "thrift": 0, "tries": 0, "altar": false}},
+   {"id": "normal", "name": "Normal", "says": "Thinks about its next hand and about what you have on the table.", "skill": {"ahead": 1, "guesses": 12, "remembers": 0.7, "slips": 5, "rivals": 0.5, "lean": 0.8, "waits": true, "thrift": 4, "tries": 0, "altar": false}},
+   {"id": "hard", "name": "Hard", "says": "Plans all its hands, counts cards and saves its Tarots for when they decide the round.", "skill": {"ahead": 9, "guesses": 90, "remembers": 1, "slips": 0, "rivals": 1, "lean": 0.5, "waits": true, "thrift": 8, "tries": 12, "altar": true, "looks": 9}}
   ],
   "archetypes": [
    {"id": "tactical", "name": "Tactical", "says": "Does whatever gives it the best chance to win the round.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},
    {"id": "gambler", "name": "Gambler", "says": "Throws cards away to chase flushes and straights.", "traits": {"risk": 0.95, "discard": 0.7, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.4}},
    {"id": "steady", "name": "Steady", "says": "Plays the pairs it has and saves its Tarots.", "traits": {"risk": 0.3, "discard": 0.4, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.7}},
    {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 1, "ownHand": 0.2, "rituals": 0.5, "protect": 0.4}},
-   {"id": "builder", "name": "Builder", "says": "Uses everything on its own hands and leaves yours alone.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0, "ownHand": 1, "rituals": 0.5, "protect": 0.5}}
+   {"id": "builder", "name": "Builder", "says": "Keeps looking for better Rituals and builds on its own hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.4, "ownHand": 0.7, "rituals": 1, "protect": 0.5}}
   ]
  },
  "warot": {

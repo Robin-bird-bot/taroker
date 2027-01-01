@@ -10,7 +10,7 @@ export type Job = { id: number } & (
   /** Whole games between these, with the same cards once for every way to seat them. */
   | { who: Who[]; from: number; to: number }
   /** One position, with and without each of these. */
-  | { luck: number; seats: number; items: Item[] }
+  | { luck: number; seats: number; items: Item[]; against?: Item }
   /** One position under each of these Constellations. */
   | { luck: number; seats: number; skies: ConstellationId[] }
 )
@@ -24,9 +24,9 @@ function work(job: Job) {
   const before = position(job.luck, job.seats)
   const archetype = ARCHETYPES[Math.floor(job.luck / 3) % ARCHETYPES.length]
   if ('items' in job) {
-    const base = playWith(before, job.luck, null)!
-    const bare = job.items.some((item) => item.startsWith('ritual')) ? playWith(before, job.luck, 'ritual none') : null
-    return { archetype, base, bare, came: job.items.map((item): Came | null => playWith(before, job.luck, item)) }
+    const base = playWith(before, job.luck, null, job.against)
+    const bare = job.items.some((item) => item.startsWith('ritual')) ? playWith(before, job.luck, 'ritual none', job.against) : null
+    return { archetype, base, bare, came: job.items.map((item): Came | null => playWith(before, job.luck, item, job.against)) }
   }
   const pair = job.seats === 2 ? ['hard tactical', 'easy tactical'] : undefined
   return { under: job.skies.map((sky): { even: Under; uneven: Under | null } => ({ even: playUnder(before, job.luck, sky), uneven: pair ? playUnder(before, job.luck, sky, pair) : null })) }

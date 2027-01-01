@@ -102,21 +102,21 @@ const worthOf = ({ id, with: attached }: Pick<Active, 'id'> & { with?: { id: Rit
 export type Worth = (id: RitualId) => number
 
 /** Staying in play for more rounds counts for something, but the place it takes is needed again. */
-const STAYS = 3
+export const STAYS = 3
 interface Play {
   ritual: RitualId
   partner?: RitualId
   value: number
 }
 /** Every way to put something on the altar, with what it would bring. */
-function plays(view: TarokerView, worthIt: Worth): Play[] {
+function plays(view: TarokerView, worthIt: Worth, stays: number): Play[] {
   return [...new Set(stillHeld(view))].flatMap((ritual): Play[] => {
     if (altarRefusal(view, ritual)) return []
     const partners = partnersOf(view, ritual)
-    if (!partners) return [{ ritual, value: worthIt(ritual) + (typeOf(ritual) === 'sigil' ? STAYS : 0) }]
+    if (!partners) return [{ ritual, value: worthIt(ritual) + (typeOf(ritual) === 'sigil' ? stays : 0) }]
     return partners.map((partner) => {
       const worth = worthIt(partner)
-      if (ritual !== LINEN_WRAPS) return { ritual, partner, value: worth + (RITUALS[ritual].attaches ? STAYS : 0) }
+      if (ritual !== LINEN_WRAPS) return { ritual, partner, value: worth + (RITUALS[ritual].attaches ? stays : 0) }
       // The extra round is next time, with another hand. A Relic that is already there costs no place.
       const again = 0.8 * usual(partner)
       return { ritual, partner, value: view.altar.some(({ id }) => id === partner) ? again + 100 : worth + again }
@@ -127,24 +127,24 @@ function plays(view: TarokerView, worthIt: Worth): Play[] {
 /** Better than an old Sigil by this much before that has to go. */
 const MARGIN = 4
 /** Not kept for a later round, so that a new one is drawn instead. */
-const POOR = 7
+export const POOR = 7
 
-/** One step at the altar at a time: make room, play the best, throw away what is poor, and begin. */
-export function altarMove(view: TarokerView, worth: Worth = (id) => worthNow(view, id)): TarokerAction {
+/** One step at the altar at a time: make room, play the best, throw away what is poor, and begin. `stays` is what it is worth that a Ritual stays for more rounds, and what is worth less than `poorest` is not kept. */
+export function altarMove(view: TarokerView, worth: Worth = (id) => worthNow(view, id), stays = STAYS, poorest = POOR): TarokerAction {
   const { you: seat } = view
-  const best = plays(view, worth).reduce<Play | null>((top, play) => (play.value > (top?.value ?? 0) ? play : top), null)
+  const best = plays(view, worth, stays).reduce<Play | null>((top, play) => (play.value > (top?.value ?? 0) ? play : top), null)
   if (best) {
     const { ritual, partner } = best
     return { type: 'place', seat, ritual, ...(partner !== undefined && { partner }) }
   }
   // Everything is taken. An old Sigil can make room for something better.
   if (freePlaces(view) <= 0) {
-    const waiting = plays({ ...view, players: view.players.map((player, i) => (i === seat ? { ...player, active: [] } : player)) }, worth)
+    const waiting = plays({ ...view, players: view.players.map((player, i) => (i === seat ? { ...player, active: [] } : player)) }, worth, stays)
     const better = Math.max(0, ...waiting.map(({ value }) => value))
-    const [weakest] = view.players[seat].active.map((active) => ({ id: active.id, value: worthOf(active, worth) + STAYS })).sort((a, b) => a.value - b.value)
+    const [weakest] = view.players[seat].active.map((active) => ({ id: active.id, value: worthOf(active, worth) + stays })).sort((a, b) => a.value - b.value)
     if (weakest && better > weakest.value + MARGIN) return { type: 'throwAway', seat, ritual: weakest.id }
   }
-  const poor = stillHeld(view).find((id) => usual(id) < POOR)
+  const poor = stillHeld(view).find((id) => usual(id) < poorest)
   if (poor !== undefined) return { type: 'throwAway', seat, ritual: poor }
   return { type: 'begin', seat }
 }

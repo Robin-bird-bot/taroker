@@ -28,6 +28,10 @@ export interface Skill {
   tries: number
   /** Whether it imagines at the altar what each Ritual would do for its hand. */
   altar: boolean
+  /** So many plays, and as many ways to throw away, get a closer look. */
+  looks: number
+  /** A Ritual that is usually worth less than this, in points, is not kept for later, so that new ones come. */
+  picky: number
 }
 /** What it likes, each from 0 to 1. One half is neither for nor against. */
 export interface Traits {
@@ -37,6 +41,7 @@ export interface Traits {
   ownHand: number
   rituals: number
   protect: number
+  groups: number
 }
 export interface Mind extends Skill {
   name: string
@@ -46,8 +51,8 @@ export interface Mind extends Skill {
 }
 const POINT = 0.012
 
-const EVEN: Traits = { risk: 0.5, discard: 0.5, attackOthers: 0.5, ownHand: 0.5, rituals: 0.5, protect: 0.5 }
-const SHARP: Skill = { ahead: 9, guesses: 40, remembers: 1, slips: 0, rivals: 1, lean: 0.3, waits: true, thrift: 8, tries: 8, altar: true }
+const EVEN: Traits = { risk: 0.5, discard: 0.5, attackOthers: 0.5, ownHand: 0.5, rituals: 0.5, protect: 0.5, groups: 0.5 }
+const SHARP: Skill = { ahead: 9, guesses: 40, remembers: 1, slips: 0, rivals: 1, lean: 0.3, waits: true, thrift: 8, tries: 8, altar: true, looks: 6, picky: 7 }
 
 const KINDS = BOT_KINDS.taroker as unknown as { levels: ({ id: string; skill?: Partial<Skill> })[]; archetypes: { id: string; traits?: Partial<Traits> }[] }
 /** The numbers behind a name. What is missing is as with the best, and without any leaning. */
@@ -58,8 +63,11 @@ export function mindOf({ level, archetype }: Brain): Mind {
 }
 /** The hands that take some luck, and how big they are next to each other. */
 const BIG: Partial<Record<HandId, number>> = { 'royal-flush': 1.5, 'straight-flush': 1.5, 'four-of-a-kind': 1.5, flush: 1, straight: 1, 'full-house': 0.5, 'two-pair': -0.5, pair: -1, 'high-card': -1 }
+/** And those that are built up from cards of one rank. */
+const GROUPS: Partial<Record<HandId, number>> = { 'four-of-a-kind': 1.5, 'full-house': 1, 'three-of-a-kind': 0.7, flush: -0.5, straight: -0.5 }
 /** How much more this player likes a kind of hand than it is worth, in points. Who loves risk goes for flushes and straights. */
-export const fondOf = (mind: Mind, hand: HandId) => (BIG[hand] ?? 0) * bent(mind, 'risk') * 14
+export const fondOf = (mind: Mind, hand: HandId) => ((BIG[hand] ?? 0) * bent(mind, 'risk') + (GROUPS[hand] ?? 0) * bent(mind, 'groups')) * 14
+export const isFond = (mind: Mind) => bent(mind, 'risk') !== 0 || bent(mind, 'groups') !== 0
 /** What a Tarot is worth to keep, next to the usual: those who like attacking, or helping their own hands, spend them more freely on that. */
 export const keeps = (mind: Mind, isAttack: boolean) => Math.max(0.2, 1 + bent(mind, 'protect') - 1.4 * bent(mind, isAttack ? 'attackOthers' : 'ownHand'))
 
