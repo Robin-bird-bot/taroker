@@ -1,0 +1,162 @@
+{
+ "on": "2027-01-01",
+ "care": 3,
+ "changes": [],
+ "isOver": true,
+ "results": [
+  {
+   "name": "spoil exchange",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 4.66,
+    "give": 3.24
+   },
+   "used": 97.67,
+   "wonWith": null
+  },
+  {
+   "name": "spoil haggling",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 0.47,
+    "give": 1.83
+   },
+   "used": 36.18,
+   "wonWith": null
+  },
+  {
+   "name": "spoil stinginess",
+   "n": 231,
+   "round": null,
+   "game": {
+    "by": -0.43,
+    "give": 0.85
+   },
+   "used": 1.08,
+   "wonWith": null
+  },
+  {
+   "name": "spoil luxury",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 1.77,
+    "give": 3.14
+   },
+   "used": 97.32,
+   "wonWith": null
+  },
+  {
+   "name": "spoil deflation",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 0.95,
+    "give": 2.55
+   },
+   "used": 68.31,
+   "wonWith": null
+  },
+  {
+   "name": "spoil wares",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 0.91,
+    "give": 3.27
+   },
+   "used": 99.91,
+   "wonWith": null
+  },
+  {
+   "name": "spoil surplus",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 0.6,
+    "give": 3.33
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "spoil request",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 0.13,
+    "give": 3.2
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "spoil sight",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 2.55,
+    "give": 2.97
+   },
+   "used": 95.77,
+   "wonWith": null
+  },
+  {
+   "name": "spoil sealing",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 2.98,
+    "give": 2.93
+   },
+   "used": 96.89,
+   "wonWith": null
+  },
+  {
+   "name": "spoil minor",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 7.12,
+    "give": 3.35
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "spoil good",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 9.89,
+    "give": 3.28
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "spoil major",
+   "n": 579,
+   "round": null,
+   "game": {
+    "by": 16.71,
+    "give": 3.26
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot temperance",
+   "n": 386,
+   "round": null,
+   "game": {
+    "by": 12.56,
+    "give": 2.72
+   },
+   "used": 100,
+   "wonWith": null
+  }
+ ]
+}

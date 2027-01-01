@@ -159,7 +159,8 @@ See `docs/phases/phase-7b.md`.
 - [x] Taroker: better odds and planning
 - [x] Training, archetypes, reactions
 - [x] Balance test again, now with every Tarot, perk and Ritual
-- [ ] Wyatt's yes or no to the suggestions W1 to W20 and T1 to T11 (`docs/balance/2027-01-01-report.md`)
+- [x] Tier lists from S to F for both games (`docs/balance/2027-01-tiers.md`)
+- [ ] Wyatt's yes or no to the suggestions W1 to W20 and T1 to T11 (`docs/balance/2027-01-01-report.md`). Waits until they have been tried with people
 
 ## Phase 8: Full visual design
 - [ ] Final look for tables and preview. Menus, win and loss screens: moved to phase 10b
