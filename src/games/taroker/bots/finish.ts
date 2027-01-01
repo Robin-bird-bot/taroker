@@ -5,7 +5,7 @@ import type { HandScore } from '../scoring'
 import { tarotOf, type HeldTarot, type TableHand } from '../state'
 import { cannotAim, cannotJoin, noTarotsNow, type TarokerView } from '../view'
 import type { TarokerAction } from '../rules'
-import { costOfTarot } from './burdens'
+import { costOfTarot, MEASURED } from './burdens'
 import { attached, isReal, rulesOf, scoreAfter, without } from './judge'
 import { keeps, type Mind } from './levels'
 import { moreFrom } from './themed'
@@ -71,7 +71,7 @@ export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good:
       const { clears, burnsFaces, play } = rulesOf(held)
       const cards: TableCard[] = burnsFaces ? faces : []
       if (burnsFaces && (faces.length === 0 || spent.some((each) => rulesOf(each.held).burnsFaces))) continue
-      const burden = costOfTarot(view, held) * mind.point
+      const burden = costOfTarot(view, held, MEASURED) * mind.point
       for (const seat of inRound) {
         const cost = burden + price * keeps(mind, seat !== you)
         table[seat].forEach((_, index) => {
