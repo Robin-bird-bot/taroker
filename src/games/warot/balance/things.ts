@@ -49,7 +49,7 @@ export function pairs(): Pair[] {
     ...banners.map((id) => pair(spell('charge'), item(id))),
     pair(item('corruption'), item('revelation')), pair(item('corruption'), spell('holybolt')), pair(pack('militia'), item('magical', 'own')),
     pair(spell('mindcontrol'), spell('enrage')), pair(pack('royals'), spell('warp')), pair(item('void', 'own'), item('magical', 'rival')), pair(item('chaos'), item('magical', 'own')),
-    pair(item('tactics'), item('chaos')), pair(item('tactics'), spell('charge')), pair(item('battle'), item('bnumbers')), pair(item('battle'), spell('ambush')), pair(item('battle'), item('tactics')),
+    pair(item('tactics'), item('chaos')), pair(item('tactics'), spell('charge')), pair(item('battle'), item('bnumbers')), pair(item('battle'), spell('ambush')), pair(item('battle'), item('tactics')), pair(item('tactics'), item('dimensions')), pair(item('dimensions'), item('necrosis')),
     pair(item('tactics'), spell('ambush')), pair(item('holy'), spell('firebolt')), pair(item('grassy', 'rival'), spell('firebolt')), pair(item('grassy', 'rival'), spell('arrows')), pair(item('storm', 'rival'), spell('thunderstorm')), pair(item('fiery', 'rival'), spell('arrows')),
     pair(item('icy', 'rival'), spell('iceblock')), pair(spell('windbolt'), spell('windstorm')),
     ...WAROT_SPELLS.filter(({ stars }) => stars === 3).map(({ id }) => pair(tarot('hierophant'), spell(id))),

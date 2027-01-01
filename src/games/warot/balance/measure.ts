@@ -2,10 +2,10 @@ import { random } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
 import { needsOf, packedValue } from '../bots/value'
 import { goodsOf, itemText, packText, withGoods } from '../goods'
-import { newPerk, newTarot } from '../picks'
+import { attach, fits, newPerk, newTarot, ranksKept, startAttaching } from '../picks'
 import { warot } from '../rules'
 import { STANDARD } from '../settings'
-import { withPlayer, type ItemChoice, type Packed, type WarotState } from '../state'
+import { withPlayer, type ItemChoice, type Packed, type PerkId, type WarotState } from '../state'
 import { openPack, unpack } from '../wares'
 import { playOn, playRounds, type Outcome } from './play'
 import { auctionDay, dealt, plainStart, situation, type Situation } from './situations'
@@ -34,6 +34,27 @@ const withItem = (state: WarotState, seat: Seat, id: string) => withGoods(state,
 /** Takes perks and Tarots in hand before the round is dealt, as after a free pick. */
 const arranging = (state: WarotState, seat: Seat): WarotState => withPlayer(state, seat, { todo: [{ type: 'arrange', options: null, attaching: null }] })
 
+/** A slot of this player that takes this perk, emptied. Null if there is none. Which one it is does not depend on anything else, so that two tries can be compared. */
+function emptySlot(state: WarotState, seat: Seat, id: PerkId): { state: WarotState; tarot: number; slot: number } | null {
+  const { tarots } = state.players[seat]
+  const able = tarots.flatMap((owned, tarot) => owned.perks.flatMap((_, slot) => (fits(id, owned.id, slot) ? [{ tarot, slot }] : [])))
+  if (able.length === 0) return null
+  const at = able[Math.floor(random(state.seed + 29)[0] * able.length)]
+  const empty = tarots.map((owned, i) => (i === at.tarot ? { ...owned, perks: owned.perks.toSpliced(at.slot, 1, null) } : owned))
+  return { state: withPlayer(state, seat, { tarots: empty }), ...at }
+}
+/** Puts a new perk in that slot. Ranks that already have one keep theirs, or it would also count what was lost. Null if there is no rank left for it. The cards are dealt as they would be without it. */
+function slotted(state: WarotState, seat: Seat, id: PerkId): WarotState | null {
+  const found = emptySlot(state, seat, id)
+  if (!found) return null
+  const [perk, next] = newPerk(found.state, [id], state.round)
+  const ready = withPlayer({ ...next, seed: state.seed }, seat, { spare: [...next.players[seat].spare, perk] })
+  const attaching = startAttaching(ready.players[seat], perk.key, ready.players[seat].tarots[found.tarot].id, found.slot)
+  if (typeof attaching === 'string') return null
+  const decided = { ...attaching, answers: attaching.asks.map(() => 'old' as const) }
+  return ranksKept(perk, decided).length > 0 ? attach(ready, seat, decided) : null
+}
+
 /** Opens a pack and keeps what this player likes best. */
 function opened(state: WarotState, seat: Seat, id: string): WarotState {
   const pack = packText(id)
@@ -57,6 +78,8 @@ interface Way {
   hasAuctions: boolean
   /** How many rounds are played. */
   rounds: number
+  /** A perk for one round is compared to the same slot without anything in it. */
+  slotFor?: PerkId
 }
 const ALL = 99
 function wayOf(thing: Thing | Pair | Counter, isShort: boolean): Way {
@@ -67,11 +90,12 @@ function wayOf(thing: Thing | Pair | Counter, isShort: boolean): Way {
   // Tarots and perks last for the whole game. One round says more about them in the same time, but not what comes of them later.
   const lasts = hasAuctions || (isShort ? parts.some(({ kind }) => kind === 'pack') : parts.some(({ kind }) => kind === 'pack' || kind === 'tarot' || kind === 'perk'))
   if (thing.kind === 'pair' || thing.kind === 'counter') return { atAuction: false, hasAuctions: false, rounds: 1 }
-  return { atAuction, hasAuctions, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
+  const slotFor = isShort && thing.kind === 'perk' ? { slotFor: thing.id } : {}
+  return { atAuction, hasAuctions, ...slotFor, rounds: lasts ? ALL : Math.max(1, ...items.map(({ kind, rounds = 1 }) => (kind === 'banner' ? rounds : 1))) }
 }
 
 /** Plays from a situation, with these things for one player, and others for the other one. With none of them it is what everything is compared to. */
-function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[], { atAuction, hasAuctions, rounds }: Way, care: number, theirs: Thing[] = []): Outcome {
+function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[], { atAuction, hasAuctions, rounds, slotFor }: Way, care: number, theirs: Thing[] = []): Outcome {
   if (atAuction) {
     const spoils = things.flatMap((thing) => (thing.kind === 'spoil' ? [thing.id] : []))
     const gems = things.flatMap((thing) => (thing.kind === 'gem' ? [thing.worth] : []))
@@ -79,12 +103,13 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
   }
   let state = plainStart({ seed, state: from })
   if (hasAuctions) state = { ...state, settings: { ...state.settings!, auc: STANDARD.auc } }
+  if (slotFor) state = (things.length > 0 ? slotted(state, seat, slotFor) : emptySlot(state, seat, slotFor)?.state) ?? state
   const both: [Seat, Thing[]][] = [[seat, things], [1 - seat, theirs]]
   for (const [who, list] of both) for (const thing of list) {
     if (thing.kind === 'item') state = withItem(state, who, thing.id)
     if (thing.kind === 'pack') state = opened(state, who, thing.id)
     if (thing.kind === 'tarot') state = arranging(withPlayer(state, who, { tarots: [...state.players[who].tarots, newTarot(thing.id)] }), who)
-    if (thing.kind === 'perk') {
+    if (thing.kind === 'perk' && !slotFor) {
       const [perk, next] = newPerk(state, [thing.id], state.round)
       state = arranging(withPlayer(next, who, { spare: [...next.players[who].spare, perk] }), who)
     }
@@ -128,7 +153,9 @@ export function samplesFrom(i: number, things: (Thing | Pair | Counter)[], care:
     for (const seat of [0, 1]) {
       const { tarots } = start.state.players[seat]
       if (partsOf(thing).some((one) => one.kind === 'tarot' && tarots.some(({ id }) => id === one.id))) return []
-      const key = JSON.stringify([seat, way])
+      const place = way.slotFor && emptySlot(plainStart(start), seat, way.slotFor)
+      if (place === null || (way.slotFor && !slotted(plainStart(start), seat, way.slotFor))) continue
+      const key = JSON.stringify([seat, { ...way, slotFor: place && [place.tarot, place.slot] }])
       if (!without.has(key)) without.set(key, playWith(start, seat, [], way, careful))
       const before = without.get(key)!
       if (thing.kind === 'counter') {
@@ -156,7 +183,9 @@ export function samplesFrom(i: number, things: (Thing | Pair | Counter)[], care:
       }
       sample.of += 1
     }
-    return [sample]
+    if (sample.of === 0) return []
+    // Every number is the middle of both players. With only one of them it is that one's.
+    return [sample.of === 1 ? { ...sample, round: sample.round === null ? null : 2 * sample.round, game: 2 * sample.game } : sample]
   })
 }
 function wasUsed({ log }: Outcome, seat: Seat, thing: Thing): boolean {
