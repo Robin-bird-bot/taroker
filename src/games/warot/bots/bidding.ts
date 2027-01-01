@@ -6,6 +6,7 @@ import { warot, type WarotAction } from '../rules'
 import type { Player, WarotState } from '../state'
 import type { SeenAuction, SeenLot, WarotView } from '../view'
 import type { Memory } from './memory'
+import { leaning, traitsOf, type Traits } from './style'
 import { needsOf, packedValue, wareValue, type Needs } from './value'
 
 /*
@@ -29,11 +30,11 @@ interface Hall {
   /** What a gem kept for the next auction is worth, next to its number. */
   later: number
 }
-function hallOf(view: WarotView): Hall {
+function hallOf(view: WarotView, traits: Traits): Hall {
   const left = view.players.map(({ cardsInDeck, cardsInHand }) => cardsInDeck + cardsInHand)
   // Gems are no use when the game ends before the next auction.
   const isLate = Math.min(...left) <= view.settings.hand + 2
-  return { auction: view.auction!, you: view.you, gems: view.goods.gems, pouches: view.players.map(({ pouches }) => pouches), later: isLate ? 0.12 : 0.5 }
+  return { auction: view.auction!, you: view.you, gems: view.goods.gems, pouches: view.players.map(({ pouches }) => pouches), later: isLate ? 0.12 : 0.5 * (1 - 0.7 * leaning(traits, 'spendGems')) }
 }
 
 const worthIn = ({ worth }: SeenAuction, gem: number) => (gem === 0 ? 0 : (worth ?? gem))
@@ -118,7 +119,21 @@ function taste(key: string, seed: Seed): number {
   return 0.85 + 0.3 * luck
 }
 const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed) =>
-  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed)]))
+  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed) + denied(auction, lot, needs)]))
+
+/** What it is worth that somebody else does not get it: as much as it is to them, shared by everybody who plays against them. */
+function denied(auction: SeenAuction, lot: SeenLot, { view, traits }: Needs): number {
+  const { players, you } = view
+  const left = players.map(({ cardsInDeck, cardsInHand }) => cardsInDeck + cardsInHand)
+  const wants = auction.bidders.flatMap(({ out }, seat) => (seat !== you && left[seat] > 0 && (!out || lot.bids.some(({ by }) => by === seat)) ? [seat] : []))
+  if (wants.length === 0) return 0
+  const bidding = wants.filter((seat) => lot.bids.some(({ by }) => by === seat))
+  const usual = wareValue({ view, traits: {}, cards: 1, left: null }, lot.ware)
+  // Whoever is ahead counts more.
+  const average = left.reduce((sum, count) => sum + count, 0) / left.length
+  const ahead = bidding.length > 0 ? Math.max(...bidding.map((seat) => left[seat])) / average : 0.5
+  return (DENIES * (1 + leaning(traits, 'goForLeader')) * usual * Math.min(1.5, ahead)) / wants.length
+}
 
 /** An auction like this one, as far as it can be seen, to try a spoil in. What is in the pouches of others is made up. */
 function guessHall(view: WarotView, from: Seed): WarotState {
@@ -154,6 +169,8 @@ function guessHall(view: WarotView, from: Seed): WarotState {
     seed,
   }
 }
+/** How much it counts that others do not get something, next to getting it. */
+const DENIES = 0
 /** What keeping a spoil for another time is worth, in gems. */
 const KEPT = 7
 
@@ -161,14 +178,15 @@ const KEPT = 7
 export function auctionMove(view: WarotView, memory: Memory): { action: WarotAction; memory: Memory } {
   const { you: seat, actions } = view
   const auction = view.auction!
-  const needs = needsOf(view)
+  const traits = traitsOf(memory)
+  const needs = needsOf(view, traits)
   // The same for the whole auction, and different for everybody.
   const mood = view.round * 7919 + seat * 104729 + view.settings.deck
   let { seed } = memory
   let luck: number
   ;[luck, seed] = random(seed)
   const done = (action: WarotAction) => ({ action, memory: { ...memory, seed } })
-  const hall = hallOf(view)
+  const hall = hallOf(view, traits)
   const values = valuesOf(auction, needs, mood)
   const plan = planFor(hall, values)
 
@@ -176,14 +194,14 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
   if (spoils.length > 0 && auction.laid === 0) {
     const state = guessHall(view, seed)
     const before = { ...view, auction: warot.viewFor(state, seat).auction }
-    const now = planFor(hallOf(before), values).gain
+    const now = planFor(hallOf(before, traits), values).gain
     const keeps = KEPT * (view.goods.spoils.length > 3 || hall.later < 0.3 ? 0.3 : 1)
     const judged = spoils.flatMap((action) => {
       const result = warot.applyAction(state, action)
       if (!result.ok) return []
       const after = warot.viewFor(result.state, seat)
       const then = { ...view, auction: after.auction, goods: { ...view.goods, gems: after.goods.gems }, players: after.players }
-      return [{ action, gain: planFor({ ...hallOf(then), later: hall.later }, valuesOf(after.auction!, needs, mood)).gain - now }]
+      return [{ action, gain: planFor({ ...hallOf(then, traits), later: hall.later }, valuesOf(after.auction!, needs, mood)).gain - now }]
     })
     const best = judged.reduce<(typeof judged)[number] | null>((a, b) => (!a || b.gain > a.gain ? b : a), null)
     if (best && best.gain > keeps) return done(best.action)
@@ -197,10 +215,10 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
   // Now and then an empty pouch, to frighten others away or to lead them astray. It also keeps somebody in the auction.
   const isOpen = auction.lots.filter(({ sealed }) => sealed === null || sealed === seat)
   const rivals = auction.bidders.some(({ out }, other) => other !== seat && !out)
-  if (auction.fakes > 0 && rivals && isOpen.length > 0 && luck < (first ? 0.16 : 0.3)) {
+  if (auction.fakes > 0 && rivals && isOpen.length > 0 && luck < (first ? 0.16 : 0.3) * (1 + leaning(traits, 'bluff'))) {
     let at: number
     ;[at, seed] = randomBelow(isOpen.length, seed)
-    const fake = bid(luck < 0.08 && first ? first.lot : isOpen[at].key, 0)
+    const fake = bid(luck < 0.08 * (1 + leaning(traits, 'bluff')) && first ? first.lot : isOpen[at].key, 0)
     if (fake) return done(fake)
   }
   if (!first) return done(pass)
@@ -210,7 +228,7 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
 
 /** Which things out of a pack to keep. */
 export function packMove(view: WarotView, memory: Memory): { action: WarotAction; memory: Memory } {
-  const needs = needsOf(view)
+  const needs = needsOf(view, traitsOf(memory))
   const options = (view.step?.type === 'pack' && view.step.options) || []
   const values = options.map((one) => packedValue(needs, one))
   const worth = (action: WarotAction) => (action.type === 'unpack' ? action.keep.reduce((sum, at) => sum + values[at], 0) : -1)

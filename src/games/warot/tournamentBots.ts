@@ -25,7 +25,9 @@ const ownRound = ({ duel, log }: TournamentView): WarotView | null => duel && { 
 
 export function watch(memory: Memory, view: TournamentView): Memory {
   const mine = ownRound(view)
-  const now = memory.round === view.round ? memory : { ...memory, round: view.round, duel: bots.newMemory(memory.seed + view.round * 7919, memory.duel.brain) }
+  // Another round is against somebody else. What kind of player it is itself stays the same.
+  const { brain, traits, habit } = memory.duel
+  const now = memory.round === view.round ? memory : { ...memory, round: view.round, duel: { ...bots.newMemory(memory.seed + view.round * 7919, brain), habit, ...(traits && { traits }) } }
   return mine ? { ...now, duel: bots.watch(now.duel, mine) } : now
 }
 
@@ -45,6 +47,12 @@ export function chooseMove(view: TournamentView, memory: Memory, mind?: bots.Min
   if (!mine || mine.phase === 'roundEnd') return { action: { type: 'nextRound', seat }, memory }
   const { action, memory: duel } = bots.chooseMove(mine, memory.duel, mind)
   return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
+}
+
+/** The moves it thinks best in its turn, as in a game for two. */
+export function bestMoves(view: TournamentView, { duel }: Memory): { action: TournamentAction; worth: number }[] {
+  const mine = ownRound(view)
+  return mine && !view.hall && mine.phase === 'playing' ? bots.bestMoves(mine, duel).map(({ action, worth }) => ({ action: { ...action, seat: view.you } as TournamentAction, worth })) : []
 }
 
 /** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */

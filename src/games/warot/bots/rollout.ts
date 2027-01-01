@@ -1,12 +1,12 @@
 import { isJoker } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
-import { isWinded, type Held } from '../cards'
+import { isFrozen, isOpen, isWinded, type Held } from '../cards'
 import { numbers } from '../numbers'
 import { warot, type WarotAction } from '../rules'
-import { inPlay, type WarotState } from '../state'
+import { inPlay, openLanes, other, type WarotState } from '../state'
 import type { Guess } from './imagine'
 import { threats, worthOf } from './position'
-import { settled } from './trying'
+import { settled, tried } from './trying'
 
 /*
  * Going on from a position for a while with quick and simple moves on both sides, to see what comes of something that works
@@ -70,4 +70,45 @@ export function goesOn(guess: Guess, turns: number): Guess {
 export const worthAfter = (guess: Guess, seat: Seat, turns: number) => {
   const { state, known } = goesOn(guess, turns)
   return worthOf(state, seat, known)
+}
+
+/** So many cards out of the hand the other one thinks about. */
+const CARDS_TRIED = 2
+/**
+ * What a position is worth once the other one has made their best move. They attack only what they can tell: a card they do
+ * not know looks to them like the average of all those they do not know.
+ */
+export function worthAnswered(guess: Guess, seat: Seat): number {
+  const { state, known } = guess
+  const them = other(seat)
+  if (state.phase !== 'playing' || state.turn !== them || state.pending) return worthOf(state, seat, known)
+  const me = state.players[them]
+  const lane = me.lanes.indexOf(null)
+  const worth = (action: WarotAction): number | null => {
+    const after = tried(guess, action)
+    return after && worthOf(after.state, them, after.known)
+  }
+  let best = -Infinity
+  const offer = (value: number | null) => {
+    if (value !== null && value > best) best = value
+  }
+  if (me.deck.length > 0) offer(worth({ type: 'draw', seat: them }))
+  if (lane >= 0) {
+    const cards = me.hand.filter((held) => !isWinded(held)).sort((a, b) => appealOf(state, them, b) - appealOf(state, them, a))
+    for (const card of cards.slice(0, CARDS_TRIED)) offer(worth({ type: 'play', seat: them, card: card.key, lane }))
+  }
+  const targets = openLanes(state.players[seat]).filter((at) => state.players[seat].lanes[at])
+  const isKnown = (held: Held) => isOpen(held) || known[seat].includes(held.key)
+  me.lanes.forEach((held, from) => {
+    if (!held || isFrozen(held)) return
+    const unknown: number[] = []
+    for (const target of targets) {
+      const value = worth({ type: 'attack', seat: them, lane: from, target })
+      if (value === null) continue
+      if (isKnown(state.players[seat].lanes[target]!)) offer(value)
+      else unknown.push(value)
+    }
+    if (unknown.length > 0) offer(unknown.reduce((sum, value) => sum + value, 0) / unknown.length)
+  })
+  return best === -Infinity ? worthOf(state, seat, known) : 1 - best
 }

@@ -8,18 +8,31 @@ export interface Mind {
   care: number
   /** How likely it still knows a card it has seen after each turn of the other one. 1 never forgets. */
   recall: number
+  /** What becomes of cards it knows when they change places: they are gone, it thinks it still knows where they are, or it knows that they are somewhere among them. */
+  mixed: 'gone' | 'confused' | 'among'
+  /** Whether it always lays its first cards in the same way, so that others can tell where the strong one is. */
+  isCreature: boolean
+  /** Whether it notices what the other one usually does. */
+  notices: boolean
   /** How many of its best moves it looks at a second time, playing on for some turns. */
   closer: number
   /** For how many turns it plays on. */
   ahead: number
   /** How much that counts next to the first impression, from 0 to 1. */
   trust: number
+  /** How much better a move looks because it likes it, in parts of the chance to win the game. */
+  bends: number
+  /** How much it reads into how the other one plays: nothing, or everything that usually goes with it. */
+  reads: number
+  /** How often it takes its second or third best move, and how much worse that may be. */
+  slips: number
+  slack: number
 }
 
 export const MINDS: Record<string, Mind> = {
-  easy: { care: 2, recall: 0.6, closer: 0, ahead: 0, trust: 0 },
-  normal: { care: 6, recall: 0.85, closer: 0, ahead: 0, trust: 0 },
-  hard: { care: 6, recall: 0.85, closer: 0, ahead: 0, trust: 0 },
+  easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 0, slips: 0, slack: 0 },
+  normal: { care: 6, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 0, slips: 0, slack: 0 },
+  hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 1, slips: 0, slack: 0 },
 }
 
 export const mindOf = ({ brain }: { brain?: { level: string } }): Mind => MINDS[brain?.level ?? 'normal'] ?? MINDS.normal

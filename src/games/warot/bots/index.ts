@@ -15,8 +15,9 @@ import { newMemory, watch, type Memory } from './memory'
 import { chosenItems, openingCard } from './before'
 import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
-import { worthAfter } from './rollout'
+import { worthAfter, worthAnswered } from './rollout'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
+import { charm, traitsOf } from './style'
 import { needsOf, packedValue } from './value'
 
 export { newMemory, watch, type Memory } from './memory'
@@ -271,7 +272,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
   /** Numbers that another perk has already. Perks for Queens work together on The Lovers. */
   const clashes = ({ ranks }: Perk, on: TarotId) =>
     ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && on === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
-  const needs = needsOf(view)
+  const needs = needsOf(view, traitsOf(memory))
   const scoreOffer = (offer: Offer) => packedValue(needs, offer) / 100
 
   /** The cards it can take now. */
@@ -363,12 +364,12 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
 
   if (view.phase === 'playing' && !pending && view.turn === you) {
     const draw = actions.find((action) => action.type === 'askDraw' && action.on === wantsDraw())
-    return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), idle, mind)
+    return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), mind)
   }
   if (step?.type === 'auction') return auctionMove(view, memory)
   if (step?.type === 'pack') return packMove(view, memory)
   if (view.arming) return chosenItems(view, memory, Math.ceil(care / 2))
-  if (view.phase === 'placing') return openingCard(view, memory, Math.ceil(care / 1.5))
+  if (view.phase === 'placing') return openingCard(view, memory, Math.ceil(care / 1.5), mind.isCreature)
   let { seed } = memory
   const guess = options.length > 0 ? 0.3 : 0.08
   let best = { action: actions[0], score: -Infinity }
@@ -391,33 +392,67 @@ function lookedCloser(judged: Judged[], seat: Seat, { closer, ahead, trust }: Mi
   if (closer < 2) return judged
   const best = new Set(judged.filter(({ ends }) => ends).sort((a, b) => b.worth - a.worth).slice(0, closer))
   if (best.size < 2) return judged
-  const later = new Map([...best].map((one) => [one, mean(one.afters.map((after) => worthAfter(after, seat, ahead)))]))
+  const later = new Map([...best].map((one) => [one, mean(one.afters.map((after) => (ahead > 0 ? worthAfter(after, seat, ahead) : worthAnswered(after, seat))))]))
   // The others are as much better or worse than they seem as the best ones are.
   const shift = mean([...later].map(([one, worth]) => worth - one.worth))
   return judged.map((one) => ({ ...one, worth: one.ends ? (1 - trust) * (one.worth + shift) + trust * (later.get(one) ?? one.worth + shift) : one.worth }))
 }
+interface Choice {
+  action: WarotAction
+  worth: number
+  ends: boolean
+}
+/** Everything it could do in its turn and what that is worth to it, and what it is worth to have done nothing yet. */
+function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: Mind): { now: number; choices: Choice[] } {
+  const guesses = guessesOf(view, memory, mind.care, mind.reads)
+  const judged = lookedCloser(judge(guesses, view.you, actions), view.you, mind)
+  const traits = traitsOf(memory)
+  const idle = turnsIdle(view)
+  return {
+    now: worthNow(guesses, view.you),
+    choices: judged.map(({ action, worth, ends, afters, worths }) => {
+      const liked = mind.bends ? mind.bends * charm(traits, view.you, action, guesses, afters, worths) : 0
+      // The same attack again and again goes nowhere.
+      const again = action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0
+      return { action, ends, worth: worth + liked - again }
+    }),
+  }
+}
 /** Does whatever takes no turn first, if it makes things better, and then the best of what takes the turn. */
-function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle: number, mind: Mind): { action: WarotAction; memory: Memory } {
+function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], mind: Mind): { action: WarotAction; memory: Memory } {
   let { seed } = memory
   if (actions.length === 1) return { action: actions[0], memory: { ...memory, seed: seed + 1 } }
-  const guesses = guessesOf(view, memory, mind.care)
-  const now = worthNow(guesses, view.you)
-  const judged = lookedCloser(judge(guesses, view.you, actions), view.you, mind)
+  const { now, choices } = weighed(view, memory, actions, mind)
   let free: WarotAction | null = null
   let ending = actions[0]
   let [most, best] = [now + PRICE, -Infinity]
-  for (const { action, worth, ends } of judged) {
+  const endings: { action: WarotAction; score: number }[] = []
+  for (const { action, worth, ends } of choices) {
     if (!ends) {
       if (worth > most) [free, most] = [action, worth]
       continue
     }
     let luck: number
     ;[luck, seed] = random(seed)
-    // The same attack again and again goes nowhere.
-    const score = worth + luck * MOOD - (action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0)
+    const score = worth + luck * MOOD
+    endings.push({ action, score })
     if (score > best) [ending, best] = [action, score]
   }
+  if (!free && mind.slips > 0) {
+    // Not quite awake: the second or third best, but never something that is far worse.
+    const others = endings.filter(({ action, score }) => action !== ending && score > best - mind.slack).sort((a, b) => b.score - a.score).slice(0, 2)
+    const [luck, next] = random(seed)
+    seed = next
+    if (luck < mind.slips && others.length > 0) ending = others[Math.floor((luck / mind.slips) * others.length)].action
+  }
   return { action: free ?? ending, memory: { ...memory, seed } }
+}
+/** The five moves it thinks best in its turn, and what it thinks of each: the chance to win the game, bent a little by what it likes. */
+export function bestMoves(view: WarotView, memory: Memory, mind: Mind = mindOf(memory)): { action: WarotAction; worth: number }[] {
+  if (view.phase !== 'playing' || view.pending || view.turn !== view.you) return []
+  const { now, choices } = weighed(view, memory, view.actions.filter(({ type }) => type !== 'askDraw'), mind)
+  // What takes no turn is only done if it is better than doing nothing.
+  return choices.filter(({ ends, worth }) => ends || worth > now + PRICE).sort((a, b) => b.worth - a.worth).slice(0, 5).map(({ action, worth }) => ({ action, worth: Math.round(worth * 1000) / 1000 }))
 }
 
 /** How computer players play against each other. With less care it goes faster. `whim`: how often they do anything at all instead. */

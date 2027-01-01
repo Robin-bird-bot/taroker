@@ -12,7 +12,7 @@ import { WEIGHTS } from './weights'
  * cards are in play, how strong they are, who can beat whom, what is frozen or behind a shield. Nothing here knows the name
  * of a spell, a War item or a perk, so a new one is judged like all the others.
  *
- * How much each of these things counts was learned from thousands of rounds between computer players: `npm run bots`.
+ * How much each of these things counts was learned from thousands of rounds between computer players: `npm run train`.
  */
 
 /** The keys of the other one's cards in play that somebody can tell, by seat. Cards that lie open do not have to be in it. */
@@ -136,16 +136,16 @@ const squash = (value: number) => 1 / (1 + Math.exp(-value))
 /** The chance that this player wins the round, from 0 to 1. */
 export function roundChance(state: WarotState, seat: Seat, known: Known): number {
   const [mine, theirs] = looksOf(state, seat, known)
-  return squash(opinion(mine, theirs) - opinion(theirs, mine))
+  return squash(opinion(WEIGHTS, mine, theirs) - opinion(WEIGHTS, theirs, mine))
 }
 /** A very small neural network: a few sums of everything that is looked at, each squeezed, and added up again. */
-function opinion(mine: number[], theirs: number[]): number {
+function opinion({ hidden, out }: { hidden: number[][]; out: number[] }, mine: number[], theirs: number[]): number {
   const count = mine.length
   let total = 0
-  for (const [h, weights] of WEIGHTS.hidden.entries()) {
+  for (const [h, weights] of hidden.entries()) {
     let value = weights[2 * count]
     for (let i = 0; i < count; i++) value += mine[i] * weights[i] + theirs[i] * weights[count + i]
-    total += Math.tanh(value) * WEIGHTS.out[h]
+    total += Math.tanh(value) * out[h]
   }
   return total
 }
@@ -156,17 +156,21 @@ export function gameChance(mine: number, theirs: number): number {
   return squash(WEIGHTS.game[0] * Math.log(mine / theirs) + (WEIGHTS.game[1] * (mine - theirs)) / 10)
 }
 
+/** So many cards somebody has in the middle of a game. */
+const MIDDLE = 20
 /** A card out of the game counts for nothing until the next one. */
 const cards = ({ deck, hand, lanes }: Player) => deck.length + hand.length + inPlay({ lanes }).length
 
 /**
  * What a position is worth to this player, from 0 to 1: the chance to win the game. Whoever loses a round loses the cards in
- * their hand and in play with it, so what is still in the deck counts as well.
+ * their hand and in play with it, so it counts how many cards there are and how many of them are still in the deck.
  */
 export function worthOf(state: WarotState, seat: Seat, known: Known): number {
   const [me, them] = [state.players[seat], state.players[other(seat)]]
   if (state.phase === 'gameOver') return state.champion === null ? 0.5 : +(state.champion === seat)
   if (state.phase === 'roundEnd') return gameChance(cards(me), cards(them))
-  const win = roundChance(state, seat, known)
-  return win * gameChance(cards(me), them.deck.length) + (1 - win) * gameChance(me.deck.length, cards(them))
+  const [mine, theirs] = looksOf(state, seat, known)
+  const all = [me, them].map((player) => [cards(player), player.deck.length].flatMap((count) => [count / MIDDLE, Math.log(count + 1)]))
+  const [own, rival] = [[...mine, ...all[0]], [...theirs, ...all[1]]]
+  return squash(opinion(WEIGHTS.worth, own, rival) - opinion(WEIGHTS.worth, rival, own))
 }

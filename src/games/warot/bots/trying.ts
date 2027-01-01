@@ -81,8 +81,8 @@ export function tried({ state, known }: Guess, action: WarotAction): Guess | nul
 }
 
 /** Some guesses of what the other one has. */
-export function guessesOf(view: WarotView, memory: Memory, count: number): Guess[] {
-  const imagine = imaginer(view, memory)
+export function guessesOf(view: WarotView, memory: Memory, count: number, reads?: number): Guess[] {
+  const imagine = imaginer(view, memory, reads)
   return Array.from({ length: count }, (_, i) => imagine(memory.seed + 7919 * (i + 1)))
 }
 
@@ -92,8 +92,9 @@ export interface Judged {
   worth: number
   /** Whether it takes the turn. */
   ends: boolean
-  /** What comes of it in each guess. */
+  /** What comes of it in each guess, and what each of these is worth. */
   afters: Guess[]
+  worths: number[]
 }
 export const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 /** Judges each of these in every guess. */
@@ -108,7 +109,7 @@ export function judge(guesses: Guess[], seat: Seat, actions: WarotAction[], look
       afters.push(after)
       return [look(after)]
     })
-    return worths.length > 0 ? [{ action, worth: mean(worths), ends: ends.filter(Boolean).length * 2 > ends.length, afters }] : []
+    return worths.length > 0 ? [{ action, worth: mean(worths), ends: ends.filter(Boolean).length * 2 > ends.length, afters, worths }] : []
   })
 }
 /** What the position is worth as it is. */

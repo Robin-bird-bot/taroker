@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { PlayingCard } from '../../engine/cards'
-import { chooseMove, newMemory, watch, type Memory } from './bots'
+import { isJoker, type PlayingCard } from '../../engine/cards'
+import { chooseMove, MINDS, newMemory, watch, type Memory } from './bots'
+import { guessesOf } from './bots/trying'
 import { warot } from './rules'
 import type { WarotState } from './state'
 import { act, attack, choose, perk, seen, table, use, type Side } from './testing'
@@ -25,20 +26,39 @@ describe('a bot', () => {
 
     const later = { ...view, pending: null, log: [...view.log, { type: 'turn' as const, seat: 1 }] }
     const kept = (recall: number) =>
-      Array.from({ length: 400 }, (_, seed) => watch({ seed, known: { 0: king }, top: null, read: view.log.length }, later, recall)).filter(({ known }) => known[0]).length
+      Array.from({ length: 400 }, (_, seed) => watch({ seed, known: { 0: king }, top: null, read: view.log.length }, later, { ...MINDS.normal, recall })).filter(({ known }) => known[0]).length
     expect([kept(1), kept(0)]).toEqual([400, 0])
     expect(kept(0.85)).toBeGreaterThan(300)
     expect(kept(0.85)).toBeLessThan(380)
   })
-  it('forgets a card that was used or shuffled, because it is something else now', () => {
+  it('forgets a card that was used, because it is something else now', () => {
     const view = warot.viewFor(state, 0)
     const after = (entry: (typeof view.log)[number]) => watch({ ...remembering(state, { 0: king }), top: { suit: 'cups', rank: '3' } }, { ...view, log: [...view.log, entry] }).known
     expect(after({ type: 'ability', seat: 1, lane: 0, ability: 'two', card: king, became: null })).toEqual({})
-    expect(after({ type: 'shuffled', seat: 1 })).toEqual({})
     expect(after({ type: 'perk', seat: 1, perk: perk('shapeshifter 9'), lane: 0, cards: [{ card: null }, { card: null }] })).toEqual({})
     expect(after({ type: 'perk', seat: 1, perk: perk('taunt 3'), lane: 0, cards: [{ card: null }] })).toEqual({ 0: king })
     // Everyone saw what was on top of the discard pile. The view does not say that it is this card now.
     expect(after({ type: 'swap', seat: 1, lane: 0, out: { card: king }, in: { card: null } })).toEqual({ 0: { suit: 'cups', rank: '3' } })
+  })
+  it('after a shuffle has forgotten, is mixed up, or knows that it is one of these', () => {
+    const view = warot.viewFor(state, 0)
+    const after = (level: keyof typeof MINDS) =>
+      Array.from({ length: 60 }, (_, seed) => watch({ ...remembering(state, { 0: king }), seed: seed * 977 }, { ...view, log: [...view.log, { type: 'shuffled', seat: 1 }] }, MINDS[level]))
+    for (const { known, among } of after('easy')) expect([known, among?.cards]).toEqual([{}, []])
+    // It believes that it knows where the King went, and is wrong about half the time.
+    const places = after('normal').map(({ known }) => Object.entries(known))
+    for (const [[lane, card], ...rest] of places) expect([['0', '1'].includes(lane), card, rest]).toEqual([true, king, []])
+    expect(places.filter(([[lane]]) => lane === '0').length).toBeGreaterThan(15)
+    expect(places.filter(([[lane]]) => lane === '1').length).toBeGreaterThan(15)
+    for (const { known, among } of after('hard')) expect([known, among]).toEqual([{}, { cards: [king], lanes: [0, 1] }])
+  })
+  it('that plays Hard sees such a card in one of these lanes, and never twice', () => {
+    const view = { ...warot.viewFor(state, 0) }
+    const memory = watch(remembering(state, { 0: king }), { ...view, log: [...view.log, { type: 'shuffled', seat: 1 }] }, MINDS.hard)
+    for (const guess of guessesOf(view, memory, 30)) {
+      const lanes = guess.state.players[1].lanes.flatMap((held) => (held ? [held.card] : []))
+      expect(lanes.filter((card) => !isJoker(card) && card.suit === 'swords' && card.rank === 'K')).toHaveLength(1)
+    }
   })
   it('is only ever given its own view', () => {
     expect(JSON.stringify(warot.viewFor(state, 0))).not.toContain('"K"')

@@ -11,6 +11,8 @@ export type JokerCard = { joker: 1 | 2 }
 export type PlayingCard = SuitedCard | JokerCard
 
 export const isJoker = (card: PlayingCard): card is JokerCard => 'joker' in card
+/** The same rank and suit, or the same Joker. */
+export const sameCard = (a: PlayingCard, b: PlayingCard): boolean => (isJoker(a) ? isJoker(b) && a.joker === b.joker : !isJoker(b) && a.rank === b.rank && a.suit === b.suit)
 
 /** A short unique name, such as "cups-K" or "joker-1". Card image files use the same names. */
 export const cardId = (card: PlayingCard): string =>

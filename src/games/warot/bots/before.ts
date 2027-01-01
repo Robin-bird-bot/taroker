@@ -31,7 +31,7 @@ const LOOKED_AT = 6
 const ORDERS = 8
 
 /** The next opening card, and where it goes. */
-export function openingCard(view: WarotView, memory: Memory, count: number): { action: WarotAction; memory: Memory } {
+export function openingCard(view: WarotView, memory: Memory, count: number, isCreature = false): { action: WarotAction; memory: Memory } {
   const seat = view.you
   const missing = view.opening[seat] - view.players[seat].lanes.filter(Boolean).length
   // The other one puts theirs down first. Nobody sees which they are.
@@ -66,7 +66,14 @@ export function openingCard(view: WarotView, memory: Memory, count: number): { a
     ;[lanes, seed] = shuffle(free, seed)
     return lanes
   })
-  const lanes = missing > 0 && free.length > 1 ? best(orders, (one) => worth(set, one)) : free
+  let lanes = missing > 0 && free.length > 1 ? best(orders, (one) => worth(set, one)) : free
+  if (isCreature && free.length > 1) {
+    // The strong one always in the same lane. It goes first.
+    const row = view.players[seat].lanes.length
+    const favourite = Math.abs(memory.habit ?? 0) % row
+    lanes = free.toSorted((a, b) => ((a - favourite + row) % row) - ((b - favourite + row) % row))
+    set.sort((a, b) => cards.indexOf(a) - cards.indexOf(b))
+  }
   return { action: { type: 'play', seat, card: set[0], lane: lanes[0] }, memory: { ...memory, seed } }
 }
 

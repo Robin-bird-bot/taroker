@@ -1,12 +1,14 @@
-import { everyPlayingCard, isJoker, RANKS, type PlayingCard } from '../../../engine/cards'
-import { random, type Seed } from '../../../engine/random'
+import { everyPlayingCard, isJoker, RANKS, sameCard, type PlayingCard } from '../../../engine/cards'
+import { random, shuffle, type Seed } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
 import { addEffect, mark, strength, type Held, type Marks } from '../cards'
 import { numbers, perkWith } from '../numbers'
 import { other, type Lane, type OwnedTarot, type Player, type WarotState } from '../state'
 import type { HeldCard, SeenCard, SeenPlayer, WarotView } from '../view'
 import type { Memory } from './memory'
+import { mindOf } from './mind'
 import type { Known } from './position'
+import { likely, situationOf, usually } from './reading'
 
 /*
  * A computer player only sees its own side of the table. To try a move it imagines the rest: it deals the cards it cannot
@@ -19,11 +21,11 @@ export interface Guess {
   known: Known
 }
 
-const isSame = (a: PlayingCard, b: PlayingCard) => (isJoker(a) ? isJoker(b) && a.joker === b.joker : !isJoker(b) && a.rank === b.rank && a.suit === b.suit)
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 /** All cards but these. */
 const without = (cards: (PlayingCard | null)[]) =>
   cards.reduce<PlayingCard[]>((pool, card) => {
-    const at = card ? pool.findIndex((one) => isSame(one, card)) : -1
+    const at = card ? pool.findIndex((one) => sameCard(one, card)) : -1
     return at < 0 ? pool : pool.toSpliced(at, 1)
   }, everyPlayingCard())
 
@@ -51,7 +53,7 @@ function soFar({ log }: WarotView) {
 }
 
 /** Everything about a view that stays the same from one guess to the next. */
-export function imaginer(view: WarotView, memory: Memory) {
+export function imaginer(view: WarotView, memory: Memory, reads = mindOf(memory).reads) {
   const { you } = view
   const them = other(you)
   const [me, rival] = [view.players[you], view.players[them]]
@@ -84,8 +86,10 @@ export function imaginer(view: WarotView, memory: Memory) {
   const known = rival.lanes.map((held, lane) => held && (held.card ?? memory.known[lane] ?? null))
   const openHand = rival.openHand.map(({ card }) => card!)
   const returned = (memory.returned ?? []).slice(0, Math.max(0, rival.cardsInHand - openHand.length))
-  const pool = without([...rival.lost, ...known, ...openHand, ...returned])
+  const { among = { cards: [], lanes: [] }, habits } = memory
+  const pool = without([...rival.lost, ...known, ...among.cards, ...openHand, ...returned])
   const myPool = without([...me.lost, ...me.lanes.map((held) => held && held.card), ...view.hand.map(({ card }) => card)])
+  const situations = rival.lanes.map((_, lane) => situationOf(memory.placed?.[lane], lane === rival.tower))
   const isImmune = (card: PlayingCard) => perkWith(rival, { card }, 'immune') !== null
 
   const base: Omit<WarotState, 'players' | 'seed'> = {
@@ -120,20 +124,40 @@ export function imaginer(view: WarotView, memory: Memory) {
     }
     const unknown = rival.lanes.flatMap((held, lane) => (held && !known[lane] ? [lane] : []))
     const unseen = rival.cardsInHand - openHand.length - returned.length
-    let drawn = draw(pool, unknown.length + unseen + rival.cardsInDeck)
     const inLanes = new Map<Lane, PlayingCard>()
-    for (const lane of (memory.immune ?? []).filter((at) => unknown.includes(at))) {
+    // Cards that changed places are in one of these, nobody knows which.
+    if (among.cards.length > 0) {
+      let lanes: Lane[]
+      ;[lanes, seed] = shuffle(among.lanes.filter((lane) => unknown.includes(lane)), seed)
+      for (const [i, lane] of lanes.entries()) if (among.cards[i]) inLanes.set(lane, among.cards[i])
+    }
+    let drawn = draw(pool, unknown.length - inLanes.size + unseen + rival.cardsInDeck)
+    for (const lane of new Set((memory.immune ?? []).filter((at) => unknown.includes(at) && !inLanes.has(at)))) {
       const at = drawn.findIndex(isImmune)
       if (at < 0) break
       inLanes.set(lane, drawn[at])
       drawn = drawn.toSpliced(at, 1)
     }
-    // Out of their hand and what lies face down, the better cards are more likely to be in play.
     const open = unknown.filter((lane) => !inLanes.has(lane))
-    const near = drawn.slice(0, open.length + unseen).map((card) => ({ card, appeal: appeal(card) + 9 * luck() })).sort((a, b) => b.appeal - a.appeal).map(({ card }) => card)
-    open.forEach((lane, i) => inLanes.set(lane, near[i]))
-    const inHand = [...openHand, ...returned, ...near.slice(open.length)]
-    const inDeck = drawn.slice(open.length + unseen)
+    /** One of these, by how likely each of them is there. */
+    const oneOf = (cards: PlayingCard[], situation: string, lane?: Lane): PlayingCard => {
+      const chances = cards.map((card) => likely(situation, card) ** reads * (habits && lane !== undefined ? usually(habits, memory.placed?.[lane], lane, card) : 1))
+      let at = 0
+      for (let rest = luck() * sum(chances); at < cards.length - 1 && (rest -= chances[at]) > 0; at++);
+      return cards.splice(at, 1)[0]
+    }
+    let inHand: PlayingCard[]
+    if (reads > 0) {
+      for (const lane of open) inLanes.set(lane, oneOf(drawn, situations[lane], lane))
+      inHand = Array.from({ length: unseen }, () => oneOf(drawn, 'hand'))
+    } else {
+      // Out of their hand and what lies face down, the better cards are more likely to be in play. Which of them is where nobody can tell.
+      const near = drawn.splice(0, open.length + unseen).map((card) => ({ card, appeal: appeal(card) + 9 * luck() })).sort((a, b) => b.appeal - a.appeal).map(({ card }) => card)
+      for (const [i, card] of draw(near.slice(0, open.length), open.length).entries()) inLanes.set(open[i], card)
+      inHand = near.slice(open.length)
+    }
+    inHand = [...openHand, ...returned, ...inHand]
+    const inDeck = drawn
 
     const theirs: Player = {
       ...others,

@@ -8,6 +8,7 @@ import { type Packed, type Perk, type TarotId, type Ware } from '../state'
 import type { WarotView } from '../view'
 import { gameChance } from './position'
 import { itemValue, spellValue } from './strength'
+import { collects, collectsPerk, type Traits } from './style'
 
 /*
  * What something is worth to one player, in gems: a card when there are few left, a perk that has somewhere to go and cards
@@ -33,8 +34,9 @@ export interface Needs {
   cards: number
   /** How many cards of each rank are left, Ace to King, or null if it cannot know. */
   left: number[] | null
+  traits: Traits
 }
-export function needsOf(view: WarotView): Needs {
+export function needsOf(view: WarotView, traits: Traits = {}): Needs {
   const count = ({ cardsInDeck, cardsInHand }: WarotView['players'][number]) => cardsInDeck + cardsInHand
   const others = view.players.filter((_, seat) => seat !== view.you && seat < view.players.length).map(count).filter((left) => left > 0)
   const theirs = others.length > 0 ? others.reduce((sum, left) => sum + left, 0) / others.length : MIDDLE
@@ -42,11 +44,12 @@ export function needsOf(view: WarotView): Needs {
   return {
     view, cards: Math.min(2.5, cardGain(Math.max(1, count(view.players[view.you])), theirs) / cardGain(MIDDLE, MIDDLE)),
     left: step && 'left' in step ? (step.left ?? null) : null,
+    traits,
   }
 }
 
 /** A perk needs a place on a Tarot, ranks nothing else changes yet, and cards of those ranks. */
-export function perkValue({ view, left }: Needs, perk: Perk, more: TarotId[] = []): number {
+export function perkValue({ view, left, traits }: Needs, perk: Perk, more: TarotId[] = []): number {
   const { tarots, spare } = view.players[view.you]
   const on = [...tarots, ...more.map((id) => ({ id, perks: [null, null, null] }))]
   const isFree = on.some((tarot) => tarot.perks.some((old, slot) => !old && fits(perk.id, tarot.id, slot)))
@@ -58,7 +61,7 @@ export function perkValue({ view, left }: Needs, perk: Perk, more: TarotId[] = [
   // One card of thirteen is what a single rank usually has.
   const share = left && all > 0 ? counted.reduce((sum, rank) => sum + left[RANKS.indexOf(rank)], 0) / all : counted.length / 13
   const use = Math.min(1.8, 0.25 + 0.75 * Math.sqrt(share * 13 / 1.5))
-  return USUAL.perk * use * (isFree ? 1 : fitsAny ? 0.45 : 0.15)
+  return USUAL.perk * collectsPerk(traits, perk.id) * use * (isFree ? 1 : fitsAny ? 0.45 : 0.15)
 }
 export function tarotValue({ view }: Needs, id: TarotId): number {
   const { tarots, spare } = view.players[view.you]
@@ -67,15 +70,15 @@ export function tarotValue({ view }: Needs, id: TarotId): number {
   return (USUAL.tarot + 10 * places) * (tarots.length < view.settings.most ? 1 : 0.25)
 }
 /** Each spell more is used a little less often. */
-export const tomeValue = ({ view }: Needs, id: string) => spellValue(id) / (1 + view.goods.tomes.length / 14)
+export const tomeValue = ({ view, traits }: Needs, id: string) => collects(traits, 'spells') * spellValue(id) / (1 + view.goods.tomes.length / 14)
 /** With more than this many there are never enough rounds to use them. */
 const ENOUGH_ITEMS = 6
-export function warItemValue({ view }: Needs, id: string): number {
+export function warItemValue({ view, traits }: Needs, id: string): number {
   const { items } = view.goods
   const same = items.filter((item) => item === id).length
-  return items.length >= ENOUGH_ITEMS ? 0 : itemValue(id) * (1 - (0.5 * items.length) / ENOUGH_ITEMS) * 0.8 ** same
+  return items.length >= ENOUGH_ITEMS ? 0 : collects(traits, 'items') * itemValue(id) * (1 - (0.5 * items.length) / ENOUGH_ITEMS) * 0.8 ** same
 }
-export const cardValue = ({ cards }: Needs, card: PlayingCard) => USUAL.card * quality(card) * cards
+export const cardValue = ({ cards, traits }: Needs, card: PlayingCard) => USUAL.card * collects(traits, 'cards') * quality(card) * cards
 
 /** One thing out of a pack. */
 export function packedValue(needs: Needs, one: Packed): number {
