@@ -2,7 +2,7 @@ import { everyPlayingCard, isJoker, RANKS, SUITS, type Rank, type Suit } from '.
 import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
 import { constellation } from '../constellations'
-import { HAND, LONE_JOKER, rankPoints, straightSpan, flushSpan, type HandId, type ScoredCard } from '../hands'
+import { LONE_JOKER, rankPoints, straightSpan, flushSpan, type HandId, type ScoredCard } from '../hands'
 import { barred, changeByBurdens, changeInHand, readingOf, score, type Setting } from '../scoring'
 import { settingOf, type TarokerView } from '../view'
 import { KINDS, type Terms } from './quick'
@@ -46,15 +46,17 @@ export function worthsFor(view: TarokerView, seat: Seat = view.you): Worths {
 
 function under(view: TarokerView, setting: Setting, more: number): { terms: Terms; worth: (card: TableCard) => number } {
   const { constellation: sky, roll } = view
-  const { works = [], burdens = [], before = [] } = setting
-  const { below } = constellation(sky)
+  const { works = [], burdens = [], before = [], around } = setting
+  const { below, addIn } = constellation(sky)
   const reading = readingOf(works, setting.empress, sky)
   const known = new Map<TableCard, number>()
   const fresh = (card: TableCard) => {
     const { change, isAsh } = changeByBurdens(card, burdens, works)
     if (isAsh) return 0
     const start = isJoker(card) ? (reading.emptyJokers ? 0 : LONE_JOKER) : rankPoints(card.rank)
-    const all = start + changeInHand(card, sky, works, roll) + change + more
+    // What it gains from hands that lie there already.
+    const among = isJoker(card) || !around ? 0 : (addIn?.(card, [card], around) ?? 0)
+    const all = start + changeInHand(card, sky, works, roll) + change + more + among
     // A card that may not be played is only there to be thrown away.
     if (barred({ hand: 'high-card', cards: [{ card, points: 0 }] }, sky, { ...setting, bars: {} }) !== null && isOut(view, card)) return OUT
     return below ? all : Math.max(0, all)
@@ -94,6 +96,4 @@ const isOut = ({ constellation: sky }: TarokerView, card: TableCard) => {
   return onlySuits !== undefined && !isJoker(card) && !onlySuits.includes(card.suit)
 }
 const SAMPLE_CARDS = Object.fromEntries(RANKS.map((rank) => [rank, Object.fromEntries(SUITS.map((suit) => [suit, suited(rank, suit)]))])) as Record<Rank, Record<Suit, TableCard>>
-/** What a bonus usually is, for whoever wants to know how unusual this round is. */
-export const usualBonus = (hand: HandId) => HAND[hand].bonus
 export const FULL_DECK = everyPlayingCard()

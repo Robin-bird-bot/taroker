@@ -74,15 +74,15 @@ const RUNS: Rank[][] = Array.from({ length: 10 }, (_, start) => Array.from({ len
 /** Every hand these cards could make now, best first. `more` are Rituals to imagine in play as well. */
 export function handsNow(view: TarokerView, cards = view.hand, more: Work[] = [], sky = view.constellation): HandScore[] {
   const isOwn = cards === view.hand && more.length === 0 && sky === view.constellation
-  const before = isOwn && KNOWN.get(view)
-  if (before) return before
+  const before = isOwn && KNOWN.get(view.hand)
+  if (before && before.players === view.players && before.soFar === view.soFar) return before.hands
   const setting = settingNow(view)
   const hands = legalHands(cards, sky, { ...setting, works: [...setting.works!, ...more] })
-  if (isOwn) KNOWN.set(view, hands)
+  if (isOwn) KNOWN.set(view.hand, { players: view.players, soFar: view.soFar, hands })
   return hands
 }
-/** A bot looks at its own hand many times in one turn. A view never changes, so once is enough. */
-const KNOWN = new WeakMap<TarokerView, HandScore[]>()
+/** A bot looks at its own hand many times in one turn. As long as nothing around it changes, once is enough. */
+const KNOWN = new WeakMap<TableCard[], Pick<TarokerView, 'players' | 'soFar'> & { hands: HandScore[] }>()
 export const bestTotal = (view: TarokerView, cards: TableCard[], more?: Work[], sky?: TarokerView['constellation']) => handsNow(view, cards, more, sky)[0]?.total ?? 0
 
 /** What a player's hands would score in all if they were these. */

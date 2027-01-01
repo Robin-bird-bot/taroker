@@ -1,9 +1,9 @@
 {
  "taroker": {
   "levels": [
-   {"id": "easy", "name": "Easy", "says": "Forgets cards, thinks one turn ahead and sticks to one plan."},
-   {"id": "normal", "name": "Normal", "says": "Remembers most things and expects your answer."},
-   {"id": "hard", "name": "Hard", "says": "Remembers everything, plans the whole round and bluffs."}
+   {"id": "easy", "name": "Easy", "says": "Looks at the hand it holds now and makes mistakes.", "skill": {"ahead": 0, "guesses": 6, "remembers": 0, "slips": 11, "rivals": 0, "lean": 1, "waits": false, "thrift": 0, "tries": 0, "altar": false}},
+   {"id": "normal", "name": "Normal", "says": "Thinks about its next hand and about what you have on the table.", "skill": {"ahead": 1, "guesses": 12, "remembers": 0.5, "slips": 6, "rivals": 0.5, "lean": 0.8, "waits": true, "thrift": 4, "tries": 0, "altar": false}},
+   {"id": "hard", "name": "Hard", "says": "Plans all its hands, counts cards and saves its Tarots for when they decide the round.", "skill": {"ahead": 9, "guesses": 40, "remembers": 1, "slips": 0, "rivals": 1, "lean": 0.6, "waits": true, "thrift": 8, "tries": 8, "altar": true}}
   ],
   "archetypes": [
    {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},

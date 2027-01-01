@@ -3,15 +3,22 @@ import { random, type Seed } from '../../../engine/random'
 import { constellation, isLimited } from '../constellations'
 import { having } from '../rituals'
 import { canPlayMore, discardAction, playAction, type TarokerAction } from '../rules'
+import type { RitualId } from '../state'
 import type { TarokerView } from '../view'
 import { handsPerTurn } from '../drawing'
 import type { HandScore } from '../scoring'
 import { laterCounts, rivalScores, roundChance } from './chances'
 import { canWait, finishWith } from './finish'
+import { altarMove, worthNow } from './altar'
+import { isPlain, worthAhead } from './altarAhead'
 import { weigh } from './hands'
+import { quickAnswer } from './picking'
 import { GOOD_ENOUGH, handsNow, myWorks, rulesOf, valueOf } from './judge'
-import { mindOf, type Mind } from './levels'
+import { bent, mindOf, type Mind } from './levels'
 import { powerMove } from './powers'
+import { worthsFor, type Worths } from './terms'
+import { tryAlone, type Tried } from './trying'
+import type { Seat } from '../../../engine/turns'
 import { bestPlan, tarotForCards, tarotForTable, type Plan } from './tarots'
 import { chooseMove, inTheDark, keysOf, PATIENCE } from '.'
 
@@ -42,9 +49,17 @@ export function thinkAs(view: TarokerView, memory: Memory, mind: Mind): { action
 }
 /** Training and tests want to hear about mistakes instead. */
 export const THROWS = { on: false }
+/** For measuring only: who wants to know what was tried. */
+export const LISTEN: { tried?: (view: TarokerView, tried: Tried[], price: number) => void } = {}
 
 function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   const { you: seat, hand, pending, phase, soFar, players, tarots } = view
+  if (phase === 'rituals' && !pending) {
+    const worth = mind.altar ? worthAhead(view, seed, mind.guesses) : (id: RitualId) => worthNow(view, id)
+    // Some like what helps their own hands, others what gets in everybody's way.
+    return altarMove(view, (id) => worth(id) * (1 + bent(mind, isPlain(id) ? 'ownHand' : 'attackOthers')))
+  }
+  if (pending && mind.tries > 0) return { type: 'choose', seat, ...quickAnswer(view, worthsFor(view)) }
   if (pending || phase !== 'playing') return chooseMove(view)
   const me = players[seat]
   const isUsual = soFar.hands === 0 && !soFar.chain && !soFar.trance && !soFar.double && !soFar.empress && hand.length > 0 && !isLimited(view.constellation) && !canPlayMore({ ...view, turn: seat })
@@ -52,25 +67,34 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   const power = powerMove(view)
   if (power) return power
   const isLate = me.turns > view.handsPerRound + view.discardsPerRound + PATIENCE
-  // Tarots that can wait are not even looked at before the last turn.
-  const now = mind.waits ? { ...view, tarots: tarots.filter((held) => !canWait(view, held)) } : view
-  const helper = isLate ? null : tarotForCards(now, GOOD_ENOUGH)
-  if (helper) return { type: 'tarot', seat, ...helper }
-
   const { target } = constellation(view.constellation)
   const chance = mind.rivals > 0 ? roundChance(view, rivalScores(view, 12, seed)) : null
+  // How much it enjoys it when others lose points.
+  const hits = 1 + bent(mind, 'attackOthers')
   const good = (points: number, shifts?: readonly number[]) => {
     const plain = (target === undefined ? me.score + points : valueOf(view, me.score + points, 0)) * mind.point
-    return chance ? mind.rivals * chance(me.score + points, shifts) + (1 - mind.rivals) * plain : plain
+    return chance ? mind.rivals * chance(me.score + points, shifts && shifts.map((shift, other) => (other === seat ? shift : shift * hits))) + (1 - mind.rivals) * plain : plain
   }
+  const price = mind.thrift * (1 + bent(mind, 'protect')) * mind.point * laterCounts(view)
+  // Tarots that can wait are not even looked at before the last turn.
+  const now = mind.waits ? { ...view, tarots: tarots.filter((held) => !canWait(view, held)) } : view
+  if (!isLate && mind.tries > 0) {
+    const known = new Map<Seat, Worths>()
+    const worthsOf = (other: Seat) => known.get(other) ?? known.set(other, worthsFor(view, other)).get(other)!
+    const tried = tryAlone(view, mind, worthsFor(view), worthsOf, good, seed, price)
+    LISTEN.tried?.(view, tried, price)
+    const [first] = tried.filter(({ gain }) => gain > price).sort((a, b) => b.gain - a.gain)
+    if (first) return { type: 'tarot', seat, tarot: first.held, ...(first.at !== undefined && { at: first.at }) }
+  }
+  const helper = isLate || mind.tries > 0 ? null : tarotForCards(now, GOOD_ENOUGH)
+  if (helper) return { type: 'tarot', seat, ...helper }
+
   const [best] = weigh(view, mind, seed, good, mind.point, me.discardsLeft > 0 && !isLate)
   if (!best) return chooseMove(view)
   const isLast = me.handsLeft <= handsPerTurn(me)
   if (best.play && mind.waits && isLast && !isLate) {
-    const later = laterCounts(view)
-    const price = () => mind.thrift * mind.point * later
-    const everyones = (shifts: readonly number[]) => good(shifts[seat], shifts)
-    const ends = lastHands(view, best.play).map((each) => finishWith(view, each, mind, everyones, price))
+    const everyones = (shifts: readonly number[]) => good(shifts[seat] * (shifts[seat] > 0 ? 1 + bent(mind, 'ownHand') * 0.5 : 1), shifts)
+    const ends = lastHands(view, best.play).map((each) => finishWith(view, each, mind, everyones, () => price))
     const end = ends.reduce((top, each) => (each.value > top.value + 1e-9 ? each : top))
     if (end.first) return { type: 'tarot', seat, ...end.first }
     return playIt(view, { hand: end.hand, tarots: end.tarots, total: 0, worth: 0 })

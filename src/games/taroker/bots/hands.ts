@@ -1,10 +1,10 @@
 import { random, type Seed } from '../../../engine/random'
 import type { TableCard } from '../cards'
-import { longest } from '../hands'
-import { readingOf, type HandScore } from '../scoring'
+import type { HandScore } from '../scoring'
 import type { TarokerView } from '../view'
-import { outlookOf, piles, playOut, type Outlook, type Pile } from './ahead'
-import { handsNow, highest, myWorks } from './judge'
+import { constellation } from '../constellations'
+import { afterShedding, outlookOf, piles, playOut, settle, type Outlook, type Pile } from './ahead'
+import { handsNow, highest } from './judge'
 import { bent, type Mind } from './levels'
 
 /* Which hand to play, or what to throw away: every sensible move is tried in the same imagined rounds. */
@@ -85,18 +85,29 @@ const sees = (view: TarokerView, { ahead }: Mind) => Math.min(view.players[view.
  */
 export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: number) => number, slope: number, mayDiscard = view.players[view.you].discardsLeft > 0): Option[] {
   const { discardsLeft } = view.players[view.you]
-  const outlook = outlookOf(view, undefined, mind.remembers)
   const hands = sees(view, mind)
   const discards = mayDiscard ? discardsLeft : 0
+  const before = outlookOf(view, undefined, mind.remembers)
+  const all = piles(before, mind.guesses, seed)
+  const outlook = settle(before, all.slice(0, 20), hands, discards)
   const options = sensible(view, outlook, hands, discards).map((each) => ({ ...each, totals: [] as number[], value: 0 }))
   const { hand } = outlook
-  const all = piles(outlook, mind.guesses, seed)
   // A card that is kept is a turn older by then.
   const older = hand.map((_, i) => i + hand.length)
+  // Under some skies a hand on the table makes the cards to come worth more.
+  const sky = constellation(view.constellation)
+  const changed = new Map<HandScore, Outlook>()
+  const outlookAfter = ({ play }: Places) => {
+    if (!play || !sky.addIn || hands < 2) return outlook
+    let after = changed.get(play)
+    if (!after) changed.set(play, (after = { ...outlookOf(withHand(view, play), undefined, mind.remembers), strictness: outlook.strictness }))
+    return after
+  }
   const look = (option: (typeof options)[number], some: Pile[]) => {
+    const after = outlookAfter(option)
+    const kept = afterShedding(after, option.kept.map((i) => older[i]))
     for (const pile of some) {
-      const kept = option.kept.map((i) => older[i])
-      option.totals.push(option.points + playOut(outlook, pile, kept, 0, option.play ? hands - 1 : hands, option.play ? discardsLeft : discards - 1))
+      option.totals.push(option.points + playOut(after, pile, kept, 0, option.play ? hands - 1 : hands, option.play ? discardsLeft : discards - 1))
     }
   }
   const risk = bent(mind, 'risk') * 0.5
@@ -130,5 +141,8 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
     return { ...rest, kept: stay, gone: hand.filter((card) => !stay.includes(card)) }
   })
 }
-/** How many cards a hand can have at most, for playing blind ones along. */
-export const mostCards = (view: TarokerView) => longest(readingOf(myWorks(view), view.soFar.empress, view.constellation))
+/** The table as it is once this hand lies there. What they hold stays as it is, so that cards keep their numbers. */
+const withHand = (view: TarokerView, play: HandScore): TarokerView => ({
+  ...view,
+  players: view.players.map((player, seat) => (seat === view.you ? { ...player, played: [...player.played, { ...play, id: -1, size: play.cards.length, tarots: [] }] } : player)),
+})
