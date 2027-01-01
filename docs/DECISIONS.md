@@ -704,6 +704,11 @@ Easy to change. Say so if you want one of them different.
 | Thinking time | 0.9 to 3.1 seconds. Easy and Normal: longer the closer their two best moves are. Hard: by chance, and one time in five the opposite of the truth |
 | A computer player that fails | Forgets the round and makes a quick move. If that fails too, it makes any move that is allowed. A game never waits for it |
 | Where they think | On a device in the background, so that nothing stutters |
+| How many levels | Three. In Warot a stronger one than Hard was tried, and thinking longer wins nothing more |
+| Warot's archetypes | Tactical, Offensive and Defensive stay. Sly, Thrifty and Mystic are new, each with its own habits. A Warlord who collects War items was tried and played like everybody else |
+| Taroker's archetypes | Tactical, Gambler, Steady, Hostile and Builder, as in the brief. Two others were tried and were no better |
+| Tactical the strongest | Does not hold up. In both games all archetypes are within a few points of each other on Hard, and the differences are about as large as luck. Nothing was made weaker just to get Tactical ahead |
+| Saving gems | Computer players keep gems for the next auction more readily. Players who spent freely won clearly less |
 
 ## Open
 - Needed before star levels are added: Taroker question 7
