@@ -70,7 +70,7 @@ Measured on 1 January 2027 with the computer players, all on Hard. None of it ch
 - Suggestion: **+2 instead of +3**
 
 **T9. Celestial Hermit** (draw 10 and play every kind of hand you can)
-- How strong: +38 points (±15), +22% rounds (±10), 91 trials, in deciding rounds
+- How strong: +48 points (±24), +43% rounds (±34), 14 trials, in deciding rounds
 - How sure: that it is strong, yes. How strong, no
 - Best answer found: not looked for. Its price is four stacks of Blind, one of the two most expensive Burdens. In the quick pass the players used it in only 24% of normal rounds
 - Suggestion: **draw 8 instead of 10**, but only if T1 is changed too
@@ -90,7 +90,7 @@ In deciding rounds with two players, the rival was given one more card that migh
 | Tome of Nightmares | +46 ±6 | +32 ±5 | +32 ±5 | +28 ±4 | +28 ±4 | +24 ±4 | +24 ±4 | +15 ±3 |
 | Tome of Attraction | +41 ±6 | +32 ±5 | +31 ±6 | +29 ±5 | +27 ±5 | +23 ±4 | +22 ±5 | +15 ±4 |
 | Hexed Justice | +46 ±8 | +33 ±6 | +32 ±7 | +31 ±6 | +26 ±5 | +27 ±5 | +25 ±5 | +15 ±4 |
-| Hexed Fool | +45 ±10 | +29 ±8 | +34 ±10 | +29 ±8 | +31 ±9 | +24 ±8 | +22 ±8 | +18 ±6 |
+| Hexed Fool | +41 ±9 | +29 ±7 | +31 ±9 | +29 ±7 | +30 ±7 | +24 ±8 | +23 ±7 | +17 ±5 |
 
 All rows are equal within their error. An effect of about 8 points or more would probably have shown. Smaller ones cannot be ruled out. Attacks such as Judgement take points from everybody alike, so they are no special answer to one card.
 
@@ -106,22 +106,22 @@ All rows are equal within their error. An effect of about 8 points or more would
 - Suggestion: **leave it as it is**. It wants a different way to play, and that makes it interesting
 
 **T13. Hexed Emperor** (put your next five Tarots in any order)
-- How weak: -1 points (±2), +0% rounds (±3), 91 trials, in deciding rounds
+- How weak: +1 points (±3), +0% rounds (±0), 14 trials, in deciding rounds
 - Best use found: none that helps in the same round. It needs a second card that draws Tarots
 - Suggestion: **…then draw the first of them**
 
 **T14. The Devil** (each face card from your hand takes 5 from a hand)
-- How weak: +1 points (±1), +1% rounds (±3), 92 trials, in deciding rounds, and it was used in 52% of them
+- How weak: +3 points (±5), +7% rounds (±14), 14 trials, in deciding rounds, and it was used in 71% of them
 - Best use found: in your last turn, with face cards that are left over
 - Suggestion: **7 instead of 5**
 
 **T15. The World** (on a High Card: all others of its rank gain +5)
-- How weak: +1 points (±2), +3% rounds (±4), 91 trials, in deciding rounds, used in 15% of them
+- How weak: +3 points (±7), +0% rounds (±0), 14 trials, in deciding rounds, used in 7% of them
 - Best use found: none that was tested. My idea is to keep one card of a rank you have already played twice or more, and to play it alone at the end. The computer players do not plan for that, so this may be their fault and not the card's
 - Suggestion: **leave it until the computer players can do that**
 
 **T16. Hexed Star** (+10 if no other hand has its type, otherwise the other one loses 5)
-- How weak: +1 points (±3), +3% rounds (±6), 91 trials, in deciding rounds
+- How weak: +15 points (±9), +14% rounds (±19), 14 trials, in deciding rounds
 - Best use found: none that was tested. It should do best on a rare type such as four of a kind. Note that your own other hands count too, and lose 5 as well
 - Suggestion: **look only at the hands of the others, not at your own**
 
@@ -194,18 +194,21 @@ Here nobody has a reason to save a card, so this shows what a Tarot does when it
 
 | | Points | Rounds won | Used | Trials |
 |---|---|---|---|---|
-| Corrupted Hanged Man | +42 ±11 | +24% ±9 | 98% | 91 |
-| Celestial Hermit | +38 ±15 | +22% ±10 | 98% | 91 |
-| Plagued Hermit | +22 ±11 | +12% ±9 | 98% | 91 |
-| Celestial Fool | +22 ±10 | +20% ±10 | 98% | 91 |
-| Corrupted Hierophant | +19 ±11 | +9% ±10 | 98% | 91 |
-| Hexed Fool | +18 ±10 | +15% ±10 | 98% | 91 |
-| Corrupted Strength | +17 ±5 | +19% ±9 | 89% | 91 |
-| Fiery Chariot | +17 ±10 | +14% ±11 | 98% | 91 |
+| Corrupted Hanged Man * | +63 ±24 | +50% ±27 | 100% | 14 |
+| Celestial Hermit * | +48 ±24 | +43% ±34 | 100% | 14 |
+| Celestial Fool * | +38 ±17 | +57% ±27 | 100% | 14 |
+| Fiery Chariot * | +36 ±26 | +29% ±25 | 100% | 14 |
+| Corrupted Hierophant * | +29 ±15 | +36% ±26 | 100% | 14 |
+| Plagued Hermit * | +22 ±9 | +36% ±26 | 100% | 14 |
 | Wheel of Fortune | +16 ±12 | +14% ±11 | 96% | 92 |
+| Hexed Fool * | +16 ±18 | +21% ±30 | 100% | 14 |
 | Justice | +16 ±11 | +9% ±9 | 98% | 92 |
+| Corrupted Strength * | +16 ±6 | +29% ±25 | 100% | 14 |
+| Hexed Star * | +15 ±9 | +14% ±19 | 100% | 14 |
 | Plagued Death | +15 ±12 | +5% ±10 | 80% | 91 |
+| Fiery Wheel * | +13 ±12 | +14% ±19 | 100% | 14 |
 | Hexed Hanged Man | +13 ±7 | +7% ±10 | 98% | 91 |
+| Plagued Chariot * | +13 ±11 | +21% ±22 | 100% | 14 |
 | Hexed Magician | +12 ±10 | +5% ±12 | 80% | 91 |
 | Plagued Priestess | +12 ±8 | +2% ±11 | 93% | 91 |
 | Tower | +12 ±9 | +6% ±10 | 97% | 91 |
@@ -224,6 +227,7 @@ Here nobody has a reason to save a card, so this shows what a Tarot does when it
 | Death | +7 ±7 | +3% ±10 | 96% | 92 |
 | Fiery Lovers | +7 ±4 | +10% ±6 | 69% | 91 |
 | Fiery Emperor | +7 ±4 | +12% ±7 | 90% | 91 |
+| Fiery Devil * | +6 ±8 | +25% ±22 | 100% | 14 |
 | Chariot | +6 ±2 | +9% ±6 | 79% | 92 |
 | Emperor | +6 ±3 | +9% ±7 | 89% | 92 |
 | Corrupted Justice | +6 ±3 | +8% ±6 | 91% | 91 |
@@ -242,20 +246,16 @@ Here nobody has a reason to save a card, so this shows what a Tarot does when it
 | Moon | +4 ±1 | +5% ±4 | 86% | 91 |
 | Celestial Empress | +4 ±12 | -9% ±9 | 93% | 91 |
 | Corrupted Fool | +3 ±3 | +2% ±5 | 67% | 91 |
+| Devil * | +3 ±5 | +7% ±14 | 71% | 14 |
 | Judgement | +3 ±1 | +5% ±4 | 89% | 91 |
 | Hanged Man | +3 ±8 | +1% ±9 | 96% | 92 |
 | Fiery Fool | +3 ±6 | +2% ±10 | 98% | 91 |
+| World * | +3 ±7 | +0% ±0 | 7% | 14 |
 | Celestial Moon | +3 ±7 | -2% ±8 | 92% | 91 |
 | High Priestess | +3 ±7 | -1% ±8 | 95% | 92 |
-| Plagued Chariot | +2 ±4 | -2% ±6 | 98% | 91 |
-| World | +1 ±2 | +3% ±4 | 15% | 91 |
-| Hexed Star | +1 ±3 | +3% ±6 | 98% | 91 |
-| Sun | +1 ±9 | -3% ±8 | 96% | 91 |
-| Devil | +1 ±1 | +1% ±3 | 52% | 92 |
-| Corrupted Temperance | +0 ±2 | +0% ±3 | 1% | 91 |
-| Fiery Devil | +0 ±5 | -5% ±9 | 89% | 91 |
-| Fiery Wheel | -0 ±7 | +3% ±9 | 92% | 91 |
-| Hexed Emperor | -1 ±2 | +0% ±3 | 13% | 91 |
+| Hexed Emperor * | +1 ±3 | +0% ±0 | 21% | 14 |
+| Sun * | +0 ±12 | +21% ±22 | 100% | 14 |
+| Corrupted Temperance * | -0 ±1 | +0% ±0 | 0% | 14 |
 
 ## All Rituals
 From the quick pass, and those with a * from the second one.
