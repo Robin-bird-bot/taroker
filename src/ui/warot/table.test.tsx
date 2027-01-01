@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { PlayingCard } from '../../engine/cards'
 import { chooseMove, newMemory, playBotGame, quickly, watch } from '../../games/warot/bots'
 import { newTarot } from '../../games/warot/picks'
@@ -517,6 +517,8 @@ describe('the backs of the cards', () => {
     const backs = (what: unknown) => [...JSON.stringify(what).matchAll(/"kind":"back"[^}]*?"owner":(\d)/g)].map(([, owner]) => Number(owner))
     const every = (what: unknown) => JSON.stringify(what).match(/"kind":"back"/g)?.length ?? 0
     const seen = [0, 0]
+    // There are no pictures here, and a banner asks for some.
+    vi.stubGlobal('Image', class {})
     try {
       playBotGame(11, (state) => {
         for (const you of [0, 1]) {
@@ -534,6 +536,7 @@ describe('the backs of the cards', () => {
       })
     } finally {
       sitDown(null)
+      vi.unstubAllGlobals()
     }
     expect(Math.min(...seen)).toBeGreaterThan(200)
   })

@@ -392,6 +392,8 @@ export function firstTarot(tarots: TarotId[], memory: Memory, mind: Mind = mindO
 
 /** How much better a position has to get for something to be worth using up. So nothing is ever used without an effect. */
 const PRICE = 0.006
+/** What a try that cannot work is worth less than one that might, when both seem the same. */
+const IN_VAIN = 0.004
 /** So much chance is in every choice, so that nobody can tell for sure what comes. */
 const MOOD = 0.001
 
@@ -409,7 +411,7 @@ interface Choice {
   action: WarotAction
   worth: number
   ends: boolean
-  /** It loses a card of its own by it, as far as it knows for sure, and nobody else does. */
+  /** It attacks a card it knows, loses its own by it, and nobody else loses anything. */
   inVain: boolean
 }
 /** Everything it could do in its turn and what that is worth to it, and what it is worth to have done nothing yet. */
@@ -425,8 +427,9 @@ function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: 
       // The same attack again and again goes nowhere.
       const again = action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0
       const change = (after: Guess, i: number, seat: Seat) => alive(after.state, seat) - alive((guesses[i] ?? guesses[0]).state, seat)
-      const inVain = action.type === 'attack' && afters.every((after, i) => change(after, i, view.you) < 0 && change(after, i, other(view.you)) >= 0)
-      return { action, ends, worth: worth + liked - again, inVain }
+      const isKnown = action.type === 'attack' && (view.players[other(view.you)].lanes[action.target]?.card ?? memory.known[action.target])
+      const inVain = !!isKnown && afters.every((after, i) => change(after, i, view.you) < 0 && change(after, i, other(view.you)) >= 0)
+      return { action, ends, worth: worth + liked - again - (inVain ? IN_VAIN : 0), inVain }
     }),
   }
 }

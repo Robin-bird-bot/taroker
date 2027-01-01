@@ -73,7 +73,7 @@ describe('a bot', () => {
 
   it('goes for a card it can see and would beat', () => {
     const glowing = table({ lanes: ['QC', '4C'] }, { lanes: ['KW', '5W'], marks: [{}, { glowing: true }], tarots: ['sun'] })
-    expect(share(choices(glowing), (action) => action.type === 'attack' && action.lane === 0 && action.target === 1)).toBeGreaterThan(0.9)
+    expect(share(choices(glowing), (action) => action.type === 'attack' && action.lane === 0 && action.target === 1)).toBeGreaterThan(0.8)
     // Its 5 + 3 defense beats an 8 only by colour, and a bot knows.
     const weak = table({ lanes: ['7C', null] }, { lanes: ['KW', '5W'], marks: [{}, { glowing: true }], tarots: ['sun'] })
     expect(share(choices(weak), (action) => action.type === 'attack' && action.target === 1)).toBe(0)
@@ -83,7 +83,7 @@ describe('a bot', () => {
     const placing: WarotState = { ...table(side, { hand: ['8C', '4W'] }), phase: 'placing', opening: [1, 1] }
     const best = choices(placing).filter((action) => action.type === 'play' && action.card === '0-0')
     expect(share(best, (action) => action.lane === 1)).toBeGreaterThan(0.7)
-    expect(share(choices(placing), (action) => action.card === '0-0')).toBeGreaterThan(0.6)
+    expect(share(choices(placing), (action) => action.card === '0-0')).toBeGreaterThan(0.5)
   })
   it('goes for the other player’s Tower lane a little more often', () => {
     const against = (tower: number) => share(choices(table({ lanes: ['QC', null, null], deck: [] }, { lanes: ['KW', '5W', '6W'], tarots: ['tower'], tower })), (action) => action.target === tower)

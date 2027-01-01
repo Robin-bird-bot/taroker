@@ -650,7 +650,9 @@ describe('head to head in Warot', () => {
     expect(two.view).toMatchObject({ phase: 'between' })
     finish(two, numbers[1])
     expect([one.refusals, two.refusals]).toEqual([[], []])
-    expect([warotState(hub).phase, warotState(hub).round]).toEqual(['placing', 2])
+    // Whoever has War items by then picks one first.
+    expect(['arming', 'placing']).toContain(warotState(hub).phase)
+    expect(warotState(hub).round).toBe(2)
   })
   it('a word that comes too late counts for nothing, and an odd one does no harm', () => {
     const [hub, one, two] = meeting()

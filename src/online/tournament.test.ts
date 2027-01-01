@@ -153,6 +153,7 @@ describe('a tournament at a table', () => {
     expect(gameOf(hub, 2).phase).not.toBe('placing')
     expect(viewOf(hub.devices[0]).rows.map(({ doing }) => doing)).toEqual(['fighting', 'fighting', 'ready', 'ready'])
     // The computer player across from the person puts its cards down when it likes, and then waits for them.
+    for (let i = 0; i < 10 && down(1) < gameOf(hub, 0).opening[1]; i++) hub.wait(500)
     expect(gameOf(hub, 0)).toMatchObject({ phase: 'placing', turns: 0 })
     expect([down(0), down(1)]).toEqual([0, gameOf(hub, 0).opening[1]])
     // Their time begins once their device has shown everything, or after eight seconds.
