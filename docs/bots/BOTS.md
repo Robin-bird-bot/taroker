@@ -22,7 +22,15 @@ Three levels. A fourth, above Hard, was tried in Warot and is not there: thinkin
 | **Mistakes** | Every third move may be its second or third best. Never one that is much worse | One move in seven | None on purpose |
 
 ### Taroker
-TAROKER_LEVELS
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| **Plans** | The hand it holds | This hand and the next | All its hands and discards of the round |
+| **Cards that have gone by** | Forgets them | Remembers about two thirds | Remembers all of them, and what must be left |
+| **The others** | Looks at its own points only | Half at its own points, half at who wins the round | Plays for the round: what does it need to win it? |
+| **Tarots** | Spends them as soon as they help | Keeps those for points until its last turn | The same, and tries the others out in its head first |
+| **Rituals** | By what they are usually worth | The same | Imagines what each would do for the hand it holds |
+| **Mistakes** | Often takes a move that only looks nearly as good | Sometimes | None on purpose |
+| **Tied to its archetype** | A lot | Leans that way | A little |
 
 ## Archetypes
 Found by training. An archetype is a list of numbers, **traits,** each from 0 to 1, with 0.5 for somebody who does not care: how readily it attacks, draws, holds back strong cards, saves mana, bluffs, protects, takes odds, spends gems, and what it likes to collect. It also decides what they pick and bid on. The numbers are apart from the code, **so that the campaigns can give any character its own** later. For now a character has nothing to do with how it plays.
@@ -32,15 +40,21 @@ Found by training. An archetype is a list of numbers, **traits,** each from 0 to
 |---|---|---|
 | **Tactical** | Patient: keeps strong cards hidden, protects them, lays few cards and strikes when it pays. The strongest by a little | Attacks in two of three turns, with a weaker card first. Its strongest card comes late |
 | **Offensive** | Attacks whenever it can and hardly ever waits | Attacks in three of four turns, hardly ever draws, short rounds |
-| **Defensive** | Builds a full field and lets you run into it | Waits nearly every other turn, lays twice as many new cards as the others and three times as many as Offensive. Long rounds |
-| **Sly** | New. Shows its strong cards as late as possible, puts empty pouches on the table | You see less of its cards than of anybody's. An empty pouch more often than others |
-| **Thrifty** | New. Gives up bad rounds early and would rather have cards than anything else | Few new cards in a round, fewest losses next to what it takes |
-| **Mystic** | New. Collects spells and uses more of them than anybody | A third more spells than the others, and the least mana left over |
+| **Defensive** | Builds a full field and lets you run into it | Attacks in only half of its turns and lays three times as many new cards as Offensive. Long rounds |
+| **Sly** | New. Shows its strong cards as late as possible, puts empty pouches on the table | Its strong cards turn up late, and its pouch is empty more often than others' |
+| **Thrifty** | New. Gives up bad rounds early and would rather have cards than anything else | Lays few new cards and hardly ever draws. At auctions it goes for cards |
+| **Mystic** | New. Collects spells and uses more of them than anybody | A quarter more spells than the others, and little mana left over |
 
 Tried and dropped: **Warlord,** who collected War items. It played like the others and was the weakest in the end.
 
 ### Taroker
-TAROKER_TYPES
+| | How it plays | What you notice |
+|---|---|---|
+| **Tactical** | Whatever gives it the best chance to win the round | No habit of its own. That is how you know it |
+| **Gambler** | Throws cards away to chase flushes and straights | 40 of 100 hands are one, with the others 31 to 35 |
+| **Steady** | Plays the pairs it has and saves its Tarots | Discards the least: 1.9 times a round, the others 2.1 |
+| **Hostile** | Ruins your hands | Uses half a Tarot a round on others, everybody else a third |
+| **Builder** | Keeps looking for better Rituals and builds on its own hands | Throws away 2.1 Rituals a round, the others 1.4 |
 
 - At the same difficulty every archetype is worth playing. The goal was: Tactical ahead by 2 to 5 points of win rate, and nobody more than 5 points below the average
 

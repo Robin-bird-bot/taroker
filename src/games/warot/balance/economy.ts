@@ -104,7 +104,7 @@ export function playEconomy(players: number, seed: number, care: number, setting
   const look = counter(counts)
   // Everybody plays hard, and the archetypes take turns.
   const { archetypes } = BOT_KINDS.warot
-  const style = { mind: measuring(care), brains: Array.from({ length: players }, (_, seat) => ({ level: 'hard', archetype: archetypes[(seed + seat * 3) % archetypes.length].id })) }
+  const style = { mind: measuring(care), brains: Array.from({ length: players }, (_, seat) => ({ level: 'hard', archetype: archetypes[(Math.floor(seed / 7919) * (seat + 1) + seat) % archetypes.length].id })) }
   if (players === 2) {
     const firsts: (Seat | null)[] = []
     /** The chance somebody had to win by the cards they had, and whether they did, is what `ahead` is for. */
