@@ -46,8 +46,8 @@ function worthOf(view: TarokerView, seat: Seat, gain: number): number {
   return handsLeft > 0 ? 0 : valueOf(view, score + gain, 0) - valueOf(view, score, 0)
 }
 
-/** The hand to play now and the Tarots worth playing with it. */
-export function bestPlan(view: TarokerView): Plan {
+/** The hand to play now and the Tarots worth playing with it. `only` asks about one hand and no other. */
+export function bestPlan(view: TarokerView, only?: HandScore): Plan {
   const { you, tarots: held } = view
   const { played, handsLeft } = view.players[you]
   const options = handsNow(view)
@@ -62,7 +62,7 @@ export function bestPlan(view: TarokerView): Plan {
   const goesOn = playsTwo(view) || view.soFar.trance === true || (view.soFar.double === true && view.soFar.hands === 0)
   const aims = constellation(view.constellation).target !== undefined
   let best: Plan & { value: number } = { hand: options[0], tarots: [], total: 0, worth: 0, value: -Infinity }
-  for (const hand of new Set([...(aims ? options : options.slice(0, 8)), ...singles])) {
+  for (const hand of only ? [only] : new Set([...(aims ? options : options.slice(0, 8)), ...singles])) {
     const tarots: HeldTarot[] = []
     const used = hand.cards.map(({ card }) => card)
     let total = totalWith(hand, tarots)
