@@ -156,6 +156,8 @@ export function gameChance(mine: number, theirs: number): number {
   return squash(WEIGHTS.game[0] * Math.log(mine / theirs) + (WEIGHTS.game[1] * (mine - theirs)) / 10)
 }
 
+/** How much the judgement of the whole game counts next to that of the round. Both together play better than each by itself. */
+const BLEND = 0.5
 /** So many cards somebody has in the middle of a game. */
 const MIDDLE = 20
 /** A card out of the game counts for nothing until the next one. */
@@ -172,5 +174,10 @@ export function worthOf(state: WarotState, seat: Seat, known: Known): number {
   const [mine, theirs] = looksOf(state, seat, known)
   const all = [me, them].map((player) => [cards(player), player.deck.length].flatMap((count) => [count / MIDDLE, Math.log(count + 1)]))
   const [own, rival] = [[...mine, ...all[0]], [...theirs, ...all[1]]]
-  return squash(opinion(WEIGHTS.worth, own, rival) - opinion(WEIGHTS.worth, rival, own))
+  const whole = squash(opinion(WEIGHTS.worth, own, rival) - opinion(WEIGHTS.worth, rival, own))
+  // The other way to look at it: who wins this round, and what is left of both then.
+  const win = squash(opinion(WEIGHTS, mine, theirs) - opinion(WEIGHTS, theirs, mine))
+  const split = win * gameChance(cards(me), them.deck.length) + (1 - win) * gameChance(me.deck.length, cards(them))
+  return BLEND * whole + (1 - BLEND) * split
 }
+

@@ -8,13 +8,13 @@ export const cores = Number(process.env.CORES ?? 4)
 
 /** Makes one file of the computer players in a copy of the project, to play against: the `from` of a character. */
 export async function older(copy, file) {
-  await build({ root: copy, configFile: false, logLevel: 'error', build: { ssr: true, outDir: join(file, '..'), emptyOutDir: false, minify: false, rollupOptions: { input: { older: join(copy, 'src/games/warot/training/older.ts') }, output: { entryFileNames: basename(file) } } } })
+  await build({ root: copy, configFile: false, publicDir: false, logLevel: 'error', build: { ssr: true, outDir: join(file, '..'), emptyOutDir: false, minify: false, rollupOptions: { input: { older: join(copy, 'src/games/warot/training/older.ts') }, output: { entryFileNames: basename(file) } } } })
 }
 
 /** Every run gets a folder of its own, so that the code can be changed while something else is still playing. */
 export async function crew(name) {
   const out = join(root, 'node_modules/.cache', `warot-${name}-${process.pid}`)
-  await build({ root, configFile: false, logLevel: 'error', build: { ssr: true, outDir: out, emptyOutDir: true, minify: false, rollupOptions: { input: { worker: join(root, 'src/games/warot/training/worker.ts') }, output: { entryFileNames: '[name].mjs' } } } })
+  await build({ root, configFile: false, publicDir: false, logLevel: 'error', build: { ssr: true, outDir: out, emptyOutDir: true, minify: false, rollupOptions: { input: { worker: join(root, 'src/games/warot/training/worker.ts') }, output: { entryFileNames: '[name].mjs' } } } })
   const workers = Array.from({ length: cores }, () => new Worker(join(out, 'worker.mjs'), { resourceLimits: { maxOldGenerationSizeMb: 600 } }))
   /** Plays all of these, and tells `onResult` about each. */
   const playAll = (jobs, onResult, size = 4) =>

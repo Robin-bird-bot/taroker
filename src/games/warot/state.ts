@@ -395,7 +395,7 @@ export const hasTarot = (player: Pick<Player, 'tarots'>, id: TarotId) => player.
 /** A copy of the state with one player changed. */
 export const withPlayer = (state: WarotState, seat: Seat, change: Partial<Player>): WarotState => ({
   ...state,
-  players: state.players.map((player, i) => (i === seat ? { ...player, ...change } : player)),
+  players: state.players.with(seat, { ...state.players[seat], ...change }),
 })
 
 /** Puts a card in a lane, or empties it. */

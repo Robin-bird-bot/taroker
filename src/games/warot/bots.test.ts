@@ -71,11 +71,12 @@ describe('a bot', () => {
     const weak = table({ lanes: ['7C', null] }, { lanes: ['KW', '5W'], marks: [{}, { glowing: true }], tarots: ['sun'] })
     expect(share(choices(weak), (action) => action.type === 'attack' && action.target === 1)).toBe(0)
   })
-  it('puts its best card down first, in its Tower lane', () => {
+  it('mostly puts its best card in its Tower lane, but not every time: then everybody would know', () => {
     const side: Side = { hand: ['9S', '3S', '4S', '5C', '6C'], tarots: ['tower'], tower: 1 }
     const placing: WarotState = { ...table(side, { hand: ['8C', '4W'] }), phase: 'placing', opening: [1, 1] }
-    expect(share(choices(placing), (action) => action.card === '0-0')).toBe(1)
-    expect(share(choices(placing), (action) => action.lane === 1)).toBeGreaterThan(0.8)
+    const best = choices(placing).filter((action) => action.type === 'play' && action.card === '0-0')
+    expect(share(best, (action) => action.lane === 1)).toBeGreaterThan(0.7)
+    expect(share(choices(placing), (action) => action.card === '0-0')).toBeGreaterThan(0.6)
   })
   it('goes for the other player’s Tower lane a little more often', () => {
     const against = (tower: number) => share(choices(table({ lanes: ['QC', null, null], deck: [] }, { lanes: ['KW', '5W', '6W'], tarots: ['tower'], tower })), (action) => action.target === tower)

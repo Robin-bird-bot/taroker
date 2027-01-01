@@ -58,11 +58,33 @@ export interface Subject {
 type HasTarots = Pick<Player, 'tarots'>
 type Card = Pick<Held, 'card' | 'marks'>
 const NO_PERKS: Perk[] = []
-/** What somebody's Tarots do to each rank. It is asked for all the time, and Tarots never change: there are new ones instead. */
-const BY_RANK = new WeakMap<HasTarots['tarots'], Partial<Record<Rank, Perk[]>>>()
+/** What somebody's Tarots do. It is asked for all the time, and Tarots never change: there are new ones instead. */
+interface Known {
+  ranks: Partial<Record<Rank, Perk[]>>
+  /** Those that change numbers, in their order. */
+  changing: TarotId[]
+  /** Whether there is any perk that changes the cards next to it, all others in play, or from the hand. */
+  hasNear: boolean
+  hasFar: boolean
+  hasQueens: boolean
+}
+const KNOWN = new WeakMap<HasTarots['tarots'], Known>()
+/** Perks that work from the hand, for cards in play. */
+const QUEENS = ['inspiring', 'beloved'] as const
+function knownOf(tarots: HasTarots['tarots']): Known {
+  let known = KNOWN.get(tarots)
+  if (known) return known
+  const perks = tarots.flatMap((tarot) => tarot.perks.flatMap((perk) => (perk ? [perk.id] : [])))
+  known = {
+    ranks: {},
+    changing: tarots.map(({ id }) => id).sort((a, b) => (TAROTS[a].order ?? 0) - (TAROTS[b].order ?? 0)).filter((id) => TAROTS[id].numbers),
+    hasNear: perks.some((id) => PERKS[id].nextToIt), hasFar: perks.some((id) => PERKS[id].toOthers), hasQueens: perks.some((id) => QUEENS.some((one) => one === id)),
+  }
+  KNOWN.set(tarots, known)
+  return known
+}
 function perksFor(tarots: HasTarots['tarots'], rank: Rank): Perk[] {
-  let ranks = BY_RANK.get(tarots)
-  if (!ranks) BY_RANK.set(tarots, (ranks = {}))
+  const { ranks } = knownOf(tarots)
   return (ranks[rank] ??= tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null && perk.ranks.includes(rank)) as Perk[]))
 }
 /** The perks that change a card, wherever it is. Only a Queen can have more than one, on The Lovers. Holy Light turns them off. */
@@ -103,24 +125,26 @@ export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane:
   /** The other player may not know about a perk while the card that has it lies face down. */
   const secret = (near: Held, whose: Seat) => (isOpen(near) ? {} : { unseenBy: other(whose) })
 
-  if (lane !== null) add({ by: 'item', id: owner.ground! }, fieldNumbers(owner.ground, 'first', subject()))
-  const tarots = owner.tarots.map(({ id }) => id).sort((a, b) => (TAROTS[a].order ?? 0) - (TAROTS[b].order ?? 0))
-  for (const id of tarots) add({ by: 'tarot', id }, TAROTS[id].numbers?.(subject()))
+  const { changing, hasNear, hasQueens } = knownOf(owner.tarots)
+  const isOnField = lane !== null && owner.ground !== undefined
+  if (isOnField) add({ by: 'item', id: owner.ground! }, fieldNumbers(owner.ground, 'first', subject()))
+  for (const id of changing) add({ by: 'tarot', id }, TAROTS[id].numbers?.(subject()))
 
   const own = perksOf(owner, held)
   for (const perk of own) add({ by: 'perk', perk }, PERKS[perk.id].numbers?.(subject()))
   if (lane !== null) {
-    for (const side of [-1, 1] as const) {
+    if (hasNear) for (const side of [-1, 1] as const) {
       const near = owner.lanes[lane + side]
       // Seen from the card with the perk, this one is on the other side.
       if (near) for (const perk of perksOf(owner, near)) if (PERKS[perk.id].nextToIt) add({ by: 'perk', perk }, PERKS[perk.id].nextToIt?.(side === -1 ? 'right' : 'left'), { where: 'next', ...secret(near, seat) })
     }
-    for (const id of ['inspiring', 'beloved'] as const) {
+    if (hasQueens) for (const id of QUEENS) {
       // Several Queens do not add up, but each gives the bonus to her own suit.
       const queens = owner.hand.flatMap((queen) => (isJoker(queen.card) ? [] : perksOf(owner, queen).filter((perk) => perk.id === id).map((perk) => ({ perk, suit: isJoker(queen.card) ? null : queen.card.suit }))))
       if (queens.length > 0) add({ by: 'perk', perk: queens[0].perk }, PERKS[id].inHand!(queens.some(({ suit }) => suit === card.suit)), { where: 'hand', unseenBy: other(seat) })
     }
-    players.forEach(({ lanes, tarots: theirs }, whose) =>
+    players.forEach(({ lanes, tarots: theirs }, whose) => {
+      if (!knownOf(theirs).hasFar) return
       lanes.forEach((giver, at) => {
         if (!giver || isJoker(giver.card) || (whose === seat && at === lane)) return
         const { suit } = giver.card
@@ -128,26 +152,27 @@ export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane:
           if (!PERKS[perk.id].toOthers || giver.marks?.noPerks) continue
           add({ by: 'perk', perk }, PERKS[perk.id].toOthers?.({ isMine: whose === seat, isSameSuit: suit === card.suit }), { where: 'play', ...secret(giver, whose) })
         }
-      }),
-    )
+      })
+    })
   }
   if (owner.rally?.now) add({ by: 'perk', perk: owner.rally.perk }, [4, 0], owner.rally.unseenBy === undefined ? {} : { unseenBy: owner.rally.unseenBy })
   for (const { perk, spell, item, attack, defense, unseenBy } of marks?.effects ?? []) {
     add(perk ? { by: 'perk', perk } : spell ? { by: 'spell', id: spell } : { by: 'item', id: item! }, [attack, defense], unseenBy === undefined ? {} : { unseenBy })
   }
-  add({ by: 'wounds' }, [0, -(marks?.wounds ?? 0)])
-  for (const [id, delta] of orbNumbers(players, card.rank)) add({ by: 'item', id }, delta)
-  for (const [id, delta] of bannerNumbers(subject())) add({ by: 'item', id }, delta)
-  if (lane !== null) add({ by: 'item', id: owner.ground! }, fieldNumbers(owner.ground, 'later', subject()))
+  if (marks?.wounds) add({ by: 'wounds' }, [0, -marks.wounds])
+  const hasPlans = players.some(({ plans }) => plans && plans.length > 0)
+  if (hasPlans) for (const [id, delta] of orbNumbers(players, card.rank)) add({ by: 'item', id }, delta)
+  if (owner.goods && owner.goods.banners.length > 0) for (const [id, delta] of bannerNumbers(subject())) add({ by: 'item', id }, delta)
+  if (isOnField) add({ by: 'item', id: owner.ground! }, fieldNumbers(owner.ground, 'later', subject()))
   const link = isLinked && lane !== null && own.find(({ id }) => PERKS[id].linked)
   if (link) {
     const near = [lane - 1, lane + 1].flatMap((at) => (owner.lanes[at] ? (numbers(players, seat, owner.lanes[at], at, false)?.defense ?? []) : []))
     if (near.length > 0) add({ by: 'perk', perk: link }, [0, Math.min(...near) - result.defense])
   }
 
-  const zero = isZero(players, card.rank)
+  const zero = hasPlans && isZero(players, card.rank)
   if (zero) add({ by: 'item', id: zero }, [-result.attack, -result.defense])
-  add({ by: 'floor' }, [Math.max(0, -result.attack), Math.max(0, -result.defense)])
+  if (result.attack < 0 || result.defense < 0) add({ by: 'floor' }, [Math.max(0, -result.attack), Math.max(0, -result.defense)])
   for (const perk of own) add({ by: 'perk', perk }, PERKS[perk.id].last?.(subject()))
   return result
 }
