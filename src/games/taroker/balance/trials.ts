@@ -57,17 +57,28 @@ function must(state: TarokerState, action: TarokerAction): TarokerState {
   return result.state
 }
 
-/** Plays the round that comes after this position, with something added for seat 0. Null when it could not be added. */
-export function playWith(before: TarokerState, luck: number, item: Item | null): Came | null {
+/** Puts this Tarot into somebody's hand, as one more. */
+function giveTarot(state: TarokerState, seat: Seat, id: string): TarokerState {
+  const { tarots, tarotDeck } = state.players[seat]
+  const held = [id, `${id}#2`, `${id}#3`].find((name) => !tarots.includes(name as TarotId) && !tarotDeck.includes(name as TarotId)) as TarotId
+  return withPlayer(state, seat, () => ({ tarots: [...tarots, held] }))
+}
+/**
+ * Plays the round that comes after this position, with something added for seat 0. Null when it could not be added.
+ * `against` is what seat 1 holds besides, to see whether that is an answer to it.
+ */
+export function playWith(before: TarokerState, luck: number, item: Item | null, against: Item | null = null): Came | null {
   const [what, which, stacks] = (item ?? '').split(' ')
   const players = before.players.map((_, seat) => seated(lighter(ARCHETYPES[(Math.floor(luck / 3) + seat * (1 + (luck % 4))) % ARCHETYPES.length]), luck + seat * 7919))
   let state = before
   if (what === 'burden') state = withPlayer(state, 0, () => ({ owed: [{ id: which as Theme, stacks: Number(stacks) }] }))
   state = nextRound(state)
-  if (what === 'tarot') {
-    const { tarots, tarotDeck } = state.players[0]
-    const held = [which, `${which}#2`, `${which}#3`].find((id) => !tarots.includes(id as TarotId) && !tarotDeck.includes(id as TarotId)) as TarotId
-    state = withPlayer(state, 0, () => ({ tarots: [...tarots, held] }))
+  if (what === 'tarot') state = giveTarot(state, 0, which)
+  if (against) {
+    const [kind, id] = against.split(' ')
+    const ready = kind === 'tarot' ? giveTarot(state, 1, id) : lay(state, 1, Number(id) as RitualId)
+    if (!ready) return null
+    state = ready
   }
   if (what === 'ritual') {
     const ready = offer(state, which === 'none' ? null : (Number(which) as RitualId), players[0])
@@ -90,20 +101,25 @@ export function playWith(before: TarokerState, luck: number, item: Item | null):
   return { won, points: scores[0] - Math.max(...scores.slice(1)), game: gameChance(needs[0], needs.slice(1)), used }
 }
 
-/** Seat 0 fills its altar as it likes, but the last place is for this Ritual, or for none. */
-function offer(state: TarokerState, id: RitualId | null, player: Player): TarokerState | null {
-  if (state.phase !== 'rituals') return null
-  if (id !== null) {
-    state = withPlayer(state, 0, ({ rituals, active, ritualDeck }) => ({
-      rituals: [id, ...rituals.filter((each) => each !== id)], active: active.filter((each) => each.id !== id), ritualDeck: ritualDeck.filter((each) => each !== id),
-    }))
-    const view = taroker.viewFor(state, 0)
-    if (freePlaces(view) <= 0) return null
-    const partners = partnersOf(view, id)
-    const partner = partners?.reduce<RitualId | undefined>((best, each) => (best === undefined || worthNow(view, each) > worthNow(view, best) ? each : best), undefined)
-    if (altarRefusal(view, id, partner) || (partners && partner === undefined) || !stillHeld(view).includes(id)) return null
-    state = must(state, { type: 'place', seat: 0, ritual: id, ...(partner !== undefined && { partner }) })
-  }
+/** Puts this Ritual on somebody's altar. Null when it cannot lie there. */
+function lay(before: TarokerState, seat: Seat, id: RitualId): TarokerState | null {
+  if (before.phase !== 'rituals') return null
+  const state = withPlayer(before, seat, ({ rituals, active, ritualDeck }) => ({
+    rituals: [id, ...rituals.filter((each) => each !== id)], active: active.filter((each) => each.id !== id), ritualDeck: ritualDeck.filter((each) => each !== id),
+  }))
+  const view = taroker.viewFor(state, seat)
+  if (freePlaces(view) <= 0) return null
+  const partners = partnersOf(view, id)
+  const partner = partners?.reduce<RitualId | undefined>((best, each) => (best === undefined || worthNow(view, each) > worthNow(view, best) ? each : best), undefined)
+  if (altarRefusal(view, id, partner) || (partners && partner === undefined) || !stillHeld(view).includes(id)) return null
+  return must(state, { type: 'place', seat, ritual: id, ...(partner !== undefined && { partner }) })
+}
+/** Seat 0 fills its altar as it likes, but one place is for this Ritual, or for none. */
+function offer(before: TarokerState, id: RitualId | null, player: Player): TarokerState | null {
+  if (before.phase !== 'rituals') return null
+  const laid = id === null ? before : lay(before, 0, id)
+  if (!laid) return null
+  let state = laid
   const players = state.players.map(() => player)
   for (let steps = 0; steps < 20; steps++) {
     const view = taroker.viewFor(state, 0)

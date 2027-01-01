@@ -2,6 +2,7 @@
 //   nice -n 10 node tools/taroker/balance.mjs --minutes 60 --cores 3
 //   --what tarot ritual burden sky   only these
 //   --items "ritual 54" "tarot star"   only these, for a closer look
+//   --against "tarot judgement"   seat 1 holds this as well, to see whether it is an answer (with --into and a name)
 //   --show   prints what was measured so far; --fresh starts anew
 // It saves every minute to docs/balance/results/taroker-*.json and goes on from there the next time. It never changes a
 // rule or a number. How it measures is explained in docs/balance/taroker-2027-01.md.
@@ -9,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { asked, built, crew, root } from './crew.mjs'
 
-const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], into: '', positions: '100000' })
+const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], against: [], into: '', positions: '100000' })
 const folder = join(root, 'docs/balance/results')
 const fileOf = (what) => join(folder, `taroker-${what}${options.into ? `-${options.into}` : ''}.json`)
 const wanted = options.items.length > 0 ? [...new Set(options.items.map((item) => item.split(' ')[0]))] : options.what
@@ -71,7 +72,7 @@ function next() {
     const what = open[turn++ % open.length]
     const place = placeOf(books[what].next++)
     const all = what === 'sky' ? SKIES : options.items.length > 0 ? options.items.filter((item) => item.startsWith(what)) : ITEMS.filter((item) => item.startsWith(what))
-    for (let at = 0; at < all.length; at += PIECE) queue.push({ what, ...place, [what === 'sky' ? 'skies' : 'items']: all.slice(at, at + PIECE) })
+    for (let at = 0; at < all.length; at += PIECE) queue.push({ what, ...place, ...(options.against.length > 0 && { against: options.against.join(' ') }), [what === 'sky' ? 'skies' : 'items']: all.slice(at, at + PIECE) })
   }
   const { what, ...job } = queue.shift()
   jobs.set(++id, { what, ...job })
