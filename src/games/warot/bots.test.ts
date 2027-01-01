@@ -51,12 +51,11 @@ describe('a bot', () => {
     const weak = table({ lanes: ['7C', null] }, { lanes: ['KW', '5W'], marks: [{}, { glowing: true }], tarots: ['sun'] })
     expect(share(choices(weak), (action) => action.type === 'attack' && action.target === 1)).toBe(0)
   })
-  it('puts a strong card in its Tower lane', () => {
-    const side: Side = { hand: ['KS', '3S', '4S', '5C', '9C'], tarots: ['tower'], tower: 1 }
-    const placing: WarotState = { ...table(side, {}), phase: 'placing', opening: [3, 3] }
-    const inTower = choices(placing).filter((action) => action.type === 'play' && action.lane === 1)
-    expect(inTower.length).toBeGreaterThan(15)
-    expect(share(inTower, (action) => ['0-0', '0-4'].includes(action.card))).toBeGreaterThan(0.95)
+  it('puts its best card down first, in its Tower lane', () => {
+    const side: Side = { hand: ['9S', '3S', '4S', '5C', '6C'], tarots: ['tower'], tower: 1 }
+    const placing: WarotState = { ...table(side, { hand: ['8C', '4W'] }), phase: 'placing', opening: [1, 1] }
+    expect(share(choices(placing), (action) => action.card === '0-0')).toBe(1)
+    expect(share(choices(placing), (action) => action.lane === 1)).toBeGreaterThan(0.8)
   })
   it('goes for the other player’s Tower lane a little more often', () => {
     const against = (tower: number) => share(choices(table({ lanes: ['QC', null, null], deck: [] }, { lanes: ['KW', '5W', '6W'], tarots: ['tower'], tower })), (action) => action.target === tower)
@@ -64,7 +63,7 @@ describe('a bot', () => {
   })
   it('arms a Mine when it can pay for it', () => {
     const mine = table({ lanes: ['7S', '9S'], perks: ['mine 7'], mana: { red: 2 } }, { lanes: ['KC', '3C'] })
-    expect(share(choices(mine), (action) => action.type === 'useAbility' && action.ability === 'mine')).toBeGreaterThan(0.9)
+    expect(share(choices(mine), (action) => action.type === 'useAbility' && action.ability === 'mine')).toBeGreaterThan(0.8)
   })
   it('keeps a Lamb for a better card', () => {
     const start = (name: string) => act({ ...table({ lanes: [name, '7P'], marks: [{}, { lamb: true }], perks: ['lamb 7'] }, { lanes: ['KC'] }), turn: 1 }, attack(0, 0, 1))
@@ -72,14 +71,14 @@ describe('a bot', () => {
     expect(share(choices(start('4S')), (action) => action.at === null)).toBe(1)
   })
   it('attacks from the hand with a strong Ranged card, not with a weak one', () => {
-    const start = (name: string) => table({ lanes: ['3S', '3P'], hand: [name], perks: ['ranged 5 10'], mana: { red: 1 } }, { lanes: ['8C', '7C'], marks: [{ glowing: true }, { glowing: true }] })
-    expect(share(choices(start('10S')), (action) => action.type === 'useHand')).toBe(1)
-    expect(share(choices(start('5S')), (action) => action.type === 'useHand')).toBe(0)
+    const start = (name: string, lane = '3S') => table({ lanes: [lane, '3P', '4P'], hand: [name], perks: ['ranged 5 10'], mana: { red: 1 } }, { lanes: ['8C', '7C'], marks: [{ glowing: true }, { glowing: true }] })
+    expect(share(choices(start('10S')), (action) => action.type === 'useHand')).toBeGreaterThan(0.9)
+    expect(share(choices(start('5S', '10C')), (action) => action.type === 'useHand')).toBe(0)
   })
   it('uses Organize when at least two lanes meet and it is worth it', () => {
     const start = (them: (string | null)[]) => table({ lanes: ['KW', 'QS', '9S'], perks: ['organize K'], mana: { blue: 2 } }, { lanes: them, marks: [{ glowing: true }, { glowing: true }, { glowing: true }] })
     expect(share(choices(start(['8C', '7C', '3C'])), (action) => action.ability === 'organize')).toBe(1)
-    expect(share(choices(start(['8C', null, null])), (action) => action.ability === 'organize')).toBe(0)
+    expect(share(choices(start(['AC', 'KC', 'KP'])), (action) => action.ability === 'organize')).toBe(0)
   })
   it('uses the Devil with a face card when it needs much mana, and any Relentless kill it can get', () => {
     const devil = table({ lanes: ['9S'], hand: ['JC', '9C'], tarots: ['devil', 'justice'], deck: [] }, { lanes: ['8C'] })

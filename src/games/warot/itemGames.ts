@@ -1,7 +1,7 @@
 /** Checks whole games with gems, auctions, spells and War items. The tests share it, so that several parts can run at the same time. */
 import { expect } from 'vitest'
 import { everyPlayingCard } from '../../engine/cards'
-import { playBotGame } from './bots'
+import { playBotGame, WILD } from './bots'
 import { goodsOf } from './goods'
 import type { LogEntry } from './log'
 import { createGame, legalActions, warot } from './rules'
@@ -94,7 +94,7 @@ export function checkItemGames(from: number, to: number, settings: Partial<Warot
       if (!isClose) return
       for (const seat of [0, 1]) expect(legalActions(state, seat).length > 0).toBe(warot.waitingFor(state).includes(seat))
       expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-    }, createGame(['Bot 1', 'Bot 2'], i * 7919, all))
+    }, createGame(['Bot 1', 'Bot 2'], i * 7919, all), WILD)
     expect(game.phase).toBe('gameOver')
     games.push(game)
   }
@@ -116,7 +116,7 @@ export function checkItemTournaments(players: number, from: number, to: number, 
         books.get(name)!(game)
         checkState(game, all)
       }
-    }, all)
+    }, all, WILD)
     expect(end.phase).toBe('over')
   }
 }

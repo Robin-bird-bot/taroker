@@ -26,6 +26,16 @@
    "K"
   ]
  },
+ "botValues": {
+  "card": 24,
+  "perk": 62,
+  "tarot": 190,
+  "spellByStars": {
+   "1": 22,
+   "2": 45,
+   "3": 90
+  }
+ },
  "revealedByChance": 50,
  "mostGemsShown": 8,
  "settings": [

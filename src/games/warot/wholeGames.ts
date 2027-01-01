@@ -1,6 +1,6 @@
 /** Checks whole games between bots. The tests share it, so that they can run several parts at the same time. */
 import { expect } from 'vitest'
-import { playBotGame } from './bots'
+import { playBotGame, WILD } from './bots'
 import { isOpen } from './cards'
 import type { FightEntry, LogEntry } from './log'
 import { manaHeld } from './mana'
@@ -115,10 +115,11 @@ const doneIn = (log: LogEntry[]) =>
     if (entry.type !== 'fight') return []
     return [entry.how, entry.shield && 'shield hit', entry.mine && 'mine exploded', entry.scout && 'scout lived', entry.kamikaze && 'kamikaze', entry.why === 'missed' && 'missed', entry.why === 'cautious' && 'cautious', entry.lost.some(({ back }) => back) && 'came back', entry.lost.some(({ instead }) => instead !== undefined) && 'lamb died'].filter((what) => typeof what === 'string')
   })
+/** Everything that happens again and again. A copy that lives long enough to turn back is rare, and has its own test. */
 const EVERYTHING = [
   ...TAROTS, ...PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
   'attack', 'justice', 'lash-out', 'ranged', 'counter', 'shield hit', 'mine exploded', 'scout lived', 'came back', 'lamb died',
-  'bomb', 'turnedBack', 'kamikaze', 'missed', 'cautious',
+  'bomb', 'kamikaze', 'missed', 'cautious',
   ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'intel', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
 ]
 
@@ -153,7 +154,7 @@ export function checkGames(from: number, to: number) {
         checkLog(state, view.log, you)
         if (!shows(state, you) && view.step?.type !== 'judge') expect(JSON.stringify(warot.viewFor(otherwise(state, you), you))).toBe(JSON.stringify(view))
       }
-    }, isFull ? fullStart(i) : createGame(['Bot 1', 'Bot 2'], i * 7919, CARDS_ONLY))
+    }, isFull ? fullStart(i) : createGame(['Bot 1', 'Bot 2'], i * 7919, CARDS_ONLY), WILD)
     expect(game.phase).toBe('gameOver')
     for (const what of doneIn(game.log)) used.add(what)
     if (isFull) continue

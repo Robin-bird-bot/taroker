@@ -27,7 +27,7 @@ export function watch(memory: Memory, view: TournamentView): Memory {
 }
 
 /** Only for somebody the tournament waits for. */
-export function chooseMove(view: TournamentView, memory: Memory): { action: TournamentAction; memory: Memory } {
+export function chooseMove(view: TournamentView, memory: Memory, care = bots.CARE): { action: TournamentAction; memory: Memory } {
   const { you: seat, stage, options, hall, log } = view
   const mine = ownRound(view)
   if (stage === 'tarot' && options) {
@@ -36,16 +36,16 @@ export function chooseMove(view: TournamentView, memory: Memory): { action: Tour
   }
   if (stage === 'meeting') return { action: { type: 'meet', seat }, memory }
   if (hall) {
-    const { action, memory: duel } = bots.chooseMove({ ...hall.game, log }, memory.duel)
+    const { action, memory: duel } = bots.chooseMove({ ...hall.game, log }, memory.duel, care)
     return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
   }
   if (!mine || mine.phase === 'roundEnd') return { action: { type: 'nextRound', seat }, memory }
-  const { action, memory: duel } = bots.chooseMove(mine, memory.duel)
+  const { action, memory: duel } = bots.chooseMove(mine, memory.duel, care)
   return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
 }
 
 /** Plays a whole tournament with a bot in every seat. Used to check that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings): TournamentState {
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { care = bots.CARE, whim = 0 }: bots.Style = {}): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
   // One more for the Reaper.
   let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
@@ -57,9 +57,10 @@ export function playBotTournament(players: number, seed: Seed, onState?: (state:
     // Not always the same one first, so that the rounds that go on side by side get mixed up.
     const seat: Seat = waiting[step % waiting.length]
     const view = tournament.viewFor(state, seat)
-    const chosen = chooseMove(view, watch(memories[seat], view))
+    const chosen = chooseMove(view, watch(memories[seat], view), care)
     memories = memories.with(seat, chosen.memory)
-    const result = tournament.applyAction(state, chosen.action)
+    const any = whim > 0 ? bots.onAWhim((view.hall?.game ?? view.duel)?.actions ?? [], whim, chosen.memory.duel.seed) : null
+    const result = tournament.applyAction(state, any ? ({ ...any, seat } as TournamentAction) : chosen.action)
     if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason}`)
     state = result.state
   }

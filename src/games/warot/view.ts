@@ -82,9 +82,9 @@ export interface SeenChoice {
 export type SeenStep =
   | { type: 'takeBack'; cards: Held[] }
   | { type: 'judge'; cards: Held[] }
-  | Extract<Step, { type: 'first' | 'auction' | 'settled' | 'pack' }>
+  | Extract<Step, { type: 'first' | 'settled' }>
   /** `left`: how many cards of each rank you still have, Ace to King. Perks go by rank. Never which cards, or in which order. */
-  | (Extract<Step, { type: 'pick' }> & { left?: number[] })
+  | (Extract<Step, { type: 'pick' | 'auction' | 'pack' }> & { left?: number[] })
   | { type: 'arrange'; options: Offer[] | null; attaching: SeenAttaching | null; left: number[] }
 export interface SeenAttaching {
   perk: Perk
@@ -273,7 +273,7 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
   const step = player.todo[0]
   if (step.type === 'takeBack') return { type: 'takeBack', cards: player.lost }
   if (step.type === 'judge') return { type: 'judge', cards: state.players[other(seat)].deck.slice(0, JUDGED) }
-  if (step.type === 'pick' && step.free) return { ...step, left: ranksLeft(player) }
+  if ((step.type === 'pick' && step.free) || step.type === 'auction' || step.type === 'pack') return { ...step, left: ranksLeft(player) }
   if (step.type !== 'arrange') return step
   const { options, attaching } = step
   const left = ranksLeft(player)

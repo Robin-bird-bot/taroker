@@ -57,9 +57,16 @@ export interface Subject {
 
 type HasTarots = Pick<Player, 'tarots'>
 type Card = Pick<Held, 'card' | 'marks'>
+const NO_PERKS: Perk[] = []
+/** What somebody's Tarots do to each rank. It is asked for all the time, and Tarots never change: there are new ones instead. */
+const BY_RANK = new WeakMap<HasTarots['tarots'], Partial<Record<Rank, Perk[]>>>()
+function perksFor(tarots: HasTarots['tarots'], rank: Rank): Perk[] {
+  let ranks = BY_RANK.get(tarots)
+  if (!ranks) BY_RANK.set(tarots, (ranks = {}))
+  return (ranks[rank] ??= tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null && perk.ranks.includes(rank)) as Perk[]))
+}
 /** The perks that change a card, wherever it is. Only a Queen can have more than one, on The Lovers. Holy Light turns them off. */
-export const perksOf = ({ tarots }: HasTarots, { card, marks }: Card): Perk[] =>
-  isJoker(card) || marks?.noPerks ? [] : tarots.flatMap(({ perks }) => perks.filter((perk) => perk !== null && perk.ranks.includes(card.rank)) as Perk[])
+export const perksOf = ({ tarots }: HasTarots, { card, marks }: Card): Perk[] => (isJoker(card) || marks?.noPerks ? NO_PERKS : perksFor(tarots, card.rank))
 /** The perk of a card that does something, if it has one. */
 export const perkWith = (player: HasTarots, card: Card, does: keyof PerkEffect): Perk | null => perksOf(player, card).find(({ id }) => PERKS[id][does]) ?? null
 /** What that perk does. */
@@ -106,7 +113,7 @@ export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane:
     for (const side of [-1, 1] as const) {
       const near = owner.lanes[lane + side]
       // Seen from the card with the perk, this one is on the other side.
-      if (near) for (const perk of perksOf(owner, near)) add({ by: 'perk', perk }, PERKS[perk.id].nextToIt?.(side === -1 ? 'right' : 'left'), { where: 'next', ...secret(near, seat) })
+      if (near) for (const perk of perksOf(owner, near)) if (PERKS[perk.id].nextToIt) add({ by: 'perk', perk }, PERKS[perk.id].nextToIt?.(side === -1 ? 'right' : 'left'), { where: 'next', ...secret(near, seat) })
     }
     for (const id of ['inspiring', 'beloved'] as const) {
       // Several Queens do not add up, but each gives the bonus to her own suit.
@@ -117,7 +124,8 @@ export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane:
       lanes.forEach((giver, at) => {
         if (!giver || isJoker(giver.card) || (whose === seat && at === lane)) return
         const { suit } = giver.card
-        for (const perk of perksOf({ tarots: theirs }, giver)) {
+        for (const perk of perksFor(theirs, giver.card.rank)) {
+          if (!PERKS[perk.id].toOthers || giver.marks?.noPerks) continue
           add({ by: 'perk', perk }, PERKS[perk.id].toOthers?.({ isMine: whose === seat, isSameSuit: suit === card.suit }), { where: 'play', ...secret(giver, whose) })
         }
       }),

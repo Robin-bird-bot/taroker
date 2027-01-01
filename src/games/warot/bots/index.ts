@@ -1,75 +1,23 @@
-import { isJoker, RANKS, type PlayingCard, type Rank } from '../../engine/cards'
-import { random, type Seed } from '../../engine/random'
-import type { Seat } from '../../engine/turns'
-import { fight, isFace, strength } from './cards'
-import { LASH_OUT } from './fights'
-import { manaHeld } from './mana'
-import { numbers, perksOf, type Owner } from './numbers'
-import { PERKS } from './perks'
-import { fits } from './picks'
-import { createGame, warot, type WarotAction } from './rules'
-import { other, QUIET_TURNS, type Lane, type Offer, type Perk, type TarotId, type WarotState } from './state'
-import { costOf } from './tasks'
-import type { Aim } from './uses'
-import type { SeenPlayer, WarotView } from './view'
+import { isJoker, RANKS, type PlayingCard, type Rank } from '../../../engine/cards'
+import { random, type Seed } from '../../../engine/random'
+import type { Seat } from '../../../engine/turns'
+import { fight, isFace, strength } from '../cards'
+import { LASH_OUT } from '../fights'
+import { manaHeld } from '../mana'
+import { numbers, perksOf, type Owner } from '../numbers'
+import { PERKS } from '../perks'
+import { createGame, warot, type WarotAction } from '../rules'
+import { other, QUIET_TURNS, type Lane, type Offer, type Perk, type TarotId, type WarotState } from '../state'
+import { costOf } from '../tasks'
+import type { Aim } from '../uses'
+import type { SeenPlayer, WarotView } from '../view'
+import { newMemory, watch, type Memory } from './memory'
+import { chosenItems, openingCard } from './before'
+import { auctionMove, packMove } from './bidding'
+import { guessesOf, judge, worthNow } from './trying'
+import { needsOf, packedValue } from './value'
 
-/**
- * How well a bot remembers a card it has seen: the chance that it still knows it after each of its own turns.
- * 1 never forgets, 0 forgets at once.
- */
-export const RECALL = 0.85
-
-/**
- * What a bot keeps in its head. It is not part of the game state, because that is what other players' views
- * are made from. It is plain data, so it can be saved next to the game.
- */
-export interface Memory {
-  seed: Seed
-  /** The other player's cards in play that it still remembers, by lane. */
-  known: Record<Lane, PlayingCard>
-  /** The top of their discard pile, which a Necromancer can bring back face down. */
-  top: PlayingCard | null
-  /** How much of the log it has read. */
-  read: number
-}
-
-export const newMemory = (seed: Seed): Memory => ({ seed, known: {}, top: null, read: 0 })
-
-/** Perks that only do something to the card in a lane. After any other one, a different card is there. */
-const KEEPS_CARD: (string | undefined)[] = ['bodyguard', 'shield-pack', 'taunt', 'time-bomb']
-
-/** Takes in what just happened. Call it for every new view, so the bot sees each card that is shown. */
-export function watch(memory: Memory, view: WarotView, recall = RECALL): Memory {
-  const them = other(view.you)
-  let known = { ...memory.known }
-  let { seed } = memory
-  for (const entry of view.log.slice(memory.read)) {
-    if (entry.type === 'round' || (entry.type === 'shuffled' && entry.seat === them)) known = {}
-    // Whatever the other player used is not what it was, or is gone.
-    if (entry.type === 'ability' && entry.seat === them) delete known[entry.lane]
-    if ((entry.type === 'perk' || entry.type === 'turnedBack') && entry.seat === them && entry.lane !== null && !KEEPS_CARD.includes(entry.type === 'perk' ? entry.perk?.id : undefined)) delete known[entry.lane]
-    if (entry.type === 'swap' && entry.seat === them) {
-      delete known[entry.lane]
-      if (memory.top) known[entry.lane] = memory.top
-    }
-    // Their turn begins, so one of its own is over.
-    if (entry.type === 'turn' && entry.seat === them) {
-      for (const lane of Object.keys(known)) {
-        let chance: number
-        ;[chance, seed] = random(seed)
-        if (chance >= recall) delete known[+lane]
-      }
-    }
-  }
-  if (view.pending && 'shown' in view.pending) {
-    for (const { seat, lane, card, lost } of view.pending.shown) if (seat === them && typeof lane === 'number' && card && !lost) known[lane] = card
-  }
-  view.players[them].lanes.forEach((held, lane) => {
-    if (!held) delete known[lane]
-    else if (held.card) known[lane] = held.card
-  })
-  return { seed, known, top: view.players[them].lost.at(-1) ?? null, read: view.log.length }
-}
+export { newMemory, RECALL, watch, type Memory } from './memory'
 
 /** What a card is worth keeping for. A Joker is weak in a fight but useful, and an Ace beats every face card. */
 const worth = (card: PlayingCard, now = { attack: 0, defense: 0 }) => {
@@ -119,11 +67,14 @@ const [IDLE, TOO_IDLE] = [4, 24]
 const spendsRed = ({ tarots }: Pick<SeenPlayer, 'tarots'>) =>
   tarots.some(({ id, perks }) => id === 'justice' || id === 'death' || perks.some((perk) => perk && costOf(perk.id).red))
 
+/** In how many guesses of the hidden cards a move is tried. With more it plays a little better, and takes longer. */
+export const CARE = 6
+
 /**
- * One simple style: weigh up every move it is allowed to make and take the best, with a little guesswork.
- * It only gets its own view and its own memory.
+ * What a bot does. In a round it tries every move in the rules and takes the one with the best position after it. What a perk
+ * asks and what there is to do between rounds it weighs up by rules of thumb. It only gets its own view and its own memory.
  */
-export function chooseMove(view: WarotView, memory: Memory): { action: WarotAction; memory: Memory } {
+export function chooseMove(view: WarotView, memory: Memory, care = CARE): { action: WarotAction; memory: Memory } {
   const { actions, pending, step, you } = view
   if (actions.length === 0) throw new Error('This bot has nothing to do.')
   const me = view.players[you]
@@ -316,15 +267,11 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
     return Math.max(...me.lanes.map((held, lane) => (held && them.lanes[lane] ? reapAt(lane) : -1)))
   }
   const reapAt = (lane: Lane) => worthOfTheirs(lane) + (them.lanes[lane]!.shield > 0 ? 0.2 : 0) - worthAt(lane) - (isLast ? 2 : 0)
-  /** A perk is worth more when it has somewhere to go, and does not fight with another perk over a number. */
-  const scorePerk = (perk: Perk) => {
-    const hasRoom = me.tarots.some((tarot) => tarot.perks.some((old, slot) => !old && fits(perk.id, tarot.id, slot)))
-    return (hasRoom ? 0.55 : 0.2) + 0.08 * perk.ranks.length - 0.12 * clashes(perk)
-  }
   /** Numbers that another perk has already. Perks for Queens work together on The Lovers. */
-  const clashes = ({ ranks }: Perk, on?: TarotId) =>
-    ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && (on ?? 'lovers') === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
-  const scoreOffer = (offer: Offer) => ('tarot' in offer ? (me.tarots.length < view.settings.most ? 0.8 : 0.1) : scorePerk(offer.perk))
+  const clashes = ({ ranks }: Perk, on: TarotId) =>
+    ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && on === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
+  const needs = needsOf(view)
+  const scoreOffer = (offer: Offer) => packedValue(needs, offer) / 100
 
   /** The cards it can take now. */
   const options = (step && 'options' in step && step.options) || []
@@ -334,7 +281,6 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
         const { card, numbers: now } = inHand(action.card)
         // The Tower's lane is for a strong card.
         const tower = me.tower === null ? 0 : action.lane === me.tower ? ((now?.attack ?? 0) - 7) * 0.1 : 0
-        if (view.phase === 'placing') return promise(card, now) + tower
         return 0.12 + promise(card, now) * 0.25 + tower * 0.25 + (isLast ? 0.35 : 0) + (view.hand.length > 5 ? 0.1 : 0)
       }
       case 'draw':
@@ -407,17 +353,6 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
         return -5
       case 'ready':
         return 0.2
-      case 'arm':
-        return action.items.length > 0 ? 0.05 : 0
-      case 'cast':
-        return 0.3
-      case 'crack':
-      case 'morph':
-        return 0.15
-      case 'bid':
-        return 0.05
-      case 'spoil':
-        return view.auction?.stage === 'viewing' ? 0.25 : 0.05
       case 'first':
         return action.first === you ? 1 : 0
       default:
@@ -425,8 +360,16 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
     }
   }
 
+  if (view.phase === 'playing' && !pending && view.turn === you) {
+    const draw = actions.find((action) => action.type === 'askDraw' && action.on === wantsDraw())
+    return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), idle, care)
+  }
+  if (step?.type === 'auction') return auctionMove(view, memory)
+  if (step?.type === 'pack') return packMove(view, memory)
+  if (view.arming) return chosenItems(view, memory, Math.ceil(care / 2))
+  if (view.phase === 'placing') return openingCard(view, memory, Math.ceil(care / 1.5))
   let { seed } = memory
-  const guess = view.phase === 'placing' ? 0.5 : options.length > 0 ? 0.3 : 0.08
+  const guess = options.length > 0 ? 0.3 : 0.08
   let best = { action: actions[0], score: -Infinity }
   for (const action of actions) {
     let luck: number
@@ -437,8 +380,51 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   return { action: best.action, memory: { ...memory, seed } }
 }
 
+/** How much better a position has to get for something to be worth using up. So nothing is ever used without an effect. */
+const PRICE = 0.006
+/** So much chance is in every choice, so that nobody can tell for sure what comes. */
+const MOOD = 0.001
+
+/** Does whatever takes no turn first, if it makes things better, and then the best of what takes the turn. */
+function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle: number, care: number): { action: WarotAction; memory: Memory } {
+  let { seed } = memory
+  if (actions.length === 1) return { action: actions[0], memory: { ...memory, seed: seed + 1 } }
+  const guesses = guessesOf(view, memory, care)
+  const now = worthNow(guesses, view.you)
+  let free: WarotAction | null = null
+  let ending = actions[0]
+  let [most, best] = [now + PRICE, -Infinity]
+  for (const { action, worth, ends } of judge(guesses, view.you, actions)) {
+    let luck: number
+    ;[luck, seed] = random(seed)
+    // The same attack again and again goes nowhere.
+    const score = worth + luck * MOOD - (action.type === 'attack' ? Math.max(0, idle - IDLE) * 0.01 : 0)
+    if (ends && score > best) [ending, best] = [action, score]
+    if (!ends && worth > most) [free, most] = [action, worth]
+  }
+  return { action: free ?? ending, memory: { ...memory, seed } }
+}
+
+/** How computer players play against each other. With less care it goes faster. `whim`: how often they do anything at all instead. */
+export interface Style {
+  care?: number
+  whim?: number
+}
+/** For checking the rules: quick, and with strange moves in between that nobody would think of. */
+export const WILD: Style = { care: 1, whim: 0.1 }
+/** Anything that is allowed, now and then. Each kind of move is as likely as any other, however many ways there are to make it. */
+export function onAWhim(actions: WarotAction[], whim: number, seed: Seed): WarotAction | null {
+  const [luck, next] = random(seed * 31 + 17)
+  if (luck >= whim || actions.length === 0) return null
+  const kind = (action: WarotAction) => `${action.type} ${'ability' in action ? action.ability : 'tarot' in action ? action.tarot : 'tome' in action ? action.tome : ''}`
+  const kinds = [...new Set(actions.map(kind))]
+  const [first, then] = random(next)
+  const some = actions.filter((action) => kind(action) === kinds[Math.floor(first * kinds.length)])
+  return some[Math.floor(random(then)[0] * some.length)]
+}
+
 /** Plays a whole game with a bot in both seats. Used to check that games always finish. */
-export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed)): WarotState {
+export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { care = CARE, whim = 0 }: Style = {}): WarotState {
   let state = start
   let memories: Memory[] = [newMemory(seed + 1), newMemory(seed + 2)]
   for (let step = 0; step < 20_000; step++) {
@@ -449,9 +435,9 @@ export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, s
     const [seat] = warot.waitingFor(state) as (Seat | undefined)[]
     let action: WarotAction = { type: 'nextRound' }
     if (seat !== undefined) {
-      const chosen = chooseMove(views[seat], memories[seat])
+      const chosen = chooseMove(views[seat], memories[seat], care)
       memories[seat] = chosen.memory
-      action = chosen.action
+      action = (whim > 0 && onAWhim(views[seat].actions, whim, memories[seat].seed)) || chosen.action
     }
     const result = warot.applyAction(state, action)
     if (!result.ok) throw new Error(`Seed ${seed}: a bot chose a move that is not allowed. ${result.reason}`)
