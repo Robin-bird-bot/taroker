@@ -131,13 +131,17 @@ describe('a tournament at a table', () => {
       hub.room!.play!.state = { ...stateOf(hub), duels: [{ ...mine, end: { game: mine.game, looking: [false, false] } }, theirs] }
       const before = theirs.game.log.length
       if (isWatched) hub.say(device, { type: 'watch', round: SECOND })
+      let far = 0
       for (let passed = 0; passed < time; passed += 100) {
         if (isShown) shown(hub, device)
         hub.wait(100)
+        const { duels, round } = stateOf(hub)
+        // Their round can be over before the time is.
+        if (duels[1].end || round !== theirs.game.round) return isWatched ? far : Infinity
+        if (isWatched) expect(viewOf(device).duel!.watching).toBe(true)
+        far = duels[1].game.log.length - before
       }
-      if (isWatched) expect(viewOf(device).duel!.watching).toBe(true)
-      const { duels } = stateOf(hub)
-      return duels[1].end ? Infinity : duels[1].game.log.length - before
+      return far
     }
     const [unseen, quick, slow] = [progress(15_000, false, false), progress(15_000, true, true), progress(15_000, true, false)]
     expect(unseen).toBeGreaterThan(3 * quick)

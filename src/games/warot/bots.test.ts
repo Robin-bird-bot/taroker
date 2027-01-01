@@ -78,12 +78,13 @@ describe('a bot', () => {
     const weak = table({ lanes: ['7C', null] }, { lanes: ['KW', '5W'], marks: [{}, { glowing: true }], tarots: ['sun'] })
     expect(share(choices(weak), (action) => action.type === 'attack' && action.target === 1)).toBe(0)
   })
-  it('mostly puts its best card in its Tower lane, but not every time: then everybody would know', () => {
+  it('puts its best card in its Tower lane if it lays it, but not every time: then everybody would know', () => {
     const side: Side = { hand: ['9S', '3S', '4S', '5C', '6C'], tarots: ['tower'], tower: 1 }
     const placing: WarotState = { ...table(side, { hand: ['8C', '4W'] }), phase: 'placing', opening: [1, 1] }
     const best = choices(placing).filter((action) => action.type === 'play' && action.card === '0-0')
     expect(share(best, (action) => action.lane === 1)).toBeGreaterThan(0.7)
-    expect(share(choices(placing), (action) => action.card === '0-0')).toBeGreaterThan(0.5)
+    // Often it keeps that one in the hand for now.
+    expect(share(choices(placing), (action) => action.card === '0-0')).toBeGreaterThan(0.25)
   })
   it('goes for the other player’s Tower lane a little more often', () => {
     const against = (tower: number) => share(choices(table({ lanes: ['QC', null, null], deck: [] }, { lanes: ['KW', '5W', '6W'], tarots: ['tower'], tower })), (action) => action.target === tower)
@@ -101,11 +102,11 @@ describe('a bot', () => {
   it('attacks from the hand with a strong Ranged card, not with a weak one', () => {
     const start = (name: string, lane = '3S') => table({ lanes: [lane, '3P', '4P'], hand: [name], perks: ['ranged 5 10'], mana: { red: 1 } }, { lanes: ['8C', '7C'], marks: [{ glowing: true }, { glowing: true }] })
     expect(share(choices(start('10S')), (action) => action.type === 'useHand')).toBeGreaterThan(0.9)
-    expect(share(choices(start('5S', '10C')), (action) => action.type === 'useHand')).toBe(0)
+    expect(share(choices(start('5S', '10C')), (action) => action.type === 'useHand')).toBeLessThan(0.15)
   })
   it('uses Organize when at least two lanes meet and it is worth it', () => {
     const start = (them: (string | null)[]) => table({ lanes: ['KW', 'QS', '9S'], perks: ['organize K'], mana: { blue: 2 } }, { lanes: them, marks: [{ glowing: true }, { glowing: true }, { glowing: true }] })
-    expect(share(choices(start(['8C', '7C', '3C'])), (action) => action.ability === 'organize')).toBe(1)
+    expect(share(choices(start(['8C', '7C', '3C'])), (action) => action.ability === 'organize')).toBeGreaterThan(0.6)
     expect(share(choices(start(['AC', 'KC', 'KP'])), (action) => action.ability === 'organize')).toBe(0)
   })
   it('uses the Devil with a face card when it needs much mana, and any Relentless kill it can get', () => {

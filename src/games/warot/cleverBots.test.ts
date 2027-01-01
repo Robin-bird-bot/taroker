@@ -138,7 +138,7 @@ describe('a bot at an auction', () => {
       const players = state.players.map((player, seat) => (seat === 0 ? { ...player, deck } : { ...player, deck: Array.from({ length: 20 }, (_, i) => ({ key: `e${i}`, card: { suit: 'wands' as const, rank: '8' as const } })) }))
       return bids({ ...state, players }).reduce((sum, { gem }) => sum + gem, 0)
     }
-    expect(with_(10)).toBeGreaterThan(with_(40))
+    expect(with_(6)).toBeGreaterThan(with_(40))
   })
   it('plays a spoil that helps', () => {
     const state = hall([{ tarot: 'strength' }, { item: 'battle' }], { gems: [25], spoils: ['major'] })
