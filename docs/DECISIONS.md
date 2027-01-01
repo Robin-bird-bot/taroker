@@ -708,7 +708,12 @@ Easy to change. Say so if you want one of them different.
 | Warot's archetypes | Tactical, Offensive and Defensive stay. Sly, Thrifty and Mystic are new, each with its own habits. A Warlord who collects War items was tried and played like everybody else |
 | Taroker's archetypes | Tactical, Gambler, Steady, Hostile and Builder, as in the brief. Two others were tried and were no better |
 | Tactical the strongest | Does not hold up. In both games all archetypes are within a few points of each other on Hard, and the differences are about as large as luck. Nothing was made weaker just to get Tactical ahead |
+| Values from two tests | What something is worth to a computer player comes from whole games and from the balance test of one round together. Whole games alone were too rough for rare things |
+| Null | Computer players put the Tarot to sleep that matters most in this round, not the one that is worth most in a whole game |
+| Hexed Magician with an empty deck | If Tome of Escape draws the last card after the discard, nothing is asked. Before, the game stopped with an error |
 | Saving gems | Computer players keep gems for the next auction more readily. Players who spent freely won clearly less |
 
 ## Open
 - Needed before star levels are added: Taroker question 7
+- Balance: W1 to W20 and T1 to T11 in `docs/balance/2027-01-01-report.md`. Nothing is changed before Wyatt says yes
+- Warot: should Null also stop Temperance and Judgement after its round? Now it is over by then

@@ -136,7 +136,6 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 4. Phase 9: Shop and progress
 5. Phase 6d: Taroker's star levels, because the shop is where they are unlocked
 6. Phases 11 and 12: the campaigns
-6. Phases 11 and 12: the campaigns
 
 ## Phase 6d: star levels
 - [ ] Star levels 2 and 3, and upgrading
@@ -148,18 +147,19 @@ See `docs/phases/phase-7.md`.
 - [x] Gems, the auction, spoils and packs
 - [x] 27 spells
 - [x] War items: plans, orbs, ten Battlefields, eight banners
-- [ ] Computer players that use all of it
-- [ ] Balance test: win rate of every spell and item, with suggestions for Wyatt. The same tool for Taroker later
+- [x] Computer players that use all of it (done together with phase 7b)
+- [x] Balance test: win rate of every spell and item, with suggestions for Wyatt (`docs/balance/`). The same tool for Taroker
 
 ## Phase 7b: computer players that think
 See `docs/phases/phase-7b.md`.
 - [x] Sanguine only takes, and bites once in each played hand
 - [x] Difficulty and archetype for each computer player, with Random that is revealed at the end
 - [x] "Bad move" for testing
-- [ ] Warot: memory, guesses, planning, deception, by Wyatt's guide
-- [ ] Taroker: better odds and planning
-- [ ] Training, archetypes, reactions
-- [ ] Balance test again, now with every Tarot, perk and Ritual
+- [x] Warot: memory, guesses, planning, deception, by Wyatt's guide
+- [x] Taroker: better odds and planning
+- [x] Training, archetypes, reactions
+- [x] Balance test again, now with every Tarot, perk and Ritual
+- [ ] Wyatt's yes or no to the suggestions W1 to W20 and T1 to T11 (`docs/balance/2027-01-01-report.md`)
 
 ## Phase 8: Full visual design
 - [ ] Final look for tables and preview. Menus, win and loss screens: moved to phase 10b

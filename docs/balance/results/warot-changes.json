@@ -1,0 +1,733 @@
+{
+ "on": "2027-01-01",
+ "note": "Suggested changes, tried in a copy of the game. tarots and wholechg: Lovers 9, Temperance only number cards, Judgement one card, Fool -2 to +4, High Priestess any colour. extra: Lovers 10, Supportive -1, Summon from the discard",
+ "bmiddle2": {
+  "changes": [
+   "item bmiddle strength 2"
+  ],
+  "results": [
+   {
+    "name": "item bmiddle",
+    "n": 595,
+    "round": {
+     "by": 16.38,
+     "give": 1.38
+    },
+    "game": {
+     "by": 13.18,
+     "give": 1.24
+    },
+    "used": 100,
+    "wonWith": 66.25
+   }
+  ]
+ },
+ "bnumbers2": {
+  "changes": [
+   "item bnumbers strength 2"
+  ],
+  "results": [
+   {
+    "name": "item bnumbers",
+    "n": 595,
+    "round": {
+     "by": 12.38,
+     "give": 1.33
+    },
+    "game": {
+     "by": 10.89,
+     "give": 1.22
+    },
+    "used": 100,
+    "wonWith": 62.14
+   }
+  ]
+ },
+ "bavenging2": {
+  "changes": [
+   "item bavenging rounds 2"
+  ],
+  "results": [
+   {
+    "name": "item bavenging",
+    "n": 595,
+    "round": {
+     "by": 20.46,
+     "give": 1.59
+    },
+    "game": {
+     "by": 10.41,
+     "give": 0.93
+    },
+    "used": 100,
+    "wonWith": 70.13
+   }
+  ]
+ },
+ "chaos3": {
+  "changes": [
+   "item chaos most 3"
+  ],
+  "results": [
+   {
+    "name": "item chaos",
+    "n": 592,
+    "round": {
+     "by": 15.2,
+     "give": 2.56
+    },
+    "game": {
+     "by": 4.01,
+     "give": 0.67
+    },
+    "used": 100,
+    "wonWith": 64.86
+   },
+   {
+    "name": "item chaos + item magical own",
+    "n": 592,
+    "round": {
+     "by": 20.52,
+     "give": 2.82
+    },
+    "game": {
+     "by": 5.55,
+     "give": 0.76
+    },
+    "used": 100,
+    "wonWith": 70.19,
+    "extra": {
+     "by": -3.97,
+     "give": 3.72
+    }
+   }
+  ]
+ },
+ "strong": {
+  "changes": [
+   "spell arrows cost a",
+   "spell firebolt damage 3",
+   "spell chaosbolt cost aa",
+   "spell thunderbolt cost ra"
+  ],
+  "results": [
+   {
+    "name": "spell arrows",
+    "n": 595,
+    "round": {
+     "by": 10.63,
+     "give": 1.97
+    },
+    "game": {
+     "by": 2.76,
+     "give": 0.52
+    },
+    "used": 78.99,
+    "wonWith": 63.56
+   },
+   {
+    "name": "spell firebolt",
+    "n": 595,
+    "round": {
+     "by": 9.12,
+     "give": 1.89
+    },
+    "game": {
+     "by": 2.36,
+     "give": 0.48
+    },
+    "used": 72.94,
+    "wonWith": 63.19
+   },
+   {
+    "name": "spell thunderbolt",
+    "n": 595,
+    "round": {
+     "by": 11.05,
+     "give": 1.88
+    },
+    "game": {
+     "by": 2.78,
+     "give": 0.47
+    },
+    "used": 71.93,
+    "wonWith": 67
+   },
+   {
+    "name": "spell chaosbolt",
+    "n": 595,
+    "round": {
+     "by": 10.34,
+     "give": 2.05
+    },
+    "game": {
+     "by": 2.48,
+     "give": 0.45
+    },
+    "used": 74.29,
+    "wonWith": 58.26
+   }
+  ]
+ },
+ "fields": {
+  "changes": [
+   "item icy chance 0.35",
+   "item fiery chance 0.3"
+  ],
+  "results": [
+   {
+    "name": "item fiery own",
+    "n": 593,
+    "round": {
+     "by": 2.28,
+     "give": 1.87
+    },
+    "game": {
+     "by": 0.52,
+     "give": 0.39
+    },
+    "used": 100,
+    "wonWith": 51.77
+   },
+   {
+    "name": "item fiery rival",
+    "n": 593,
+    "round": {
+     "by": -1.6,
+     "give": 1.84
+    },
+    "game": {
+     "by": -0.42,
+     "give": 0.38
+    },
+    "used": 100,
+    "wonWith": 47.89
+   },
+   {
+    "name": "item icy own",
+    "n": 593,
+    "round": {
+     "by": 2.36,
+     "give": 1.94
+    },
+    "game": {
+     "by": 0.36,
+     "give": 0.49
+    },
+    "used": 100,
+    "wonWith": 51.85
+   },
+   {
+    "name": "item icy rival",
+    "n": 593,
+    "round": {
+     "by": -1.85,
+     "give": 1.93
+    },
+    "game": {
+     "by": -0.28,
+     "give": 0.49
+    },
+    "used": 100,
+    "wonWith": 47.64
+   },
+   {
+    "name": "item fiery rival + spell arrows",
+    "n": 593,
+    "round": {
+     "by": 13.2,
+     "give": 2.19
+    },
+    "game": {
+     "by": 3.49,
+     "give": 0.54
+    },
+    "used": 90.3,
+    "wonWith": 64.52,
+    "extra": {
+     "by": 1.14,
+     "give": 2.78
+    }
+   },
+   {
+    "name": "item icy rival + spell iceblock",
+    "n": 593,
+    "round": {
+     "by": -1.22,
+     "give": 2.03
+    },
+    "game": {
+     "by": -0.17,
+     "give": 0.51
+    },
+    "used": 40.81,
+    "wonWith": 36.36,
+    "extra": {
+     "by": -1.73,
+     "give": 2.44
+    }
+   }
+  ]
+ },
+ "tarots": {
+  "changes": [],
+  "results": [
+   {
+    "name": "tarot fool",
+    "n": 585,
+    "round": {
+     "by": 2.99,
+     "give": 2.14
+    },
+    "game": {
+     "by": 0.7,
+     "give": 0.48
+    },
+    "used": 100,
+    "wonWith": 52.91
+   },
+   {
+    "name": "tarot high-priestess",
+    "n": 586,
+    "round": {
+     "by": 1.75,
+     "give": 1.51
+    },
+    "game": {
+     "by": 0.57,
+     "give": 0.33
+    },
+    "used": 100,
+    "wonWith": 51.58
+   },
+   {
+    "name": "tarot lovers",
+    "n": 393,
+    "round": {
+     "by": 1.53,
+     "give": 2.11
+    },
+    "game": {
+     "by": 0.44,
+     "give": 0.48
+    },
+    "used": 100,
+    "wonWith": 51.4
+   },
+   {
+    "name": "tarot temperance",
+    "n": 391,
+    "round": {
+     "by": 0.83,
+     "give": 1.26
+    },
+    "game": {
+     "by": 0.16,
+     "give": 0.45
+    },
+    "used": 100,
+    "wonWith": 50.58
+   },
+   {
+    "name": "tarot judgement",
+    "n": 418,
+    "round": {
+     "by": 0.36,
+     "give": 1.02
+    },
+    "game": {
+     "by": 0.24,
+     "give": 0.38
+    },
+    "used": 100,
+    "wonWith": 50.24
+   }
+  ]
+ },
+ "scavenge": {
+  "changes": [],
+  "results": [
+   {
+    "name": "item scavenge",
+    "n": 238,
+    "round": {
+     "by": 0,
+     "give": 0.58
+    },
+    "game": {
+     "by": 2.28,
+     "give": 0.36
+    },
+    "used": 100,
+    "wonWith": 49.16
+   }
+  ]
+ },
+ "weak": {
+  "changes": [
+   "spell summon cost b",
+   "spell teleport cost b",
+   "spell smokescreen cost ",
+   "spell holybolt cost b",
+   "spell ward shield 8",
+   "spell mindcontrol cost aa",
+   "spell windbolt cost aa",
+   "spell windstorm cost ww",
+   "spell icebolt cost b"
+  ],
+  "results": [
+   {
+    "name": "spell summon",
+    "n": 500,
+    "round": {
+     "by": 0.95,
+     "give": 1.43
+    },
+    "game": {
+     "by": 0.08,
+     "give": 0.31
+    },
+    "used": 3.5,
+    "wonWith": 68.57
+   },
+   {
+    "name": "spell teleport",
+    "n": 500,
+    "round": {
+     "by": -0.1,
+     "give": 2.02
+    },
+    "game": {
+     "by": 0.4,
+     "give": 0.5
+    },
+    "used": 83.8,
+    "wonWith": 47.85
+   },
+   {
+    "name": "spell smokescreen",
+    "n": 500,
+    "round": {
+     "by": 0.95,
+     "give": 1.37
+    },
+    "game": {
+     "by": 0.21,
+     "give": 0.3
+    },
+    "used": 0.6,
+    "wonWith": 66.67
+   },
+   {
+    "name": "spell icebolt",
+    "n": 500,
+    "round": {
+     "by": 4.05,
+     "give": 1.98
+    },
+    "game": {
+     "by": 0.92,
+     "give": 0.46
+    },
+    "used": 62.7,
+    "wonWith": 46.65
+   },
+   {
+    "name": "spell windbolt",
+    "n": 500,
+    "round": {
+     "by": 15.65,
+     "give": 2.35
+    },
+    "game": {
+     "by": 3.82,
+     "give": 0.58
+    },
+    "used": 67.2,
+    "wonWith": 67.49
+   },
+   {
+    "name": "spell windstorm",
+    "n": 500,
+    "round": {
+     "by": 3.3,
+     "give": 1.61
+    },
+    "game": {
+     "by": 0.69,
+     "give": 0.34
+    },
+    "used": 7.6,
+    "wonWith": 63.16
+   },
+   {
+    "name": "spell holybolt",
+    "n": 500,
+    "round": {
+     "by": 2,
+     "give": 1.46
+    },
+    "game": {
+     "by": 0.5,
+     "give": 0.34
+    },
+    "used": 17.2,
+    "wonWith": 71.22
+   },
+   {
+    "name": "spell ward",
+    "n": 500,
+    "round": {
+     "by": 1.85,
+     "give": 1.56
+    },
+    "game": {
+     "by": 0.5,
+     "give": 0.33
+    },
+    "used": 42,
+    "wonWith": 62.02
+   },
+   {
+    "name": "spell mindcontrol",
+    "n": 500,
+    "round": {
+     "by": 16.3,
+     "give": 2.16
+    },
+    "game": {
+     "by": 4.53,
+     "give": 0.51
+    },
+    "used": 78.6,
+    "wonWith": 64.38
+   },
+   {
+    "name": "spell mindcontrol + spell enrage",
+    "n": 500,
+    "round": {
+     "by": 17.4,
+     "give": 2.33
+    },
+    "game": {
+     "by": 4.63,
+     "give": 0.53
+    },
+    "used": 21.5,
+    "wonWith": 77.67,
+    "extra": {
+     "by": -3.65,
+     "give": 2.52
+    }
+   },
+   {
+    "name": "spell windbolt + spell windstorm",
+    "n": 500,
+    "round": {
+     "by": 13.75,
+     "give": 2.31
+    },
+    "game": {
+     "by": 3.25,
+     "give": 0.57
+    },
+    "used": 1.6,
+    "wonWith": 50,
+    "extra": {
+     "by": -5.2,
+     "give": 2.48
+    }
+   }
+  ]
+ },
+ "extra": {
+  "changes": [
+   "item necrosis cards 2",
+   "spell mindcontrol cost aaa",
+   "spell windbolt cost aaa",
+   "spell smokescreen cost "
+  ],
+  "results": [
+   {
+    "name": "spell summon",
+    "n": 414,
+    "round": {
+     "by": 4.11,
+     "give": 2.03
+    },
+    "game": {
+     "by": 1.24,
+     "give": 0.38
+    },
+    "used": 56.4,
+    "wonWith": 61.88
+   },
+   {
+    "name": "spell windbolt",
+    "n": 414,
+    "round": {
+     "by": 14.25,
+     "give": 2.4
+    },
+    "game": {
+     "by": 3.13,
+     "give": 0.53
+    },
+    "used": 51.45,
+    "wonWith": 69.95
+   },
+   {
+    "name": "spell mindcontrol",
+    "n": 414,
+    "round": {
+     "by": 11.35,
+     "give": 2.15
+    },
+    "game": {
+     "by": 2.81,
+     "give": 0.44
+    },
+    "used": 59.9,
+    "wonWith": 61.09
+   },
+   {
+    "name": "item necrosis",
+    "n": 414,
+    "round": {
+     "by": -2.29,
+     "give": 2.14
+    },
+    "game": {
+     "by": 3.48,
+     "give": 0.46
+    },
+    "used": 100,
+    "wonWith": 47.34
+   },
+   {
+    "name": "tarot lovers",
+    "n": 279,
+    "round": {
+     "by": 5.29,
+     "give": 2.86
+    },
+    "game": {
+     "by": 1.42,
+     "give": 0.76
+    },
+    "used": 100,
+    "wonWith": 55.11
+   },
+   {
+    "name": "perk supportive",
+    "n": 357,
+    "round": {
+     "by": 1.75,
+     "give": 3.29
+    },
+    "game": {
+     "by": 0.72,
+     "give": 0.83
+    },
+    "used": 100,
+    "wonWith": 48.04
+   },
+   {
+    "name": "spell mindcontrol + spell enrage",
+    "n": 414,
+    "round": {
+     "by": 13.77,
+     "give": 2.49
+    },
+    "game": {
+     "by": 3.07,
+     "give": 0.52
+    },
+    "used": 23.31,
+    "wonWith": 77.72,
+    "extra": {
+     "by": -4.35,
+     "give": 2.81
+    }
+   },
+   {
+    "name": "spell windbolt + spell windstorm",
+    "n": 414,
+    "round": {
+     "by": 11.96,
+     "give": 2.48
+    },
+    "game": {
+     "by": 2.56,
+     "give": 0.55
+    },
+    "used": 0.36,
+    "wonWith": 100,
+    "extra": {
+     "by": -4.47,
+     "give": 2.37
+    }
+   }
+  ]
+ },
+ "wholechg": {
+  "changes": [],
+  "results": [
+   {
+    "name": "tarot fool",
+    "n": 433,
+    "round": null,
+    "game": {
+     "by": 5.02,
+     "give": 2.51
+    },
+    "used": 100,
+    "wonWith": null
+   },
+   {
+    "name": "tarot high-priestess",
+    "n": 434,
+    "round": null,
+    "game": {
+     "by": 3.46,
+     "give": 2.5
+    },
+    "used": 100,
+    "wonWith": null
+   },
+   {
+    "name": "tarot lovers",
+    "n": 293,
+    "round": null,
+    "game": {
+     "by": 4.95,
+     "give": 3.21
+    },
+    "used": 100,
+    "wonWith": null
+   },
+   {
+    "name": "tarot temperance",
+    "n": 283,
+    "round": null,
+    "game": {
+     "by": 8.66,
+     "give": 3.23
+    },
+    "used": 100,
+    "wonWith": null
+   },
+   {
+    "name": "tarot judgement",
+    "n": 311,
+    "round": null,
+    "game": {
+     "by": 6.27,
+     "give": 2.95
+    },
+    "used": 100,
+    "wonWith": null
+   }
+  ]
+ }
+}

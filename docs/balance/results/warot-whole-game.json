@@ -1,0 +1,292 @@
+{
+ "on": "2027-01-01",
+ "note": "Packs and some Tarots, played to the end of the game",
+ "results": [
+  {
+   "name": "pack recruits",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 9.85,
+    "give": 3.19
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack royals",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 12.21,
+    "give": 3.15
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack veterans",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 8.59,
+    "give": 3.1
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack militia",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 4.8,
+    "give": 3.06
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack champions",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 10.19,
+    "give": 2.78
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack red",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 9.18,
+    "give": 3.24
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack black",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 6.4,
+    "give": 3.27
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack sorcery",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 5.56,
+    "give": 2.93
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack archmage",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 2.78,
+    "give": 3.04
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack arsenal",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 5.39,
+    "give": 3
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack grove",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 0.42,
+    "give": 2.96
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack embers",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 4.04,
+    "give": 2.56
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack frost",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 1.01,
+    "give": 2.84
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack thunder",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 2.19,
+    "give": 2.77
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack zephyr",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 2.95,
+    "give": 2.79
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack arcane",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 4.97,
+    "give": 2.87
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack blessings",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 0.42,
+    "give": 2.94
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack mayhem",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 4.46,
+    "give": 3.05
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack training",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 0.34,
+    "give": 2.79
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "pack destiny",
+   "n": 297,
+   "round": null,
+   "game": {
+    "by": 8.5,
+    "give": 3.22
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot fool",
+   "n": 678,
+   "round": null,
+   "game": {
+    "by": -2.03,
+    "give": 2.02
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot high-priestess",
+   "n": 685,
+   "round": null,
+   "game": {
+    "by": 2.12,
+    "give": 1.86
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot lovers",
+   "n": 461,
+   "round": null,
+   "game": {
+    "by": 14.32,
+    "give": 2.49
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot temperance",
+   "n": 463,
+   "round": null,
+   "game": {
+    "by": 14.58,
+    "give": 2.48
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot star",
+   "n": 681,
+   "round": null,
+   "game": {
+    "by": 1.25,
+    "give": 1.88
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "tarot judgement",
+   "n": 485,
+   "round": null,
+   "game": {
+    "by": 12.22,
+    "give": 2.28
+   },
+   "used": 100,
+   "wonWith": null
+  }
+ ]
+}

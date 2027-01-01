@@ -1,0 +1,2189 @@
+{
+ "on": "2027-01-01",
+ "note": "Each thing for one round, banners for three, against the same round without it",
+ "results": [
+  {
+   "name": "spell arrow",
+   "n": 702,
+   "round": {
+    "by": 4.27,
+    "give": 1.7
+   },
+   "game": {
+    "by": 1.12,
+    "give": 0.42
+   },
+   "used": 79.2,
+   "wonWith": 57.46
+  },
+  {
+   "name": "spell arrows",
+   "n": 702,
+   "round": {
+    "by": 12.61,
+    "give": 1.87
+   },
+   "game": {
+    "by": 3.35,
+    "give": 0.46
+   },
+   "used": 89.53,
+   "wonWith": 63.8
+  },
+  {
+   "name": "spell catapult",
+   "n": 702,
+   "round": {
+    "by": 8.51,
+    "give": 1.81
+   },
+   "game": {
+    "by": 2.03,
+    "give": 0.43
+   },
+   "used": 88.96,
+   "wonWith": 58.97
+  },
+  {
+   "name": "spell summon",
+   "n": 702,
+   "round": {
+    "by": 1.03,
+    "give": 1.2
+   },
+   "game": {
+    "by": 0.21,
+    "give": 0.24
+   },
+   "used": 3.42,
+   "wonWith": 76.04
+  },
+  {
+   "name": "spell teleport",
+   "n": 702,
+   "round": {
+    "by": 1.96,
+    "give": 1.58
+   },
+   "game": {
+    "by": 0.63,
+    "give": 0.32
+   },
+   "used": 54.49,
+   "wonWith": 46.86
+  },
+  {
+   "name": "spell ambush",
+   "n": 702,
+   "round": {
+    "by": 3.42,
+    "give": 1.44
+   },
+   "game": {
+    "by": 0.69,
+    "give": 0.3
+   },
+   "used": 29.77,
+   "wonWith": 68.54
+  },
+  {
+   "name": "spell firebolt",
+   "n": 702,
+   "round": {
+    "by": 11.11,
+    "give": 1.82
+   },
+   "game": {
+    "by": 2.75,
+    "give": 0.43
+   },
+   "used": 78.42,
+   "wonWith": 65.03
+  },
+  {
+   "name": "spell enrage",
+   "n": 702,
+   "round": {
+    "by": 4.74,
+    "give": 1.72
+   },
+   "game": {
+    "by": 1.13,
+    "give": 0.37
+   },
+   "used": 64.39,
+   "wonWith": 69.52
+  },
+  {
+   "name": "spell smokescreen",
+   "n": 702,
+   "round": {
+    "by": 1.28,
+    "give": 1.17
+   },
+   "game": {
+    "by": 0.28,
+    "give": 0.24
+   },
+   "used": 1.57,
+   "wonWith": 95.45
+  },
+  {
+   "name": "spell icebolt",
+   "n": 702,
+   "round": {
+    "by": 3.31,
+    "give": 1.48
+   },
+   "game": {
+    "by": 0.94,
+    "give": 0.33
+   },
+   "used": 39.32,
+   "wonWith": 38.59
+  },
+  {
+   "name": "spell iceblock",
+   "n": 702,
+   "round": {
+    "by": 2.14,
+    "give": 1.47
+   },
+   "game": {
+    "by": 0.57,
+    "give": 0.34
+   },
+   "used": 44.66,
+   "wonWith": 35.57
+  },
+  {
+   "name": "spell icetrap",
+   "n": 702,
+   "round": {
+    "by": 5.95,
+    "give": 1.61
+   },
+   "game": {
+    "by": 1.29,
+    "give": 0.35
+   },
+   "used": 37.68,
+   "wonWith": 43.48
+  },
+  {
+   "name": "spell thunderbolt",
+   "n": 702,
+   "round": {
+    "by": 11.04,
+    "give": 1.75
+   },
+   "game": {
+    "by": 2.61,
+    "give": 0.4
+   },
+   "used": 69.87,
+   "wonWith": 66.26
+  },
+  {
+   "name": "spell charge",
+   "n": 702,
+   "round": {
+    "by": 1.85,
+    "give": 1.3
+   },
+   "game": {
+    "by": 0.41,
+    "give": 0.26
+   },
+   "used": 15.88,
+   "wonWith": 76.46
+  },
+  {
+   "name": "spell thunderstorm",
+   "n": 702,
+   "round": {
+    "by": 3.88,
+    "give": 1.35
+   },
+   "game": {
+    "by": 0.81,
+    "give": 0.29
+   },
+   "used": 26.5,
+   "wonWith": 58.33
+  },
+  {
+   "name": "spell gale",
+   "n": 702,
+   "round": {
+    "by": 5.02,
+    "give": 1.53
+   },
+   "game": {
+    "by": 0.98,
+    "give": 0.33
+   },
+   "used": 17.31,
+   "wonWith": 55.97
+  },
+  {
+   "name": "spell windbolt",
+   "n": 702,
+   "round": {
+    "by": 6.27,
+    "give": 1.53
+   },
+   "game": {
+    "by": 1.2,
+    "give": 0.33
+   },
+   "used": 14.32,
+   "wonWith": 75.12
+  },
+  {
+   "name": "spell windstorm",
+   "n": 702,
+   "round": {
+    "by": 2.67,
+    "give": 1.26
+   },
+   "game": {
+    "by": 0.53,
+    "give": 0.26
+   },
+   "used": 4.63,
+   "wonWith": 66.92
+  },
+  {
+   "name": "spell polymorph",
+   "n": 702,
+   "round": {
+    "by": 9.83,
+    "give": 1.7
+   },
+   "game": {
+    "by": 2.39,
+    "give": 0.37
+   },
+   "used": 70.51,
+   "wonWith": 56.06
+  },
+  {
+   "name": "spell manabolt",
+   "n": 702,
+   "round": {
+    "by": 8.55,
+    "give": 1.82
+   },
+   "game": {
+    "by": 2.17,
+    "give": 0.43
+   },
+   "used": 81.98,
+   "wonWith": 60.64
+  },
+  {
+   "name": "spell manaburn",
+   "n": 702,
+   "round": {
+    "by": 8.05,
+    "give": 1.65
+   },
+   "game": {
+    "by": 1.96,
+    "give": 0.38
+   },
+   "used": 70.8,
+   "wonWith": 62.27
+  },
+  {
+   "name": "spell holylight",
+   "n": 702,
+   "round": {
+    "by": 3.17,
+    "give": 1.38
+   },
+   "game": {
+    "by": 0.72,
+    "give": 0.3
+   },
+   "used": 18.16,
+   "wonWith": 65.88
+  },
+  {
+   "name": "spell holybolt",
+   "n": 702,
+   "round": {
+    "by": 1.39,
+    "give": 1.22
+   },
+   "game": {
+    "by": 0.27,
+    "give": 0.25
+   },
+   "used": 8.83,
+   "wonWith": 73.79
+  },
+  {
+   "name": "spell ward",
+   "n": 702,
+   "round": {
+    "by": 2.46,
+    "give": 1.34
+   },
+   "game": {
+    "by": 0.61,
+    "give": 0.3
+   },
+   "used": 48.65,
+   "wonWith": 55.27
+  },
+  {
+   "name": "spell chaosbolt",
+   "n": 702,
+   "round": {
+    "by": 11.79,
+    "give": 1.98
+   },
+   "game": {
+    "by": 2.91,
+    "give": 0.47
+   },
+   "used": 85.68,
+   "wonWith": 59.48
+  },
+  {
+   "name": "spell mindcontrol",
+   "n": 702,
+   "round": {
+    "by": 5.45,
+    "give": 1.48
+   },
+   "game": {
+    "by": 1.24,
+    "give": 0.31
+   },
+   "used": 27.49,
+   "wonWith": 56.22
+  },
+  {
+   "name": "spell warp",
+   "n": 702,
+   "round": {
+    "by": 7.41,
+    "give": 1.91
+   },
+   "game": {
+    "by": 1.41,
+    "give": 0.43
+   },
+   "used": 52.21,
+   "wonWith": 58.8
+  },
+  {
+   "name": "item scavenge",
+   "n": 249,
+   "round": {
+    "by": 0,
+    "give": 0
+   },
+   "game": {
+    "by": -0.02,
+    "give": 0.06
+   },
+   "used": 100,
+   "wonWith": 49.2
+  },
+  {
+   "name": "item dimensions",
+   "n": 678,
+   "round": {
+    "by": -1.29,
+    "give": 0.99
+   },
+   "game": {
+    "by": 3.56,
+    "give": 0.2
+   },
+   "used": 100,
+   "wonWith": 48.05
+  },
+  {
+   "name": "item morphing",
+   "n": 702,
+   "round": {
+    "by": 3.67,
+    "give": 1.59
+   },
+   "game": {
+    "by": 0.79,
+    "give": 0.4
+   },
+   "used": 100,
+   "wonWith": 53.03
+  },
+  {
+   "name": "item necrosis",
+   "n": 702,
+   "round": {
+    "by": -2.42,
+    "give": 1.74
+   },
+   "game": {
+    "by": 4.66,
+    "give": 0.38
+   },
+   "used": 100,
+   "wonWith": 46.94
+  },
+  {
+   "name": "item battle",
+   "n": 702,
+   "round": {
+    "by": 1.21,
+    "give": 1.86
+   },
+   "game": {
+    "by": 0.2,
+    "give": 0.42
+   },
+   "used": 100,
+   "wonWith": 50.57
+  },
+  {
+   "name": "item tactics",
+   "n": 702,
+   "round": {
+    "by": 13.96,
+    "give": 1.96
+   },
+   "game": {
+    "by": 0.57,
+    "give": 0.61
+   },
+   "used": 100,
+   "wonWith": 63.32
+  },
+  {
+   "name": "item aroma",
+   "n": 333,
+   "round": {
+    "by": -0.15,
+    "give": 0.88
+   },
+   "game": {
+    "by": 0.02,
+    "give": 0.21
+   },
+   "used": 100,
+   "wonWith": 49.25
+  },
+  {
+   "name": "item null",
+   "n": 702,
+   "round": {
+    "by": 7.37,
+    "give": 1.86
+   },
+   "game": {
+    "by": 1.63,
+    "give": 0.46
+   },
+   "used": 100,
+   "wonWith": 56.73
+  },
+  {
+   "name": "item rejuvenation",
+   "n": 702,
+   "round": {
+    "by": 15.49,
+    "give": 1.97
+   },
+   "game": {
+    "by": 3.97,
+    "give": 0.49
+   },
+   "used": 100,
+   "wonWith": 64.85
+  },
+  {
+   "name": "item corruption",
+   "n": 702,
+   "round": {
+    "by": 4.7,
+    "give": 1.89
+   },
+   "game": {
+    "by": 1.18,
+    "give": 0.48
+   },
+   "used": 100,
+   "wonWith": 54.06
+  },
+  {
+   "name": "item revelation",
+   "n": 702,
+   "round": {
+    "by": 1,
+    "give": 1.53
+   },
+   "game": {
+    "by": 0.28,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 50.36
+  },
+  {
+   "name": "item chaos",
+   "n": 702,
+   "round": {
+    "by": 23.54,
+    "give": 2.38
+   },
+   "game": {
+    "by": 6.15,
+    "give": 0.61
+   },
+   "used": 100,
+   "wonWith": 72.9
+  },
+  {
+   "name": "item storm own",
+   "n": 702,
+   "round": {
+    "by": 4.77,
+    "give": 1.75
+   },
+   "game": {
+    "by": 1.22,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 54.13
+  },
+  {
+   "name": "item storm rival",
+   "n": 702,
+   "round": {
+    "by": -3.92,
+    "give": 1.76
+   },
+   "game": {
+    "by": -1.08,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 45.44
+  },
+  {
+   "name": "item magical own",
+   "n": 702,
+   "round": {
+    "by": 10.26,
+    "give": 2.63
+   },
+   "game": {
+    "by": 2.93,
+    "give": 0.68
+   },
+   "used": 100,
+   "wonWith": 59.62
+  },
+  {
+   "name": "item magical rival",
+   "n": 702,
+   "round": {
+    "by": -9.05,
+    "give": 2.6
+   },
+   "game": {
+    "by": -2.73,
+    "give": 0.68
+   },
+   "used": 100,
+   "wonWith": 40.31
+  },
+  {
+   "name": "item fiery own",
+   "n": 702,
+   "round": {
+    "by": 1.64,
+    "give": 1.51
+   },
+   "game": {
+    "by": 0.41,
+    "give": 0.32
+   },
+   "used": 100,
+   "wonWith": 51
+  },
+  {
+   "name": "item fiery rival",
+   "n": 702,
+   "round": {
+    "by": -0.71,
+    "give": 1.49
+   },
+   "game": {
+    "by": -0.23,
+    "give": 0.3
+   },
+   "used": 100,
+   "wonWith": 48.65
+  },
+  {
+   "name": "item icy own",
+   "n": 702,
+   "round": {
+    "by": 2.71,
+    "give": 1.69
+   },
+   "game": {
+    "by": 0.5,
+    "give": 0.37
+   },
+   "used": 100,
+   "wonWith": 52.07
+  },
+  {
+   "name": "item icy rival",
+   "n": 702,
+   "round": {
+    "by": -1.85,
+    "give": 1.65
+   },
+   "game": {
+    "by": -0.36,
+    "give": 0.36
+   },
+   "used": 100,
+   "wonWith": 47.51
+  },
+  {
+   "name": "item grassy own",
+   "n": 702,
+   "round": {
+    "by": -5.84,
+    "give": 2
+   },
+   "game": {
+    "by": -1.24,
+    "give": 0.47
+   },
+   "used": 100,
+   "wonWith": 43.52
+  },
+  {
+   "name": "item grassy rival",
+   "n": 702,
+   "round": {
+    "by": 6.66,
+    "give": 2.07
+   },
+   "game": {
+    "by": 1.41,
+    "give": 0.49
+   },
+   "used": 100,
+   "wonWith": 56.02
+  },
+  {
+   "name": "item holy",
+   "n": 249,
+   "round": {
+    "by": 0.6,
+    "give": 0.68
+   },
+   "game": {
+    "by": 0.13,
+    "give": 0.16
+   },
+   "used": 100,
+   "wonWith": 49.8
+  },
+  {
+   "name": "item smoky own",
+   "n": 702,
+   "round": {
+    "by": -1.35,
+    "give": 1.9
+   },
+   "game": {
+    "by": -0.49,
+    "give": 0.46
+   },
+   "used": 100,
+   "wonWith": 48.01
+  },
+  {
+   "name": "item smoky rival",
+   "n": 702,
+   "round": {
+    "by": 2.42,
+    "give": 1.88
+   },
+   "game": {
+    "by": 0.68,
+    "give": 0.45
+   },
+   "used": 100,
+   "wonWith": 51.78
+  },
+  {
+   "name": "item void own",
+   "n": 702,
+   "round": {
+    "by": 2.78,
+    "give": 2.32
+   },
+   "game": {
+    "by": 0.25,
+    "give": 0.57
+   },
+   "used": 100,
+   "wonWith": 52.14
+  },
+  {
+   "name": "item void rival",
+   "n": 702,
+   "round": {
+    "by": -1.5,
+    "give": 2.27
+   },
+   "game": {
+    "by": 0.01,
+    "give": 0.55
+   },
+   "used": 100,
+   "wonWith": 47.86
+  },
+  {
+   "name": "item golden",
+   "n": 309,
+   "round": null,
+   "game": {
+    "by": -0.16,
+    "give": 1.23
+   },
+   "used": 100,
+   "wonWith": null
+  },
+  {
+   "name": "item windy own",
+   "n": 702,
+   "round": {
+    "by": 1.92,
+    "give": 1.78
+   },
+   "game": {
+    "by": -0.2,
+    "give": 0.41
+   },
+   "used": 100,
+   "wonWith": 51.28
+  },
+  {
+   "name": "item windy rival",
+   "n": 702,
+   "round": {
+    "by": -0.93,
+    "give": 1.78
+   },
+   "game": {
+    "by": 0.39,
+    "give": 0.4
+   },
+   "used": 100,
+   "wonWith": 48.43
+  },
+  {
+   "name": "item bswords",
+   "n": 702,
+   "round": {
+    "by": 10.9,
+    "give": 1.13
+   },
+   "game": {
+    "by": 8.86,
+    "give": 1.05
+   },
+   "used": 100,
+   "wonWith": 60.66
+  },
+  {
+   "name": "item bcups",
+   "n": 702,
+   "round": {
+    "by": 9.12,
+    "give": 1.18
+   },
+   "game": {
+    "by": 7.61,
+    "give": 1.06
+   },
+   "used": 100,
+   "wonWith": 58.89
+  },
+  {
+   "name": "item bwands",
+   "n": 702,
+   "round": {
+    "by": 10.46,
+    "give": 1.18
+   },
+   "game": {
+    "by": 8.81,
+    "give": 1.04
+   },
+   "used": 100,
+   "wonWith": 60.22
+  },
+  {
+   "name": "item bpentagrams",
+   "n": 702,
+   "round": {
+    "by": 11.26,
+    "give": 1.22
+   },
+   "game": {
+    "by": 8.96,
+    "give": 1.12
+   },
+   "used": 100,
+   "wonWith": 61.02
+  },
+  {
+   "name": "item bnumbers",
+   "n": 702,
+   "round": {
+    "by": 23.97,
+    "give": 1.27
+   },
+   "game": {
+    "by": 20.36,
+    "give": 1.2
+   },
+   "used": 100,
+   "wonWith": 73.73
+  },
+  {
+   "name": "item bmiddle",
+   "n": 702,
+   "round": {
+    "by": 25.47,
+    "give": 1.21
+   },
+   "game": {
+    "by": 19.95,
+    "give": 1.15
+   },
+   "used": 100,
+   "wonWith": 75.23
+  },
+  {
+   "name": "item binspiring",
+   "n": 702,
+   "round": {
+    "by": 11.56,
+    "give": 1.19
+   },
+   "game": {
+    "by": 9.51,
+    "give": 1.11
+   },
+   "used": 100,
+   "wonWith": 61.32
+  },
+  {
+   "name": "item bavenging",
+   "n": 702,
+   "round": {
+    "by": 19.79,
+    "give": 1.33
+   },
+   "game": {
+    "by": 15.87,
+    "give": 1.2
+   },
+   "used": 100,
+   "wonWith": 69.55
+  },
+  {
+   "name": "tarot fool",
+   "n": 585,
+   "round": {
+    "by": -2.61,
+    "give": 2.03
+   },
+   "game": {
+    "by": -0.69,
+    "give": 0.49
+   },
+   "used": 100,
+   "wonWith": 46.88
+  },
+  {
+   "name": "tarot magician",
+   "n": 569,
+   "round": {
+    "by": 2.28,
+    "give": 1.41
+   },
+   "game": {
+    "by": 0.55,
+    "give": 0.33
+   },
+   "used": 100,
+   "wonWith": 51.85
+  },
+  {
+   "name": "tarot high-priestess",
+   "n": 590,
+   "round": {
+    "by": 1.23,
+    "give": 1.4
+   },
+   "game": {
+    "by": 0.38,
+    "give": 0.33
+   },
+   "used": 100,
+   "wonWith": 50.72
+  },
+  {
+   "name": "tarot empress",
+   "n": 493,
+   "round": {
+    "by": 3.85,
+    "give": 2.46
+   },
+   "game": {
+    "by": 0.99,
+    "give": 0.57
+   },
+   "used": 100,
+   "wonWith": 53.45
+  },
+  {
+   "name": "tarot emperor",
+   "n": 477,
+   "round": {
+    "by": -3.93,
+    "give": 2.47
+   },
+   "game": {
+    "by": -1.01,
+    "give": 0.57
+   },
+   "used": 100,
+   "wonWith": 45.55
+  },
+  {
+   "name": "tarot lovers",
+   "n": 393,
+   "round": {
+    "by": 10.11,
+    "give": 2.45
+   },
+   "game": {
+    "by": 2.6,
+    "give": 0.62
+   },
+   "used": 100,
+   "wonWith": 59.61
+  },
+  {
+   "name": "tarot chariot",
+   "n": 537,
+   "round": {
+    "by": 2.84,
+    "give": 1.79
+   },
+   "game": {
+    "by": 0.79,
+    "give": 0.41
+   },
+   "used": 100,
+   "wonWith": 52.28
+  },
+  {
+   "name": "tarot strength",
+   "n": 466,
+   "round": {
+    "by": 6.12,
+    "give": 2.08
+   },
+   "game": {
+    "by": 1.57,
+    "give": 0.56
+   },
+   "used": 100,
+   "wonWith": 55.58
+  },
+  {
+   "name": "tarot hermit",
+   "n": 508,
+   "round": {
+    "by": 3.15,
+    "give": 1.66
+   },
+   "game": {
+    "by": 0.8,
+    "give": 0.38
+   },
+   "used": 100,
+   "wonWith": 52.56
+  },
+  {
+   "name": "tarot justice",
+   "n": 536,
+   "round": {
+    "by": 2.29,
+    "give": 1.26
+   },
+   "game": {
+    "by": 0.71,
+    "give": 0.29
+   },
+   "used": 100,
+   "wonWith": 51.91
+  },
+  {
+   "name": "tarot hanged-man",
+   "n": 592,
+   "round": {
+    "by": 0.46,
+    "give": 1.12
+   },
+   "game": {
+    "by": 0.18,
+    "give": 0.24
+   },
+   "used": 100,
+   "wonWith": 49.96
+  },
+  {
+   "name": "tarot death",
+   "n": 568,
+   "round": {
+    "by": 1.54,
+    "give": 1.24
+   },
+   "game": {
+    "by": 0.5,
+    "give": 0.26
+   },
+   "used": 100,
+   "wonWith": 51.01
+  },
+  {
+   "name": "tarot devil",
+   "n": 251,
+   "round": {
+    "by": -0.2,
+    "give": 0.68
+   },
+   "game": {
+    "by": 0.04,
+    "give": 0.16
+   },
+   "used": 100,
+   "wonWith": 49
+  },
+  {
+   "name": "tarot tower",
+   "n": 438,
+   "round": {
+    "by": 5.76,
+    "give": 2.46
+   },
+   "game": {
+    "by": 1.58,
+    "give": 0.58
+   },
+   "used": 100,
+   "wonWith": 55.31
+  },
+  {
+   "name": "tarot star",
+   "n": 541,
+   "round": {
+    "by": 0.97,
+    "give": 0.96
+   },
+   "game": {
+    "by": 0.24,
+    "give": 0.26
+   },
+   "used": 100,
+   "wonWith": 50.42
+  },
+  {
+   "name": "tarot moon",
+   "n": 489,
+   "round": {
+    "by": 2.3,
+    "give": 1.94
+   },
+   "game": {
+    "by": 0.62,
+    "give": 0.48
+   },
+   "used": 100,
+   "wonWith": 51.69
+  },
+  {
+   "name": "tarot sun",
+   "n": 462,
+   "round": {
+    "by": 6.11,
+    "give": 2.34
+   },
+   "game": {
+    "by": 1.46,
+    "give": 0.58
+   },
+   "used": 100,
+   "wonWith": 55.68
+  },
+  {
+   "name": "tarot world",
+   "n": 573,
+   "round": {
+    "by": 0.74,
+    "give": 1.97
+   },
+   "game": {
+    "by": 0.15,
+    "give": 0.46
+   },
+   "used": 100,
+   "wonWith": 50.22
+  },
+  {
+   "name": "tarot hierophant",
+   "n": 546,
+   "round": {
+    "by": 3.07,
+    "give": 1.33
+   },
+   "game": {
+    "by": 0.81,
+    "give": 0.31
+   },
+   "used": 100,
+   "wonWith": 52.52
+  },
+  {
+   "name": "tarot wheel-of-fortune",
+   "n": 436,
+   "round": {
+    "by": 0.57,
+    "give": 0.93
+   },
+   "game": {
+    "by": 0.21,
+    "give": 0.26
+   },
+   "used": 100,
+   "wonWith": 49.89
+  },
+  {
+   "name": "perk shrug-off",
+   "n": 345,
+   "round": {
+    "by": 0.14,
+    "give": 0.85
+   },
+   "game": {
+    "by": -0.02,
+    "give": 0.27
+   },
+   "used": 100,
+   "wonWith": 49.57
+  },
+  {
+   "name": "tarot hierophant + spell windbolt",
+   "n": 546,
+   "round": {
+    "by": 8.2,
+    "give": 1.94
+   },
+   "game": {
+    "by": 1.67,
+    "give": 0.43
+   },
+   "used": 12.55,
+   "wonWith": 79.56,
+   "extra": {
+    "by": -0.96,
+    "give": 1.61
+   }
+  },
+  {
+   "name": "tarot hierophant + spell mindcontrol",
+   "n": 546,
+   "round": {
+    "by": 7.6,
+    "give": 1.95
+   },
+   "game": {
+    "by": 1.75,
+    "give": 0.42
+   },
+   "used": 24.27,
+   "wonWith": 57.74,
+   "extra": {
+    "by": -1.05,
+    "give": 1.64
+   }
+  },
+  {
+   "name": "tarot hierophant + spell thunderstorm",
+   "n": 546,
+   "round": {
+    "by": 6.59,
+    "give": 1.85
+   },
+   "game": {
+    "by": 1.41,
+    "give": 0.41
+   },
+   "used": 24.08,
+   "wonWith": 56.65,
+   "extra": {
+    "by": -0.05,
+    "give": 1.73
+   }
+  },
+  {
+   "name": "tarot hierophant + spell firebolt",
+   "n": 546,
+   "round": {
+    "by": 17.4,
+    "give": 2.24
+   },
+   "game": {
+    "by": 4.19,
+    "give": 0.52
+   },
+   "used": 80.77,
+   "wonWith": 69.27,
+   "extra": {
+    "by": 2.88,
+    "give": 2.15
+   }
+  },
+  {
+   "name": "spell firebolt",
+   "n": 297,
+   "round": {
+    "by": 11.62,
+    "give": 2.65
+   },
+   "game": {
+    "by": 2.63,
+    "give": 0.63
+   },
+   "used": 76.09,
+   "wonWith": 65.82
+  },
+  {
+   "name": "tarot temperance",
+   "n": 185,
+   "round": {
+    "by": 0.14,
+    "give": 1.33
+   },
+   "game": {
+    "by": 1.25,
+    "give": 0.42
+   },
+   "used": 100,
+   "wonWith": 50.14
+  },
+  {
+   "name": "tarot judgement",
+   "n": 218,
+   "round": {
+    "by": 0.46,
+    "give": 1.23
+   },
+   "game": {
+    "by": 0.93,
+    "give": 0.31
+   },
+   "used": 100,
+   "wonWith": 50.46
+  },
+  {
+   "name": "perk strong",
+   "n": 578,
+   "round": {
+    "by": 0.69,
+    "give": 1.73
+   },
+   "game": {
+    "by": 0.1,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 50.45
+  },
+  {
+   "name": "perk bloodthirsty",
+   "n": 578,
+   "round": {
+    "by": 2.12,
+    "give": 2.38
+   },
+   "game": {
+    "by": 0.54,
+    "give": 0.55
+   },
+   "used": 100,
+   "wonWith": 51.42
+  },
+  {
+   "name": "perk glass-cannon",
+   "n": 578,
+   "round": {
+    "by": 6.19,
+    "give": 2.91
+   },
+   "game": {
+    "by": 1.34,
+    "give": 0.69
+   },
+   "used": 100,
+   "wonWith": 55.86
+  },
+  {
+   "name": "perk armor-piercing",
+   "n": 232,
+   "round": {
+    "by": -0.22,
+    "give": 0.42
+   },
+   "game": {
+    "by": -0.05,
+    "give": 0.13
+   },
+   "used": 100,
+   "wonWith": 46.84
+  },
+  {
+   "name": "perk rallying-cry",
+   "n": 578,
+   "round": {
+    "by": 1.69,
+    "give": 1.58
+   },
+   "game": {
+    "by": 0.28,
+    "give": 0.36
+   },
+   "used": 100,
+   "wonWith": 51.67
+  },
+  {
+   "name": "perk mine",
+   "n": 578,
+   "round": {
+    "by": 0.65,
+    "give": 1.1
+   },
+   "game": {
+    "by": 0.07,
+    "give": 0.2
+   },
+   "used": 100,
+   "wonWith": 50.26
+  },
+  {
+   "name": "perk ranged",
+   "n": 578,
+   "round": {
+    "by": -0.52,
+    "give": 1.22
+   },
+   "game": {
+    "by": 0.06,
+    "give": 0.28
+   },
+   "used": 100,
+   "wonWith": 49.16
+  },
+  {
+   "name": "perk ambush",
+   "n": 578,
+   "round": {
+    "by": 1.73,
+    "give": 1.84
+   },
+   "game": {
+    "by": 0.33,
+    "give": 0.41
+   },
+   "used": 100,
+   "wonWith": 51.61
+  },
+  {
+   "name": "perk revolutionary",
+   "n": 578,
+   "round": {
+    "by": 3.81,
+    "give": 1.86
+   },
+   "game": {
+    "by": 0.81,
+    "give": 0.43
+   },
+   "used": 100,
+   "wonWith": 53.8
+  },
+  {
+   "name": "perk sturdy",
+   "n": 673,
+   "round": {
+    "by": -0.19,
+    "give": 1.49
+   },
+   "game": {
+    "by": -0.05,
+    "give": 0.32
+   },
+   "used": 100,
+   "wonWith": 49.58
+  },
+  {
+   "name": "perk hefty",
+   "n": 673,
+   "round": {
+    "by": 3.19,
+    "give": 2.04
+   },
+   "game": {
+    "by": 0.85,
+    "give": 0.51
+   },
+   "used": 100,
+   "wonWith": 53.17
+  },
+  {
+   "name": "perk shield",
+   "n": 673,
+   "round": {
+    "by": 0.48,
+    "give": 1.73
+   },
+   "game": {
+    "by": 0.16,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 49.9
+  },
+  {
+   "name": "perk guardian",
+   "n": 673,
+   "round": {
+    "by": 0.37,
+    "give": 1.19
+   },
+   "game": {
+    "by": 0.15,
+    "give": 0.28
+   },
+   "used": 100,
+   "wonWith": 50.16
+  },
+  {
+   "name": "perk bolster",
+   "n": 673,
+   "round": {
+    "by": 2.56,
+    "give": 2.03
+   },
+   "game": {
+    "by": 0.68,
+    "give": 0.51
+   },
+   "used": 100,
+   "wonWith": 52.02
+  },
+  {
+   "name": "perk tank",
+   "n": 232,
+   "round": {
+    "by": 0.22,
+    "give": 0.42
+   },
+   "game": {
+    "by": 0.07,
+    "give": 0.12
+   },
+   "used": 100,
+   "wonWith": 50.6
+  },
+  {
+   "name": "perk linked",
+   "n": 673,
+   "round": {
+    "by": 1.34,
+    "give": 1.69
+   },
+   "game": {
+    "by": 0.37,
+    "give": 0.37
+   },
+   "used": 100,
+   "wonWith": 51.35
+  },
+  {
+   "name": "perk bodyguard",
+   "n": 673,
+   "round": {
+    "by": 2.41,
+    "give": 1.87
+   },
+   "game": {
+    "by": 0.57,
+    "give": 0.45
+   },
+   "used": 100,
+   "wonWith": 52.28
+  },
+  {
+   "name": "perk trap",
+   "n": 673,
+   "round": {
+    "by": 3.86,
+    "give": 2.37
+   },
+   "game": {
+    "by": 1.11,
+    "give": 0.57
+   },
+   "used": 100,
+   "wonWith": 54.15
+  },
+  {
+   "name": "perk unyielding",
+   "n": 673,
+   "round": {
+    "by": 2.97,
+    "give": 1.75
+   },
+   "game": {
+    "by": 0.81,
+    "give": 0.41
+   },
+   "used": 100,
+   "wonWith": 52.28
+  },
+  {
+   "name": "perk curse",
+   "n": 493,
+   "round": {
+    "by": 1.22,
+    "give": 1.54
+   },
+   "game": {
+    "by": 0.42,
+    "give": 0.36
+   },
+   "used": 100,
+   "wonWith": 50.89
+  },
+  {
+   "name": "perk transmute",
+   "n": 222,
+   "round": {
+    "by": 0,
+    "give": 0
+   },
+   "game": {
+    "by": 0.02,
+    "give": 0.02
+   },
+   "used": 100,
+   "wonWith": 50.55
+  },
+  {
+   "name": "perk lash-out",
+   "n": 242,
+   "round": {
+    "by": -0.62,
+    "give": 0.9
+   },
+   "game": {
+    "by": -0.17,
+    "give": 0.24
+   },
+   "used": 100,
+   "wonWith": 49.66
+  },
+  {
+   "name": "perk counter",
+   "n": 493,
+   "round": {
+    "by": 1.77,
+    "give": 1.6
+   },
+   "game": {
+    "by": 0.58,
+    "give": 0.41
+   },
+   "used": 100,
+   "wonWith": 51.61
+  },
+  {
+   "name": "perk backup",
+   "n": 493,
+   "round": {
+    "by": 2.28,
+    "give": 1.48
+   },
+   "game": {
+    "by": 0.72,
+    "give": 0.4
+   },
+   "used": 100,
+   "wonWith": 52.09
+  },
+  {
+   "name": "perk shapeshifter",
+   "n": 222,
+   "round": {
+    "by": -0.23,
+    "give": 0.44
+   },
+   "game": {
+    "by": -0.03,
+    "give": 0.07
+   },
+   "used": 100,
+   "wonWith": 50.18
+  },
+  {
+   "name": "perk trickster",
+   "n": 493,
+   "round": {
+    "by": 0.71,
+    "give": 1.21
+   },
+   "game": {
+    "by": 0.14,
+    "give": 0.23
+   },
+   "used": 100,
+   "wonWith": 50.16
+  },
+  {
+   "name": "perk theft",
+   "n": 222,
+   "round": {
+    "by": -0.23,
+    "give": 0.44
+   },
+   "game": {
+    "by": 0.07,
+    "give": 0.09
+   },
+   "used": 100,
+   "wonWith": 50.18
+  },
+  {
+   "name": "perk mage-hunter",
+   "n": 493,
+   "round": {
+    "by": 0.81,
+    "give": 1.16
+   },
+   "game": {
+    "by": 0.17,
+    "give": 0.31
+   },
+   "used": 100,
+   "wonWith": 50.64
+  },
+  {
+   "name": "perk scout",
+   "n": 477,
+   "round": {
+    "by": -0.21,
+    "give": 1.05
+   },
+   "game": {
+    "by": -0.08,
+    "give": 0.21
+   },
+   "used": 100,
+   "wonWith": 50.52
+  },
+  {
+   "name": "perk infinite",
+   "n": 477,
+   "round": {
+    "by": 0.94,
+    "give": 1.25
+   },
+   "game": {
+    "by": 0.44,
+    "give": 0.29
+   },
+   "used": 100,
+   "wonWith": 51.38
+  },
+  {
+   "name": "perk overcharge",
+   "n": 477,
+   "round": {
+    "by": 2.31,
+    "give": 2
+   },
+   "game": {
+    "by": 0.59,
+    "give": 0.46
+   },
+   "used": 100,
+   "wonWith": 53.18
+  },
+  {
+   "name": "perk necromancer",
+   "n": 477,
+   "round": {
+    "by": 1.05,
+    "give": 1.12
+   },
+   "game": {
+    "by": 0.18,
+    "give": 0.22
+   },
+   "used": 100,
+   "wonWith": 51.46
+  },
+  {
+   "name": "perk leech",
+   "n": 477,
+   "round": {
+    "by": 0.58,
+    "give": 1.94
+   },
+   "game": {
+    "by": 0.24,
+    "give": 0.48
+   },
+   "used": 100,
+   "wonWith": 51.2
+  },
+  {
+   "name": "perk avenger",
+   "n": 477,
+   "round": {
+    "by": 1.47,
+    "give": 1.29
+   },
+   "game": {
+    "by": 0.34,
+    "give": 0.3
+   },
+   "used": 100,
+   "wonWith": 52.15
+  },
+  {
+   "name": "perk warm-up",
+   "n": 477,
+   "round": {
+    "by": 1.15,
+    "give": 1.06
+   },
+   "game": {
+    "by": 0.4,
+    "give": 0.31
+   },
+   "used": 100,
+   "wonWith": 51.55
+  },
+  {
+   "name": "perk manic",
+   "n": 225,
+   "round": {
+    "by": 0.22,
+    "give": 0.44
+   },
+   "game": {
+    "by": 0.07,
+    "give": 0.11
+   },
+   "used": 100,
+   "wonWith": 49.1
+  },
+  {
+   "name": "perk lamb",
+   "n": 241,
+   "round": {
+    "by": 0.62,
+    "give": 0.91
+   },
+   "game": {
+    "by": 0.04,
+    "give": 0.16
+   },
+   "used": 100,
+   "wonWith": 49.33
+  },
+  {
+   "name": "perk sore-loser",
+   "n": 477,
+   "round": {
+    "by": 3.46,
+    "give": 2
+   },
+   "game": {
+    "by": 0.93,
+    "give": 0.48
+   },
+   "used": 100,
+   "wonWith": 54.3
+  },
+  {
+   "name": "perk kamikaze",
+   "n": 559,
+   "round": {
+    "by": 2.24,
+    "give": 1.88
+   },
+   "game": {
+    "by": 0.4,
+    "give": 0.39
+   },
+   "used": 100,
+   "wonWith": 50.07
+  },
+  {
+   "name": "perk cautious",
+   "n": 650,
+   "round": {
+    "by": 1.35,
+    "give": 2.09
+   },
+   "game": {
+    "by": 0.34,
+    "give": 0.45
+   },
+   "used": 100,
+   "wonWith": 50.06
+  },
+  {
+   "name": "perk subterfuge",
+   "n": 223,
+   "round": {
+    "by": 0,
+    "give": 0
+   },
+   "game": {
+    "by": 0.02,
+    "give": 0.02
+   },
+   "used": 100,
+   "wonWith": 50
+  },
+  {
+   "name": "perk poisoner",
+   "n": 466,
+   "round": {
+    "by": -0.21,
+    "give": 1.66
+   },
+   "game": {
+    "by": -0.07,
+    "give": 0.43
+   },
+   "used": 100,
+   "wonWith": 48.64
+  },
+  {
+   "name": "perk relentless",
+   "n": 600,
+   "round": {
+    "by": 0.67,
+    "give": 1.4
+   },
+   "game": {
+    "by": 0.14,
+    "give": 0.34
+   },
+   "used": 100,
+   "wonWith": 49.76
+  },
+  {
+   "name": "perk commander",
+   "n": 375,
+   "round": {
+    "by": -0.2,
+    "give": 0.88
+   },
+   "game": {
+    "by": -0.06,
+    "give": 0.16
+   },
+   "used": 100,
+   "wonWith": 50.95
+  },
+  {
+   "name": "perk devouring",
+   "n": 528,
+   "round": {
+    "by": 3.22,
+    "give": 1.8
+   },
+   "game": {
+    "by": 0.54,
+    "give": 0.35
+   },
+   "used": 100,
+   "wonWith": 51.56
+  },
+  {
+   "name": "perk sanguine",
+   "n": 506,
+   "round": {
+    "by": 0.1,
+    "give": 1.21
+   },
+   "game": {
+    "by": -0.06,
+    "give": 0.29
+   },
+   "used": 100,
+   "wonWith": 49.2
+  },
+  {
+   "name": "perk inspiring",
+   "n": 670,
+   "round": {
+    "by": 1.9,
+    "give": 1.9
+   },
+   "game": {
+    "by": 0.25,
+    "give": 0.5
+   },
+   "used": 100,
+   "wonWith": 51.29
+  },
+  {
+   "name": "perk beloved",
+   "n": 654,
+   "round": {
+    "by": 0.99,
+    "give": 1.75
+   },
+   "game": {
+    "by": 0.27,
+    "give": 0.46
+   },
+   "used": 100,
+   "wonWith": 51.71
+  },
+  {
+   "name": "perk demoralizing",
+   "n": 603,
+   "round": {
+    "by": 2.4,
+    "give": 2.48
+   },
+   "game": {
+    "by": 0.94,
+    "give": 0.64
+   },
+   "used": 100,
+   "wonWith": 52.44
+  },
+  {
+   "name": "perk knight",
+   "n": 587,
+   "round": {
+    "by": 0.68,
+    "give": 0.94
+   },
+   "game": {
+    "by": 0.11,
+    "give": 0.18
+   },
+   "used": 100,
+   "wonWith": 52.34
+  },
+  {
+   "name": "perk mighty",
+   "n": 522,
+   "round": {
+    "by": -0.19,
+    "give": 0.96
+   },
+   "game": {
+    "by": -0.07,
+    "give": 0.24
+   },
+   "used": 100,
+   "wonWith": 49.14
+  },
+  {
+   "name": "perk supportive",
+   "n": 676,
+   "round": {
+    "by": -3.22,
+    "give": 2.63
+   },
+   "game": {
+    "by": -0.55,
+    "give": 0.66
+   },
+   "used": 100,
+   "wonWith": 47.61
+  },
+  {
+   "name": "perk organize",
+   "n": 499,
+   "round": {
+    "by": -1,
+    "give": 1
+   },
+   "game": {
+    "by": -0.2,
+    "give": 0.19
+   },
+   "used": 100,
+   "wonWith": 47.02
+  },
+  {
+   "name": "perk tyrant",
+   "n": 497,
+   "round": {
+    "by": 1.31,
+    "give": 2.45
+   },
+   "game": {
+    "by": 0.29,
+    "give": 0.63
+   },
+   "used": 100,
+   "wonWith": 51.82
+  },
+  {
+   "name": "perk surprise",
+   "n": 232,
+   "round": {
+    "by": 0.43,
+    "give": 0.84
+   },
+   "game": {
+    "by": 0.09,
+    "give": 0.16
+   },
+   "used": 100,
+   "wonWith": 45.78
+  },
+  {
+   "name": "perk prepared",
+   "n": 522,
+   "round": {
+    "by": 0.57,
+    "give": 0.96
+   },
+   "game": {
+    "by": 0.09,
+    "give": 0.19
+   },
+   "used": 100,
+   "wonWith": 49.74
+  },
+  {
+   "name": "perk intel",
+   "n": 229,
+   "round": {
+    "by": 0.44,
+    "give": 0.86
+   },
+   "game": {
+    "by": 0.09,
+    "give": 0.18
+   },
+   "used": 100,
+   "wonWith": 49.82
+  },
+  {
+   "name": "perk swift-shift",
+   "n": 502,
+   "round": {
+    "by": 0.2,
+    "give": 1.03
+   },
+   "game": {
+    "by": -0.02,
+    "give": 0.3
+   },
+   "used": 100,
+   "wonWith": 50.32
+  },
+  {
+   "name": "perk time-bomb",
+   "n": 274,
+   "round": {
+    "by": 0.36,
+    "give": 0.88
+   },
+   "game": {
+    "by": 0.06,
+    "give": 0.21
+   },
+   "used": 100,
+   "wonWith": 47.11
+  },
+  {
+   "name": "perk taunt",
+   "n": 313,
+   "round": {
+    "by": -0.32,
+    "give": 0.89
+   },
+   "game": {
+    "by": -0.12,
+    "give": 0.28
+   },
+   "used": 100,
+   "wonWith": 50.34
+  },
+  {
+   "name": "perk slippery",
+   "n": 519,
+   "round": {
+    "by": 2.6,
+    "give": 2.07
+   },
+   "game": {
+    "by": 0.53,
+    "give": 0.52
+   },
+   "used": 100,
+   "wonWith": 51.47
+  },
+  {
+   "name": "perk shield-pack",
+   "n": 494,
+   "round": {
+    "by": 1.01,
+    "give": 1.25
+   },
+   "game": {
+    "by": 0.42,
+    "give": 0.25
+   },
+   "used": 100,
+   "wonWith": 52.7
+  }
+ ]
+}
