@@ -3,6 +3,7 @@
 //   --what tarot ritual burden sky   only these
 //   --items "ritual 54" "tarot star"   only these, for a closer look
 //   --against "tarot judgement"   seat 1 holds this as well, to see whether it is an answer (with --into and a name)
+//   --from 20000   begins at this position. What was picked out of one run has to be checked on positions it did not see
 //   --show   prints what was measured so far; --fresh starts anew
 // It saves every minute to docs/balance/results/taroker-*.json and goes on from there the next time. It never changes a
 // rule or a number. How it measures is explained in docs/balance/taroker-2027-01.md.
@@ -10,11 +11,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { asked, built, crew, root } from './crew.mjs'
 
-const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], against: [], into: '', positions: '100000' })
+const options = asked({ minutes: '10', cores: '3', what: ['tarot', 'ritual', 'burden', 'sky'], items: [], against: [], into: '', from: '0', positions: '100000' })
 const folder = join(root, 'docs/balance/results')
 const fileOf = (what) => join(folder, `taroker-${what}${options.into ? `-${options.into}` : ''}.json`)
 const wanted = options.items.length > 0 ? [...new Set(options.items.map((item) => item.split(' ')[0]))] : options.what
-const books = Object.fromEntries(wanted.map((what) => [what, existsSync(fileOf(what)) && !options.fresh ? JSON.parse(readFileSync(fileOf(what), 'utf8')) : { next: 0, rows: {} }]))
+const books = Object.fromEntries(wanted.map((what) => [what, existsSync(fileOf(what)) && !options.fresh ? JSON.parse(readFileSync(fileOf(what), 'utf8')) : { next: Number(options.from), rows: {} }]))
 
 /** Keeps a sum and the sum of squares, so that the error can be told later. */
 const add = (row, key, value) => {

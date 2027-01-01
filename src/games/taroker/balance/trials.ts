@@ -20,7 +20,7 @@ import { seated, step, type Player } from './play'
 
 export const ARCHETYPES = ['tactical', 'gambler', 'steady', 'hostile', 'builder']
 /** As good as Hard, with a little less imagination, so that many more rounds can be played. */
-const lighter = (archetype: string): Mind => ({ ...mindOf({ level: 'hard', archetype }), guesses: 20, tries: 3 })
+const lighter = (archetype: string): Mind => ({ ...mindOf({ level: 'hard', archetype }), guesses: 20, tries: 3, looks: 6 })
 
 /** What can be tried: `tarot star`, `ritual 54`, `burden fiery 3`. */
 export type Item = string

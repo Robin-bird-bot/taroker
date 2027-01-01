@@ -1,13 +1,13 @@
 // The final comparison of Taroker's computer players: levels against each other, archetypes against each other, and
 // everybody against the old player, with two and with four players.
 //   nice -n 10 node tools/taroker/final.mjs --sets 100 --cores 3
-// It plays with cards that no training has seen (`--first`), saves after every few games to
+// It plays with cards that no training has seen (`--first`: the league uses those from 1,000,000 on), saves after every few games to
 // docs/balance/results/taroker-final.json, and goes on from there the next time. --fresh starts anew, --show prints.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { asked, built, crew, root } from './crew.mjs'
 
-const options = asked({ sets: '100', cores: '3', first: '900000', minutes: '60', what: ['levels', 'archetypes', 'four'], file: join(root, 'docs/balance/results/taroker-final.json') })
+const options = asked({ sets: '100', cores: '3', first: '5000000', minutes: '60', what: ['levels', 'archetypes', 'four'], file: join(root, 'docs/balance/results/taroker-final.json') })
 const kinds = JSON.parse(readFileSync(join(root, 'src/data/bot-archetypes.json'), 'utf8')).taroker
 const archetypes = kinds.archetypes.map(({ id }) => id)
 const levels = kinds.levels.map(({ id }) => id)
