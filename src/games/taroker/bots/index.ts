@@ -1,5 +1,5 @@
 import type { Seed } from '../../../engine/random'
-import { keyOf } from '../cards'
+import { keyOf, type TableCard } from '../cards'
 import { isLimited } from '../constellations'
 import { longest } from '../hands'
 import { having } from '../rituals'
@@ -26,7 +26,7 @@ export { tidyUp } from './tidy'
  * How many turns more than usual a bot is willing to draw out a round. Under Crux Ascended a Death that comes back every
  * turn would let it discard forever. After this it only plays its hands.
  */
-const PATIENCE = 12
+export const PATIENCE = 12
 
 /** Goes to the altar, answers a choice, uses a card power or a Tarot, discards toward something better, or plays the best hand. */
 export function chooseMove(view: TarokerView, goodEnough = GOOD_ENOUGH): TarokerAction {
@@ -74,12 +74,14 @@ function uselessNow(view: TarokerView): string[] {
  * Blind cards to play along with a hand that has room for more. They can only make it better: when they do not fit,
  * the best hand among the cards counts and the rest go to the discard pile, and new ones come for them.
  */
-function inTheDark(view: TarokerView, { hand, tarots }: Plan): string[] {
+export function inTheDark(view: TarokerView, { hand, tarots }: Plan): string[] {
   const room = longest(readingOf(myWorks(view), view.soFar.empress, view.constellation)) - hand.cards.length
   const dark = view.blind.map(({ key }) => key).slice(0, Math.max(0, room))
   const picked = [...hand.cards.map(({ card }) => keyOf(card)), ...dark]
   return dark.length > 0 && tarots.every((held) => cannotJoin(view, tarotOf(held), picked, null) === null) ? dark : []
 }
+
+export const keysOf = (cards: readonly TableCard[]) => cards.map(keyOf)
 
 /** How much there is to weigh up, from 0 to 1. A person would think longer about it too. */
 export const difficulty = (view: TarokerView) =>
