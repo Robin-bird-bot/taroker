@@ -5,7 +5,7 @@ import { random, randomBelow, type Seed } from '../engine/random'
 import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
 import { badMove, keep, type BadMove, type Kept } from './badMoves'
-import { lucky, ONLINE, type SentAction } from './games'
+import { lucky, ONLINE, play as playOne, type SentAction } from './games'
 import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, eyeAt, MOST_WATCHERS, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
 
 /*
@@ -462,14 +462,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
 
         const near = rules.together(play.state, seat)
         const isAlone = near.every(isComputer)
-        const thought = played ? rules.thought(play.state, seat, 0, isAlone) : null
+        const thought = played ? rules.thought(play.state, seat, play.memories[seat]!.memory, isAlone) : null
         // Without a person in the round, the computer players leave time to look for whoever watches them. People never wait for that.
         const eyes = thought && isAlone ? watching(play, near) : []
         const eyesUntil = Math.max(...near.map((each) => play.movedAt[each] ?? 0)) + LONGEST_SHOW
         const notShown = thought ? [...near.filter((each) => !isShown(each)).map(lateAt), ...eyes.filter((hasSeen) => !hasSeen && now < eyesUntil).map(() => eyesUntil)] : []
         let thinking = play.thinking[seat] ?? null
         if (thinking?.about !== thought?.about) {
-          thinking = thought && { about: thought.about, time: thought.time && Math.min(isAlone && eyes.length === 0 && !isUnattended() ? UNSEEN : Infinity, rules.thought(play.state, seat, luckFrom(play), isAlone)!.time), from: null }
+          thinking = thought && { about: thought.about, time: thought.isQuick ? 0 : isAlone && eyes.length === 0 && !isUnattended() ? Math.min(UNSEEN, thought.time(0)) : thought.time(luckFrom(play)), from: null }
           isChanged = true
         }
         if (thinking && thinking.from === null && (notShown.length === 0 || (thinking.time === 0 && eyes.length === 0))) {
@@ -508,7 +508,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         ]
         const wasSeen = seenNow()
         const before = { state: play.state, memory: play.memories[seat]!.memory }
-        const { state, memory, action } = rules.play(before.state, seat, before.memory, play.luck)
+        const { state, memory, action } = playOne(rules, before.state, seat, before.memory, play.luck)
         if (isTested()) {
           const linesIn = (one: unknown) => rules.viewFor(one, seat, null).log.length
           play.kept = keep(play.kept ?? [], { ...before, seat, action, from: linesIn(before.state), to: linesIn(state) })
@@ -520,7 +520,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         notice(play)
         // If nobody can see any of it, it goes straight on: a pause would tell them that something happened.
         const isSecret = seenNow().every((text, i) => text === wasSeen[i])
-        const thought = isSecret && rules.waitingFor(play.state).includes(seat) ? rules.thought(play.state, seat, 0, false) : null
+        const thought = isSecret && rules.waitingFor(play.state).includes(seat) ? rules.thought(play.state, seat, play.memories[seat]!.memory, false) : null
         if (thought) play.thinking = put(play.thinking, seat, { about: thought.about, time: 0, from: now })
         continue
       }

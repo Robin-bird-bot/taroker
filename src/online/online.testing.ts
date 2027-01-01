@@ -1,4 +1,5 @@
 /** Shared by the tests: whole games over messages. They are spread over several files, which run side by side. */
+import './quick.testing'
 import { expect, it } from 'vitest'
 import type { Game } from '../data'
 import { ONLINE } from './games'

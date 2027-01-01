@@ -1,14 +1,16 @@
 import { useSyncExternalStore } from 'react'
-import { chooseMove, newMemory, watch, type Memory } from '../../games/warot/bots'
+import { hardness, newMemory, watch, type Memory } from '../../games/warot/bots'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
-import type { SentAction } from '../../online/games'
+import { ONLINE, type Moves } from '../../online/games'
 import { nameOf, type Person } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
+import { thinkAhead, thoughtUp } from '../table/ahead'
 import { feel } from '../table/reacting'
 import { keepMove } from '../table/testing'
+import { thinkingTime } from '../table/think'
 import { chosen } from './setup/chosen'
 
 /** The person at this device, and the bot across the table. */
@@ -82,8 +84,8 @@ function settle(state: WarotState, memory: Memory): { state: WarotState; memory:
   const known = watch(memory, view)
   const isAsked = pending?.type === 'choice' && pending.seat === RIVAL
   if (!isAsked && !(pending?.type === 'look' && pending.seats.length > 1 && pending.seats.includes(RIVAL))) return { state, memory: known }
-  const answer = isAsked ? chooseMove(view, known) : { action: { type: 'seen', seat: RIVAL } as const, memory: known }
-  const next = warot.applyAction(state, answer.action)
+  const answer = ONLINE.warot.moves(state, RIVAL, known, 0) as Moves<Memory>
+  const next = warot.applyAction(state, answer.actions[0] as WarotAction)
   return next.ok ? settle(next.state, answer.memory) : { state, memory: answer.memory }
 }
 
@@ -100,15 +102,19 @@ export function act(action: WarotAction): boolean {
   return true
 }
 
+/** The bot begins to think about the move that it has to make now. */
+export const beginToThink = () => void (table && thinkAhead('warot', 'warot', table.state, RIVAL, table.memory))
+/** How long it takes for that. */
+export const hesitation = () => (table ? thinkingTime(table.memory.brain?.level ?? 'normal', hardness(warot.viewFor(table.state, RIVAL), table.memory)) : 0)
 /** The bot makes one move. If you cannot see any of it, it goes straight on: a pause would tell you that something happened. */
 export function botMove() {
   if (!table || !warot.waitingFor(table.state).includes(RIVAL)) return
   const before = JSON.stringify(warot.viewFor(table.state, YOU))
   const { id, state, memory: knew } = table
-  const { action, memory } = chooseMove(warot.viewFor(state, RIVAL), knew)
+  const { actions: [action], memory } = thoughtUp('warot', 'warot', state, RIVAL, knew)
   table = { ...table, memory }
-  const isDone = act(action)
-  if (isDone) keepMove(`warot ${id}`, { seat: RIVAL, state, memory: knew, action: action as SentAction, from: state.log.length, to: table.state.log.length })
+  const isDone = act(action as WarotAction)
+  if (isDone) keepMove(`warot ${id}`, { seat: RIVAL, state, memory: knew, action, from: state.log.length, to: table.state.log.length })
   if (isDone && JSON.stringify(warot.viewFor(table.state, YOU)) === before) botMove()
 }
 

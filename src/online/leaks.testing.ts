@@ -1,4 +1,5 @@
 /** Shared by the tests: whole online games in which everything that is sent is looked through. Spread over several files, which run side by side. */
+import './quick.testing'
 import { expect, it } from 'vitest'
 import type { Game } from '../data'
 import { WATCHER } from '../engine/turns'

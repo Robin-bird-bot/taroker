@@ -17,7 +17,7 @@ import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
 import { worthAfter, worthAnswered } from './rollout'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
-import { charm, traitsOf } from './style'
+import { charm, softened, traitsOf } from './style'
 import { needsOf, packedValue } from './value'
 
 export { newMemory, watch, type Memory } from './memory'
@@ -272,7 +272,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
   /** Numbers that another perk has already. Perks for Queens work together on The Lovers. */
   const clashes = ({ ranks }: Perk, on: TarotId) =>
     ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && on === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
-  const needs = needsOf(view, traitsOf(memory))
+  const needs = needsOf(view, softened(traitsOf(memory), mind.leans))
   const scoreOffer = (offer: Offer) => packedValue(needs, offer) / 100
 
   /** The cards it can take now. */
@@ -366,8 +366,8 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
     const draw = actions.find((action) => action.type === 'askDraw' && action.on === wantsDraw())
     return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), mind)
   }
-  if (step?.type === 'auction') return auctionMove(view, memory)
-  if (step?.type === 'pack') return packMove(view, memory)
+  if (step?.type === 'auction') return auctionMove(view, memory, mind)
+  if (step?.type === 'pack') return packMove(view, memory, mind)
   if (view.arming) return chosenItems(view, memory, Math.ceil(care / 2))
   if (view.phase === 'placing') return openingCard(view, memory, Math.ceil(care / 1.5), mind.isCreature)
   let { seed } = memory
@@ -446,6 +446,13 @@ function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], mind:
     if (luck < mind.slips && others.length > 0) ending = others[Math.floor((luck / mind.slips) * others.length)].action
   }
   return { action: free ?? ending, memory: { ...memory, seed } }
+}
+/** So much better than the next one is a move that needs no thinking about. */
+const PLAIN = 0.012
+/** How hard it is to choose, from 0 to 1: how close its best two moves are, at a quick look. */
+export function hardness(view: WarotView, memory: Memory): number {
+  const moves = bestMoves(view, memory, { ...mindOf(memory), care: 2, closer: 0 })
+  return moves.length < 2 ? 0 : 1 - Math.min(1, (moves[0].worth - moves[1].worth) / PLAIN)
 }
 /** The five moves it thinks best in its turn, and what it thinks of each: the chance to win the game, bent a little by what it likes. */
 export function bestMoves(view: WarotView, memory: Memory, mind: Mind = mindOf(memory)): { action: WarotAction; worth: number }[] {

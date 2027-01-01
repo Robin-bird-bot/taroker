@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isJoker, type PlayingCard } from '../../engine/cards'
-import { chooseMove, MINDS, newMemory, watch, type Memory } from './bots'
+import { chooseMove, hardness, MINDS, newMemory, watch, type Memory } from './bots'
 import { guessesOf } from './bots/trying'
 import { warot } from './rules'
 import type { WarotState } from './state'
@@ -18,6 +18,13 @@ describe('a bot', () => {
 
   it('attacks a card it remembers and can beat', () => {
     for (const action of choices(state, { 0: king, 1: { suit: 'swords', rank: '8' } })) expect(action).toMatchObject({ type: 'attack', lane: 0, target: 1 })
+  })
+  it('finds it easy when one move is far better, and hard when it cannot tell', () => {
+    const open = { glowing: true } as const
+    const sure = table({ lanes: ['AC', '3S'], deck: [] }, { lanes: ['KS'], marks: [open], hand: ['QS', 'JS'] })
+    const unsure = table({ lanes: ['8C', '8S'] }, { lanes: ['9S', '6W', '8P'] })
+    expect(hardness(warot.viewFor(sure, 0), remembering(sure, {}))).toBeLessThan(0.2)
+    expect(hardness(warot.viewFor(unsure, 0), remembering(unsure, {}))).toBeGreaterThan(0.6)
   })
   it('remembers what a fight showed, and forgets sometimes', () => {
     const fought = act(state, attack(1, 0))

@@ -28,6 +28,8 @@ export function traitsOf({ brain, traits }: Pick<Memory, 'brain' | 'traits'>): T
   const kind = BOT_KINDS.warot.archetypes.find(({ id }) => id === brain?.archetype)
   return (kind as { traits?: Traits } | undefined)?.traits ?? {}
 }
+/** The same traits with everything closer to the middle. */
+export const softened = (traits: Traits, much: number): Traits => (much === 1 ? traits : Object.fromEntries(Object.entries(traits).map(([trait, value]) => [trait, 0.5 + (value - 0.5) * much])))
 /** From -1, would rather not, to 1, would love to. */
 export const leaning = (traits: Traits, trait: Trait) => 2 * (traits[trait] ?? 0.5) - 1
 

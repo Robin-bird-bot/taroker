@@ -1,18 +1,19 @@
 import { useSyncExternalStore } from 'react'
 import type { Brain } from '../../engine/brains'
-import { chooseThemes, tidyUp } from '../../games/taroker/bots'
-import { newMemory, think, watch, type Memory } from '../../games/taroker/bots/mind'
+import { chooseThemes, difficulty, tidyUp } from '../../games/taroker/bots'
+import { newMemory, watch, type Memory } from '../../games/taroker/bots/mind'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
-import type { SentAction } from '../../online/games'
 import { clearSave, readSave, writeSave } from '../saves'
 import { nameOf } from '../../engine/people'
+import { thinkAhead, thoughtUp } from '../table/ahead'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
 import { feel } from '../table/reacting'
 import { keepMove } from '../table/testing'
+import { thinkingTime } from '../table/think'
 import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 
 /** The person at this device. Everyone else at the table is a bot for now. */
@@ -104,18 +105,22 @@ export function act(action: TarokerAction): boolean {
 
 /** The computer players take in how things stand now. */
 const notice = (state: TarokerState, minds: (Memory | null)[]) => minds.map((mind, seat) => mind && watch(mind, taroker.viewFor(state, seat)))
-/** What a computer player does now. It remembers what it was thinking. */
+/** A computer player begins to think about what it has to do now. */
+export const beginToThink = (seat: number) => void (table && thinkAhead('taroker', 'taroker', table.state, seat, table.minds[seat]))
+/** What it does now. It remembers what it was thinking. */
 function thought(state: TarokerState, seat: number, minds: (Memory | null)[]) {
-  const { action, memory } = think(taroker.viewFor(state, seat), minds[seat]!)
-  return { action, minds: minds.with(seat, memory) }
+  const { actions, memory } = thoughtUp('taroker', 'taroker', state, seat, minds[seat]!)
+  return { actions, minds: minds.with(seat, memory) }
 }
+/** How long a computer player takes for the move that it has to make now. */
+export const hesitation = (seat: number) => (table ? thinkingTime(table.minds[seat]!.brain.level, difficulty(taroker.viewFor(table.state, seat))) : 0)
 /** A computer player makes its move. */
 export function botMove(seat: number) {
   if (!table) return
   const { id, state, minds: knew } = table
-  const { action, minds } = thought(state, seat, knew)
+  const { actions: [action], minds } = thought(state, seat, knew)
   table = { ...table, minds }
-  if (act(action)) keepMove(`taroker ${id}`, { seat, state, memory: knew[seat], action: action as SentAction, from: state.log.length, to: table.state.log.length })
+  if (act(action as TarokerAction)) keepMove(`taroker ${id}`, { seat, state, memory: knew[seat], action, from: state.log.length, to: table.state.log.length })
 }
 
 /** Your time is up. The rules say what happens then: `wanted` is the hand you had picked, if it was one. */
@@ -127,11 +132,11 @@ export function runOut(wanted: TarokerAction | null) {
 /** Everything a computer player does at their altar, all at once, ending with Begin. Nobody sees any of it. */
 export function chooseRituals(seat: number) {
   if (!table) return
-  let { state, minds } = table
-  while (state.players[seat].choosing?.isReady === false) {
-    const chosen = thought(state, seat, minds)
-    minds = chosen.minds
-    const result = taroker.applyAction(state, chosen.action)
+  let { state } = table
+  if (state.players[seat].choosing?.isReady !== false) return
+  const { actions, minds } = thought(state, seat, table.minds)
+  for (const action of actions) {
+    const result = taroker.applyAction(state, action as TarokerAction)
     if (!result.ok) throw new Error(result.reason)
     state = result.state
   }

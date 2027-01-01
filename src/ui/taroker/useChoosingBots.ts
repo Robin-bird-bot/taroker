@@ -3,7 +3,7 @@ import { freePlaces } from '../../games/taroker/altar'
 import { taroker } from '../../games/taroker/rules'
 import type { TarokerState } from '../../games/taroker/state'
 import { choosingTime } from '../table/think'
-import { chooseRituals, YOU } from './store'
+import { beginToThink, chooseRituals, YOU } from './store'
 
 const AFTER = 1500
 
@@ -35,6 +35,7 @@ export function useChoosingBots(state: TarokerState, isOn: boolean) {
     const timers = seats.split(',').map(Number).map((seat) => {
       const time = () => (pace === 'before' ? 0 : pace === 'after' ? AFTER + seat * AFTER : choosingTime(Math.max(0, freePlaces(taroker.viewFor(state, seat)))))
       if (!times.has(seat)) times.set(seat, time())
+      beginToThink(seat)
       return window.setTimeout(() => chooseRituals(seat), times.get(seat))
     })
     return () => {

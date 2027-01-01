@@ -22,6 +22,10 @@ export interface Mind {
   trust: number
   /** How much better a move looks because it likes it, in parts of the chance to win the game. */
   bends: number
+  /** How much its archetype decides about what it collects and bids on, from 0 to 1. */
+  leans: number
+  /** How far off it can be about what something is worth, in parts of it. */
+  taste: number
   /** How much it reads into how the other one plays: nothing, or everything that usually goes with it. */
   reads: number
   /** How often it takes its second or third best move, and how much worse that may be. */
@@ -30,9 +34,9 @@ export interface Mind {
 }
 
 export const MINDS: Record<string, Mind> = {
-  easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 0, slips: 0, slack: 0 },
-  normal: { care: 6, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 0, slips: 0, slack: 0 },
-  hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, closer: 0, ahead: 0, trust: 0, bends: 0, reads: 1, slips: 0, slack: 0 },
+  easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 0, slips: 0, slack: 0 },
+  normal: { care: 6, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 0, slips: 0, slack: 0 },
+  hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 1, slips: 0, slack: 0 },
 }
 
 export const mindOf = ({ brain }: { brain?: { level: string } }): Mind => MINDS[brain?.level ?? 'normal'] ?? MINDS.normal

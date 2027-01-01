@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import { SKIES } from '../../data/skies'
 import { everyPlayingCard, SUITS } from '../../engine/cards'
-import { difficulty } from '../../games/taroker/bots'
 import { taroker } from '../../games/taroker/rules'
 import type { TarokerState } from '../../games/taroker/state'
 import type { TarokerView } from '../../games/taroker/view'
@@ -20,7 +19,6 @@ import { go, goBack, type SetupPage } from '../router'
 import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
 import { Reactions } from '../table/Reactions'
 import { useScreen } from '../table/screen'
-import { thinkingTime } from '../table/think'
 import { useShow } from '../table/useShow'
 import { keepUp, orderFor, stillHeld, type Kept } from './handOrder'
 import { SuitMark } from './layouts/Burdens'
@@ -34,7 +32,7 @@ import { Setup } from './setup/Setup'
 import { isRearranged, playTaroker } from './shows'
 import { sceneOf, undealt } from './sight'
 import type { TarokerSource } from './source'
-import { act, arrangeHand, botMove, isUnseen, newGame, runOut, seen, turnOver, useTaroker, YOU } from './store'
+import { act, arrangeHand, beginToThink, botMove, hesitation, isUnseen, newGame, runOut, seen, turnOver, useTaroker, YOU } from './store'
 import { isAtAltar, stillChoosing, type PanelName, type TarokerScene } from './tableData'
 import { isChoosingTime, useChoosingBots } from './useChoosingBots'
 import { useTable } from './useTable'
@@ -112,16 +110,16 @@ function OnThisDevice({ id, state, order, closed }: Kept & { id: number; state: 
 /** The computer players of this device. They wait until everything has been shown, and while something covers the table, so no move is missed. */
 function Bots({ state, isBusy, isCovered, scene }: Rest & { state: TarokerState }) {
   // Putting your hand in another order does not make them think any longer.
-  const thinking = useRef<{ about: unknown[]; since: number }>({ about: [], since: 0 })
+  const thinking = useRef<{ about: unknown[]; until: number }>({ about: [], until: 0 })
   useEffect(() => {
     if (isCovered || isBusy || isChoosingTime(state)) return
     const [seat] = taroker.waitingFor(state)
     if (seat === undefined || seat === YOU) return
-    const bots = taroker.viewFor(state, seat)
     const about = [state.log, state.pending, state.soFar, seat]
     const now = performance.now()
-    if (about.some((each, i) => each !== thinking.current.about[i])) thinking.current = { about, since: now }
-    const timer = window.setTimeout(() => botMove(seat), Math.max(0, thinkingTime(difficulty(bots)) - (now - thinking.current.since)))
+    if (about.some((each, i) => each !== thinking.current.about[i])) thinking.current = { about, until: now + hesitation(seat) }
+    beginToThink(seat)
+    const timer = window.setTimeout(() => botMove(seat), Math.max(0, thinking.current.until - now))
     return () => window.clearTimeout(timer)
   }, [state, isCovered, isBusy])
   useChoosingBots(state, !isCovered && (isAtAltar(scene) || stillChoosing(scene).length > 0))

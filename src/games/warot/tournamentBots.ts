@@ -55,6 +55,11 @@ export function bestMoves(view: TournamentView, { duel }: Memory): { action: Tou
   return mine && !view.hall && mine.phase === 'playing' ? bots.bestMoves(mine, duel).map(({ action, worth }) => ({ action: { ...action, seat: view.you } as TournamentAction, worth })) : []
 }
 
+export const hardness = (view: TournamentView, { duel }: Memory): number => {
+  const mine = ownRound(view)
+  return mine && !view.hall ? bots.hardness(mine, duel) : 0
+}
+
 /** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */
 export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0 }: bots.Style = bots.WILD): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)

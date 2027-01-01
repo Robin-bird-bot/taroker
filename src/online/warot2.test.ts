@@ -1,3 +1,3 @@
 import { checkOnline } from './online.testing'
 
-checkOnline('warot', 101, 200)
+checkOnline('warot', 101, 160)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ONLINE } from './games'
+import { ONLINE, play } from './games'
 import { badMove, keep, LONGEST_WORDS, MOST_KEPT, nameless, readBadMove, type BadMove, type Kept } from './badMoves'
 import { Hub, tarokerBrain, warotBrain } from './hub.testing'
 
@@ -83,7 +83,7 @@ describe('the bad moves that were reported', () => {
   for (const [file, { verdict, game, state, seat, memory, action }] of Object.entries(REPORTED)) {
     if (verdict !== 'fixed') continue
     it(`${file.split('/').at(-1)} is not made again`, () => {
-      for (let seed = 1; seed <= 5; seed++) expect(ONLINE[game].play(state as never, seat, memory as never, seed).action).not.toEqual(action)
+      for (let seed = 1; seed <= 5; seed++) expect(play(ONLINE[game], state as never, seat, memory as never, seed).action).not.toEqual(action)
     })
   }
 })

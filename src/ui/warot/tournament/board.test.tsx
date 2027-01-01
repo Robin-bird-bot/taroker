@@ -20,6 +20,15 @@ function seen(count: number, seed: number, you = 0): TournamentView[] {
   playBotTournament(count, seed, (state) => views.push(tournament.viewFor(state, you)), CARDS_ONLY)
   return views
 }
+/** The first tournament of these where something like this is seen. */
+function findSeen(count: number, wanted: (view: TournamentView) => boolean): TournamentView {
+  for (let seed = 1; seed < 40; seed++) {
+    const view = seen(count, seed).find(wanted)
+    if (view) return view
+  }
+  throw new Error('Never seen')
+}
+const isFighting = (each: TournamentView) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting'
 const draw = (view: TournamentView, [width, height]: readonly [number, number] = SCREENS[0]) =>
   renderToStaticMarkup(
     <Picture board={boardOf(view)} you={view.you} people={people} screen={screenFor(width, height)} isArmed={view.stage !== 'waiting'} onGoOn={() => {}} onWatch={() => {}} onTarots={() => {}} onMenu={() => {}} />,
@@ -39,7 +48,7 @@ describe('the board of a tournament', () => {
     const view = { you: 3, stage: 'meeting', round: 2, rows: [], pairs: [[0, 1], [2, 3]], champion: null } as unknown as TournamentView
     expect(boardOf(view).pairs.map(({ seats }) => seats)).toEqual([[3, 2], [0, 1]])
     // Nobody is asked to click while others play.
-    const waits = seen(4, 1).find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting')!
+    const waits = findSeen(4, isFighting)
     expect(draw(waits)).not.toContain('to continue')
     // Only what still goes on is there while you wait, and can be looked into.
     expect(boardOf(waits).pairs).toEqual([{ seats: [2, 3], isPlaying: true, watch: roundId(1, 1) }])
@@ -49,9 +58,9 @@ describe('the board of a tournament', () => {
   it('has a sign for what everybody is doing, for as long as you wait', () => {
     const signs = (view: TournamentView) => [...draw(view).matchAll(/class="doing (\w+)/g)].map(([, what]) => what)
     const views = seen(4, 1)
-    const waits = views.find((each) => each.stage === 'waiting' && each.round === 1 && each.rows[2].doing === 'fighting')!
+    const waits = findSeen(4, isFighting)
     expect(signs(waits).slice(2)).toEqual(['fighting', 'fighting'])
-    const picks = views.find((each) => each.stage === 'waiting' && each.round === 1 && each.rows.some(({ doing }) => doing === 'choosing') && each.rows[2].doing !== 'fighting')!
+    const picks = findSeen(4, (each) => each.stage === 'waiting' && each.round === 1 && each.rows.some(({ doing }) => doing === 'choosing') && each.rows[2].doing !== 'fighting')
     expect(signs(picks)).toContain('choosing')
     // Nobody waits for anybody when it is known who meets whom, or when it is over.
     for (const stage of ['meeting', 'over']) expect(signs(views.findLast((each) => each.stage === stage)!)).toEqual([])

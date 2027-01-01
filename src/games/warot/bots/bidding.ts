@@ -6,7 +6,8 @@ import { warot, type WarotAction } from '../rules'
 import type { Player, WarotState } from '../state'
 import type { SeenAuction, SeenLot, WarotView } from '../view'
 import type { Memory } from './memory'
-import { leaning, traitsOf, type Traits } from './style'
+import type { Mind } from './mind'
+import { leaning, softened, traitsOf, type Traits } from './style'
 import { needsOf, packedValue, wareValue, type Needs } from './value'
 
 /*
@@ -114,12 +115,12 @@ function planFor(hall: Hall, values: Map<string, number>): { bids: Bid[]; gain: 
 }
 
 /** Everybody thinks a little differently about every lot, and sticks to it. */
-function taste(key: string, seed: Seed): number {
+function taste(key: string, seed: Seed, much: number): number {
   const [luck] = random([...key].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, seed))
-  return 0.85 + 0.3 * luck
+  return 1 - much + 2 * much * luck
 }
-const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed) =>
-  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed) + denied(auction, lot, needs)]))
+const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed, much: number) =>
+  new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed, much) + denied(auction, lot, needs)]))
 
 /** What it is worth that somebody else does not get it: as much as it is to them, shared by everybody who plays against them. */
 function denied(auction: SeenAuction, lot: SeenLot, { view, traits }: Needs): number {
@@ -175,10 +176,10 @@ const DENIES = 0
 const KEPT = 7
 
 /** One auction move: a spoil if it helps now, a bid, or nothing more. */
-export function auctionMove(view: WarotView, memory: Memory): { action: WarotAction; memory: Memory } {
+export function auctionMove(view: WarotView, memory: Memory, mind: Mind): { action: WarotAction; memory: Memory } {
   const { you: seat, actions } = view
   const auction = view.auction!
-  const traits = traitsOf(memory)
+  const traits = softened(traitsOf(memory), mind.leans)
   const needs = needsOf(view, traits)
   // The same for the whole auction, and different for everybody.
   const mood = view.round * 7919 + seat * 104729 + view.settings.deck
@@ -187,7 +188,7 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
   ;[luck, seed] = random(seed)
   const done = (action: WarotAction) => ({ action, memory: { ...memory, seed } })
   const hall = hallOf(view, traits)
-  const values = valuesOf(auction, needs, mood)
+  const values = valuesOf(auction, needs, mood, mind.taste)
   const plan = planFor(hall, values)
 
   const spoils = actions.filter((action) => action.type === 'spoil')
@@ -201,7 +202,7 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
       if (!result.ok) return []
       const after = warot.viewFor(result.state, seat)
       const then = { ...view, auction: after.auction, goods: { ...view.goods, gems: after.goods.gems }, players: after.players }
-      return [{ action, gain: planFor({ ...hallOf(then, traits), later: hall.later }, valuesOf(after.auction!, needs, mood)).gain - now }]
+      return [{ action, gain: planFor({ ...hallOf(then, traits), later: hall.later }, valuesOf(after.auction!, needs, mood, mind.taste)).gain - now }]
     })
     const best = judged.reduce<(typeof judged)[number] | null>((a, b) => (!a || b.gain > a.gain ? b : a), null)
     if (best && best.gain > keeps) return done(best.action)
@@ -227,8 +228,8 @@ export function auctionMove(view: WarotView, memory: Memory): { action: WarotAct
 }
 
 /** Which things out of a pack to keep. */
-export function packMove(view: WarotView, memory: Memory): { action: WarotAction; memory: Memory } {
-  const needs = needsOf(view, traitsOf(memory))
+export function packMove(view: WarotView, memory: Memory, mind: Mind): { action: WarotAction; memory: Memory } {
+  const needs = needsOf(view, softened(traitsOf(memory), mind.leans))
   const options = (view.step?.type === 'pack' && view.step.options) || []
   const values = options.map((one) => packedValue(needs, one))
   const worth = (action: WarotAction) => (action.type === 'unpack' ? action.keep.reduce((sum, at) => sum + values[at], 0) : -1)

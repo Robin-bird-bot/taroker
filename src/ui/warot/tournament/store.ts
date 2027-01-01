@@ -4,9 +4,10 @@ import { nameOf, type Person } from '../../../engine/people'
 import type { Seat } from '../../../engine/turns'
 import { createTournament, tournament, watchedBy, type TournamentAction, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
 import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
-import { ONLINE, type OnlineGame } from '../../../online/games'
+import { ONLINE, play, type OnlineGame } from '../../../online/games'
 import { lasting } from '../../feel/run'
 import { clearSave, readSave, writeSave } from '../../saves'
+import { thinkAhead, thoughtUp } from '../../table/ahead'
 import { settleBots, wordsFor } from '../../table/bots'
 import { guestsHere, seatComputers, setBrains, sitAlone, sitDown } from '../../table/people'
 import { feel } from '../../table/reacting'
@@ -87,9 +88,9 @@ function settle({ state, memories, ...rest }: AloneTournament): AloneTournament 
   for (;;) {
     for (const seat of everyone(state)) memories = memories.with(seat, rules.notice(state, seat, memories[seat]).memory)
     const now = { ...rest, state, memories }
-    const quick = tournament.waitingFor(state).find((seat) => seat !== YOU && !isWatched(now, seat) && rules.thought(state, seat, 0, !isMine(state, seat))?.time === 0)
+    const quick = tournament.waitingFor(state).find((seat) => seat !== YOU && !isWatched(now, seat) && rules.thought(state, seat, memories[seat], !isMine(state, seat))?.isQuick)
     if (quick === undefined) return now
-    const done = rules.play(state, quick, memories[quick], 0)
+    const done = play(rules, state, quick, memories[quick], 0)
     ;({ state } = done)
     memories = memories.with(quick, done.memory)
   }
@@ -107,7 +108,7 @@ function move(seat: Seat) {
     const { state, memories } = table
     const before = JSON.stringify(table.view)
     const isSeen = isMine(state, seat) || isWatched(table, seat)
-    const done = rules.play(state, seat, memories[seat], 0)
+    const done = play(rules, state, seat, memories[seat], 0, thoughtUp('many', 'warot', state, seat, memories[seat]))
     const linesIn = (one: TournamentState) => rules.viewFor(one, seat, null).log.length
     if (isSeen && isTesting()) keepMove(`many ${table.id}`, { seat, state, memory: memories[seat], action: done.action, from: linesIn(state), to: linesIn(done.state) })
     set(settle({ ...table, state: done.state, memories: memories.with(seat, done.memory) }))
@@ -127,17 +128,19 @@ function think() {
     const wanted = isOpen && table ? thoughtOf(table, seat) : null
     if (timers.get(seat)?.about === wanted?.about) continue
     stop(seat)
-    if (wanted) timers.set(seat, { about: wanted.about, timer: setTimeout(() => move(seat), lasting(wanted.time)) })
+    if (!wanted) continue
+    thinkAhead('many', 'warot', table!.state, seat, table!.memories[seat])
+    timers.set(seat, { about: wanted.about, timer: setTimeout(() => move(seat), lasting(wanted.time())) })
   }
 }
-function thoughtOf(now: AloneTournament, seat: Seat): { about: string; time: number } | null {
+function thoughtOf(now: AloneTournament, seat: Seat): { about: string; time(): number } | null {
   const { state } = now
   if (!tournament.waitingFor(state).includes(seat)) return null
   const isAlone = !isMine(state, seat)
   const isSeen = !isAlone || isWatched(now, seat)
   if (isSeen && (screen.isBusy || screen.isCovered)) return null
-  const thought = rules.thought(state, seat, Math.random(), isAlone)
-  return thought && { about: `${isSeen} ${thought.about}`, time: isSeen ? thought.time : Math.min(UNSEEN, thought.time) }
+  const thought = rules.thought(state, seat, now.memories[seat], isAlone)
+  return thought && { about: `${isSeen} ${thought.about}`, time: () => (isSeen ? thought.time(Math.random()) : Math.min(UNSEEN, thought.time(0))) }
 }
 
 // ---------- What the table does ----------

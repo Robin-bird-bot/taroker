@@ -12,7 +12,7 @@ import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
 import { go, goBack, goOn as goOnTo, type Route, type WarotPage } from '../router'
 import { sitAlone } from '../table/people'
-import { biddingTime, browsingTime, placingTime, thinkingTime } from '../table/think'
+import { biddingTime, browsingTime, placingTime } from '../table/think'
 import { tarotInfo } from './info'
 import { fetchArt } from './pieces/art'
 import { TarotCard } from './pieces/TarotCard'
@@ -24,7 +24,7 @@ import type { WarotSource } from './source'
 import { isTournament } from './tournament/boardData'
 import * as alone from './tournament/store'
 import { Tournament, type TournamentSource } from './tournament/Tournament'
-import { act, arrangeHand, botMove, goOn, newGame, RIVAL, useWarot, YOU } from './store'
+import { act, arrangeHand, beginToThink, botMove, goOn, hesitation, newGame, RIVAL, useWarot, YOU } from './store'
 import './warot.css'
 import '../feel/tarots.css'
 
@@ -119,6 +119,7 @@ function Bot({ state, view, isBusy, isCovered }: Rest & { state: WarotState; vie
     if (isCovered || isBusy || !warot.waitingFor(state).includes(RIVAL)) return
     // What you put down in the meantime does not make it think again.
     if (thought.current.about !== about) thought.current = { about, at: performance.now() + timeFor(state, isBeside) }
+    beginToThink()
     const timer = window.setTimeout(botMove, Math.max(0, thought.current.at - performance.now()))
     return () => window.clearTimeout(timer)
   }, [state, view, about, phase, isBeside, isCovered, isBusy])
@@ -127,7 +128,7 @@ function Bot({ state, view, isBusy, isCovered }: Rest & { state: WarotState; vie
 
 function timeFor(state: WarotState, isBeside: boolean): number {
   const { phase, auction, players } = state
-  if (phase === 'playing') return thinkingTime(warot.viewFor(state, RIVAL).actions.length / 30)
+  if (phase === 'playing') return hesitation()
   if (phase === 'between' && auction) {
     if (auction.stage === 'bidding') return biddingTime(auction.laid)
     if (auction.stage === 'viewing') return browsingTime()

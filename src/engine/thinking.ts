@@ -3,8 +3,22 @@
  * whoever runs the game: a device, or the server for a room.
  */
 
-/** 1 to 2.5 seconds, a little different each time, and longer when it has more to weigh up: `weight` runs from 0, nothing to decide, to 1. */
-export const thinking = (weight: number, luck: number) => 1000 + 1000 * Math.max(0, Math.min(1, weight)) + 500 * luck
+/** 0.9 to 3.1 seconds, a little different each time, and longer when it takes its time: `weight` runs from 0, nothing to decide, to 1. */
+export const thinking = (weight: number, luck: number) => 900 + 1700 * Math.max(0, Math.min(1, weight)) + 500 * luck
+
+/** Out of one number from 0 to 1, another one that has nothing to do with it. */
+const another = (luck: number, which: number) => (luck * 997 * which + 0.37 * which) % 1
+/** How often Hard takes the longer the easier a move is, and the other way round. */
+const LIES = 0.2
+/**
+ * How much somebody takes their time over a choice, as far as others can tell. Whoever plays Easy or Normal does so honestly:
+ * `hardness` is how hard the choice is for them, from 0 to 1. With Hard it says nothing, and now and then it lies. How long
+ * anything was really computed has nothing to do with it.
+ */
+export function pondering(level: string, hardness: number, luck: number): number {
+  if (level !== 'hard') return hardness
+  return another(luck, 2) < LIES ? 1 - hardness : another(luck, 3)
+}
 
 /** At the altar, where everyone chooses at the same time: 4 to 14 seconds, longer with more to place. */
 export const choosing = (places: number, luck: number) => 3000 + 1000 * places + 8000 * luck

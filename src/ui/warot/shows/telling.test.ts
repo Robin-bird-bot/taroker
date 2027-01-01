@@ -43,7 +43,9 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
   })
   it('keeps what the weather does for when it is shown', () => {
     const seen = new Set<string>()
-    everyMove([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52], (from, to) => {
+    const weathers = ['storm', 'fiery', 'icy', 'void', 'windy']
+    // Until every weather has been there, which depends on who plays what.
+    for (let seed = 41; seed < 120 && !weathers.every((id) => seen.has(id)); seed++) everyMove([seed], (from, to) => {
       if (isEnded(to)) return
       const t = tell(from, to, () => {})
       for (const entry of t.news) {
@@ -58,11 +60,11 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
         }
       }
     })
-    expect([...seen]).toEqual(expect.arrayContaining(['storm', 'fiery', 'icy', 'void', 'windy']))
+    expect([...seen]).toEqual(expect.arrayContaining(weathers))
   })
   it('keeps the cards in their places until the smoke has mixed them', () => {
     let count = 0
-    everyMove([61, 62, 63, 64, 65, 66, 67, 68], (from, to) => {
+    for (let seed = 61; seed < 140 && count <= 3; seed++) everyMove([seed], (from, to) => {
       if (isEnded(to) || to.watching) return
       const t = tell(from, to, () => {})
       const smoke = t.news.find((entry) => entry.type === 'shuffled' && entry.by !== undefined)
