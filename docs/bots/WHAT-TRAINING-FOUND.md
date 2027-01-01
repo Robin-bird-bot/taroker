@@ -5,19 +5,52 @@ Night of 1 January 2027, from tens of thousands of games that computer players p
 "±" says how far a number may be off: the true one is inside that range 19 times out of 20. Where the range reaches past zero, nothing is proven. **Game** is the chance to win the whole game and **round** the chance to win this round, in points of a hundred: +5 turns 50 wins out of 100 into 55.
 
 ## The guide, piece by piece
-How it was tested: whenever a piece of advice could be followed, a coin decided whether it was. The rest of the game went on as usual, and then the wins were counted. ADVICE_GAMES
+How it was tested: whenever a piece of advice could be followed, a coin decided whether it was. The rest of the game went on as usual, and then the wins were counted. 1,112 whole games, played by the computer players of that night, one version before the last. Seventeen pieces were tested at once, so one of them may look proven by plain luck.
 
-ADVICE_TABLE
+**What works**
+
+| Advice | Round | Game | Times |
+|---|---|---|---|
+| Do not draw in a round that is lost | −2.0 ±1.8 | **+5.2 ±2.9** | 3,815 |
+| Never attack a card you have seen and will lose to | **+18.5 ±2.6** | +2.5 ±3.0 | 3,410 |
+| Finish a round that is won, instead of drawing it out | **+2.4 ±2.0** | +2.2 ±2.6 | 4,310 |
+
+"Minimize your losses" is the best part of the guide: it loses a few more rounds and wins clearly more games. Drawing a round out on purpose, so that the other one draws more, is the one half of "Maximize your opponent's losses" that did not pay.
+
+**What does not work for computer players**
+
+| Advice | Round | Game | Times | Better |
+|---|---|---|---|---|
+| An Ace at the unknown card in the Tower lane | +5.1 ±12.2 | **−17.1 ±11.6** | 210 | Look with a cheap card first. The Ace is gone for the rest of the game when it meets a number card |
+| Keep the strongest card in the hand at first, with a good one to stand in | −0.3 ±3.2 | −3.0 ±3.0 | 3,664 | Lay it at once and protect it. Just at the edge of being proven |
+| Attack with what is left in a lost round, instead of laying more | **−5.6 ±1.6** | −1.6 ±2.8 | 3,543 | Lay the cards that can still win a fight. The hand is lost anyway, so a card in it is worth nothing |
+| Attack what is unknown, instead of waiting | **−3.4 ±2.6** | +0.7 ±2.4 | 5,260 | Loses rounds, and makes no difference to the game |
+
+**What makes no difference that could be measured**
+
+| Advice | Round | Game | Times |
+|---|---|---|---|
+| Finish a round that is won, instead of playing more | +0.1 ±2.8 | +1.4 ±3.6 | 2,306 |
+| Keep an Ace in the hand at first | −2.7 ±4.3 | +0.3 ±4.0 | 2,038 |
+| Play another card than the strongest one, to be less easy to read | −1.2 ±3.7 | 0.0 ±3.7 | 2,142 |
+| Find out with a weaker card (a scout) | +0.6 ±1.6 | −1.3 ±1.6 | 11,533 |
+| Keep a Joker in the hand at first | +3.2 ±9.0 | −0.9 ±8.4 | 446 |
+| A Joker to look when three or more are unknown | −3.7 ±12.6 | +2.5 ±13.3 | 178 |
+| No Ace right after a face card was seen | −5.5 ±10.8 | +2.2 ±10.8 | 264 |
+| An Ace while nothing but numbers is seen | −8.4 ±15.0 | +7.9 ±19.4 | 82 |
+| A number card beside face cards (a support) | +1.9 ±9.0 | −3.6 ±10.4 | 280 |
+
+The last five came up too rarely to say anything. Hiding and bluffing were tested against computer players, who cannot be annoyed, rushed or fooled twice in the same way. Against people they may well be worth more.
 
 ## What they learned that is not in the guide
 - **Few cards, hidden strong ones, protection.** Every trait was tried high and low in about 1,500 games. Players who lay a new card whenever they can, or who like to draw, lose more. The best Tactical lays only 0.9 new cards a round after the first three and draws in one round out of twelve
-- **A card is worth about 2.5 points of the whole game,** and that is what rounds are really about. An Ace is worth 6 more than an average card, a King 5, a Queen 3
+- **A card is worth about 3 points of the whole game,** and that is what rounds are really about. A King is worth 6 more than that, an Ace 4, a Queen 4. All the others are worth about the same, Jokers a little less
 - **Wait before the obvious.** Hard does not always lay its Ace right after it saw a King. That costs a little against somebody who does not notice, and helps against somebody who does
 - **The round matters less than it seems.** Hard wins only 54 of 100 rounds against Normal, but 67 of 100 games. The difference is what it loses in the rounds it does not win
 
 ## Mana, spells, War items, auctions
 Wyatt had no advice for these yet. This is what wins games:
-- **Gems: save, but not blindly.** 100 gems are worth about 4.5 points, so one average card is worth about 55. Computer players that only bid on what is really worth it win 54 of 100 games against freer ones. Those that spend freely win only 43
+- **Gems: save, but not blindly.** 100 gems are worth about 8 points, so one average card is worth about 35. Computer players that only bid on what is really worth it win 54 of 100 games against freer ones. Those that spend freely win only 43
 - **Do not bid just so that somebody else does not get it.** Players who did that won only 43 of 100 games (±5.6)
 - **Spells: no hurry.** Using one as soon as it helps is as good as waiting for a better moment (+0.4 ±2.8)
 - **Mana** hardly decides anything by itself: saving it or spending it made no difference that could be measured
