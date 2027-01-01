@@ -36,8 +36,14 @@ export interface Worths {
   last: { terms: Terms; worth: (card: TableCard) => number } | null
 }
 
-/** Asks the rules what cards and hands are worth to somebody this round. */
+/** Asks the rules what cards and hands are worth to somebody this round. Once for each thing that is seen. */
 export function worthsFor(view: TarokerView, seat: Seat = view.you): Worths {
+  const known = KNOWN.get(view) ?? []
+  if (known.length === 0) KNOWN.set(view, known)
+  return (known[seat] ??= ask(view, seat))
+}
+const KNOWN = new WeakMap<TarokerView, Worths[]>()
+function ask(view: TarokerView, seat: Seat): Worths {
   const setting = settingOf(view, seat)
   const now = under(view, { ...setting, isLast: false }, 0)
   const { lastHand = 0 } = constellation(view.constellation)
