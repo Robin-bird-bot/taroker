@@ -216,7 +216,7 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
   const settings = settingsOf(state)
   const { pick, lose, most } = settings
   const isAuction = isAuctionDay(settings, state.round, crowd)
-  let next: WarotState = { ...state, phase: 'between', before: asTheyAre(state) }
+  let next: WarotState = { ...state, phase: 'between', before: asTheyAre(state), players: state.players.map((player) => ({ ...player, slept: undefined })) }
   for (const seat of seats) {
     if (cardsLeft(state.players[seat]) === 0) continue
     const hasLost = seat !== state.winner
@@ -242,7 +242,7 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
       if (!state.inTournament) todo.push(...AUCTION_STEPS, arrange([]))
     } else if (hasToArrange) todo.push(arrange(options))
     if (hasLost && state.winner !== null && !state.inTournament) todo.push({ type: 'first' })
-    next = withPlayer(after, seat, { slept: undefined, todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
+    next = withPlayer(after, seat, { todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
   }
   if (state.inTournament) return next
   if (state.winner === null) {

@@ -173,7 +173,7 @@ export function numbers(players: readonly Owner[], seat: Seat, held: Held, lane:
   }
 
   const zero = hasPlans && isZero(players, card.rank)
-  if (zero) add({ by: 'item', id: zero }, [-result.attack, -result.defense])
+  if (zero) add({ by: 'item', id: zero }, [0 - result.attack, 0 - result.defense])
   if (result.attack < 0 || result.defense < 0) add({ by: 'floor' }, [Math.max(0, -result.attack), Math.max(0, -result.defense)])
   for (const perk of own) add({ by: 'perk', perk }, PERKS[perk.id].last?.(subject()))
   return result
