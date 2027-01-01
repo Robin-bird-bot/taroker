@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Brain } from '../../engine/brains'
-import { chooseThemes, difficulty, tidyUp } from '../../games/taroker/bots'
-import { newMemory, watch, type Memory } from '../../games/taroker/bots/mind'
+import { chooseThemes, tidyUp } from '../../games/taroker/bots'
+import { hardness, newMemory, watch, type Memory } from '../../games/taroker/bots/mind'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
@@ -113,7 +113,7 @@ function thought(state: TarokerState, seat: number, minds: (Memory | null)[]) {
   return { actions, minds: minds.with(seat, memory) }
 }
 /** How long a computer player takes for the move that it has to make now. */
-export const hesitation = (seat: number) => (table ? thinkingTime(table.minds[seat]!.brain.level, difficulty(taroker.viewFor(table.state, seat))) : 0)
+export const hesitation = (seat: number) => (table ? thinkingTime(table.minds[seat]!.brain.level, hardness(taroker.viewFor(table.state, seat), table.minds[seat]!)) : 0)
 /** A computer player makes its move. */
 export function botMove(seat: number) {
   if (!table) return

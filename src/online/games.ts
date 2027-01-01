@@ -153,7 +153,7 @@ const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
     if (state.phase === 'themes') return { about: 'themes', ...AT_ONCE }
     const view = taroker.viewFor(state, seat)
     if (isAtAltar(state)) return { about: `altar ${state.round} ${state.tiebreak}`, time: (luck) => choosing(Math.max(0, freePlaces(view)), luck) }
-    return { about: JSON.stringify([state.log.length, state.pending, state.soFar]), time: (luck) => thinking(pondering(levelOf(memory), tarokerBots.difficulty(view), luck), luck) }
+    return { about: JSON.stringify([state.log.length, state.pending, state.soFar]), time: (luck) => thinking(pondering(levelOf(memory), tarokerMind.hardness(view, memory), luck), luck) }
   },
   moves(state, seat, memory, luck) {
     if (state.phase === 'themes') return { actions: [{ type: 'themes', seat, themes: tarokerBots.chooseThemes(luck) } as SentAction], memory }
@@ -173,7 +173,8 @@ const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
   },
   sees: (state, seat) => taroker.viewFor(state, seat),
   feels: (before, after, seat) => tarokerFeelings(taroker.viewFor(before, WATCHER), taroker.viewFor(after, WATCHER), seat),
-  best: () => [],
+  // As the best of them sees it, whoever made the move: the others get this wrong on purpose.
+  best: (state, seat, memory) => tarokerMind.bestMoves(taroker.viewFor(state, seat), { ...memory, brain: { level: 'hard', archetype: 'tactical' } }).map(({ action, worth }) => ({ action: action as SentAction, worth })),
   newMemory: (_, seed, brain) => tarokerMind.newMemory(seed, brain),
   // They sort their cards while the others play, like anyone would.
   notice(before, seat, memory) {

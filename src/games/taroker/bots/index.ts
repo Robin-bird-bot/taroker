@@ -83,10 +83,6 @@ export function inTheDark(view: TarokerView, { hand, tarots }: Plan): string[] {
 
 export const keysOf = (cards: readonly TableCard[]) => cards.map(keyOf)
 
-/** How much there is to weigh up, from 0 to 1. A person would think longer about it too. */
-export const difficulty = (view: TarokerView) =>
-  view.pending || view.phase === 'rituals' ? 0.6 : Math.min(1, (handsNow(view).length + view.tarots.length * 4) / 72)
-
 /** Plays a whole game with a bot in every seat. Used to check that games always finish. `themes` says who has which. */
 export function playBotGame(
   seats: number,

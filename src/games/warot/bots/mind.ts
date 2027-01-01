@@ -42,7 +42,7 @@ export interface Mind {
 
 export const MINDS: Record<string, Mind> = {
   easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, hides: 0, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, knows: 0.1, keeps: 0.5, denies: 0, taste: 0.5, reads: 0, slips: 0.35, slack: 0.03 },
-  normal: { care: 4, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, hides: 0, closer: 2, ahead: 0, trust: 0.5, bends: 0, leans: 1, knows: 0.5, keeps: 0.5, denies: 0, taste: 0.3, reads: 0, slips: 0.1, slack: 0.015 },
+  normal: { care: 4, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, hides: 0, closer: 2, ahead: 0, trust: 0.5, bends: 0, leans: 1, knows: 0.35, keeps: 0.5, denies: 0, taste: 0.3, reads: 0, slips: 0.15, slack: 0.015 },
   hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, hides: 0.35, closer: 4, ahead: 0, trust: 0.5, bends: 0, leans: 1, knows: 1, keeps: 0.5, denies: 0, taste: 0.05, reads: 1, slips: 0, slack: 0 },
 }
 
