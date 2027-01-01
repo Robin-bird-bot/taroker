@@ -24,10 +24,9 @@ const openWith = (state: WarotState, lanes = 3) => {
 const lose = (you: Side, them: Side = {}) =>
   act(seen(act(table({ lanes: ['3S'], ...you }, { lanes: ['KC', 'QC'], ...them }), attack(0, 0))), { type: 'nextRound' })
 
-it('are the 22 of the deck, without Wheel of Fortune and the Hierophant', () => {
-  const later = TEXTS.warot.map(({ id }) => id).filter((id) => !(TAROT_IDS as readonly string[]).includes(id))
-  expect(later.sort()).toEqual(['hierophant', 'wheel-of-fortune'])
-  expect(Object.keys(TAROTS)).toHaveLength(20)
+it('are the 22 of the deck', () => {
+  expect(TEXTS.warot.map(({ id }) => id).sort()).toEqual([...TAROT_IDS].sort())
+  expect(Object.keys(TAROTS).sort()).toEqual([...TAROT_IDS].sort())
 })
 
 describe('mana', () => {

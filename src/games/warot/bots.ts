@@ -127,7 +127,8 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   const { actions, pending, step, you } = view
   if (actions.length === 0) throw new Error('This bot has nothing to do.')
   const me = view.players[you]
-  const them = view.players[other(you)]
+  // At an auction there can be more than two, and it does not matter who.
+  const them = view.players[other(you)] ?? view.players[0]
   const mine = me.lanes.flatMap((held) => (held?.card ? [held] : []))
   const theirs = them.lanes.filter(Boolean).length
   const isLast = mine.length === 1
@@ -155,7 +156,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   }
   /** How likely an attack is to win, tie or lose, with the perks that only count in a fight. */
   const odds = (card: PlayingCard, attack: number, lane: Lane) => {
-    const effects = perksOf(me, card).map(({ id }) => PERKS[id])
+    const effects = perksOf(me, { card }).map(({ id }) => PERKS[id])
     const borrows = effects.find((effect) => effect.borrows)?.borrows
     // A card next to the one it attacks that it does not know is an average one.
     const beside = [lane - 1, lane + 1].filter((at) => them.lanes[at]).map((at) => knownAt(at)?.now?.[borrows ?? 'attack'] ?? 7)
@@ -163,7 +164,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
     const count = { attacker: 0, tie: 0, defender: 0 }
     const against = cardsAt(lane)
     for (const theirCard of against) {
-      const own = perksOf(them, theirCard.card).map(({ id }) => PERKS[id])
+      const own = perksOf(them, theirCard).map(({ id }) => PERKS[id])
       const [mineIs, theirsIs] = [isJoker(card) ? null : card.rank, isJoker(theirCard.card) ? null : theirCard.card.rank]
       let [a, d] = [borrows === 'attack' && lent !== null ? lent : attack, borrows === 'defense' && lent !== null ? lent : (theirCard.now?.defense ?? 0)]
       if (mineIs && theirsIs) {
@@ -183,7 +184,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   }
   /** What an attack is worth when losing costs this much. */
   const attackWith = (card: PlayingCard, attack: number, target: Lane, cost: number) => {
-    const effects = perksOf(me, card).map(({ id }) => PERKS[id])
+    const effects = perksOf(me, { card }).map(({ id }) => PERKS[id])
     const { shield } = them.lanes[target]!
     if (shield > 0 && !effects.some(({ pierces }) => pierces)) return attack >= shield ? 0.12 : -0.3
     const { win, tie, lose } = odds(card, attack, target)
@@ -195,7 +196,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   }
   /** What losing this card in an attack costs. A Scout only gets weaker, and an Infinite card comes back. */
   const costAt = (lane: Lane) => {
-    const effects = perksOf(me, me.lanes[lane]!.card!).map(({ id }) => PERKS[id])
+    const effects = perksOf(me, { card: me.lanes[lane]!.card! }).map(({ id }) => PERKS[id])
     if (effects.some(({ survivesAttacking }) => survivesAttacking)) return 0.15
     return worthAt(lane) * (effects.some(({ comesBack }) => comesBack) ? 0.6 : 1) + (isLast ? 1.5 : 0)
   }
@@ -389,7 +390,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
       }
       case 'pick':
         // First of all, so that it can be put on a Tarot like the others.
-        return 1 + scoreOffer(options[action.option])
+        return 1 + scoreOffer(options[action.option] as Offer)
       case 'attach': {
         const perk = me.spare.find(({ key }) => key === action.perk)
         if (!perk) return -10
@@ -406,6 +407,17 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
         return -5
       case 'ready':
         return 0.2
+      case 'arm':
+        return action.items.length > 0 ? 0.05 : 0
+      case 'cast':
+        return 0.3
+      case 'crack':
+      case 'morph':
+        return 0.15
+      case 'bid':
+        return 0.05
+      case 'spoil':
+        return view.auction?.stage === 'viewing' ? 0.25 : 0.05
       case 'first':
         return action.first === you ? 1 : 0
       default:

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { PERKS, TAROTS, WAROT_ECONOMY } from '../../../data'
-import { stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
-import { PERK_IDS, TAROT_IDS, type PerkId, type TarotId } from '../../../games/warot/state'
+import { KNOWN_PERKS, KNOWN_TAROTS, stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
+import type { PerkId, TarotId } from '../../../games/warot/state'
 import { Card } from '../../cards/Card'
 import { plainText } from '../../cards/PixelTarot'
 import { suitName } from '../../cards/catalogue'
@@ -63,7 +63,7 @@ export const RulesPage = () => (
   </div>
 )
 
-const TAROT_CHIPS = TAROTS.warot.filter(({ id }) => TAROT_IDS.includes(id as TarotId)).map((tarot): Chip<string> => ({
+const TAROT_CHIPS = TAROTS.warot.filter(({ id }) => KNOWN_TAROTS.includes(id as TarotId)).map((tarot): Chip<string> => ({
   id: tarot.id, name: tarot.name, text: plainText(tarot.full), picture: <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="warot" showText={false} decorative />,
 }))
 export function TarotsPage() {
@@ -89,7 +89,7 @@ export function TarotsPage() {
 const SUITS = ['swords', 'cups', 'wands', 'pentagrams'] as const
 const PERK_CHIPS = SUITS.map((suit) => ({
   suit,
-  chips: PERKS.filter((perk) => perk.suit === suit && PERK_IDS.includes(perk.id as PerkId)).map((perk): Chip<string> => ({
+  chips: PERKS.filter((perk) => perk.suit === suit && KNOWN_PERKS.includes(perk.id as PerkId)).map((perk): Chip<string> => ({
     id: perk.id, name: perk.name, text: plainText(perk.full),
     picture: (
       <>

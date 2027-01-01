@@ -14,3 +14,8 @@ export const placingBeside = (luck: number) => 1600 + luck * 3500
 
 /** Warot's opening cards once nobody else has any to put down, and everything it chooses between rounds. */
 export const placing = (luck: number) => 380 + luck * 420
+
+/** At an auction: half a second to a second for the first gem of a turn, and less for the next one. */
+export const bidding = (laid: number, luck: number) => (laid === 0 ? 500 + luck * 450 : 260 + luck * 200)
+/** Looking over the lots before the bell, and choosing War items: 1.2 to 3 seconds. */
+export const browsing = (luck: number) => 1200 + luck * 1800

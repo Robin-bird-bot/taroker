@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { playBotGame } from './bots'
 import { offers, ranksFor, slotsOf, suitOf } from './picks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
-import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Perk, type TarotId, type WarotState } from './state'
+import { KNOWN_PERKS, KNOWN_TAROTS, perksIn, STANDARD, tarotsIn } from './settings'
+import { TAROT_IDS, type OwnedTarot, type Perk, type TarotId, type WarotState } from './state'
 import { act, attack, perk, refuse, seen, table } from './testing'
 
 /** Between rounds: you have these Tarots with these perks on them, and these spare perks. */
@@ -61,7 +62,7 @@ describe('the cards after a round', () => {
       const ids = cards.flatMap((offer) => ('perk' in offer ? [offer.perk.id] : []))
       expect(new Set(ids).size).toBe(ids.length)
     }
-    expect(new Set(perksIn(all).map(({ id }) => id)).size).toBe(PERK_IDS.length)
+    expect(new Set(perksIn(all).map(({ id }) => id)).size).toBe(KNOWN_PERKS.length)
   })
   it('always have one that fits a free slot, if there is one', () => {
     for (const cards of many([['high-priestess', null], ['justice', 'strong 9']], 1, 3)) {
@@ -80,8 +81,9 @@ describe('the cards after a round', () => {
     shares.forEach((share, i) => share.forEach((value, j) => expect(Math.abs(value - expected[i][j])).toBeLessThan(4)))
   })
   it('leave out what is not in the game yet', () => {
-    expect(TAROT_IDS as readonly string[]).not.toContain('hierophant')
-    expect(TAROT_IDS as readonly string[]).not.toContain('wheel-of-fortune')
+    const all = many([['fool', null, null, null]], 1).flat()
+    for (const id of ['hierophant', 'wheel-of-fortune']) expect(all.map((offer) => 'tarot' in offer && offer.tarot)).not.toContain(id)
+    expect(perksIn([all]).map(({ id }) => id)).not.toContain('shrug-off')
   })
 })
 
@@ -303,5 +305,25 @@ describe('deleting', () => {
     expect(refuse(state, { type: 'ready', seat: 0 })).toBe('You can only keep 3 Tarots.')
     expect(legalActions(state, 0).some(({ type }) => type === 'ready')).toBe(false)
     expect(refuse(act(state, { type: 'deleteTarot', seat: 0, tarot: 'moon' }), { type: 'ready', seat: 0 })).toBe('allowed')
+  })
+})
+
+describe('The Wheel of Fortune', () => {
+  const after = (tarots: [TarotId, ...null[]][]) => {
+    const state = act(seen(act(table({ lanes: ['KS'] }, { lanes: ['3C'] }), attack(0, 0))))
+    const owned = tarots.map(([id]): OwnedTarot => ({ id, perks: slotsOf(id).map(() => null) }))
+    return act({ ...state, players: state.players.map((player) => ({ ...player, tarots: owned })) }, { type: 'nextRound' })
+  }
+  it('gives one more card to choose from, whether you won or lost: 1 of 4 and 1 of 6', () => {
+    const count = (state: WarotState) => [0, 1].map((seat) => legalActions(state, seat).filter(({ type }) => type === 'pick').length)
+    expect([count(after([['wheel-of-fortune']])), count(after([['sun']]))]).toEqual([[4, 6], [3, 5]])
+  })
+  it('only joins when there are spells in the game, like The Hierophant and Shrug Off', () => {
+    const ids = [...KNOWN_TAROTS, ...KNOWN_PERKS] as string[]
+    for (const id of ['hierophant', 'wheel-of-fortune', 'shrug-off']) expect(ids).not.toContain(id)
+    expect(tarotsIn(STANDARD)).toEqual(expect.arrayContaining(['hierophant', 'wheel-of-fortune']))
+    expect(perksIn(STANDARD)).toContain('shrug-off')
+    for (const id of ['hierophant', 'wheel-of-fortune']) expect(tarotsIn({ ...STANDARD, spell: 0 })).not.toContain(id)
+    expect(perksIn({ ...STANDARD, spell: 0 })).not.toContain('shrug-off')
   })
 })

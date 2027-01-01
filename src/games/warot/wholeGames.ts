@@ -7,8 +7,8 @@ import { manaHeld } from './mana'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { createGame, legalActions, warot } from './rules'
-import { NORMAL } from './settings'
-import { PERK_IDS, TAROT_IDS, withPlayer, type WarotState } from './state'
+import { KNOWN_PERKS, KNOWN_TAROTS, NORMAL } from './settings'
+import { withPlayer, type WarotState } from './state'
 import { everyCard } from './testing'
 
 /** Something the other player did that this one is never told about: only mana goes down. */
@@ -84,13 +84,13 @@ export function otherwise(state: WarotState, you: number): WarotState {
 export function fullStart(seed: number): WarotState {
   let state = createGame(['Bot 1', 'Bot 2'], seed)
   for (const seat of [0, 1]) {
-    const [ids, next] = shuffle(TAROT_IDS, state.seed)
+    const [ids, next] = shuffle(KNOWN_TAROTS, state.seed)
     state = { ...state, seed: next }
     const tarots = ids.slice(0, NORMAL.most).map(newTarot)
     const taken = new Set<string>()
     for (const { id, perks } of tarots) {
       perks.forEach((_, slot) => {
-        const [able, after] = shuffle(PERK_IDS.filter((perk) => fits(perk, id, slot) && ranksFor(perk).some((rank) => !taken.has(rank))), state.seed)
+        const [able, after] = shuffle(KNOWN_PERKS.filter((perk) => fits(perk, id, slot) && ranksFor(perk).some((rank) => !taken.has(rank))), state.seed)
         if (able.length === 0) return
         const [ranks, last] = shuffle(ranksFor(able[0]).filter((rank) => !taken.has(rank)), after)
         perks[slot] = { key: `perk-${state.made}`, id: able[0], ranks: ranks.slice(0, 2) }
@@ -114,7 +114,7 @@ const doneIn = (log: LogEntry[]) =>
     return [entry.how, entry.shield && 'shield hit', entry.mine && 'mine exploded', entry.scout && 'scout lived', entry.kamikaze && 'kamikaze', entry.why === 'missed' && 'missed', entry.why === 'cautious' && 'cautious', entry.lost.some(({ back }) => back) && 'came back', entry.lost.some(({ instead }) => instead !== undefined) && 'lamb died'].filter((what) => typeof what === 'string')
   })
 const EVERYTHING = [
-  ...TAROT_IDS, ...PERK_IDS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
+  ...KNOWN_TAROTS, ...KNOWN_PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
   'attack', 'justice', 'lash-out', 'ranged', 'counter', 'shield hit', 'mine exploded', 'scout lived', 'came back', 'lamb died',
   'bomb', 'turnedBack', 'kamikaze', 'missed', 'cautious',
   ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'intel', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),

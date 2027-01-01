@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom'
 import { PERKS } from '../../../data'
-import { PERK_IDS, TAROT_IDS } from '../../../games/warot/state'
+import { KNOWN_PERKS, KNOWN_TAROTS } from '../../../games/warot/settings'
 import { stopShows } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
@@ -37,13 +37,13 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
     <Panel label="Test" screen={screen} onClose={onClose} className="test-panel">
       <p>Get a Tarot, and see what it does</p>
       <div>
-        {TAROT_IDS.map((id) => (
+        {KNOWN_TAROTS.map((id) => (
           <button key={id} onClick={() => (sound.magic(), go(tryTarot(id)))}>{tarotName(id)}</button>
         ))}
       </div>
       <p>Get a perk, on a card in play or in your hand</p>
       <div>
-        {PERK_IDS.map((id) => (
+        {KNOWN_PERKS.map((id) => (
           <button key={id} onClick={() => (sound.magic(), go(tryPerk(id)))}>{PERKS.find((perk) => perk.id === id)!.name}</button>
         ))}
       </div>

@@ -1,14 +1,16 @@
 import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
 import { randomBelow, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
+import { AUCTION_STEPS, gapOf, isAuctionDay, openAuction } from './auction'
+import { biddersOf, halls, sitTogether } from './halls'
 import type { LogEntry } from './log'
 import { pairKey, pairUp, type Pair, type Pairs } from './pairs'
 import { firstTarots, newTarot } from './picks'
 import { newReaper } from './reaper'
 import { betweenRounds, busyBetween, cardsLeft, deal } from './rounds'
-import { newPlayer, warot, type WarotAction } from './rules'
+import { newPlayer, warot, withStart, type WarotAction } from './rules'
 import { NORMAL, settingsOf, startsWithTarot, type WarotSettings } from './settings'
-import { withPlayer, type Doing, type Offer, type OwnedTarot, type Player, type WarotState } from './state'
+import type { Doing, Lot, Offer, OwnedTarot, Player, WarotState } from './state'
 import type { WarotView } from './view'
 
 /*
@@ -48,12 +50,18 @@ export interface Duel {
   /** How it ended, and who of the two is still looking at that. Null before. `game` has gone on to what comes after a round. */
   end: { game: WarotState; looking: boolean[] } | null
 }
+/** Some of them at an auction, and what comes after it. */
+export interface Hall {
+  /** Who is player 0, 1, 2 … in `game`. */
+  seats: Seat[]
+  game: WarotState
+}
 export interface TournamentState {
   seed: Seed
   /** What was chosen before it began. Use `settingsOf`. */
   settings?: WarotSettings
-  /** tarots: everyone picks their first one. */
-  phase: 'tarots' | 'rounds' | 'over'
+  /** tarots: everyone picks their first one. auction: after some rounds, for everybody who still has cards. */
+  phase: 'tarots' | 'rounds' | 'auction' | 'over'
   /** 0 before the first. */
   round: number
   entrants: Entrant[]
@@ -62,6 +70,13 @@ export interface TournamentState {
   met: Record<string, number>
   /** Who won. Null while it goes on, and if it was a draw. */
   champion: Seat | null
+  /** During an auction: one of them, or two at the same time. Empty or missing otherwise. */
+  halls?: Hall[]
+  /** Lots that were tied, with the bids by seat in the tournament. */
+  unsold?: Lot[]
+  /** How often two of them have sat at the same auction, and who did the last time. */
+  together?: Record<string, number>
+  satWith?: Seat[][]
 }
 
 /** The same moves as in an ordinary game, by the seat in the tournament. `meet`: on from the head to head. */
@@ -72,6 +87,7 @@ export function createTournament(names: string[], seed: Seed, settings = NORMAL)
     let player: Player
     let options: Offer[] | null = null
     ;[player, seed] = newPlayer(name, seat, seed, settings)
+    ;[player, seed] = withStart(player, seed, settings)
     if (startsWithTarot(settings)) [options, seed] = firstTarots(settings, player, seed)
     return { player, options, wins: 0, losses: 0, lost: false, faced: 0 }
   })
@@ -87,7 +103,14 @@ export function duelOf({ duels }: TournamentState, seat: Seat): { duel: Duel; at
   const at = duels.findIndex(({ seats }) => seats.includes(seat))
   return at < 0 ? null : { duel: duels[at], at, me: duels[at].seats[0] === seat ? 0 : 1 }
 }
+/** The auction somebody is at, and which player they are there. */
+export function hallOf({ halls = [] }: TournamentState, seat: Seat): { hall: Hall; at: number; me: number } | null {
+  const at = halls.findIndex(({ seats }) => seats.includes(seat))
+  return at < 0 ? null : { hall: halls[at], at, me: halls[at].seats.indexOf(seat) }
+}
 function playerOf(state: TournamentState, seat: Seat): Player {
+  const there = hallOf(state, seat)
+  if (there) return there.hall.game.players[there.me]
   const mine = duelOf(state, seat)
   return mine ? mine.duel.game.players[mine.me] : state.entrants[seat].player
 }
@@ -104,11 +127,53 @@ function busyIn({ game, ready, end }: Duel): Seat[] {
 function waitingFor(state: TournamentState): Seat[] {
   if (state.phase === 'over') return []
   if (state.phase === 'tarots') return state.entrants.flatMap(({ options }, seat) => (options ? [seat] : []))
+  if (state.phase === 'auction') return state.halls!.flatMap(({ seats, game }) => busyBetween(game).map((me) => seats[me])).sort((a, b) => a - b)
   return state.duels.flatMap((duel) => busyIn(duel).map((me) => duel.seats[me])).sort((a, b) => a - b)
 }
 
+/** A game for some of them: between two rounds, or before one. */
+const newGame = ({ settings, entrants, round }: TournamentState, seats: Seat[], players: Player[], seed: Seed, made: number): WarotState => ({
+  seed, settings, players, round, phase: 'between', opening: [0, 0], turn: 0, turns: 0, made,
+  pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: seats.map(() => 0), wins: seats.map((seat) => entrants[seat]?.wins ?? 0), inTournament: true, log: [],
+})
+
+/**
+ * All of their rounds are over, and everybody has taken a card. On the day of an auction those who still have cards come
+ * to it, and put perks on their Tarots after it. The Reaper is never there.
+ */
+function goOn(state: TournamentState): TournamentState {
+  const settings = settingsOf(state)
+  const { entrants, together = {}, satWith = [], round, duels } = state
+  if (!isAuctionDay(settings, round, entrants.length)) return nextRound(state)
+  const alive = entrants.flatMap((_, seat) => (cardsLeft(playerOf(state, seat)) > 0 ? [seat] : []))
+  // Somebody who bid on a lot has to be there to go on bidding. With one of them out of the game it is gone.
+  const tied = (state.unsold ?? []).filter((lot) => biddersOf(lot).every((seat) => alive.includes(seat)))
+  let seed: Seed
+  let all: Seat[][]
+  ;[all, seed] = halls(alive, { together, last: satWith, tied }, state.seed)
+  const isHere = (seats: Seat[]) => (lot: Lot) => biddersOf(lot).every((seat) => seats.includes(seat))
+  const next = all.map((seats, i): Hall => {
+    let own: Seed
+    ;[own, seed] = randomBelow(2 ** 31, seed)
+    const players = seats.map((seat): Player => ({ ...playerOf(state, seat), todo: [...AUCTION_STEPS, { type: 'arrange', options: null, attaching: null }] }))
+    const before = seats.map((seat) => {
+      const mine = duelOf(state, seat)!
+      return mine.duel.game.before![mine.me]
+    })
+    const game = { ...newGame(state, seats, players, own, madeFrom(round, duels.length + i)), before, unsold: tied.filter(isHere(seats)).map((lot) => seatedBy(lot, (seat) => seats.indexOf(seat))) }
+    return { seats, game: openAuction(game, gapOf(settings, entrants.length)) }
+  })
+  return { ...state, seed, phase: 'auction', halls: next, unsold: tied.filter((lot) => !all.some((seats) => isHere(seats)(lot))), together: sitTogether(together, all), satWith: all }
+}
+const seatedBy = (lot: Lot, seatOf: (seat: Seat) => Seat): Lot => ({ ...lot, bids: lot.bids.map((bid) => ({ ...bid, by: seatOf(bid.by) })) })
+/** No two things may have the same key, and whoever is in this round may meet those of another one later. */
+const madeFrom = (round: number, at: number) => (round * 2 * AT_ONCE + at) * 1000
+
 /** Everyone who still has cards meets somebody. */
-function nextRound(state: TournamentState): TournamentState {
+function nextRound(before: TournamentState): TournamentState {
+  // Lots that were tied now belong to the whole tournament again.
+  const unsold = [...(before.unsold ?? []), ...(before.halls ?? []).flatMap(({ seats, game }) => (game.unsold ?? []).map((lot) => seatedBy(lot, (me) => seats[me])))]
+  const state = { ...before, unsold }
   const { duels, met } = state
   const reaper = reaperSeat(state)
   let { seed } = state
@@ -125,23 +190,19 @@ function nextRound(state: TournamentState): TournamentState {
     let coin: number
     let own: Seed
     let guest: Player | null = null
-    if (seats[1] === reaper) [guest, seed] = newReaper(entrants[seats[0]].player, reaper, seed, settingsOf(state))
+    if (seats[1] === reaper) [guest, seed] = newReaper(entrants[seats[0]].player, `${reaper}-${round}`, seed, settingsOf(state))
     ;[coin, seed] = randomBelow(2, seed)
     ;[own, seed] = randomBelow(2 ** 31, seed)
     // Whoever lost their last round picks who goes first. If both did, or neither, it is the coin.
     const picks = seats.filter((seat) => entrants[seat]?.lost)
     const players = seats.map((seat): Player => ({ ...(guest && seat === reaper ? guest : entrants[seat].player), todo: picks.length === 1 && picks[0] === seat ? [{ type: 'first' }] : [] }))
-    const game: WarotState = {
-      seed: own, settings: state.settings, players, round: state.round, phase: 'between', opening: [0, 0], turn: coin, turns: 0,
-      // No two perks may have the same key, and these two may meet the other two later.
-      made: roundId(round, i) * 1000,
-      pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: seats.map((seat) => entrants[seat]?.wins ?? 0), inTournament: true, log: [],
-    }
+    // A Tarot on a lot that was tied is not offered to anybody.
+    const game: WarotState = { ...newGame(state, seats, players, own, madeFrom(round, i)), turn: coin, ...(unsold.length > 0 && { unsold: unsold.map((lot) => ({ ...lot, bids: [] })) }) }
     // He is always ready.
     return { seats, game, ready: seats.map((seat) => seat === reaper), end: null }
   })
   return {
-    ...state, seed, phase: 'rounds', round, duels: next,
+    ...state, seed, phase: 'rounds', round, duels: next, halls: [],
     entrants: entrants.map((entrant, seat) => (seat === odd ? { ...entrant, faced: entrant.faced + 1 } : entrant)),
     met: pairs.map(pairKey).reduce((sum, key) => ({ ...sum, [key]: (sum[key] ?? 0) + 1 }), met),
   }
@@ -168,8 +229,8 @@ function roundOver(state: TournamentState, at: number): TournamentState {
   const end: WarotState = isFinal ? { ...game, phase: 'gameOver', champion: champion === null ? null : seats.indexOf(champion) } : game
   // The Reaper has nothing to look at and nothing to pick.
   const isHe = seats.map((seat) => seat === reaperSeat(state))
-  const after = isOver ? game : betweenRounds(game)
-  const duel: Duel = { ...state.duels[at], game: isHe[1] ? withPlayer(after, 1, { todo: [] }) : after, end: { game: end, looking: isHe.map((he) => !he) } }
+  const after = isOver ? game : betweenRounds(game, entrants.length, isHe[1] ? [0] : [0, 1])
+  const duel: Duel = { ...state.duels[at], game: after, end: { game: end, looking: isHe.map((he) => !he) } }
   return { ...state, phase: isOver ? 'over' : state.phase, entrants, champion, duels: state.duels.with(at, duel) }
 }
 
@@ -199,13 +260,21 @@ function applyAction(state: TournamentState, action: TournamentAction): Outcome<
     const next = { ...state, entrants: state.entrants.with(seat, { ...state.entrants[seat], options: null, player: { ...player, tarots: [newTarot(offer.tarot)] } }) }
     return allowed(waitingFor(next).length > 0 ? next : nextRound(next))
   }
+  const there = hallOf(state, seat)
+  if (state.phase === 'auction') {
+    if (!there || action.type === 'meet' || action.type === 'nextRound') return refused('The auction is going on.')
+    const result = warot.applyAction(there.hall.game, { ...action, seat: there.me })
+    if (!result.ok) return result
+    const next = { ...state, halls: state.halls!.with(there.at, { ...there.hall, game: result.state }) }
+    return allowed(waitingFor(next).length === 0 ? nextRound(next) : next)
+  }
   const mine = duelOf(state, seat)
   if (!mine) return refused('You are not in this round.')
   const result = inDuel(mine.duel, mine.me, action)
   if (!result.ok) return result
   let next: TournamentState = { ...state, duels: state.duels.with(mine.at, result.state) }
   if (result.state.game.phase === 'roundEnd') next = roundOver(next, mine.at)
-  return allowed(next.phase === 'rounds' && waitingFor(next).length === 0 ? nextRound(next) : next)
+  return allowed(next.phase === 'rounds' && waitingFor(next).length === 0 ? goOn(next) : next)
 }
 
 // ---------- What somebody sees ----------
@@ -226,9 +295,9 @@ export interface TournamentView {
   round: number
   /**
    * What you are doing: picking your first Tarot, standing head to head with somebody, playing a round with everything
-   * that comes after it, or waiting for the others.
+   * that comes after it, being at an auction and putting perks on Tarots after it, or waiting for the others.
    */
-  stage: 'tarot' | 'meeting' | 'round' | 'waiting' | 'over'
+  stage: 'tarot' | 'meeting' | 'round' | 'auction' | 'waiting' | 'over'
   rows: BoardRow[]
   /** By seat. One behind the last of `rows` is the Reaper. */
   pairs: Pair[]
@@ -241,6 +310,10 @@ export interface TournamentView {
   ready: boolean[] | null
   /** Your own round, as in a game for two, or the one you look into, with `watching`. Its log is in `log`. */
   duel: Omit<WarotView, 'log'> | null
+  /** Who sits at which auction. Empty when there is none. */
+  halls: Seat[][]
+  /** The auction you are at. Its players are in the order of `seats`, and `log` is its log. */
+  hall: { seats: Seat[]; game: Omit<WarotView, 'log'> } | null
   log: LogEntry[]
 }
 
@@ -253,9 +326,15 @@ export function watchedBy(state: TournamentState, you: Seat, id: number | null):
   const duel = state.duels.find((_, at) => roundId(state.round, at) === id)
   return duel && !duel.seats.includes(you) && isIdle(state, you) ? duel : null
 }
+/** Whether somebody still has something to do at an auction, or after it. */
+function isAtHall(state: TournamentState, seat: Seat): boolean {
+  const there = hallOf(state, seat)
+  return there !== null && there.hall.game.players[there.me].todo.length > 0
+}
 /** Whether somebody only waits: they are done with their round, or never had one. */
 function isIdle(state: TournamentState, seat: Seat): boolean {
   if (state.entrants[seat]?.options) return false
+  if (state.phase === 'auction') return !isAtHall(state, seat)
   const mine = duelOf(state, seat)
   if (!mine) return true
   const { end, game } = mine.duel
@@ -270,11 +349,12 @@ export function viewFor(state: TournamentState, you: Seat, watched: number | nul
   const mine = duelOf(state, you)
   const isLooking = mine?.duel.end?.looking[mine.me] === true
   const isMeeting = mine !== null && !hasBegun(mine.duel)
-  const stage = phase === 'over' ? 'over' : phase === 'tarots' ? (entrants[you]?.options ? 'tarot' : 'waiting') : isMeeting ? 'meeting' : isIdle(state, you) ? 'waiting' : 'round'
+  const there = phase === 'auction' && isAtHall(state, you) ? hallOf(state, you) : null
+  const stage = phase === 'over' ? 'over' : phase === 'tarots' ? (entrants[you]?.options ? 'tarot' : 'waiting') : there ? 'auction' : isMeeting ? 'meeting' : isIdle(state, you) ? 'waiting' : 'round'
   // How the last round ended can still be looked at when everything is over.
   const game = isLooking ? mine.duel.end!.game : stage === 'meeting' || stage === 'round' ? mine!.duel.game : null
-  const other = watchedBy(state, you, watched)
-  const { log, ...duel } = game ? warot.viewFor(game, mine!.me) : other ? warot.watch(other.end?.game ?? other.game) : { log: [] }
+  const other = there ? null : watchedBy(state, you, watched)
+  const { log, ...duel } = there ? warot.viewFor(there.hall.game, there.me) : game ? warot.viewFor(game, mine!.me) : other ? warot.watch(other.end?.game ?? other.game) : { log: [] }
   return {
     you,
     phase: phase === 'over' ? 'gameOver' : 'tournament',
@@ -292,6 +372,8 @@ export function viewFor(state: TournamentState, you: Seat, watched: number | nul
     seats: game ? mine!.duel.seats : (other?.seats ?? null),
     ready: isMeeting ? mine.duel.ready : null,
     duel: game || other ? (duel as Omit<WarotView, 'log'>) : null,
+    halls: phase === 'auction' ? state.halls!.map(({ seats }) => seats) : [],
+    hall: there && { seats: there.hall.seats, game: duel as Omit<WarotView, 'log'> },
     log,
   }
 }

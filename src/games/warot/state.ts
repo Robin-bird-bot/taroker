@@ -1,4 +1,4 @@
-import type { Rank } from '../../engine/cards'
+import type { PlayingCard, Rank } from '../../engine/cards'
 import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import type { Held, Origin } from './cards'
@@ -16,19 +16,19 @@ export const OPENING_CARDS = 3
 /** Which of a player's lanes: 0 is the one on the left. */
 export type Lane = number
 
-/** The Tarots in the game. Wheel of Fortune and the Hierophant need coins and items, which come later. */
+/** The Tarots. Which of them can turn up is in settings.ts. */
 export const TAROT_IDS = [
-  'fool', 'magician', 'high-priestess', 'empress', 'emperor', 'lovers', 'chariot', 'strength', 'hermit', 'justice',
+  'fool', 'magician', 'high-priestess', 'empress', 'emperor', 'hierophant', 'lovers', 'chariot', 'strength', 'hermit', 'wheel-of-fortune', 'justice',
   'hanged-man', 'death', 'temperance', 'devil', 'tower', 'star', 'moon', 'sun', 'judgement', 'world',
 ] as const
 export type TarotId = (typeof TAROT_IDS)[number]
 
-/** The perks in the game. Their words are in src/data/warot-perks.json, what they do is in perks.ts. */
+/** The perks. Their words are in src/data/warot-perks.json, what they do is in perks.ts, and which can turn up in settings.ts. */
 export const PERK_IDS = [
   // For one, two or three ranks from 4 to 10.
   'strong', 'bloodthirsty', 'glass-cannon', 'armor-piercing', 'rallying-cry', 'mine', 'ranged', 'ambush', 'revolutionary',
   'sturdy', 'hefty', 'shield', 'guardian', 'bolster', 'tank', 'linked', 'bodyguard', 'trap', 'unyielding',
-  'curse', 'transmute', 'lash-out', 'counter', 'backup', 'shapeshifter', 'trickster', 'theft', 'mage-hunter',
+  'curse', 'transmute', 'lash-out', 'counter', 'backup', 'shapeshifter', 'trickster', 'theft', 'mage-hunter', 'shrug-off',
   'scout', 'infinite', 'overcharge', 'necromancer', 'leech', 'avenger', 'warm-up', 'manic', 'lamb', 'sore-loser',
   // For one rank: Ace, Jack, Queen, King, 2 and 3.
   'kamikaze', 'cautious', 'subterfuge', 'poisoner',
@@ -59,19 +59,135 @@ export type Mana = Record<Color, number>
 /** A card to pick between rounds. */
 export type Offer = { tarot: TarotId } | { perk: Perk }
 
+// ---------- What somebody keeps besides cards, Tarots and perks ----------
+
+/** A spell of somebody's own. With the Hierophant it can be used twice, and `spent` says that it was used once. */
+export interface Tome {
+  key: string
+  id: string
+  spent?: true
+}
+/** It hangs for so many more rounds, this one included. */
+export interface Banner {
+  id: string
+  rounds: number
+}
+/** A round somebody has not been paid for yet. `won` is null if nobody won it, and on a Golden field it counts more than once. */
+export interface Owed {
+  won: boolean | null
+  times?: number
+}
+/** What goes with a player from round to round. Games from before all this have none of it: `goodsOf` reads it as empty. */
+export interface Goods {
+  /** What each gem is worth by itself. */
+  gems: number[]
+  tomes: Tome[]
+  /** War items, by their name in the data. Somebody can have the same one more than once. */
+  items: string[]
+  banners: Banner[]
+  spoils: string[]
+  /** Spoils to draw at the start of the next auction. */
+  draws: number
+  owed: Owed[]
+}
+/** A War item, and what its owner picked for it: a side for a Battlefield, a rank or a rival Tarot for an orb. */
+export interface ItemChoice {
+  item: string
+  side?: Seat
+  rank?: Rank
+  tarot?: TarotId
+}
+/** A plan or an orb at work in this round. `count` is how often it has worked, where that matters. */
+export interface Plan extends Omit<ItemChoice, 'item' | 'side'> {
+  id: string
+  count?: number
+}
+
+// ---------- The auction ----------
+
+/** What a lot is. */
+export type Ware =
+  | Offer
+  | { spell: string; copies: number }
+  | { item: string }
+  /** `count` cards of it are kept, out of as many as `see` says if there is something to pick. */
+  | { pack: string; count: number; see?: number }
+  | { cards: PlayingCard[] }
+export const WARE_KINDS = ['tarot', 'perk', 'spell', 'pack', 'item', 'cards'] as const
+export type WareKind = (typeof WARE_KINDS)[number]
+export interface Bid {
+  by: Seat
+  /** The gem in the pouch, or 0 for a false bid. */
+  gem: number
+  /** What it counts for in the auction it was laid in. */
+  worth: number
+  /** Everyone has seen it: it was there when the lot was tied before. */
+  open?: true
+}
+export interface Lot {
+  key: string
+  ware: Ware
+  minimum: number
+  bids: Bid[]
+  /** Only this player can bid on it. */
+  sealed?: Seat
+  /** It was tied before, and is back with the bids it had. */
+  tied?: true
+  /** How it ended. Nobody gets it after a tie, or when nobody reached the minimum. `order` is the order the bidders open their pouches in. */
+  end?: { how: 'won' | 'tied' | 'gone'; winner: Seat | null; total: number; order: Seat[] }
+}
+export interface Bidder {
+  /** Has looked at everything and is ready for the bell. */
+  ready: boolean
+  /** Passed, or has nothing left. */
+  out: boolean
+  /** False bids left. */
+  fakes: number
+  /** What is added to every minimum for this player only. */
+  minimum: number
+  /** Lots this player sees every bid on. */
+  sees: string[]
+}
+export interface Auction {
+  /** viewing: before the bell. over: the lots are settled. */
+  stage: 'viewing' | 'bidding' | 'over'
+  lots: Lot[]
+  /** By seat. */
+  bidders: Bidder[]
+  /** Who bids after whom. */
+  order: Seat[]
+  turn: Seat
+  /** Gems laid in this turn. */
+  laid: number
+  /** What every gem counts for. Null: as much as it is worth. */
+  worth: number | null
+  /** What is added to every minimum for everyone. */
+  minimum: number
+  /** The lots in the order they are settled. Those that at most one player bid on come first, all at once. */
+  settled: string[]
+}
+/** A card that came out of a pack. `key` is the one it is in its owner's discard pile. */
+export type Packed = Offer | { spell: string } | { card: PlayingCard; key?: string }
+
 /** Something a player has to do between rounds. Everyone does theirs in the order of `STEPS`. */
 export type Step =
   /** Temperance: take a card back from your discard pile. */
   | { type: 'takeBack' }
   /** Judgement: look at the top of the other deck, and discard one card or none. */
   | { type: 'judge' }
-  /** Your first Tarot, before the first round. */
-  | { type: 'pick'; options: Offer[] }
+  /** Your first Tarot, before the first round. Or, with `free`, the free pick on the day of an auction. */
+  | { type: 'pick'; options: Offer[]; free?: true }
+  /** The auction. It begins once everyone has got here. */
+  | { type: 'auction' }
+  /** Watch how the lots are settled. */
+  | { type: 'settled' }
+  /** A pack you won. It is opened when its turn comes: then `options` are there, and how many of them you keep. */
+  | { type: 'pack'; pack: string; count: number; see?: number; options?: Packed[] }
   /** Take one of the cards, put perks on Tarots and delete some, until you say you are ready. `options` is null once a card is taken. */
   | { type: 'arrange'; options: Offer[] | null; attaching: Attaching | null }
   /** The loser of a round picks who goes first in the next. */
   | { type: 'first' }
-export const STEPS = ['takeBack', 'judge', 'pick', 'arrange', 'first'] as const
+export const STEPS = ['takeBack', 'judge', 'pick', 'auction', 'settled', 'pack', 'arrange', 'first'] as const
 
 /** A perk on its way to a slot, while its owner still has something to decide about it. */
 export interface Attaching {
@@ -110,6 +226,23 @@ export interface Player {
   asksDraw: boolean
   /** What this player still has to do between rounds. */
   todo: Step[]
+  goods?: Goods
+  // All of this is for one round. It is only there when there is something to say.
+  /** The keys of the tomes that were dealt, by slot. Null is an empty one. */
+  slots?: (string | null)[]
+  /** War items this player has chosen, until the other one has as well. */
+  chosen?: ItemChoice[]
+  plans?: Plan[]
+  /** The Battlefield that lies over this side. */
+  ground?: string
+  /** A Tarot that Null has put to sleep, and its place in `tarots`. It is back after the round. */
+  asleep?: { tarot: OwnedTarot; at: number }
+  /** A Smoke Screen hangs over this side until the end of the turn. */
+  smoke?: true
+  /** The key of the rival card that Aroma has marked. */
+  scent?: string
+  /** This player has attacked in this round, as far as a banner wants to know. */
+  struck?: true
 }
 
 /** Where an attacker is: its lane, the top of the discard pile, the hand, or dead already. */
@@ -124,6 +257,8 @@ export interface Fight {
   ghost?: { held: Held; numbers: Numbers | null }
   /** One of the attacks of Organize. Nothing comes after those. */
   ordered?: true
+  /** The target is a card of the same player: Mind Control. */
+  own?: true
 }
 /** What chance decided about a fight, before anything else. */
 export interface Chance {
@@ -154,6 +289,8 @@ export type Cause =
   | { by: 'lash-out'; seat: Seat; lane: Lane; target: Lane }
   | { by: 'death'; seat: Seat; lane: Lane }
   | { by: 'bomb'; seat: Seat; perk: Perk }
+  | { by: 'spell'; seat: Seat; spell: string }
+  | { by: 'weather'; item: string }
 
 /**
  * What still has to happen, one thing after another. Some of them stop to ask something. What each one does is
@@ -177,8 +314,14 @@ export type Task =
   | { do: 'time-bomb'; seat: Seat; key: string }
   /** The Chariot, once at the end of a turn. */
   | { do: 'chariot'; seat: Seat }
-  /** The first turn of a round begins, a turn ends, or only the round may be over. */
-  | { do: 'firstTurn' | 'endTurn' | 'checkRound' }
+  /** Two cards of one player fight because of Mind Control. */
+  | { do: 'controlled'; seat: Seat; lane: Lane; target: Lane }
+  /** Wind Bolt took the last card of this player, who puts down another one in that lane. */
+  | { do: 'refill'; seat: Seat; lane: Lane }
+  /** What the Battlefield does at the start of a turn. Before the first one most of them do nothing. */
+  | { do: 'weather'; first?: true }
+  /** The first turn of a round begins, a turn ends, the other player's begins, or only the round may be over. */
+  | { do: 'firstTurn' | 'endTurn' | 'nextTurn' | 'checkRound' }
 
 /** Something the game is waiting for during a turn. Bots answer the same way people do. */
 /** Why nobody won a fight: the attack missed, a Cautious Ace cannot be killed by this card, or a tie. */
@@ -194,7 +337,7 @@ export type Pending =
    * player's turn. `about` is the lane of their card that it is about: the one that would die, the one that
    * attacks, or the one that changes. `shown` are the cards that both can see meanwhile.
    */
-  | { type: 'choice'; seat: Seat; what: PerkId; on: 'mine' | 'theirs' | 'hand'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[]; task: Task }
+  | { type: 'choice'; seat: Seat; what: PerkId | 'windbolt'; on: 'mine' | 'theirs' | 'hand'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[]; task: Task }
   /** The Chariot: shuffle your cards in play, or not. */
   | { type: 'shuffle'; seat: Seat }
   /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */
@@ -212,8 +355,11 @@ export interface WarotState {
   before?: Pick<Player, 'tarots' | 'spare'>[]
   /** 0 before the first round. */
   round: number
-  /** between: picking and attaching, before the first round and after each one. placing: both put down their opening cards. */
-  phase: 'between' | 'placing' | 'playing' | 'roundEnd' | 'gameOver'
+  /**
+   * between: picking and attaching, before the first round and after each one. arming: both choose their War items.
+   * placing: both put down their opening cards.
+   */
+  phase: 'between' | 'arming' | 'placing' | 'playing' | 'roundEnd' | 'gameOver'
   /** How many opening cards each player puts down: 3, or all they have if that is fewer. */
   opening: number[]
   turn: Seat
@@ -233,6 +379,10 @@ export interface WarotState {
   /** How many cards each player had left when this round began, and how many rounds each has won. Only to look at: no rule asks for them. */
   had: number[]
   wins: number[]
+  /** The auction that is going on, or has just been. */
+  auction?: Auction
+  /** Lots that were tied, for the next auction. */
+  unsold?: Lot[]
   /** This is one round of a tournament. What comes after it is decided in tournament.ts. */
   inTournament?: true
   log: LogEntry[]
@@ -280,4 +430,8 @@ export function openLanes(player: Pick<Player, 'lanes'>): Lane[] {
   return taunting.length > 0 ? taunting : all
 }
 /** How many ends of this player's turns something has to last, to work for that many more turns of theirs. */
-export const forTurns = (state: WarotState, seat: Seat, turns: number) => turns + (state.turn === seat && state.players[seat].begun ? 1 : 0)
+export function forTurns({ turn, players, tasks }: WarotState, seat: Seat, turns: number) {
+  // What the weather does comes before the turn.
+  const isInTurn = turn === seat && players[seat].begun && !tasks.some((task) => task.do === 'nextTurn')
+  return turns + (isInTurn ? 1 : 0)
+}

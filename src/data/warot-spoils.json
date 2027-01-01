@@ -11,6 +11,7 @@
   "name": "Haggling",
   "when": "before the bell",
   "text": "Minimum bids are 50 lower for you.",
+  "minimum": -50,
   "weight": 3
  },
  {
@@ -18,6 +19,7 @@
   "name": "Stinginess",
   "when": "before the bell",
   "text": "Minimum bids are 50 higher for everyone.",
+  "minimum": 50,
   "weight": 2
  },
  {
@@ -25,6 +27,7 @@
   "name": "Luxury",
   "when": "before the bell",
   "text": "Every gem is worth 100 this auction.",
+  "worth": 100,
   "weight": 2
  },
  {
@@ -32,6 +35,7 @@
   "name": "Deflation",
   "when": "before the bell",
   "text": "Every gem is worth 25 this auction.",
+  "worth": 25,
   "weight": 2
  },
  {
@@ -39,6 +43,7 @@
   "name": "Wares",
   "when": "both",
   "text": "Adds a random lot.",
+  "lots": 1,
   "weight": 3
  },
  {
@@ -46,6 +51,7 @@
   "name": "Surplus",
   "when": "both",
   "text": "Adds two random lots.",
+  "lots": 2,
   "weight": 2
  },
  {
@@ -53,6 +59,7 @@
   "name": "Request",
   "when": "both",
   "text": "Adds a perk, Tarot, pack, spell or War item. You choose which.",
+  "lots": 1,
   "weight": 3
  },
  {
@@ -74,6 +81,7 @@
   "name": "Minor Fortune",
   "when": "both",
   "text": "Draw 2 gems.",
+  "gems": 2,
   "weight": 4
  },
  {
@@ -81,6 +89,7 @@
   "name": "Good Fortune",
   "when": "both",
   "text": "Draw 3 gems.",
+  "gems": 3,
   "weight": 2
  },
  {
@@ -88,6 +97,7 @@
   "name": "Major Fortune",
   "when": "both",
   "text": "Draw 5 gems.",
+  "gems": 5,
   "weight": 1
  }
 ]

@@ -1,9 +1,9 @@
 import { isJoker, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
-import { addEffect, giveShield, isHidden, isNumber, isOpen, leaveTable, mark, strength, type Held } from './cards'
+import { addEffect, giveShield, isFrozen, isHidden, isNumber, isOpen, isWinded, leaveTable, mark, strength, type Held } from './cards'
 import { arrive } from './entering'
 import { attack, chainOf, doom, facesOf, finish, lashOutFaces, mayShuffle, originOf, strikeTen } from './fights'
-import { namedOf, perkEntry, type Shown } from './log'
+import { namedOf, perkEntry, type LogEntry, type Shown } from './log'
 import { canPay, pay, type Cost } from './mana'
 import { numbers } from './numbers'
 import { COMMAND_COST, KNIGHT_COST } from './perks'
@@ -13,6 +13,7 @@ import {
   type Cause, type Doom, type Fight, type Lane, type Pending, type PerkId, type Task, type WarotState,
 } from './state'
 import type { Aim } from './uses'
+import { lit, weatherTurn } from './weather'
 import { PERKS as PERK_TEXTS } from '../../data'
 
 /*
@@ -28,7 +29,7 @@ interface TaskRule<T extends Task> {
 
 type Choice = Extract<Pending, { type: 'choice' }>
 interface Ask {
-  what: PerkId
+  what: Choice['what']
   on: Choice['on']
   about?: Lane | null
   options: Aim[]
@@ -101,7 +102,7 @@ const counter: TaskRule<Of<'counter'>> = {
 const backup: TaskRule<Of<'backup'>> = {
   run: (state, task) => {
     const { hand, lanes: row } = state.players[task.seat]
-    return row[task.lane] ? state : ask(state, task.seat, task, { what: 'backup', on: 'hand', about: task.lane, options: cards(hand) })
+    return row[task.lane] ? state : ask(state, task.seat, task, { what: 'backup', on: 'hand', about: task.lane, options: cards(hand.filter((held) => !isWinded(held))) })
   },
   chosen(state, { seat, lane, perk }, at) {
     if (!at) return state
@@ -159,7 +160,7 @@ const demoralizing: TaskRule<Of<'bodyguard' | 'demoralizing'>> = {
 const relentless: TaskRule<Of<'relentless'>> = {
   run(state, task) {
     const about = laneWith(state, task.seat, task.key)
-    if (about === null) return state
+    if (about === null || isFrozen(state.players[task.seat].lanes[about]!)) return state
     return ask(state, task.seat, task, { what: 'relentless', on: 'theirs', about, options: lanes(openLanes(state.players[other(task.seat)])) })
   },
   chosen: (state, { seat, key }, at) => (at ? sent(state, { seat, lane: laneWith(state, seat, key)!, target: laneOf(at) }) : state),
@@ -171,7 +172,7 @@ const commander: TaskRule<Of<'commander'>> = {
     const [me, rival] = [state.players[seat], state.players[other(seat)]]
     const targets = openLanes(rival).filter((lane) => rival.lanes[lane]!.key !== aimedAt)
     if (soldier !== undefined) return ask(state, seat, task, { what: 'commander', on: 'theirs', about: soldier, options: lanes(targets) })
-    const soldiers = filled(me).filter((lane) => isRank(me.lanes[lane]!, isNumber))
+    const soldiers = filled(me).filter((lane) => isRank(me.lanes[lane]!, isNumber) && !isFrozen(me.lanes[lane]!))
     if (!canPay(me.mana, COMMAND_COST) || targets.length === 0) return state
     return ask(state, seat, task, { what: 'commander', on: 'mine', options: lanes(soldiers) })
   },
@@ -227,7 +228,8 @@ const organize: TaskRule<Of<'organize'>> = {
     if (!next) return state
     const later = first(state, { do: 'organize', seat, cards: rest })
     // A card that died on the way does not attack any more, and neither does the one that took its place.
-    const isReady = state.players[seat].lanes[next.lane]?.key === next.key && state.players[other(seat)].lanes[next.lane]
+    const mine = state.players[seat].lanes[next.lane]
+    const isReady = mine?.key === next.key && !isFrozen(mine) && state.players[other(seat)].lanes[next.lane]
     return isReady ? sent(later, { seat, lane: next.lane, target: next.lane, ordered: true }) : later
   },
 }
@@ -254,7 +256,7 @@ const timeBomb: TaskRule<Of<'time-bomb'>> = {
     const them = other(seat)
     const perk = held.marks!.bomb!
     let next = withPlayer(withLane(state, seat, lane, null), seat, { lost: [...state.players[seat].lost, leaveTable(held)] })
-    const shields: { lane: Lane; value: number; broke: boolean }[] = []
+    const shields: Extract<LogEntry, { type: 'bomb' }>['shields'] = []
     const dooms: Doom[] = []
     for (const at of filled(next.players[them])) {
       const hit = strikeTen(next, them, at)
@@ -267,20 +269,42 @@ const timeBomb: TaskRule<Of<'time-bomb'>> = {
   },
 }
 
+// ---- spells and the weather
+
+/** Mind Control: two cards of one player fight. Nobody gets mana, and the same colour kills both. */
+const controlled: TaskRule<Of<'controlled'>> = {
+  run: (state, { seat, lane, target }) => (state.players[seat].lanes[lane] && state.players[seat].lanes[target] ? sent(state, { seat, lane, target, own: true }) : state),
+}
+/** Their last card was blown away, so they put down another one at once. Without one the round is over. */
+const refill: TaskRule<Of<'refill'>> = {
+  run(state, task) {
+    const able = state.players[task.seat].hand.filter((held) => !isWinded(held))
+    return ask(state, task.seat, task, { what: 'windbolt', on: 'hand', about: task.lane, options: cards(able), isFirm: true })
+  },
+  chosen(state, { seat, lane }, at) {
+    const { hand } = state.players[seat]
+    const held = hand.find(({ key }) => key === keyOf(at!))!
+    const down = withLane(withPlayer(state, seat, { hand: hand.filter((other) => other !== held) }), seat, lane, held)
+    return arrive(note(down, { type: 'play', seat, lane, card: held.card, ...(isOpen(held) && { open: true }) }), seat, lane)
+  },
+}
+
 const TASKS: { [Name in Task['do']]: TaskRule<Extract<Task, { do: Name }>> } = {
   die, counter, backup, knight, bodyguard, demoralizing, relentless, commander, chariot,
-  shapeshifter, devouring, organize, intel, 'time-bomb': timeBomb,
+  shapeshifter, devouring, organize, intel, 'time-bomb': timeBomb, controlled, refill,
+  weather: { run: (state, { first: isFirst }) => weatherTurn(state, isFirst === true) },
   firstTurn: { run: (state) => startTurn(state, state.turn) },
   endTurn: { run: (state) => endTurn(state) },
+  nextTurn: { run: (state) => startTurn(state, state.turn) },
   checkRound: { run: (state) => checkRound(state) ?? state },
 }
 
 /** Does what still has to happen, until something has to be answered or there is nothing left. */
 export function goOn(state: WarotState): WarotState {
-  let next = state
+  let next = lit(state)
   while (!next.pending && next.phase === 'playing' && next.tasks.length > 0) {
     const [task, ...tasks] = next.tasks
-    next = (TASKS[task.do] as TaskRule<Task>).run({ ...next, tasks }, task)
+    next = lit((TASKS[task.do] as TaskRule<Task>).run({ ...next, tasks }, task))
   }
   return next
 }

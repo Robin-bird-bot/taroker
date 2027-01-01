@@ -2,7 +2,7 @@ import type { Game } from '../data'
 import type { Outcome } from '../engine/game'
 import { COMPUTER_COLORS } from '../engine/people'
 import { random, type Seed } from '../engine/random'
-import { choosing, placing, placingBeside, thinking } from '../engine/thinking'
+import { bidding, browsing, choosing, placing, placingBeside, thinking } from '../engine/thinking'
 import { WATCHER, type Seat } from '../engine/turns'
 import { freePlaces } from '../games/taroker/altar'
 import * as tarokerBots from '../games/taroker/bots'
@@ -13,8 +13,9 @@ import { timeFor, whenTimeIsUp } from '../games/taroker/timeUp'
 import * as warotBots from '../games/warot/bots'
 import { createGame as createWarot, timeFor as timeForPlacing, warot, type WarotAction } from '../games/warot/rules'
 import { readSettings as readWarotSettings } from '../games/warot/settings'
-import type { WarotState } from '../games/warot/state'
-import { createTournament, duelOf, FEWEST, MOST, reaperSeat, tournament, watchedBy, type TournamentAction, type TournamentState } from '../games/warot/tournament'
+import { goodsOf } from '../games/warot/goods'
+import type { Auction, WarotState } from '../games/warot/state'
+import { createTournament, duelOf, FEWEST, hallOf, MOST, reaperSeat, tournament, watchedBy, type TournamentAction, type TournamentState } from '../games/warot/tournament'
 import * as tournamentBots from '../games/warot/tournamentBots'
 
 /*
@@ -142,6 +143,10 @@ const placeRest = (seat: Seat): SentAction => ({ type: 'placeRest', seat })
 const isQuick = ({ pending }: WarotState, seat: Seat) =>
   (pending?.type === 'choice' && pending.seat === seat) || (pending?.type === 'look' && pending.seats.length > 1 && pending.seats.includes(seat))
 
+/** Before the bell and after the result everybody does things at the same time. In between it goes in turns. */
+const auctionMoment = (auction: Auction | undefined) =>
+  auction?.stage === 'bidding' ? [auction.turn, auction.lots.reduce((sum, { bids }) => sum + bids.length, 0), auction.bidders.filter(({ out }) => out).length].join() : auction?.stage
+
 /** The same for a game for two and for a tournament. */
 const ANY_WAR = {
   seats: [2, MOST] as const,
@@ -165,8 +170,8 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   extras: () => [],
   waitingFor: warot.waitingFor,
   isOver: ({ phase }) => phase === 'gameOver',
-  moment: ({ phase, round, turns, log, pending }) =>
-    phase === 'placing' || phase === 'between' ? [phase, round].join() : [phase, round, turns, log.length, pending?.type, pending && 'seat' in pending ? pending.seat : ''].join(),
+  moment: ({ phase, round, turns, log, pending, auction }) =>
+    phase === 'between' ? [phase, round, auctionMoment(auction)].join() : phase === 'placing' || phase === 'arming' ? [phase, round].join() : [phase, round, turns, log.length, pending?.type, pending && 'seat' in pending ? pending.seat : ''].join(),
   together: () => [0, 1],
   // Before the first Tarots are picked, and after every round but the last.
   meets(state) {
@@ -178,8 +183,16 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   },
 
   thought(state, seat, luck, isAlone) {
-    const { phase, round, opening, log } = state
+    const { phase, round, opening, log, auction } = state
     if (isQuick(state, seat)) return { about: 'answer', time: 0 }
+    if (phase === 'between' && auction) {
+      const [step] = state.players[seat].todo
+      const about = JSON.stringify([round, auctionMoment(auction), step, goodsOf(state.players[seat]).spoils.length, auction.laid])
+      if (auction.stage !== 'over') return { about, time: auction.stage === 'bidding' ? bidding(auction.laid, luck) : browsing(luck) }
+      // How it ended is for people to look at.
+      if (step?.type === 'settled') return { about, time: 0 }
+    }
+    if (phase === 'arming') return { about: `arming ${round}`, time: isAlone ? placing(luck) : browsing(luck) }
     const other = 1 - seat
     // It waits for nobody with its opening cards, but takes its time while a person still has some to put down.
     if (phase === 'placing' && !isAlone && placed(state, other) < opening[other]) return { about: `beside ${round} ${placed(state, seat)}`, time: placingBeside(luck) }
@@ -196,8 +209,11 @@ const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   notice: (state, seat, memory) => ({ state, memory: warotBots.watch(memory, warot.viewFor(state, seat)) }),
 }
 
+/** The auction of a tournament that somebody is at right now. */
+const atAuction = (state: TournamentState, seat: Seat) => (state.phase === 'auction' ? hallOf(state, seat) : null)
+
 /**
- * Three or four players. Who is ready for a head to head is part of the tournament itself: it is asked of two of them at a
+ * Three to eight players. Who is ready for a head to head is part of the tournament itself: it is asked of two of them at a
  * time, while the others can be somewhere else.
  */
 const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
@@ -205,12 +221,15 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
   create: (names, seed, settings) => createTournament(names, seed, readWarotSettings(settings)),
   apply: (state, action) => tournament.applyAction(state, action as TournamentAction),
   viewFor: tournament.viewFor,
-  watches: (state, seat, watched) => watchedBy(state, seat, watched)?.seats ?? [],
+  // Only the rounds can be looked into, not the auctions.
+  watches: (state, seat, watched) => (state.phase === 'auction' ? [] : (watchedBy(state, seat, watched)?.seats ?? [])),
   extras: (state) => (duelOf(state, reaperSeat(state)) ? [reaperSeat(state)] : []),
   waitingFor: tournament.waitingFor,
   isOver: ({ phase }) => phase === 'over',
   moment(state, seat) {
     const { phase, round } = state
+    const there = atAuction(state, seat)
+    if (there) return warForTwo.moment(there.hall.game, there.me)
     const mine = duelOf(state, seat)
     if (!mine) return [phase, round].join()
     const { ready, end, game } = mine.duel
@@ -218,11 +237,13 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
   },
   together(state, seat) {
     if (state.phase === 'tarots') return state.entrants.map((_, i) => i)
-    return duelOf(state, seat)?.duel.seats ?? [seat]
+    return atAuction(state, seat)?.hall.seats ?? duelOf(state, seat)?.duel.seats ?? [seat]
   },
   meets: () => null,
 
   thought(state, seat, luck, isAlone) {
+    const there = atAuction(state, seat)
+    if (there) return warForTwo.thought(there.hall.game, there.me, luck, isAlone)
     const mine = duelOf(state, seat)
     if (!mine) return { about: 'tarots', time: placing(luck) }
     const { ready, end, game } = mine.duel
@@ -233,13 +254,13 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
   },
   play(state, seat, memory) {
     const { action, memory: next } = tournamentBots.chooseMove(tournament.viewFor(state, seat), memory)
-    const mine = duelOf(state, seat)
+    const mine = atAuction(state, seat) ? null : duelOf(state, seat)
     const isLook = mine?.duel.game.pending?.type === 'look' && isQuick(mine.duel.game, mine.me)
     return { state: mustBeAllowed(tournament.applyAction(state, isLook ? { type: 'seen', seat } : action)), memory: next }
   },
   timeFor(state, seat) {
     const mine = duelOf(state, seat)
-    return mine && !mine.duel.end && mine.duel.ready.every(Boolean) ? timeForPlacing(mine.duel.game, mine.me) : null
+    return mine && state.phase === 'rounds' && !mine.duel.end && mine.duel.ready.every(Boolean) ? timeForPlacing(mine.duel.game, mine.me) : null
   },
   whenTimeIsUp: (state, seat) => (warTournament.timeFor(state, seat) ? placeRest(seat) : null),
   newMemory: (_, seed) => tournamentBots.newMemory(seed),

@@ -322,10 +322,13 @@ function isTarget(view: WarotView, { hand, held, wait, lane: from }: Selection, 
   return side === 'them' && view.actions.some((action) => action.type === 'attack' && action.lane === from && action.target === lane)
 }
 
+/** The Tarots that work in this round. */
+const awakeIn = ({ tarots, asleep }: Pick<SeenPlayer, 'tarots' | 'asleep'>) => ({ tarots: tarots.filter(({ id }) => id !== asleep) })
+
 /** A card face up, with everything that lies over it. */
-function faceUp(player: Pick<SeenPlayer, 'tarots'>, card: PlayingCard, numbers: Numbers | null, more: Partial<CardLook> = {}, { shieldFrom, was }: Partial<Pick<SeenCard, 'shieldFrom' | 'was'>> = {}): TableCard {
+function faceUp(player: Pick<SeenPlayer, 'tarots' | 'asleep'>, card: PlayingCard, numbers: Numbers | null, more: Partial<CardLook> = {}, { shieldFrom, was, silent }: Partial<Pick<SeenCard, 'shieldFrom' | 'was' | 'silent'>> = {}): TableCard {
   const item = asItem(card)
-  const perks = perksOf(player, card)
+  const perks = silent ? [] : perksOf(awakeIn(player), { card })
   const isChanged = numbers !== null && (numbers.attack !== numbers.start || numbers.defense !== numbers.start)
   const look: CardLook = { ...PLAIN, film: perks.length > 0 ? perkInfo(perks[0]).suit : null, stats: isChanged ? numbers : null, ...more }
   const why = (numbers?.changes ?? []).map(changeInfo)
@@ -587,7 +590,7 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
     case 'choice':
       // What the other player has to pick is a secret: it could be a Lamb.
       if (!isMine || pending.what === null) return say(`${rival} is thinking`)
-      return say(perkName(pending.what), { answers: pending.canSkip ? [{ id: 'skip', label: FREE.includes(pending.what) ? 'Cancel' : 'Skip' }] : [] })
+      return say(pending.what === 'windbolt' ? 'Put down a card' : perkName(pending.what), { answers: pending.canSkip ? [{ id: 'skip', label: pending.what !== 'windbolt' && FREE.includes(pending.what) ? 'Cancel' : 'Skip' }] : [] })
     case 'aim':
       return isMine ? say(tarotName(pending.tarot), { answers: [{ id: 'cancel', label: 'Cancel' }] }) : say(`${rival} is thinking`)
   }

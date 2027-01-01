@@ -2,7 +2,7 @@ import { isJoker, type PlayingCard } from '../../engine/cards'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { PERKS as PERK_TEXTS } from '../../data'
-import { addEffect, AFTER_TWO, isHidden, leaveTable, mark, reveal, type Held, type Marks } from './cards'
+import { addEffect, AFTER_TWO, isFrozen, isHidden, leaveTable, mark, reveal, type Held, type Marks } from './cards'
 import { arrive } from './entering'
 import { lashOut, originOf } from './fights'
 import { namedOf, perkEntry } from './log'
@@ -79,11 +79,11 @@ export const ABILITIES: Record<string, Ability> = {
     resolve(state, { seat, lane, held }) {
       const [pick, seed] = randomBelow(AFTER_TWO.length, state.seed)
       const card = AFTER_TWO[pick]
-      const perk = perkWith(state.players[seat], held.card, 'changes') ?? perkWith(state.players[seat], held.card, 'changesFree')
+      const perk = perkWith(state.players[seat], held, 'changes') ?? perkWith(state.players[seat], held, 'changesFree')
       // It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of. A copy of a 2 is no 2 of its own.
       const changed = held.marks?.was ? held : mark(held, { two: held.card })
       const next = note(withLane({ ...state, seed }, seat, lane, { ...changed, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
-      return perksOf(state.players[seat], held.card).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
+      return perksOf(state.players[seat], held).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
     },
   },
   mine: fromPerk('mine', {
@@ -146,21 +146,22 @@ export const ABILITIES: Record<string, Ability> = {
 
 const rankAbility = (card: PlayingCard) => (isJoker(card) ? 'joker' : card.rank === '2' ? 'two' : null)
 /** What a card can be used for: because of its rank, and because of its perks. */
-export function abilitiesOf(player: Pick<Player, 'tarots'>, card: PlayingCard): string[] {
-  return [rankAbility(card), ...perksOf(player, card).map(({ id }) => PERKS[id].ability)].filter((id) => typeof id === 'string')
+export function abilitiesOf(player: Pick<Player, 'tarots'>, held: Pick<Held, 'card' | 'marks'>): string[] {
+  return [rankAbility(held.card), ...perksOf(player, held).map(({ id }) => PERKS[id].ability)].filter((id) => typeof id === 'string')
 }
 const useOf = (state: WarotState, seat: Seat, lane: Lane, id: string): Use => {
   const held = state.players[seat].lanes[lane]!
-  return { seat, lane, held, perk: perksOf(state.players[seat], held.card).find((perk) => PERKS[perk.id].ability === id) ?? null }
+  return { seat, lane, held, perk: perksOf(state.players[seat], held).find((perk) => PERKS[perk.id].ability === id) ?? null }
 }
 
 /** Changing a 2 with Swift Shift is the only thing whose cost in turns depends on the card. */
 export const takesTurn = (state: WarotState, seat: Seat, lane: Lane, id: string) =>
-  ABILITIES[id].takesTurn && !(id === 'two' && perkWith(state.players[seat], state.players[seat].lanes[lane]!.card, 'changesFree'))
+  ABILITIES[id].takesTurn && !(id === 'two' && perkWith(state.players[seat], state.players[seat].lanes[lane]!, 'changesFree'))
 
 /** Why a card in play cannot be used for this right now, or null when it can. */
 export function abilityProblem(state: WarotState, seat: Seat, lane: Lane, id: string): string | null {
   const { cost, once, problem } = ABILITIES[id]
+  if (isFrozen(state.players[seat].lanes[lane]!)) return 'It is frozen.'
   if (once && state.players[seat].used.includes(id)) return 'It works once per turn.'
   if (cost && !canPay(state.players[seat].mana, cost)) return 'You need more mana.'
   return problem?.(state, useOf(state, seat, lane, id)) ?? null

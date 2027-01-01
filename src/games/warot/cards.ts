@@ -8,12 +8,16 @@ export interface Origin {
   unseenBy?: Seat
 }
 
-/** Something a perk does to a card's numbers from outside, for the round or for some of its owner's turns. */
-export interface Effect extends Origin {
+/** Something from outside that changes a card's numbers, for the round or for some of its owner's turns: a perk, a spell or a War item. */
+export interface Effect extends Partial<Origin> {
+  spell?: string
+  item?: string
   attack: number
   defense: number
   /** How many ends of its owner's turns are left. Without it, it lasts for the round. */
   turns?: number
+  /** In the last of those turns the card has to attack. */
+  forces?: true
 }
 
 /** What has happened to a card this round. All of it is gone when the round ends. */
@@ -57,6 +61,17 @@ export interface Marks {
   two?: PlayingCard
   /** How many ends of its owner's turns until it turns back. Without it, it does so at the end of the round. */
   copyFor?: number
+  /** Damage it has taken. */
+  wounds?: number
+  /** It is in ice for so many ends of a turn, whoever's turn that is. */
+  frozen?: number
+  burning?: true
+  /** It was blown back to the hand, and cannot be played for so many ends of its owner's turns. */
+  winded?: number
+  /** Its perks do nothing for the round. */
+  noPerks?: true
+  /** It is Hidden only because it lies in tall grass. */
+  grass?: true
 }
 
 /**
@@ -81,12 +96,14 @@ export const itself = ({ key, card, marks }: Held): Held => ({ key, card: marks?
 /** A copy, or a Knight's Queen, is itself again. Whatever else was done to it stays. */
 export const turnBack = (held: Held): Held => ({ ...mark(held, { was: undefined, copyFor: undefined }), card: held.marks?.was ?? held.card })
 const keptOff = ({ marks }: Held): Marks => ({ glowing: marks?.glowing, hidden: marks?.hidden, deaths: marks?.deaths })
+/** The same without the grass, which stays where it is. */
+const outOfTheGrass = (held: Held): Marks => ({ ...keptOff(held), ...(held.marks?.grass && { hidden: undefined }) })
 /** What stays on a card when it leaves the table and dies. */
 export const leaveTable = (held: Held): Held => (held.marks ? mark(plain(held), keptOff(held)) : held)
 /** The same for a card that goes back into the hand. It can still turn back into the 2 it was. */
-export const backToHand = (held: Held): Held => (held.marks ? mark(plain(held), { ...keptOff(held), two: held.marks.two }) : held)
+export const backToHand = (held: Held): Held => (held.marks ? mark(plain(held), { ...outOfTheGrass(held), two: held.marks.two, noPerks: held.marks.noPerks }) : held)
 /** The same for a card that goes into the deck during a round. */
-export const backToDeck = (held: Held): Held => (held.marks ? mark(itself(held), keptOff(held)) : held)
+export const backToDeck = (held: Held): Held => (held.marks ? mark(itself(held), outOfTheGrass(held)) : held)
 /**
  * This card takes the other one's place in a lane, and the other player may not notice. So whatever they could see
  * there stays in the lane: what stands in front of it, what it does to others, and whether it lies face up.
@@ -99,6 +116,10 @@ export const addEffect = (held: Held, effect: Effect): Held => mark(held, { effe
 /** A shield in front of a card. A lower one never replaces a higher one. */
 export const giveShield = (held: Held, shield: number, shieldFrom?: Origin): Held =>
   (held.marks?.shield ?? 0) >= shield ? held : mark(held, { shield, shieldFrom })
+
+export const isFrozen = (held: Held) => (held.marks?.frozen ?? 0) > 0
+/** A card in the hand that cannot be played yet. */
+export const isWinded = (held: Held) => (held.marks?.winded ?? 0) > 0
 
 export const isHidden = (held: Held) => held.marks?.hidden === true
 /** Can the other player see it while it lies in a lane? A Hidden card always stays face down. */

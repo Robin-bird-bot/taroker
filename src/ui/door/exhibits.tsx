@@ -3,7 +3,8 @@ import { GAME_INFO, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS, type Gam
 import { SKIES } from '../../data/skies'
 import { isJoker, RANKS, SUITS, type Rank } from '../../engine/cards'
 import { COLOR_NAMES } from '../../engine/people'
-import { PERK_IDS, TAROT_IDS, type PerkId, type TarotId } from '../../games/warot/state'
+import { KNOWN_PERKS, KNOWN_TAROTS } from '../../games/warot/settings'
+import type { PerkId, TarotId } from '../../games/warot/state'
 import { Card } from '../cards/Card'
 import { catalogue, playingCardName, suitName, type AnyCard } from '../cards/catalogue'
 import { plainText } from '../cards/PixelTarot'
@@ -100,7 +101,7 @@ const EXAMPLES: Rank[] = ['4', '5', '6', '7', '8', '9', '10']
 const perks = (): ExhibitGroup[] =>
   (['swords', 'cups', 'wands', 'pentagrams'] as const).map((suit) => ({
     name: suitName(suit),
-    cards: PERKS.filter((perk) => perk.suit === suit && isIn(PERK_IDS, perk.id)).map(({ id, name, ranks, short, full }, i) => {
+    cards: PERKS.filter((perk) => perk.suit === suit && isIn(KNOWN_PERKS, perk.id)).map(({ id, name, ranks, short, full }, i) => {
       const perk = perkInfo({ key: id, id: id as PerkId, ranks: [ranks.includes('-') ? EXAMPLES[i % EXAMPLES.length] : (ranks as Rank)] })
       return { id, name, tall: PLAYING, ...more(short, full), look: () => <PerkCard perk={perk} /> }
     }),
@@ -128,7 +129,7 @@ function playing(game: Game): ExhibitGroup[] {
 export function exhibits(game: Game, set: CardSet): ExhibitGroup[] {
   switch (set) {
     case 'tarots':
-      return [{ cards: game === 'taroker' ? TAROTS.taroker.map((card) => tarot(game, card)) : TAROTS.warot.filter(({ id }) => isIn(TAROT_IDS, id)).map(slotted) }]
+      return [{ cards: game === 'taroker' ? TAROTS.taroker.map((card) => tarot(game, card)) : TAROTS.warot.filter(({ id }) => isIn(KNOWN_TAROTS, id)).map(slotted) }]
     case 'burdens':
       return burdens()
     case 'rituals':

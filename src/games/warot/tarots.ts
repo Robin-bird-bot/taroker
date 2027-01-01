@@ -30,6 +30,10 @@ export interface TarotEffect {
   shuffles?: true
   /** How many cards a draw gives, whatever it is that lets you draw. */
   draws?: number
+  /** One more slot for spells, and every spell can be used once more. */
+  spellSlots?: number
+  /** How many more cards there are to choose from at every free pick. */
+  choices?: number
   /** What you may do after losing a round, if there is anything to do. */
   lostRound?: (state: WarotState, seat: Seat) => Step | null
 }
@@ -58,6 +62,7 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
   },
   empress: { numbers: ({ rank }) => (rank === 'Q' ? [2, 2] : rank === 'K' ? [-2, -2] : null) },
   emperor: { numbers: ({ rank }) => (rank === 'K' ? [2, 2] : [-1, -1]) },
+  hierophant: { spellSlots: 1 },
   lovers: {
     order: -1,
     numbers({ owner, lane, rank, attack, defense }) {
@@ -74,6 +79,7 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
       return lane !== null && isNumber(rank) && inPlay(owner).length === 1 ? [gains(attack), gains(defense)] : null
     },
   },
+  'wheel-of-fortune': { choices: 1 },
   justice: {},
   'hanged-man': { deathMana: true },
   death: {},
@@ -95,5 +101,7 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
   world: { lanes: 1 },
 }
 
+/** How many more cards this player has to choose from at a free pick. */
+export const choicesOf = ({ tarots }: Pick<Player, 'tarots'>) => tarots.reduce((sum, { id }) => sum + (TAROTS[id].choices ?? 0), 0)
 /** How many cards this player gets whenever something lets them draw. */
 export const drawsOf = ({ tarots }: Pick<Player, 'tarots'>) => Math.max(1, ...tarots.map(({ id }) => TAROTS[id].draws ?? 1))

@@ -2,12 +2,14 @@
 import { cardId, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import type { Held, Marks } from './cards'
+import { withGoods } from './goods'
 import type { FightEntry } from './log'
 import { NO_MANA } from './mana'
 import { numbers } from './numbers'
 import { newTarot } from './picks'
 import { createGame, warot, type WarotAction } from './rules'
-import type { Lane, Mana, Perk, PerkId, TarotId, WarotState } from './state'
+import { STANDARD } from './settings'
+import { withPlayer, type Goods, type Lane, type Mana, type Perk, type PerkId, type TarotId, type Tome, type WarotState } from './state'
 
 /** "QC" is the Queen of Cups, "10S" the 10 of Swords, "J1" the red Joker and "J2" the black one. */
 const SUIT: Record<string, Suit> = { S: 'swords', C: 'cups', W: 'wands', P: 'pentagrams' }
@@ -29,6 +31,18 @@ export const refuse = (state: WarotState, action: WarotAction) => {
   const result = warot.applyAction(state, action)
   return result.ok ? 'allowed' : result.reason
 }
+
+/** The same game with gems, spells, War items or whatever else somebody has from round to round. Everything there is is switched on. */
+export const having = (state: WarotState, goods: Partial<Goods>, seat: Seat = 0): WarotState => withGoods({ ...state, settings: STANDARD }, seat, goods)
+/** The same game with these spells in the slots, by their ids. The key of each is its id, with a number behind it from the second on. */
+export function tomes(state: WarotState, ids: string, seat: Seat = 0): WarotState {
+  const list = ids.split(' ').map((id, i, all): Tome => ({ key: all.indexOf(id) === i ? id : `${id}-${i}`, id }))
+  return withPlayer(having(state, { tomes: list }, seat), seat, { slots: list.map(({ key }) => key) })
+}
+/** Uses a spell on lanes of the other player. */
+export const spell = (tome: string, ...lanes: Lane[]): WarotAction => ({ type: 'cast', seat: 0, tome, ...(lanes.length > 0 && { at: lanes.map((lane) => ({ seat: 1, lane })) }) })
+/** The same on one's own lane, with a card of one's own if it needs one. */
+export const spellOn = (tome: string, lane: Lane, ...cards: string[]): WarotAction => ({ type: 'cast', seat: 0, tome, at: [{ seat: 0, lane }], ...(cards.length > 0 && { cards }) })
 
 export interface Side {
   lanes?: (string | null)[]

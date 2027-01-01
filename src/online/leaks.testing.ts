@@ -12,13 +12,13 @@ import { Hub, tarokerBrain, warotBrain } from './hub.testing'
 import { markHands, marksIn, markTaroker, markTournament, markWarot } from './secrets.testing'
 
 /** Plays online games and looks, for every device and everything that is sent, for what must not be in it. */
-function leaks(game: Game, first: number, last: number, size: number) {
+function leaks(game: Game, first: number, last: number, size: number, settings: object | null) {
   const found = new Set<string>()
   let looked = 0
   /** How often somebody was sent a round they only watch. */
   let watched = 0
   for (let seed = first; seed <= last; seed++) {
-    const hub = new Hub(game, seed * 104_729, game === 'taroker' ? { ...anySettings(seed), wins: 1, lastRound: 4, timer: 0 } : null)
+    const hub = new Hub(game, seed * 104_729, game === 'taroker' ? { ...anySettings(seed), wins: 1, lastRound: 4, timer: 0 } : settings)
     for (let i = 0; i < size; i++) {
       const plain = game === 'warot' ? warotBrain(seed + i) : tarokerBrain(seed + i)
       // Some of them try whatever is possible, so that everything is played by someone.
@@ -65,5 +65,5 @@ function leaks(game: Game, first: number, last: number, size: number) {
   return [...found]
 }
 
-export const checkSecrets = (game: Game, first: number, last: number, size = game === 'warot' ? 2 : 4) =>
-  it(`${game} for ${size} never sends anything hidden, in games ${first} to ${last}`, { timeout: 300_000 }, () => expect(leaks(game, first, last, size)).toEqual([]))
+export const checkSecrets = (game: Game, first: number, last: number, size = game === 'warot' ? 2 : 4, settings: object | null = null) =>
+  it(`${game} for ${size} never sends anything hidden, in games ${first} to ${last}`, { timeout: 300_000 }, () => expect(leaks(game, first, last, size, settings)).toEqual([]))

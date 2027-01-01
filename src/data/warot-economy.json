@@ -1,4 +1,33 @@
 {
+ "minimumBids": {
+  "tarot": 100,
+  "perk": 50,
+  "perkForTwoRanksOrFaces": 75,
+  "perkForThreeRanks": 100,
+  "spellWithThreeStars": 50,
+  "otherSpells": [
+   0,
+   0,
+   0,
+   25,
+   25
+  ],
+  "card": 25,
+  "ace": 50
+ },
+ "cardLots": {
+  "twoOfThem": 0.38,
+  "kinds": [
+   "Joker",
+   "A",
+   "A",
+   "J",
+   "Q",
+   "K"
+  ]
+ },
+ "revealedByChance": 50,
+ "mostGemsShown": 8,
  "settings": [
   {
    "key": "deck",

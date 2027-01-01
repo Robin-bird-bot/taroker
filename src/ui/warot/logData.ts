@@ -5,6 +5,7 @@ import type { FightEntry, LogEntry, ManaGain, Side as Fighter } from '../../game
 import type { Color, PerkId } from '../../games/warot/state'
 import type { WarotView } from '../../games/warot/view'
 import { changeInfo, offerInfo, offerTitle, perkInfo, perkTitle, tarotInfo, tarotName, type ChangeInfo, type PerkInfo, type TarotInfo } from './info'
+import { isItemEntry, itemLine, type ItemEntry } from './itemLines'
 import { capital, DRAWS, theCard, isYours } from './words'
 
 /*
@@ -74,7 +75,7 @@ function whyOf({ why, how, sides, winner, shield }: FightEntry): string {
   const jokers = sides.filter(({ card }) => card && isJoker(card)).length
   switch (why) {
     case 'shield':
-      return `${sides[0].card || how === 'lash-out' ? `${a} attack` : 'An attack you could not see'} against a shield of ${shield!.value}`
+      return `${sides[0].card || how === 'lash-out' ? `${a} attack` : 'An attack you could not see'} against ${shield!.ice ? 'ice, which breaks from anything' : `a shield of ${shield!.value}`}`
     case 'joker':
       return 'A Joker always loses a fight'
     case 'ace':
@@ -110,14 +111,14 @@ function sideInfo(view: WarotView, entry: FightEntry, i: 0 | 1): LogSide {
     attack: entry.how === 'lash-out' && i === 0 ? LASH_OUT : (numbers?.attack ?? null),
     defense: entry.how === 'lash-out' && i === 0 ? null : (numbers?.defense ?? null),
     start: numbers?.start ?? null,
-    shield: i === 1 ? (entry.shield?.value ?? null) : null,
+    shield: i === 1 && !entry.shield?.ice ? (entry.shield?.value ?? null) : null,
     changes,
     mana: entry.mana.filter((gained) => gained.seat === seat).map(({ color }) => color),
     won: entry.shield ? isBroken === (i === 0) : entry.winner === (i === 0 ? 'attacker' : 'defender'),
     lost: lost(entry, side),
   }
 }
-const TITLES = { attack: null, justice: 'Justice', ranged: 'Ranged', 'lash-out': 'Lash Out', counter: 'Counter' }
+const TITLES = { attack: null, justice: 'Justice', ranged: 'Ranged', 'lash-out': 'Lash Out', counter: 'Counter', controlled: 'Mind Control' }
 
 function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   const { how, why, winner, tie, shield, mine, kamikaze, scout } = entry
@@ -126,7 +127,7 @@ function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   const title = TITLES[how]
   const won = winner === 'attacker' ? a : winner === 'defender' ? d : null
   const result = shield
-    ? shield.broke ? 'The shield broke' : 'The shield held'
+    ? shield.ice ? 'The ice broke' : shield.broke ? 'The shield broke' : 'The shield held'
     : why === 'missed' ? 'The attack missed'
     : tie ? `A tie, both ${tie === 'stay' ? 'stayed' : 'died'}`
     : won ? `${won.name} won` : 'Both stayed'
@@ -137,7 +138,8 @@ function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   const back = entry.lost.filter((shown) => shown.back)
   const notes = [
     whyOf(entry),
-    ...(tie === 'die' ? [] : entry.lost.filter((shown) => !shown.back).map(fate)),
+    ...(tie === 'die' ? [] : entry.lost.filter((shown) => !shown.back && !shown.under).map(fate)),
+    ...entry.lost.filter((shown) => shown.under).map(({ seat, card }) => `${capital(theCard(card))} went under ${isYours(view, seat) ? 'your' : ownerOf(view.players[seat].name)} deck`),
     ...back.map(({ seat, card }) => `${capital(theCard(card))} went back to ${isYours(view, seat) ? 'your' : ownerOf(view.players[seat].name)} hand`),
     scout ? `${a.card ? capital(theCard(a.card)) : 'The attacker'} got away` : '',
     how === 'ranged' && winner !== 'attacker' && !shield && why !== 'missed' ? 'It attacked from the hand, so it is safe' : '',
@@ -153,7 +155,7 @@ function fightInfo(view: WarotView, entry: FightEntry): LogFight {
   const points = (value: number | null) => (value === null ? '' : ` (${value})`)
   const [first, second] = [`${how === 'justice' || how === 'lash-out' ? title : capital(owned(a))}${points(a.attack)}`, `${owned(d)}${points(d.defense)}`]
   const text = shield
-    ? `${first} ${shield.broke ? 'broke' : 'did not break'} a shield of ${shield.value}`
+    ? shield.ice ? `${first} broke the ice around ${owned(d)}` : `${first} ${shield.broke ? 'broke' : 'did not break'} a shield of ${shield.value}`
     : why === 'missed' ? `${first} missed ${second}`
     : !won && !tie ? `${first} and ${second} both stayed`
     : tie
@@ -198,7 +200,7 @@ function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: Perk
 
 const colorsOf = (mana: ManaGain[]) => mana.map(({ color }) => color)
 
-function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLine {
+function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' } | ItemEntry>): LogLine {
   const line = (text: string, more: Partial<LogLine> = {}): LogLine => ({ kind: 'line', text, ...more })
   const isYou = 'seat' in entry && isYours(view, entry.seat)
   const who = 'seat' in entry ? view.players[entry.seat].name : ''
@@ -240,13 +242,14 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
     case 'sacrifice':
       return line(`${who} gave ${theCard(entry.card.card)} to The Devil`, { tarot: tarot('devil'), cards: [entry.card.card], mana: entry.mana })
     case 'shuffled':
+      if (entry.by) return line(`Smoke shuffled ${yours} cards in play`)
       return line(`${who} shuffled ${isYou ? 'your' : 'the'} cards in play`, { tarot: tarot('chariot') })
     case 'perk':
       return perkLine(view, entry)
     case 'turnedBack':
       return line(entry.from ? `${capital(yours)} ${bare(entry.from)} turned back into ${theCard(entry.into)}` : `One of ${yours} cards turned back`, entry.from ? { cards: [entry.from, entry.into] } : {})
     case 'bomb': {
-      const broken = entry.shields.map(({ lane, value, broke }) => `. The shield of ${value} in lane ${lane + 1} ${broke ? 'broke' : 'held'}`)
+      const broken = entry.shields.map(({ lane, value, broke, ice }) => `. The ${ice ? 'ice' : `shield of ${value}`} in lane ${lane + 1} ${broke ? 'broke' : 'held'}`)
       return line(`${capital(yours)} Time Bomb went off${broken.join('')}`, { perk: perkInfo(entry.perk), cards: [entry.card.card] })
     }
     case 'blast':
@@ -273,7 +276,7 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' }>): LogLi
   }
 }
 
-const itemOf = (view: WarotView, entry: Told) => (entry.type === 'fight' ? fightInfo(view, entry) : lineOf(view, entry))
+const itemOf = (view: WarotView, entry: Told) => (entry.type === 'fight' ? fightInfo(view, entry) : isItemEntry(entry) ? itemLine(view, entry) : lineOf(view, entry))
 
 /** Everything that has happened, oldest first. */
 export function warLog(view: WarotView): LogGroup[] {

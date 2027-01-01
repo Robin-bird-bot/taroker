@@ -31,6 +31,7 @@
   "name": "Necrosis",
   "kind": "plan",
   "text": "Your first 3 cards that die go under your deck.",
+  "cards": 3,
   "minimumBid": 50,
   "weight": 3,
   "botValue": 90
@@ -40,6 +41,7 @@
   "name": "Battle",
   "kind": "plan",
   "text": "You have one more lane this round.",
+  "lanes": 1,
   "minimumBid": 75,
   "weight": 2,
   "botValue": 110
@@ -49,6 +51,7 @@
   "name": "Tactics",
   "kind": "plan",
   "text": "Start with 3 more cards in your hand.",
+  "cards": 3,
   "minimumBid": 50,
   "weight": 3,
   "botValue": 85
@@ -70,7 +73,8 @@
   "text": "Pick a rival Tarot. It and its perks do nothing this round.",
   "minimumBid": 75,
   "weight": 2,
-  "botValue": 95
+  "botValue": 95,
+  "picks": "tarot"
  },
  {
   "id": "rejuvenation",
@@ -78,9 +82,11 @@
   "kind": "orb",
   "choose": "a rank from 2 to 10",
   "text": "Pick a number. All cards of it get +4 strength, for both of you.",
+  "strength": 4,
   "minimumBid": 50,
   "weight": 2.5,
-  "botValue": 70
+  "botValue": 70,
+  "picks": "2-10"
  },
  {
   "id": "corruption",
@@ -90,7 +96,8 @@
   "text": "Pick a rank. All cards of it have 0 strength, for both of you.",
   "minimumBid": 75,
   "weight": 2,
-  "botValue": 90
+  "botValue": 90,
+  "picks": "A-K"
  },
  {
   "id": "revelation",
@@ -100,13 +107,15 @@
   "text": "Pick a rank. All cards of it are open, for both of you.",
   "minimumBid": 25,
   "weight": 2.5,
-  "botValue": 55
+  "botValue": 55,
+  "picks": "A-K"
  },
  {
   "id": "chaos",
   "name": "Chaos",
   "kind": "orb",
   "text": "Each card in your hand gets −5 to +5 strength.",
+  "most": 5,
   "minimumBid": 25,
   "weight": 2.5,
   "botValue": 55
@@ -119,6 +128,8 @@
   "textOnTable": "Each turn, lightning may strike one card on this side. It gains 2 attack and loses 2 defense.",
   "chance": 0.333,
   "text": "Pick a side. Each turn, lightning may strike a card there: +2 attack, −2 defense.",
+  "attack": 2,
+  "defense": -2,
   "minimumBid": 50,
   "weight": 2,
   "botValue": 60
@@ -142,6 +153,8 @@
   "textOnTable": "Cards on this side can catch fire. Each turn, a burning card gains 1 attack and loses 1 defense. It sets fire to what it attacks.",
   "chance": 0.15,
   "text": "Pick a side. Cards there can catch fire: +1 attack, −1 defense each turn.",
+  "attack": 1,
+  "defense": -1,
   "minimumBid": 50,
   "weight": 1.2,
   "botValue": 70
@@ -154,6 +167,7 @@
   "textOnTable": "Each turn, every card on this side has a 20% chance to freeze for 2 turns. It cannot act, and the ice takes one hit from anyone.",
   "chance": 0.2,
   "text": "Pick a side. Each turn, cards there have a 20% chance to freeze for 2 turns.",
+  "turns": 2,
   "minimumBid": 50,
   "weight": 1.2,
   "botValue": 65
@@ -165,6 +179,7 @@
   "side": "its player picks",
   "textOnTable": "Cards on this side stay hidden when they are attacked, but have 2 less defense.",
   "text": "Pick a side. Cards there stay hidden when attacked, but have −2 defense.",
+  "defense": -2,
   "minimumBid": 50,
   "weight": 1.2,
   "botValue": 60
@@ -187,6 +202,7 @@
   "side": "its player picks",
   "textOnTable": "Cards on this side change places after every turn, but have 1 less attack.",
   "text": "Pick a side. Cards there change places after every turn and have −1 attack.",
+  "attack": -1,
   "minimumBid": 50,
   "weight": 1.2,
   "botValue": 60
@@ -198,6 +214,7 @@
   "side": "its player picks",
   "textOnTable": "Each turn, every card on this side gets a new bonus from −3 to +3 strength.",
   "text": "Pick a side. Each turn, cards there get a new −3 to +3 strength.",
+  "most": 3,
   "minimumBid": 25,
   "weight": 1.2,
   "botValue": 50
@@ -209,6 +226,7 @@
   "side": "both",
   "textOnTable": "Both sides get twice as many gems for this round.",
   "text": "Both of you get twice as many gems for this round.",
+  "times": 2,
   "minimumBid": 50,
   "weight": 1.2,
   "botValue": 75
@@ -231,6 +249,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your Swords have +2 strength.",
+  "suit": "swords",
+  "strength": 2,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 70
@@ -241,6 +261,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your Cups have +2 strength.",
+  "suit": "cups",
+  "strength": 2,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 70
@@ -251,6 +273,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your Wands have +2 strength.",
+  "suit": "wands",
+  "strength": 2,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 70
@@ -261,6 +285,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your Pentagrams have +2 strength.",
+  "suit": "pentagrams",
+  "strength": 2,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 70
@@ -271,6 +297,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your cards from 2 to 10 have +3 strength.",
+  "ranks": "2-10",
+  "strength": 3,
   "minimumBid": 75,
   "weight": 0.8,
   "botValue": 105
@@ -281,6 +309,8 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your card in the middle lane has +3 strength.",
+  "lane": 1,
+  "strength": 3,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 85
@@ -291,6 +321,7 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, your first attack of the round has +5 attack.",
+  "firstAttack": 5,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 80
@@ -301,6 +332,7 @@
   "kind": "banner",
   "rounds": 3,
   "text": "For 3 rounds, each time a card of yours dies, your others in play get +1 strength.",
+  "strength": 1,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 85

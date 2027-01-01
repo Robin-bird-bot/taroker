@@ -11,8 +11,7 @@ const seven = (perk: string, more: Side = {}, them: Side = {}) =>
 const mana = (state: ReturnType<typeof table>, seat: number) => state.players[seat].mana
 
 it('every perk in the data has an effect, and the other way round', () => {
-  // Shrug Off has its words already, and joins together with the spells.
-  expect(TEXTS.map(({ id }) => id).filter((id) => id !== 'shrug-off').sort()).toEqual([...PERK_IDS].sort())
+  expect(TEXTS.map(({ id }) => id).sort()).toEqual([...PERK_IDS].sort())
   expect(Object.keys(PERKS).sort()).toEqual([...PERK_IDS].sort())
 })
 

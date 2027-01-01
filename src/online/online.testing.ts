@@ -5,11 +5,11 @@ import { ONLINE } from './games'
 import { BAD, Hub, tarokerBrain, warotBrain } from './hub.testing'
 
 /** With `size`, so many sit at the table, the computer players included. */
-export function checkOnline(game: Game, first: number, last: number, size?: number) {
+export function checkOnline(game: Game, first: number, last: number, size?: number, more: object = {}) {
   it(`${game} games ${first} to ${last}${size ? ` for ${size}` : ''} all finish, and every device ends up with what the room knows`, { timeout: 300_000 }, () => {
     const seen = { cuts: 0, refused: 0, left: 0, played: 0 }
     for (let seed = first; seed <= last; seed++) {
-      const settings = seed % 3 === 0 ? { timer: 15, wins: 2 } : { wins: seed % 2 ? 1 : 2 }
+      const settings = { ...(seed % 3 === 0 ? { timer: 15, wins: 2 } : { wins: seed % 2 ? 1 : 2 }), ...more }
       const hub = new Hub(game, seed * 7919, settings, BAD)
       const people = 1 + (seed % (size ?? (game === 'warot' ? 2 : 4)))
       for (let i = 0; i < people; i++) hub.join(`tab-${i}`, { character: i, color: i % 3 }, game === 'warot' ? warotBrain(seed * 10 + i) : tarokerBrain(seed * 10 + i))

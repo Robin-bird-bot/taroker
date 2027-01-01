@@ -2,7 +2,7 @@ import { isJoker } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
 import { arrive } from './entering'
 import { attack, originOf } from './fights'
-import { backToDeck, backToHand, giveShield, standIn, type Held } from './cards'
+import { backToDeck, backToHand, giveShield, isWinded, standIn, type Held } from './cards'
 import { namedOf, perkEntry } from './log'
 import { canPay, pay } from './mana'
 import { perkWith } from './numbers'
@@ -68,11 +68,12 @@ export const HAND_USES: Record<NonNullable<PerkEffect['handUse']>, HandUse> = {
 }
 
 /** The perk a card in the hand can be used for, if there is one. */
-export const handPerk = (state: WarotState, seat: Seat, held: Held): Perk | null => perkWith(state.players[seat], held.card, 'handUse')
+export const handPerk = (state: WarotState, seat: Seat, held: Held): Perk | null => perkWith(state.players[seat], held, 'handUse')
 /** Why a card in the hand cannot be used right now, or null when it can. */
 export function handProblem(state: WarotState, seat: Seat, held: Held): string | null {
   const perk = handPerk(state, seat, held)
   if (!perk) return 'That card cannot do that.'
+  if (isWinded(held)) return 'It cannot be played yet.'
   if (!canPay(state.players[seat].mana, costOf(perk.id))) return 'You need more mana.'
   const { lanes, nothing } = HAND_USES[PERKS[perk.id].handUse!]
   return lanes(state, seat).length === 0 ? nothing : null

@@ -1,6 +1,7 @@
 import { PERKS, TAROTS, type Slot, type Tarot } from '../../data'
 import type { Rank, Suit } from '../../engine/cards'
 import type { Change } from '../../games/warot/numbers'
+import { itemText, spellText } from '../../games/warot/goods'
 import { fits } from '../../games/warot/picks'
 import type { Offer, OwnedTarot, Perk, PerkId, TarotId } from '../../games/warot/state'
 import { rankName } from '../cards/catalogue'
@@ -78,5 +79,7 @@ export function changeInfo({ from, attack, defense, where }: Change): ChangeInfo
     const perk = perkInfo(from.perk)
     return { perk, name: where ? `${perk.name} ${WHERE[where]}` : perk.name, ...size }
   }
-  return { name: from.by === 'floor' ? 'Never below 0' : 'Something you cannot see', ...size }
+  if (from.by === 'spell') return { name: spellText(from.id).name, ...size }
+  if (from.by === 'item') return { name: itemText(from.id).name, ...size }
+  return { name: from.by === 'floor' ? 'Never below 0' : from.by === 'wounds' ? 'Damage' : 'Something you cannot see', ...size }
 }

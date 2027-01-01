@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GAMES, PERKS, RITUALS, TAROTS, THEME_TEXTS, THEMED_TAROTS } from '../../data'
 import { SKIES } from '../../data/skies'
 import { COLOR_NAMES } from '../../engine/people'
-import { PERK_IDS, TAROT_IDS } from '../../games/warot/state'
+import { KNOWN_PERKS, KNOWN_TAROTS } from '../../games/warot/settings'
 import { plainText } from '../cards/PixelTarot'
 import { CARD_SETS, parseRoute } from '../router'
 import { exhibits, SET_NAMES, type Exhibit } from './exhibits'
@@ -19,8 +19,8 @@ describe('the gallery', () => {
     expect(cardsOf('taroker', 'rituals').map(({ id }) => id).sort()).toEqual(RITUALS.map(({ id }) => String(id)).sort())
     expect(cardsOf('taroker', 'constellations').map(({ id }) => id).sort()).toEqual(SKIES.map(({ id }) => id).sort())
     expect(cardsOf('taroker', 'playing')).toHaveLength(54 + 2)
-    expect(cardsOf('warot', 'tarots').map(({ id }) => id)).toEqual(TAROTS.warot.map(({ id }) => id).filter((id) => (TAROT_IDS as readonly string[]).includes(id)))
-    expect(cardsOf('warot', 'perks').map(({ id }) => id).sort()).toEqual([...PERK_IDS].sort())
+    expect(cardsOf('warot', 'tarots').map(({ id }) => id)).toEqual(TAROTS.warot.map(({ id }) => id).filter((id) => (KNOWN_TAROTS as readonly string[]).includes(id)))
+    expect(cardsOf('warot', 'perks').map(({ id }) => id).sort()).toEqual([...KNOWN_PERKS].sort())
     expect(cardsOf('warot', 'playing')).toHaveLength(54 + COLOR_NAMES.length + 1)
   })
   it.each(everyTab)('can draw everything in %s, %s, in the list and up close', (game, set) => {

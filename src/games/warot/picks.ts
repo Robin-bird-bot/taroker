@@ -38,13 +38,13 @@ export const newTarot = (id: TarotId): OwnedTarot => ({ id, perks: slotsOf(id).m
 
 // ---- cards to pick from
 
-/** Tarots this player does not have yet, in a random order. */
-function otherTarots(settings: WarotSettings, player: Player, count: number, seed: Seed): [TarotId[], Seed] {
-  const [ids, next] = shuffle(tarotsIn(settings).filter((id) => !hasTarot(player, id)), seed)
+/** Tarots this player does not have yet, in a random order. `taken` are others that cannot turn up now. */
+export function otherTarots(settings: WarotSettings, player: Player, count: number, seed: Seed, taken: TarotId[] = []): [TarotId[], Seed] {
+  const [ids, next] = shuffle(tarotsIn(settings).filter((id) => !hasTarot(player, id) && !taken.includes(id)), seed)
   return [ids.slice(0, count), next]
 }
 
-function newPerk(state: WarotState, ids: PerkId[], round: number): [Perk, WarotState] {
+export function newPerk(state: WarotState, ids: PerkId[], round: number): [Perk, WarotState] {
   let { seed } = state
   let pick: number
   let luck: number
@@ -65,11 +65,13 @@ export function firstTarots(settings: WarotSettings, player: Player, seed: Seed)
 
 /**
  * The cards to pick from after a round: perks, and now and then one Tarot. No perk is there twice, and one of
- * them fits a free slot if there is one. There are fewer, or none at all, when not enough of them are in the game.
+ * them fits a free slot if there is one. There are fewer, or none at all, when not enough of them are in the game. A Tarot
+ * that waits in the auction is not there.
  */
 export function offers(state: WarotState, seat: Seat, count: number): [Offer[], WarotState] {
   const settings = settingsOf(state)
   const perks = perksIn(settings)
+  const waiting = (state.unsold ?? []).flatMap(({ ware }) => ('tarot' in ware ? [ware.tarot] : []))
   const player = state.players[seat]
   const hasRoom = (id: PerkId) => player.tarots.some((tarot) => tarot.perks.some((old, slot) => !old && fits(id, tarot.id, slot)))
   const list: Offer[] = []
@@ -78,7 +80,7 @@ export function offers(state: WarotState, seat: Seat, count: number): [Offer[], 
     const [luck, seed] = random(next.seed)
     next = { ...next, seed }
     if ((i > 0 || perks.length === 0) && luck < TAROT_CHANCE && !list.some((offer) => 'tarot' in offer)) {
-      const [[tarot], after] = otherTarots(settings, player, 1, next.seed)
+      const [[tarot], after] = otherTarots(settings, player, 1, next.seed, waiting)
       next = { ...next, seed: after }
       if (tarot) {
         list.push({ tarot })

@@ -33,8 +33,11 @@ export function tarokerBrain(seed: Seed): Brain {
   }
 }
 /** Whether a game for two waits for this player. */
-function isAsked({ you, phase, pending, turn, opening, players, step }: WarotView): boolean {
+function isAsked(view: WarotView): boolean {
+  const { you, phase, pending, turn, opening, players, step } = view
   if (phase === 'gameOver' || phase === 'roundEnd') return false
+  if (phase === 'arming') return view.arming !== null
+  if (view.auction && view.auction.stage !== 'over' && step?.type === 'auction') return view.auction.stage === 'bidding' ? view.auction.turn === you : !view.auction.bidders[you].ready
   if (pending?.type === 'look') return pending.seats.includes(you)
   if (pending) return pending.seat === you
   return phase === 'between' ? step !== null : phase === 'placing' ? players[you].lanes.filter(Boolean).length < opening[you] : turn === you
@@ -48,6 +51,7 @@ export function warotBrain(seed: Seed): Brain {
       const view = seen as TournamentView
       const { stage, duel, ready, log } = view
       if (stage === 'waiting' || stage === 'over' || (stage === 'meeting' && ready![duel!.you])) return null
+      if (stage === 'auction' && !isAsked({ ...view.hall!.game, log })) return null
       if (stage === 'round' && duel!.phase !== 'roundEnd') {
         if (!isAsked({ ...duel!, log })) return null
         if (duel!.pending?.type === 'look') return { type: 'seen' }

@@ -1,4 +1,4 @@
-import type { Suit } from '../engine/cards'
+import type { Rank, Suit } from '../engine/cards'
 import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerRituals from './taroker-rituals.json'
@@ -145,6 +145,18 @@ export interface SpellText {
   /** What it can be aimed at, in words. */
   aim: string
   text: string
+  // The numbers in that text. The rules and the computer players read them here, and nowhere else.
+  damage?: number
+  attack?: number
+  strength?: number
+  shield?: number
+  /** How many turns it lasts. */
+  turns?: number
+  chance?: number
+  mostHits?: number
+  /** With this cost instead, its owner picks the card. */
+  pickFor?: string
+  whiteCounts?: number
   art: string
 }
 export const WAROT_SPELLS = warotSpells as SpellText[]
@@ -157,12 +169,29 @@ export interface WarItemText {
   text: string
   /** What everybody reads while it works. */
   textOnTable?: string
-  /** What its owner decides about it. */
+  /** What its owner decides about it, in words, and which ranks or what else there is to pick from. */
   choose?: string
+  picks?: string
   /** A Battlefield that is for both, or for the side its owner picks. */
-  side?: string
+  side?: 'both' | 'its player picks'
+  // The numbers in those texts, and the cards they are for.
   chance?: number
   rounds?: number
+  turns?: number
+  /** Cards to draw, or cards that are saved. */
+  cards?: number
+  lanes?: number
+  attack?: number
+  defense?: number
+  /** Attack and defense together. */
+  strength?: number
+  /** The most it can change a card by, up or down. */
+  most?: number
+  times?: number
+  suit?: Suit
+  ranks?: string
+  lane?: number
+  firstAttack?: number
   minimumBid: number
   weight: number
   botValue: number
@@ -175,6 +204,11 @@ export interface SpoilText {
   name: string
   when: 'before the bell' | 'in your own turn' | 'both'
   text: string
+  /** What it adds to a minimum bid, what every gem is worth with it, and how many lots or gems it brings. */
+  minimum?: number
+  worth?: number
+  lots?: number
+  gems?: number
   weight: number
 }
 export const WAROT_SPOILS = warotSpoils as SpoilText[]
@@ -184,11 +218,19 @@ export interface PackText {
   name: string
   gives: string
   of: 'card' | 'spell' | 'perk' | 'tarot'
+  // What can be in it. Without any of these: everything there is.
+  from?: 'discard'
+  ranks?: Rank[]
+  suits?: Suit[]
+  element?: SpellText['element']
+  stars?: Stars[]
   /** The least and the most it has. With `see` and `keep` its owner picks some of them. */
   howMany?: [number, number]
   see?: [number, number]
   keep?: [number, number]
+  /** The minimum bid in words, and how it comes about: `bid` if there are at least `from` cards in it, and `each` for every one after the first `after`. */
   minimumBid: string
+  minimum: { bid?: number; from?: number; each?: number; after?: number }
   weight: number
   botValueEach: number
   colors: string[]

@@ -8,6 +8,7 @@
   "cost": "",
   "aim": "rival",
   "text": "1 damage to an opposing card.",
+  "damage": 1,
   "art": "tomes/arrow.png"
  },
  {
@@ -19,6 +20,7 @@
   "cost": "",
   "aim": "none",
   "text": "1 damage to all opposing cards.",
+  "damage": 1,
   "art": "tomes/arrows.png"
  },
  {
@@ -30,6 +32,7 @@
   "cost": "",
   "aim": "rival",
   "text": "2 damage to an opposing card.",
+  "damage": 2,
   "art": "tomes/catapult.png"
  },
  {
@@ -74,6 +77,7 @@
   "cost": "r",
   "aim": "rival",
   "text": "4 damage to a card.",
+  "damage": 4,
   "art": "tomes/firebolt.png"
  },
  {
@@ -85,6 +89,8 @@
   "cost": "r",
   "aim": "any",
   "text": "Force a card to attack next turn. It gains +2 attack.",
+  "attack": 2,
+  "turns": 1,
   "art": "tomes/enrage.png"
  },
  {
@@ -107,6 +113,8 @@
   "cost": "bb",
   "aim": "rival",
   "text": "−5 attack to a card for 2 turns.",
+  "attack": -5,
+  "turns": 2,
   "art": "tomes/icebolt.png"
  },
  {
@@ -118,6 +126,7 @@
   "cost": "b",
   "aim": "rival",
   "text": "Freeze a card for 2 turns. The ice takes one hit.",
+  "turns": 2,
   "art": "tomes/iceblock.png"
  },
  {
@@ -129,6 +138,7 @@
   "cost": "bb",
   "aim": "rival",
   "text": "−5 attack to both cards in a lane this round.",
+  "attack": -5,
   "art": "tomes/icetrap.png"
  },
  {
@@ -140,6 +150,7 @@
   "cost": "rb",
   "aim": "rival, then a second one",
   "text": "2 damage to two opposing cards.",
+  "damage": 2,
   "art": "tomes/thunderbolt.png"
  },
  {
@@ -151,6 +162,8 @@
   "cost": "rb",
   "aim": "none",
   "text": "+2 strength to all cards in your hand for 2 turns.",
+  "strength": 2,
+  "turns": 2,
   "art": "tomes/charge.png"
  },
  {
@@ -162,6 +175,9 @@
   "cost": "wa",
   "aim": "none",
   "text": "50% chance to hit each opposing card for 2, then repeat.",
+  "damage": 2,
+  "chance": 0.5,
+  "mostHits": 12,
   "art": "tomes/thunderstorm.png"
  },
  {
@@ -173,6 +189,7 @@
   "cost": "w",
   "aim": "rival",
   "text": "Swap a card with a random one from its hand. Winded.",
+  "turns": 1,
   "art": "tomes/gale.png"
  },
  {
@@ -184,6 +201,7 @@
   "cost": "ww",
   "aim": "rival",
   "text": "Send a card back to its hand. Winded.",
+  "turns": 1,
   "art": "tomes/windbolt.png"
  },
  {
@@ -195,6 +213,7 @@
   "cost": "www",
   "aim": "none",
   "text": "Swap all opposing cards with random ones. Winded.",
+  "turns": 1,
   "art": "tomes/windstorm.png"
  },
  {
@@ -206,6 +225,7 @@
   "cost": "aa",
   "aim": "none, or rival for 2 white",
   "text": "Turn a random card into a 2. Pick it if you pay 2 white.",
+  "pickFor": "ww",
   "art": "tomes/polymorph.png"
  },
  {
@@ -217,6 +237,8 @@
   "cost": "x",
   "aim": "rival, and how much mana",
   "text": "1 damage for each mana spent. White counts as 2.",
+  "damage": 1,
+  "whiteCounts": 2,
   "art": "tomes/manabolt.png"
  },
  {
@@ -228,6 +250,7 @@
   "cost": "aa",
   "aim": "rival",
   "text": "1 damage to a card for each mana your opponent has.",
+  "damage": 1,
   "art": "tomes/manaburn.png"
  },
  {
@@ -261,6 +284,7 @@
   "cost": "bb",
   "aim": "own",
   "text": "Give one of your cards a 5 shield.",
+  "shield": 5,
   "art": "tomes/ward.png"
  },
  {

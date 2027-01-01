@@ -20,6 +20,7 @@ export const lastShown = (view: WarotView) => view.log.findLast((entry) => entry
  * that lived, but while the two are `shown` its name is there to read.
  */
 export function fightText({ winner, sides, shield, tie, how }: FightEntry, { shown = [], spared }: { shown?: Shown[]; spared?: Spared } = {}): string {
+  if (shield?.ice) return 'The ice broke'
   if (shield) return shield.broke ? 'The shield broke' : 'The shield held'
   if (spared === 'missed') return 'The attack missed'
   if (spared === 'tie') return 'A tie, both stayed'

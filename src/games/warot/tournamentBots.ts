@@ -28,13 +28,17 @@ export function watch(memory: Memory, view: TournamentView): Memory {
 
 /** Only for somebody the tournament waits for. */
 export function chooseMove(view: TournamentView, memory: Memory): { action: TournamentAction; memory: Memory } {
-  const { you: seat, stage, options } = view
+  const { you: seat, stage, options, hall, log } = view
   const mine = ownRound(view)
   if (stage === 'tarot' && options) {
     const [option, seed] = randomBelow(options.length, memory.seed)
     return { action: { type: 'pick', seat, option }, memory: { ...memory, seed } }
   }
   if (stage === 'meeting') return { action: { type: 'meet', seat }, memory }
+  if (hall) {
+    const { action, memory: duel } = bots.chooseMove({ ...hall.game, log }, memory.duel)
+    return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
+  }
   if (!mine || mine.phase === 'roundEnd') return { action: { type: 'nextRound', seat }, memory }
   const { action, memory: duel } = bots.chooseMove(mine, memory.duel)
   return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }

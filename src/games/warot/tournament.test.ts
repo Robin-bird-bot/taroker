@@ -340,7 +340,7 @@ describe('the Reaper', () => {
       for (const [i, { tarot, slot }] of slots.entries()) if (perks[i]?.ranks.length) tarot.perks[slot] = perks[i]
       const [you] = newPlayer('You', 0, seed, NORMAL)
       const across = { ...you, deck: you.deck.slice(0, 1 + (seed % 29)), tarots }
-      sameStrength(newReaper(across, 3, seed, NORMAL)[0], across)
+      sameStrength(newReaper(across, '3', seed, NORMAL)[0], across)
     }
   })
   function sameStrength(he: Player, you: Player) {

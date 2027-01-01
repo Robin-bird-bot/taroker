@@ -2,7 +2,7 @@ import type { PlayingCard } from '../../engine/cards'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { isOpen, type Held, type Why, type Winner } from './cards'
 import { alone, type Numbers } from './numbers'
-import type { Color, From, Lane, Offer, Perk, PerkId, TarotId } from './state'
+import type { Color, From, ItemChoice, Lane, Mana, Offer, Packed, Perk, PerkId, TarotId, Ware, WareKind } from './state'
 
 /** A card shown to someone for a moment, and what became of it. */
 export interface Shown {
@@ -14,8 +14,9 @@ export interface Shown {
   lost: boolean
   /** Its attack and defense, while it can be seen in its lane. */
   numbers?: Numbers | null
-  /** It went back to its owner's hand instead of the discard pile. */
+  /** It went back to its owner's hand instead of the discard pile, or under their deck. */
   back?: true
+  under?: true
   /** A Lamb that died in place of the card in this lane. */
   instead?: Lane
 }
@@ -24,6 +25,24 @@ export interface Shown {
 export interface Named {
   card: PlayingCard | null
   hidden?: true
+}
+
+/** A card a spell or the weather turned into another one, or put in the place of another. In the hand it has no lane. */
+export interface Changed {
+  seat: Seat
+  lane: Lane | null
+  from: PlayingCard | null
+  to: PlayingCard | null
+  /** Everyone could see it before, and everyone can see it now. */
+  fromOpen?: true
+  toOpen?: true
+}
+/** A card in play, and by how much its numbers went up or down. */
+interface Struck {
+  seat: Seat
+  lane: Lane
+  attack: number
+  defense: number
 }
 
 /** One side of a fight. */
@@ -64,11 +83,12 @@ export type LogEntry =
   | { type: 'play'; seat: Seat; lane: Lane; card: PlayingCard | null; opening?: true; open?: true }
   | {
       type: 'fight'
-      how: 'attack' | 'ranged' | 'justice' | 'lash-out' | 'counter'
+      how: 'attack' | 'ranged' | 'justice' | 'lash-out' | 'counter' | 'controlled'
       /** The perk behind a Lash Out, a Counter or a Ranged attack. */
       perk?: Perk
       sides: [attacker: Side, defender: Side]
-      shield?: { value: number; broke: boolean }
+      /** What took the attack: a shield of so much, or ice. */
+      shield?: { value: number; broke: boolean; ice?: true }
       /** Null when nobody won: a shield took the attack, it missed, or the card cannot be killed by this one. */
       winner: Winner | null
       /** Null when this player did not see enough to tell. */
@@ -95,12 +115,35 @@ export type LogEntry =
   /** A copy turned back into the real card. */
   | { type: 'turnedBack'; seat: Seat; lane: Lane | null; from: PlayingCard | null; into: PlayingCard | null }
   /** A Time Bomb went off, and then what it killed. */
-  | { type: 'bomb'; seat: Seat; perk: Perk; lane: Lane; card: Named; shields: { lane: Lane; value: number; broke: boolean }[] }
+  | { type: 'bomb'; seat: Seat; perk: Perk; lane: Lane; card: Named; shields: { lane: Lane; value: number; broke: boolean; ice?: true }[] }
   | { type: 'blast'; seat: Seat; perk: Perk; lost: Shown[]; mana: ManaGain[] }
   | { type: 'swap'; seat: Seat; lane: Lane; out: Named; in: Named }
   | { type: 'reaped'; seat: Seat; lane: Lane; lost: Shown[]; mana: ManaGain[] }
   | { type: 'sacrifice'; seat: Seat; card: Named; mana: Color[] }
-  | { type: 'shuffled'; seat: Seat }
+  /** The cards in play of somebody changed places: because of the Chariot, or because of smoke. */
+  | { type: 'shuffled'; seat: Seat; by?: 'smokescreen' | 'smoky' }
+  /** A spell was used. `hits` are the cards it did something to, in order, and `shrugged` those that no spell can touch. `stays`: it can be used once more. */
+  | { type: 'cast'; seat: Seat; spell: string; mana: Mana; at: Place[]; hits: Place[]; shrugged?: Place[]; changed?: Changed[]; stays?: true }
+  /** A spell or the weather killed cards. */
+  | { type: 'felled'; spell?: string; item?: string; lost: Shown[]; mana: ManaGain[] }
+  /** What the Battlefield did at the start of a turn. */
+  | { type: 'weather'; item: string; struck: Struck[]; changed?: Changed[] }
+  /** A War item was turned over. `kept`: the Battlefield of the other one counts, so this one went back to its owner. */
+  | ({ type: 'item'; seat: Seat; kept?: true } & ItemChoice)
+  /** A banner came down. */
+  | { type: 'banner'; seat: Seat; item: string }
+  /** Somebody broke the ice around their own card. */
+  | { type: 'cracked'; seat: Seat; lane: Lane; target: Lane }
+  | { type: 'morphed'; seat: Seat; card: PlayingCard | null; cards: (PlayingCard | null)[] }
+  /** What was left in somebody's hand went under a deck: their own, or that of whoever won. */
+  | { type: 'handed'; seat: Seat; to: Seat; cards: (PlayingCard | null)[] }
+  /** Gems for the rounds somebody won, and for the others. Null for a gem of somebody else. */
+  | { type: 'paid'; seat: Seat; won: (number | null)[]; lost: (number | null)[] }
+  | { type: 'auction' }
+  | { type: 'spoil'; seat: Seat; spoil: string; ware?: Ware; kind?: WareKind }
+  | { type: 'lot'; ware: Ware; how: 'won' | 'tied' | 'gone'; winner: Seat | null; total: number }
+  /** What somebody kept from a pack. Nobody else learns what it was. */
+  | { type: 'unpacked'; seat: Seat; pack: string; kept: Packed[] | null }
   | { type: 'askedDraw'; seat: Seat; on: boolean }
   | { type: 'tookBack'; seat: Seat; card: Named }
   | { type: 'judged'; seat: Seat; card: PlayingCard | null }
@@ -108,8 +151,13 @@ export type LogEntry =
   | { type: 'deleted'; seat: Seat; perk?: Perk; tarot?: TarotId }
   /** `draw`: both asked for one, or nothing happened for too long. */
   | { type: 'roundEnd'; round: number; winner: Seat | null; draw?: 'asked' | 'quiet' }
+/** A lane of somebody. */
+interface Place {
+  seat: Seat
+  lane: Lane
+}
 /** What somebody chose between rounds. The other one hears of it when the next round begins. */
-const CHOSEN: LogEntry['type'][] = ['took', 'attached', 'deleted']
+const CHOSEN: LogEntry['type'][] = ['took', 'attached', 'deleted', 'unpacked']
 /** The log without what the other player has chosen since the last round, for as long as that is a secret. */
 export function untold(log: LogEntry[], you: Seat): LogEntry[] {
   const end = log.findLastIndex(({ type }) => type === 'roundEnd')
@@ -185,6 +233,10 @@ const TOLD: Partial<Record<PerkId, 'nothing' | 'used' | 'cards' | 'lane'>> = {
   backup: 'lane',
 }
 
+/** What happened to the cards of others is only told where it can be seen on the table, and never which cards they are. */
+const changedFor = (changed: Changed[], you: Seat): Changed[] =>
+  changed.flatMap((one) => (one.seat === you ? [one] : one.lane === null ? [] : [{ ...one, from: one.fromOpen ? one.from : null, to: one.toOpen ? one.to : null }]))
+
 /** Entries never change, so what each player may read of one is worked out once. */
 const READ = new WeakMap<LogEntry, (LogEntry | null)[]>()
 /** An entry as one player may read it, or null if they may not know about it at all. */
@@ -198,6 +250,8 @@ export function logFor(entry: LogEntry, you: Seat): LogEntry | null {
 }
 function readBy(entry: LogEntry, you: Seat): LogEntry | null {
   if (entry.type === 'fight') return fightFor(entry, you)
+  if (entry.type === 'felled') return { ...entry, lost: entry.lost.map((shown) => shownFor(shown, you)) }
+  if (entry.type === 'weather') return entry.changed ? { ...entry, changed: changedFor(entry.changed, you) } : entry
   if (!('seat' in entry)) return entry
   const isMine = entry.seat === you
   switch (entry.type) {
@@ -219,6 +273,16 @@ function readBy(entry: LogEntry, you: Seat): LogEntry | null {
       if (told === 'cards') return { ...entry, lane: entry.perk.id === 'devouring' ? null : entry.lane, cards: entry.cards.map((named) => namedFor(named, entry.seat, you)) }
       return { ...entry, lane: told === 'lane' ? entry.lane : null, cards: entry.cards.map(() => ({ card: null })) }
     }
+    case 'cast':
+      return entry.changed ? { ...entry, changed: changedFor(entry.changed, you) } : entry
+    case 'morphed':
+      return isMine ? entry : { ...entry, card: null, cards: entry.cards.map(() => null) }
+    case 'handed':
+      return isMine || entry.to === you ? entry : { ...entry, cards: entry.cards.map(() => null) }
+    case 'paid':
+      return isMine ? entry : { ...entry, won: entry.won.map(() => null), lost: entry.lost.map(() => null) }
+    case 'unpacked':
+      return isMine ? entry : { ...entry, kept: null }
     case 'turnedBack':
       return isMine ? entry : { ...entry, from: null, into: null }
     case 'bomb':

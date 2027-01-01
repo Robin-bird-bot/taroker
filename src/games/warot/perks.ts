@@ -56,6 +56,9 @@ export interface PerkEffect {
   /** What happens to it when it kills a card in a fight, if it lives. */
   killed?: (held: Held) => Held
 
+  /** No spell does anything to it. */
+  immune?: true
+
   // Dying.
   /** It never dies while attacking. Losing only marks it. */
   survivesAttacking?: true
@@ -128,6 +131,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
   shapeshifter: { ability: 'shapeshifter' },
   trickster: { borrows: 'defense' },
   theft: { borrows: 'attack' },
+  'shrug-off': { immune: true },
   'mage-hunter': { attacking: ({ isChanged }) => (isChanged ? 6 : 0) },
 
   scout: { survivesAttacking: true, numbers: ({ held: { marks } }) => [-(marks?.losses ?? 0), -2 * (marks?.losses ?? 0)] },
