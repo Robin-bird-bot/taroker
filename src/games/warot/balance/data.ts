@@ -11,6 +11,8 @@ export function change(text: string) {
   const one = LISTS[kind]?.find((each) => each.id === id) as Record<string, unknown> | undefined
   if (!one) throw new Error(`There is no ${kind} ${id}.`)
   const value = rest.join(' ')
-  if (value === '') delete one[field]
+  // No cost at all is a cost too. Anything else without a value is taken away.
+  if (value === '' && field === 'cost') one[field] = ''
+  else if (value === '') delete one[field]
   else one[field] = Number.isNaN(Number(value)) || (field === 'cost' && value !== '') ? (value.startsWith('[') ? JSON.parse(value) : value) : Number(value)
 }
