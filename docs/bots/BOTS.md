@@ -38,7 +38,7 @@ Found by training. An archetype is a list of numbers, **traits,** each from 0 to
 ### Warot
 | | How it plays | What you notice |
 |---|---|---|
-| **Tactical** | Patient: keeps strong cards hidden, protects them, lays few cards and strikes when it pays. The strongest by a little | Attacks in two of three turns, with a weaker card first. Its strongest card comes late |
+| **Tactical** | Patient: keeps strong cards hidden, protects them, lays few cards and strikes when it pays | Attacks in two of three turns, with a weaker card first. Its strongest card comes late |
 | **Offensive** | Attacks whenever it can and hardly ever waits | Attacks in three of four turns, hardly ever draws, short rounds |
 | **Defensive** | Builds a full field and lets you run into it | Attacks in only half of its turns and lays three times as many new cards as Offensive. Long rounds |
 | **Sly** | New. Shows its strong cards as late as possible, puts empty pouches on the table | Its strong cards turn up late, and its pouch is empty more often than others' |
@@ -56,7 +56,19 @@ Tried and dropped: **Warlord,** who collected War items. It played like the othe
 | **Hostile** | Ruins your hands | Uses half a Tarot a round on others, everybody else a third |
 | **Builder** | Keeps looking for better Rituals and builds on its own hands | Throws away 2.1 Rituals a round, the others 1.4 |
 
-- At the same difficulty every archetype is worth playing. The goal was: Tactical ahead by 2 to 5 points of win rate, and nobody more than 5 points below the average
+### How strong they are
+At the same difficulty every archetype is worth playing. Wins of a hundred against all the others, on Hard with two players; 50 is average:
+
+| Warot (800 games each, ±3.5) | | Taroker (800 games each, ±3.1) | |
+|---|---|---|---|
+| Sly | 51.6 | Hostile | 52.5 |
+| Thrifty | 51.4 | Tactical | 51.4 |
+| Tactical | 50.1 | Steady | 49.6 |
+| Offensive | 49.4 | Gambler | 48.9 |
+| Defensive | 49.4 | Builder | 47.6 |
+| Mystic | 48.1 | | |
+
+- The goal was: Tactical ahead by 2 to 5 points, and nobody more than 5 below the average. The second half holds. **The first does not:** nobody is provably better than the others. Everybody on Hard thinks the same way, and an archetype only decides between moves that are about equally good
 
 ## Random
 For both choices. What came out stays hidden and is shown **when the game ends,** with the result: "Moon: Hard Defensive". Finding out is part of the game. Chosen ones are shown there too.

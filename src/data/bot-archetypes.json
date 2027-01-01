@@ -24,7 +24,7 @@
    {"id": "offensive", "name": "Offensive", "says": "Hits hard and often, and hardly ever waits.", "traits": {"attack": 0.9, "hunt": 0.8, "draw": 0.15, "build": 0.3, "saveMana": 0.35, "holdBack": 0.4, "swords": 0.7, "items": 0.65}},
    {"id": "defensive", "name": "Defensive", "says": "Protects its cards and lets you run into them.", "traits": {"attack": 0.3, "protect": 0.85, "build": 0.5, "holdBack": 0.65, "draw": 0.15, "cups": 0.7, "cards": 0.65}},
    {"id": "sly", "name": "Sly", "says": "Keeps its best cards hidden and bluffs with empty pouches.", "traits": {"holdBack": 0.95, "bluff": 0.95, "risk": 0.85, "wands": 0.7, "draw": 0.15, "build": 0.35}},
-   {"id": "thrifty", "name": "Thrifty", "says": "Gives up bad rounds early and saves its cards and gems.", "traits": {"cards": 1, "draw": 0, "build": 0.05, "attack": 0.45, "protect": 0.65, "holdBack": 0.6}},
+   {"id": "thrifty", "name": "Thrifty", "says": "Gives up bad rounds early and saves its cards for later.", "traits": {"cards": 1, "draw": 0, "build": 0.05, "attack": 0.45, "protect": 0.65, "holdBack": 0.6}},
    {"id": "mystic", "name": "Mystic", "says": "Collects spells and uses them all the time.", "traits": {"spells": 0.75, "saveMana": 0.4, "wands": 0.65, "draw": 0.1, "build": 0.3, "risk": 0.6, "holdBack": 0.6}}
   ]
  }
