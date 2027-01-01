@@ -177,6 +177,21 @@ describe('orbs', () => {
       expect([nulled.players[1].slept, nulled.log.at(-1)]).toEqual([undefined, { type: 'slept', seat: 1, tarot: id }])
     }
   })
+  it('Null: the Wheel of Fortune gives no extra choice after that round, whether its player won or lost it', () => {
+    for (const lanes of [[['KS'], ['3C']], [['3S'], ['KC']]] as const) {
+      const seat = 1
+      const offered = (isNulled: boolean) => {
+        const state = table({ lanes: [...lanes[0]], lost: ['QC'] }, { lanes: [...lanes[1]], tarots: ['wheel-of-fortune', 'sun'], lost: ['9C'] })
+        const [tarot, ...others] = state.players[seat].tarots
+        const over = seen(act(isNulled ? withPlayer(state, seat, { tarots: others, asleep: { tarot, at: 0 } }) : state, attack(0, 0)))
+        const next = act(over, { type: 'nextRound' })
+        return { picks: legalActions(next, seat).filter(({ type }) => type === 'pick').length, log: next.log.filter(({ type }) => type === 'slept'), tarots: next.players[seat].tarots.map(({ id }) => id) }
+      }
+      const [usual, nulled] = [offered(false), offered(true)]
+      expect([usual.picks - nulled.picks, usual.log]).toEqual([1, []])
+      expect([nulled.log, nulled.tarots]).toEqual([[{ type: 'slept', seat, tarot: 'wheel-of-fortune' }], ['wheel-of-fortune', 'sun']])
+    }
+  })
   it('Null: says nothing more about a Tarot that would have done nothing for the loser', () => {
     const state = table({ lanes: ['KS'] }, { lanes: ['3C'], tarots: ['sun'] })
     const nulled = act(seen(act(withPlayer(state, 1, { tarots: [], asleep: { tarot: state.players[1].tarots[0], at: 0 } }), attack(0, 0))), { type: 'nextRound' })

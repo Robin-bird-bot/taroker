@@ -10,6 +10,7 @@ import { sumOf, worksOf } from './rituals'
 import { asPlayed, score, type Setting, type Working } from './scoring'
 import type { GameSettings } from './settings'
 import {
+  isFool,
   NEW_TURN,
   tarotOf,
   type Active,
@@ -175,6 +176,8 @@ export interface TarokerView {
   themes: Theme[] | null
   /** Your own Tarots. Others only see how many. */
   tarots: HeldTarot[]
+  /** How often your Tarots have come back to you this round, once one has. */
+  returned?: Partial<Record<HeldTarot, number>>
   /** How many you do not hold yet and could still draw this round. */
   tarotsToDraw: number
   /** Your own Rituals, and what you have put on your altar, until everyone is ready. */
@@ -219,6 +222,12 @@ export function roundLimits({ settings: { hands, discards }, constellation: sky,
     handsPerRound: (all.plays ?? (tiebreak > 0 ? 1 : hands)) + (all.extraPlays ?? 0),
     discardsPerRound: all.discards ?? (tiebreak > 0 ? 0 : discards),
   }
+}
+
+/** How often a Tarot can still come back after a hand, before the round is over. */
+export function returnsLeft({ constellation: sky, returned }: Pick<TarokerView, 'constellation' | 'returned'>, held: HeldTarot): number {
+  const { tarotsBack } = constellation(sky)
+  return typeof tarotsBack !== 'number' || isFool(held) ? 0 : Math.max(0, tarotsBack - (returned?.[held] ?? 0))
 }
 
 /** Players who could still take the game: those with enough wins, or whoever tied the last tiebreak. */
@@ -300,6 +309,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),
     themes: you.themes,
     tarots: you.tarots,
+    ...(you.sky.returned && { returned: you.sky.returned }),
     tarotsToDraw: you.tarotDeck.length + you.usedTarots.length,
     rituals: you.rituals,
     altar: yours && !yours.isReady ? yours.altar : [],

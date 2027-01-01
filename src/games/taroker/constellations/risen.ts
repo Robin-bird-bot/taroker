@@ -56,7 +56,7 @@ export const ASCENDED = {
   'cassiopeia-ascended': { ...worth(20, 'Q'), handPlayed: (state, seat, _, cards) => (cards.some(isQueen) ? playMoreTurns(state, seat, 4) : state) },
   'andromeda-ascended': { slots: ({ wins }) => -wins },
   'pegasus-ascended': { ...worth(0, 'A'), special: ['A'], times: (_, cards) => (cards.some(({ rank }) => rank === 'A') ? 2 : 1) },
-  'crux-ascended': { tarotsBack: 'hand' },
+  'crux-ascended': { tarotsBack: 3 },
   'hydrus-ascended': { reading: { straights: { from: 4, to: RANKS.length } }, handPlayed: (state, seat, hand) => (isStraight(hand) ? grow(state, seat, 3) : state) },
   'monoceros-ascended': {
     addIn: ({ rank, suit }, _, { highCards }) =>

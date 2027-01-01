@@ -70,7 +70,7 @@ export function afterHand(state: TarokerState, played: Played): TarokerState {
   const lies = next.players[by].played.find((each) => each.id === id)
   const { handPlayed, tarotsBack } = constellation(state.constellation)
   if (lies) next = handPlayed?.(next, by, hand, lies.cards.map(asPlayed)) ?? next
-  if (tarotsBack === 'hand') next = giveBack(next, by)
+  if (typeof tarotsBack === 'number') next = giveBack(next, by)
   if (isExtra) return later(next, { do: 'drawUp', seat: by, isMidTurn: true }, ...(hands > 0 ? [{ do: 'playMore', seat: by } as const] : []))
   if (!canPlayMore(next)) return endTurn(next, by)
   if (next.soFar.double && next.soFar.hands === 1) next = drawCards(next, by, BETWEEN)

@@ -5,8 +5,9 @@ import type { Seat } from '../../../engine/turns'
 import { keyOf, nameOf, type TableCard } from '../cards'
 import { discardAction, playAction, powersNow, taroker } from '../rules'
 import { newSkies } from '../skies'
-import { withPlayer, type SkyNote, type TarokerState } from '../state'
+import { tarotOf, withPlayer, type SkyNote, type TarokerState } from '../state'
 import { act, altarStart, cards, choose, hold, missing, named, playNow, refusal, stack, table, throughAltar, totals } from '../testing'
+import { returnsLeft } from '../view'
 
 /* What the rare Constellations do during a round. */
 
@@ -364,6 +365,36 @@ describe('Tarots', () => {
   it('Crux Ascended: also after the last hand of the round', () => {
     const state = only(begin('crux-ascended', 'Kp Kc', 2, ['star']), 1)
     expect(mine(play(state, 'Kp Kc', ['star'])).tarots).toEqual(['star'])
+  })
+  it('Crux Ascended: each of them comes back three times, and then only when the round is over', () => {
+    let state = begin('crux-ascended', '2c', 2, ['star', 'fool'])
+    const four = ['2c', '3p', '4s', '5w']
+    const playStar = (time: number) => play(hold(only(state, 3), ME, four[time], ['star', 'fool']), four[time], ['star'])
+    for (const time of [0, 1, 2]) {
+      state = playStar(time)
+      expect([mine(state).tarots, mine(state).sky.returned]).toEqual([expect.arrayContaining(['star']), { star: time + 1 }])
+      expect(returnsLeft(taroker.viewFor(state, ME), 'star')).toBe(2 - time)
+      state = back(state)
+    }
+    state = playStar(3)
+    expect(mine(state).tarots).toEqual(['fool'])
+    expect(state.log.findLast(({ type }) => type === 'sky')).toMatchObject({ did: 'rests', seat: ME, tarots: 1, own: { tarots: ['star'] } })
+    // Nobody else learns which one it was.
+    expect(taroker.viewFor(state, 1).log.findLast(({ type }) => type === 'sky')).not.toHaveProperty('own')
+    expect(taroker.viewFor(state, 1).returned).toBeUndefined()
+    const next = act({ ...state, phase: 'roundEnd', winners: [ME], todo: [], pending: null }, { type: 'nextRound' })
+    expect(mine(next).tarots.filter((held) => tarotOf(held) === 'star')).toHaveLength(1)
+    expect(mine(next).sky.returned).toBeUndefined()
+    sound(next)
+  })
+  it('Crux Ascended: counts for each Tarot by itself, and a used Fool goes back to the deck', () => {
+    let state = play(only(begin('crux-ascended', 'Kp Kc', 2, ['star', 'moon', 'fool']), 3), 'Kp Kc', ['star'])
+    expect([returnsLeft(taroker.viewFor(state, ME), 'star'), returnsLeft(taroker.viewFor(state, ME), 'moon'), returnsLeft(taroker.viewFor(state, ME), 'fool')]).toEqual([2, 3, 0])
+    state = act(hold(back(state), ME, '2c', ['fool']), { type: 'tarot', seat: ME, tarot: 'fool' })
+    const next = act({ ...state, phase: 'roundEnd', winners: [ME], todo: [], pending: null }, { type: 'nextRound' })
+    // It may have been drawn from the deck again for the new round, but it was not simply handed back.
+    expect(next.players[ME].tarots.length + next.players[ME].tarotDeck.length).toBe(state.players[ME].tarots.length + state.players[ME].tarotDeck.length + 1)
+    sound(next)
   })
   it('Saturn: everyone draws one more at the start', () => {
     const counts = (sky: ConstellationId) => altarStart(2, 5, sky).players.map(({ tarots }) => tarots.length)

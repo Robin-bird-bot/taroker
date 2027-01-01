@@ -1,9 +1,8 @@
 import type { Seat } from '../../../engine/turns'
 import { isFace, keyOf, type TableCard } from '../cards'
-import { constellation } from '../constellations'
 import type { HandScore } from '../scoring'
 import { tarotOf, type HeldTarot, type TableHand } from '../state'
-import { cannotAim, cannotJoin, noTarotsNow, type TarokerView } from '../view'
+import { cannotAim, cannotJoin, noTarotsNow, returnsLeft, type TarokerView } from '../view'
 import type { TarokerAction } from '../rules'
 import { costOfTarot, MEASURED } from './burdens'
 import { attached, isReal, rulesOf, scoreAfter, without } from './judge'
@@ -19,7 +18,7 @@ import { moreFrom } from './themed'
 /** Tarots that only change what a hand is worth. Everything else about them can wait. */
 export const canWait = (view: TarokerView, held: HeldTarot) => {
   const { play, lands, late, options, reaches } = rulesOf(held)
-  return (play === 'on' || play === 'on-or-with') && !lands && !late && !options && !reaches && constellation(view.constellation).tarotsBack !== 'hand'
+  return (play === 'on' || play === 'on-or-with') && !lands && !late && !options && !reaches && returnsLeft(view, held) === 0
 }
 
 type Move = Omit<Extract<TarokerAction, { type: 'tarot' }>, 'type' | 'seat'>

@@ -111,7 +111,7 @@ function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapp
 }
 
 /** What the Constellation did for a player, or to them. */
-function skyDid(view: TarokerScene, { seat, sky, did, cards = 0, tarots = 0, points = 0, plays, places = 0, wins, rank, on }: Entry<'sky'>): string {
+function skyDid(view: TarokerScene, { seat, sky, did, cards = 0, tarots = 0, points = 0, plays, places = 0, wins, rank, on, own }: Entry<'sky'>): string {
   const { name } = skyCard(sky)
   switch (did) {
     case 'gave':
@@ -130,6 +130,10 @@ function skyDid(view: TarokerScene, { seat, sky, did, cards = 0, tarots = 0, poi
       return `discarded ${plural(cards, 'card')} for ${name}`
     case 'back':
       return `got ${plural(tarots, 'Tarot')} back from ${name}`
+    case 'rests': {
+      const names = (own?.tarots ?? []).map((held) => tarotName(held))
+      return `can use ${names.length > 0 ? listed(names) : plural(tarots, 'Tarot')} again after the round`
+    }
     case 'helped':
       return 'had no hand to play, and may discard for a play turn'
     case 'stuck':

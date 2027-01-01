@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { chooseMove } from '../../games/taroker/bots'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import { changeInHand } from '../../games/taroker/scoring'
-import { taroker, type TarokerAction } from '../../games/taroker/rules'
-import { TAROT_IDS, type TarokerState, type TarotId } from '../../games/taroker/state'
+import { playAction, taroker, type TarokerAction } from '../../games/taroker/rules'
+import { TAROT_IDS, withPlayer, type TarokerState, type TarotId } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { act, cards, hold, start, table } from '../../games/taroker/testing'
 import { NOTHING, pickNext, planFor, type Selection } from './picks'
@@ -41,6 +41,16 @@ describe('what can be picked together', () => {
     expect(pickNext(view(crux), NOTHING, 'star')).toBe(null)
     expect(dataOf(crux).aimable).toEqual([])
     expect(dataOf(crux).hand.map(({ isMuted }) => !!isMuted)).toEqual([false, true])
+  })
+  it('under Crux Ascended each Tarot says how often it can still be used, and the log says when one stays away', () => {
+    const before = withPlayer(yours('9c 2c', ['star', 'moon', 'fool'], 'crux-ascended'), 0, ({ sky }) => ({ sky: { ...sky, returned: { star: 3, moon: 1 } } }))
+    expect(dataOf(before).hand.map(({ uses }) => uses)).toEqual([undefined, undefined, 1, 3, undefined])
+    expect(dataOf(before).hand[2].name).toBe('The Star, one use left this round')
+    const after = act(before, playAction(0, cards('9c'), undefined, ['star']))
+    expect(dataOf(after).hand.some(({ name }) => name.startsWith('The Star'))).toBe(false)
+    const said = (seat: number) => tableData(taroker.viewFor(after, seat), NOTHING, [], false).log.map(({ text }) => text)
+    expect(said(0)).toContain('can use The Star again after the round')
+    expect(said(1)).toContain('can use 1 Tarot again after the round')
   })
 })
 

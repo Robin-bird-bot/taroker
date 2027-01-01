@@ -13,6 +13,7 @@ import {
   FIRST_TAROTS,
   CLEAR_SKY,
   isCopy,
+  isFool,
   NEW_TURN,
   note,
   noteSky,
@@ -137,8 +138,9 @@ const EMPTY_ROUND = {
 function gather(state: TarokerState): TarokerState {
   const draws: TableCard[][] = state.players.map(({ draw }) => draw)
   const { tarotsBack, turnsDeck, turnStarts } = constellation(state.constellation)
+  const comesBack = (held: HeldTarot) => tarotsBack === 'round' || (tarotsBack !== undefined && !isFool(held))
   /** Tarots that come back to the hand of whoever played them. */
-  const back = state.players.map((player): HeldTarot[] => (tarotsBack === 'round' ? [...player.usedTarots] : []))
+  const back = state.players.map((player) => player.usedTarots.filter(comesBack))
   const decks = state.players.map(({ tarotDeck, usedTarots }, seat): HeldTarot[] => [...tarotDeck, ...usedTarots.filter((held) => !back[seat].includes(held))])
   /** Tarots that were put on somebody's hand and are theirs from now on. */
   const taken = state.players.map((): HeldTarot[] => [])
@@ -155,7 +157,7 @@ function gather(state: TarokerState): TarokerState {
     home([...player.hand.filter((card) => !stays(card)), ...player.discards, ...player.away, ...player.aside, ...player.played.flatMap(({ cards }) => cards.map(({ card }) => card))], seat)
     for (const { held, by, cards, stays } of player.played.flatMap(({ tarots }) => tarots)) {
       if (stays) taken[seat].push(held)
-      else if (!isCopy(held)) (tarotsBack === 'round' ? back : decks)[by].push(held)
+      else if (!isCopy(held)) (comesBack(held) ? back : decks)[by].push(held)
       home(cards, by)
     }
   })

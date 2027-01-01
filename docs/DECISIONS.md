@@ -718,8 +718,8 @@ Easy to change. Say so if you want one of them different.
 |---|---|
 | Balance | W1 to W20 and T1 to T11 wait until Wyatt has tested how the games feel with people. Only Temperance changes now |
 | Temperance | After a lost round 5 random cards of your discard come up, and you pick one. Before, it was any card |
-| Null | Also stops Temperance and Judgement after its round |
-| Crux Ascended | Used Tarots come back after every hand you play, no longer at the start of your turn. So Death cannot be used for ever |
+| Null | Also stops Temperance and Judgement after its round, and the Wheel of Fortune's extra choice at the free pick after it |
+| Crux Ascended | Used Tarots come back after every hand you play, no longer at the start of your turn. So Death cannot be used for ever. Each Tarot comes back 3 times in a round at most, and then once more when the round is over |
 | No hand to play, no discards left | You may discard, and it counts as a play turn. Holds for every Constellation that limits hands |
 | Last player with cards, and the Reaper | If the last cards of both go to the Reaper, the game is a draw, as it was |
 | A level below Easy | Not for now. Easy with an archetype may do, and a fourth level must not make Random easier |
@@ -727,7 +727,7 @@ Easy to change. Say so if you want one of them different.
 | Ritual circle | Always shows after Begin. The old sentence in `TABLES.md` is gone |
 | Spells on the Warot table | Bigger. While you choose War items the whole screen goes dark, only your hand stays lit |
 
-**Assumed:** Wheel of Fortune still gives its extra choice after a round in which Null had it asleep, because Wyatt named only Temperance and Judgement. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
+**Assumed:** Under Crux Ascended "returned after the round" means back to the hand, as under Crux Rising, and not into the Tarot deck. It holds for every Tarot used in the round that is not in the hand by then, but not for Fools. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
 
 ## Open
 - Needed before star levels are added: Taroker question 7

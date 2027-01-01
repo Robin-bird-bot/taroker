@@ -148,7 +148,7 @@ export type LogEntry =
   | { type: 'askedDraw'; seat: Seat; on: boolean }
   | { type: 'tookBack'; seat: Seat; card: Named }
   | { type: 'judged'; seat: Seat; card: PlayingCard | null }
-  /** This Tarot would have done something for whoever lost the round, but Null had put it to sleep. */
+  /** This Tarot would have done something after the round, but Null had put it to sleep. */
   | { type: 'slept'; seat: Seat; tarot: TarotId }
   | { type: 'attached'; seat: Seat; perk: Perk; tarot: TarotId }
   | { type: 'deleted'; seat: Seat; perk?: Perk; tarot?: TarotId }

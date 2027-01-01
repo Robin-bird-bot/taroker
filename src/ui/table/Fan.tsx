@@ -27,6 +27,8 @@ export interface FanCard {
   special?: boolean
   /** A small number on the card for what it gains or loses right now. */
   chip?: number
+  /** How often it can still be used this round, if that is more than once or has been. */
+  uses?: number
   /** It cannot be used for the moment. */
   isMuted?: boolean
   /** Not in the hand yet: the next card that will be drawn. It can only be looked at. */
@@ -597,6 +599,7 @@ export function Fan({ game, screen, cards, state, onState, onPick, onArrange, co
               >
                 <Card item={card.item} game={game} decorative />
                 {!!card.chip && <b className={`chip ${card.chip > 0 ? 'gain' : 'loss'}`}>{card.chip > 0 ? `+${card.chip}` : card.chip}</b>}
+                {card.uses !== undefined && <b className="chip turns-left">x{card.uses}</b>}
                 {over?.(card.id)}
               </button>
             )

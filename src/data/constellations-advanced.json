@@ -416,12 +416,13 @@
   "name": "Crux",
   "base": "crux",
   "title": "Southern Cross",
-  "text": "After every hand you play, your used Tarots come back, except Fools.",
+  "text": "After every hand you play, your used Tarots come back, except Fools. Each up to 3 times, then after the round.",
   "hue": 26,
   "border": 2,
   "card": "constellations/pixel/crux-ascended-card.png",
   "rule": {
-   "back": "hand"
+   "back": "hand",
+   "times": 3
   }
  },
  {

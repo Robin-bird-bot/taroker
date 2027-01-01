@@ -237,7 +237,7 @@ export interface Player {
   ground?: string
   /** A Tarot that Null has put to sleep, and its place in `tarots`. It is back after the round. */
   asleep?: { tarot: OwnedTarot; at: number }
-  /** The Tarot that slept in the round that is just over. Losing that round gives nothing for it. */
+  /** The Tarot that slept in the round that is just over. It does nothing between the rounds either. */
   slept?: TarotId
   /** A Smoke Screen hangs over this side until the end of the turn. */
   smoke?: true

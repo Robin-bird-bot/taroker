@@ -40,7 +40,7 @@ All 50 Rising and Ascended rules work in the prototype (`design/feel/constellati
 - **Lyra Ascended:** 9 cards on the first turn, then 2 more after every turn
 - **Boötes:** also for the first cards of the round. You choose which ones go
 - **Pegasus Ascended:** a hand is doubled once, however many Aces it has. Potions and Tarots come after the doubling
-- **Crux:** Rising gives the Tarots back at the end of the round. Ascended after every hand you play, without any Fool, themed ones too. Discarding brings nothing back, so nobody can discard for ever (Wyatt, 1 January 2027; before: at the start of your next turn)
+- **Crux:** Rising gives the Tarots back at the end of the round. Ascended after every hand you play, without any Fool, themed ones too. Each Tarot comes back 3 times in a round at most. After that it stays away until the round is over, and then comes back to the hand too. Discarding brings nothing back, so nobody can discard for ever (Wyatt, 1 January 2027; before: at the start of your next turn). A badge on each Tarot says how often it can still be used this round: x4 at first
 - **Hydrus:** a four-card straight loses nothing. A straight flush may be just as long
 - **Monoceros Ascended:** rank and suit add up. It works on hands played before and after the High Card
 - **Pisces Ascended:** a pair is only barred if its rank is in one of your own hands. Two Pair is an ordinary hand

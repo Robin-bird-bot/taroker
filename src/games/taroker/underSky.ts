@@ -8,9 +8,9 @@ import { drawCards, drawTarots, handSizeOf, handsPerTurn, refill, settle } from 
 import { canPlayMore, letGo } from './playing'
 import { RITUALS } from './rituals'
 import { legalHands } from './scoring'
-import { isCopy, noteSky, tarotOf, withPlayer, withSky, type HeldTarot, type RitualId, type TarokerState } from './state'
+import { isCopy, isFool, noteSky, tarotOf, withPlayer, withSky, type HeldTarot, type RitualId, type TarokerState } from './state'
 import { later, soon, turnOrder, type Task } from './tasks'
-import { fullScore, roundLimits, settingOf, tableHands } from './view'
+import { fullScore, returnsLeft, roundLimits, settingOf, tableHands } from './view'
 
 /* Where the Constellation joins in with the turns of a round. What each one does is in `constellations/`. */
 
@@ -102,15 +102,16 @@ export function skyStarts(before: TarokerState, seat: Seat): TarokerState {
   const state = skyOf(before).turnStarts?.(before, seat) ?? before
   return withSky(state, seat, () => ({ held: state.players[seat].hand.map(nameOf) }))
 }
-const isFool = (held: HeldTarot) => tarotOf(held).endsWith('fool')
 /**
- * Used Tarots come back to the hand of whoever played them, but no Fools. One that lies on a hand goes on doing what it
- * does there, as a copy that belongs to no deck.
+ * Used Tarots come back to the hand of whoever played them, but no Fools, and none more often than the Constellation says.
+ * One that lies on a hand goes on doing what it does there, as a copy that belongs to no deck.
  */
 export function giveBack(state: TarokerState, seat: Seat): TarokerState {
   const back: HeldTarot[] = []
-  state.players[seat].sky.used.forEach((held, i) => {
-    if (isFool(held)) return
+  const { used, returned = {} } = state.players[seat].sky
+  const rests = used.filter((held) => !isFool(held) && returnsLeft({ constellation: state.constellation, returned }, held) === 0)
+  used.forEach((held, i) => {
+    if (isFool(held) || rests.includes(held)) return
     const lies = state.players.some(({ played }) => played.some(({ tarots }) => tarots.some((each) => each.held === held && each.by === seat)))
     const { usedTarots, tarotDeck } = state.players[seat]
     if (lies) {
@@ -127,9 +128,10 @@ export function giveBack(state: TarokerState, seat: Seat): TarokerState {
     tarots: [...tarots, ...back],
     usedTarots: usedTarots.filter((held) => !back.includes(held)),
     tarotDeck: tarotDeck.filter((held) => !back.includes(held)),
-    sky: { ...sky, used: [] },
+    sky: { ...sky, used: [], ...(back.length > 0 && { returned: { ...returned, ...Object.fromEntries(back.map((held) => [held, (returned[held] ?? 0) + 1])) } }) },
   }))
-  return back.length > 0 ? noteSky(next, seat, 'back', { tarots: back.length, own: { tarots: back } }) : next
+  const told = back.length > 0 ? noteSky(next, seat, 'back', { tarots: back.length, own: { tarots: back } }) : next
+  return rests.length > 0 ? noteSky(told, seat, 'rests', { tarots: rests.length, own: { tarots: rests } }) : told
 }
 
 /** The Constellation's part in the end of a turn, before anyone draws back up. */

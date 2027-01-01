@@ -223,6 +223,8 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
     if (isAuction) next = payDay(next, seat, crowd)
     const count = hasLost ? lose : pick
     const { spare, tarots, slept } = state.players[seat]
+    const more = choicesOf({ tarots: tarots.filter(({ id }) => id !== slept) })
+    if (slept && count > 0 && choicesOf({ tarots }) > more) next = note(next, { type: 'slept', seat, tarot: slept })
     const gifts: Step[] = []
     for (const { id } of hasLost ? tarots : []) {
       const gift = TAROTS[id].lostRound?.(next, seat)
@@ -231,7 +233,7 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
         next = { ...next, seed: gift[1] }
       } else if (gift) next = note(next, { type: 'slept', seat, tarot: id })
     }
-    const [options, after] = offers(next, seat, count > 0 ? count + choicesOf(state.players[seat]) : 0)
+    const [options, after] = offers(next, seat, count > 0 ? count + more : 0)
     // With nothing to take and nothing to decide there is no such step.
     const hasToArrange = options.length > 0 || spare.length > 0 || tarots.length > most
     const arrange = (now: typeof options): Step => ({ type: 'arrange', options: now.length > 0 ? now : null, attaching: null })

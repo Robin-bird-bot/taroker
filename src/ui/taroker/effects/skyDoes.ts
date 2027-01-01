@@ -34,6 +34,7 @@ export function inShort({ did, cards = 0, tarots = 0, points = 0, plays = 0, pla
       return `${points}!`
     case 'changed':
     case 'threw':
+    case 'rests':
       return ''
   }
 }

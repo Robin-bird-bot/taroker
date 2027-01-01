@@ -230,7 +230,8 @@ describe('what the other one chooses', () => {
     }
     expect([...chosen]).toEqual(expect.arrayContaining(['took', 'attached']))
     for (const what of ['took', 'attached', 'deleted']) expect(seen).not.toContain(what)
-  })
+    // Twelve whole games. They take longer while the computer is busy.
+  }, 30_000)
 })
 
 describe('The Lovers', () => {

@@ -25,6 +25,8 @@ export type TarotId = MajorId | ThemedId
 export type HeldTarot = TarotId | `${TarotId}#${number}` | `${TarotId}~${number}`
 export const tarotOf = (held: HeldTarot) => held.split(/[#~]/)[0] as TarotId
 export const isCopy = (held: HeldTarot) => held.includes('~')
+/** The Fool of any theme. */
+export const isFool = (held: HeldTarot) => tarotOf(held).endsWith('fool')
 
 /** A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. */
 export type RitualId = number
@@ -149,6 +151,8 @@ export interface UnderSky {
   held: string[]
   /** The Tarots they have used, but for those that came back. */
   used: HeldTarot[]
+  /** How often a Tarot has come back to them. Not there before one has. */
+  returned?: Partial<Record<HeldTarot, number>>
   /** Supernova: their cards have come. */
   burst: boolean
 }
@@ -350,11 +354,12 @@ export interface SkyNote {
    * - `changed`: cards in their hand became others
    * - `threw`: cards left their hand
    * - `back`: Tarots came back to their hand
+   * - `rests`: these Tarots have come back as often as they can, and stay away until the round is over
    * - `helped`: they could not play anything and had no discards left, so they may discard for a play turn
    * - `stuck`: they could not play anything and had nothing left to draw, so the round is over for them
    * - `won`: they were the first to have enough points
    */
-  did: 'gave' | 'took' | 'changed' | 'threw' | 'back' | 'helped' | 'stuck' | 'won'
+  did: 'gave' | 'took' | 'changed' | 'threw' | 'back' | 'rests' | 'helped' | 'stuck' | 'won'
   cards?: number
   tarots?: number
   points?: number

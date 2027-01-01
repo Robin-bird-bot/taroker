@@ -10,10 +10,10 @@ import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
 import { ALTAR_PLACES, hasAltar, placesIn } from '../../games/taroker/settings'
-import { tarotOf, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
+import { isFool, tarotOf, type HeldTarot, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { timeFor } from '../../games/taroker/timeUp'
-import type { TarokerView } from '../../games/taroker/view'
+import { returnsLeft, type TarokerView } from '../../games/taroker/view'
 import { asItem, cardName } from '../cards/catalogue'
 import type { EndingInfo } from '../table/Ending'
 import type { FanCard } from '../table/Fan'
@@ -356,7 +356,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
       ...face(card), picked: isPicked(keyOf(card)), look: lookOf(card, you, true),
       chip: view.isSkyHidden || isBlind(card) ? 0 : changeInHand(card, view.constellation, works, view.roll),
     })),
-    ...view.tarots.map((id): TableData['hand'][number] => ({ ...tarotFace(id), id, picked: isPicked(id), special: true, isMuted: noTarots })),
+    ...view.tarots.map((id): TableData['hand'][number] => ({ ...tarotFace(id), id, picked: isPicked(id), special: true, isMuted: noTarots, ...usesOf(view, id) })),
   ])
   // Cards you only see coming lie after your own.
   const coming = view.nextCards.map(face).filter(({ id }) => !hand.some((card) => card.id === id))
@@ -540,6 +540,13 @@ function ending(view: TarokerScene): EndingInfo | null {
 
 /** Another player's hand that lies face down: as many card backs as it has cards. */
 const hiddenCards = (size: number): NamedCard[] => Array.from({ length: size }, (_, i) => ({ id: `back-${i}`, item: { kind: 'back', id: 'back', of: 'playing' }, name: 'Face down' }))
+
+/** Under Crux Ascended a Tarot comes back a few times, so its player has to see how often they can still use it. */
+function usesOf(view: TarokerScene, held: HeldTarot): { uses?: number; name?: string } {
+  if (view.isSkyHidden || isFool(held) || typeof constellation(view.constellation).tarotsBack !== 'number') return {}
+  const uses = returnsLeft(view, held) + 1
+  return { uses, name: `${tarotName(held)}, ${uses === 1 ? 'one use' : `${uses} uses`} left this round` }
+}
 
 function tableHand(view: TarokerScene, seat: number, index: number, hand: PlayedHand): TableHand {
   const id = handKey(seat, index)
