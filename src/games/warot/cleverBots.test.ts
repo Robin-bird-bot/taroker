@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { WAROT_PACKS, WAROT_SPELLS, WAROT_WAR_ITEMS, type SpellText } from '../../data'
 import { chooseMove, newMemory, watch, type Memory } from './bots'
 import { itemText, spellText } from './goods'
+import { newTarot } from './picks'
 import { createGame, warot, type WarotAction } from './rules'
 import { STANDARD } from './settings'
-import type { Lot, Ware, WarotState } from './state'
+import { withPlayer, type Lot, type Ware, type WarotState } from './state'
 import { having, perk, spell, table, tomes, act } from './testing'
 
 /** What the bot in seat 0 does, for some different moods. */
@@ -85,6 +86,13 @@ describe('War items of a bot', () => {
     const good = armed(['storm']).flatMap((items) => items.map(({ side }) => side))
     expect(good.length).toBeGreaterThan(5)
     expect(good.every((side) => side === 0)).toBe(true)
+  })
+  it('that stop a Tarot stop one that matters in this round', () => {
+    // Temperance is worth a lot in a whole game, but it only works after a round is lost.
+    const state = withPlayer(arming(['null']), 1, { tarots: (['temperance', 'lovers', 'high-priestess'] as const).map(newTarot) })
+    const picked = choices(state, {}, 8).flatMap((action) => (action.type === 'arm' ? action.items.map(({ tarot }) => tarot) : []))
+    expect(picked.length).toBeGreaterThan(4)
+    expect(picked.filter((tarot) => tarot === 'lovers').length).toBeGreaterThan(picked.length * 0.7)
   })
   it('are never more than the rules allow, with one Battlefield at most', () => {
     for (const items of armed(['icy', 'storm', 'battle', 'tactics', 'bnumbers', 'necrosis', 'void'])) {

@@ -8,7 +8,7 @@ import type { Memory } from './memory'
 import { worthOf } from './position'
 import { appealOf, placed, worthAfter } from './rollout'
 import { guessesOf, settled } from './trying'
-import { itemStrength } from './strength'
+import { itemStrength, tarotInARound } from './strength'
 
 /*
  * What is decided before the first turn of a round: which War items to use, and which cards to put down. Both are tried in
@@ -112,10 +112,11 @@ export function chosenItems(view: WarotView, memory: Memory, count: number, isFo
     })
     return values.length > 0 ? mean(values) : 0
   }
-  const first = choices.map((choice) => ({ choice, gain: gain(choice, all.slice(0, count)) })).sort((a, b) => b.gain - a.gain)
+  // What a Tarot is good for hardly shows before the first turn. So what it usually does in a round counts as well.
+  const first = choices.map((choice) => ({ choice, gain: gain(choice, all.slice(0, count)) + (choice.tarot ? tarotInARound(choice.tarot) : 0) })).sort((a, b) => b.gain - a.gain)
   // The best way to use each of them.
   const ways = first.filter(({ choice }, i) => first.findIndex((one) => one.choice.item === choice.item) === i)
-  const close = ways.map((way, i) => (i < CLOSER ? { ...way, gain: (way.gain + gain(way.choice, all.slice(count))) / 2 } : way))
+  const close = ways.map((way, i) => (i < CLOSER ? { ...way, gain: (way.gain + gain(way.choice, all.slice(count)) + (way.choice.tarot ? tarotInARound(way.choice.tarot) : 0)) / 2 } : way))
   const isLate = Math.min(...view.players.map(({ cardsInDeck }) => cardsInDeck)) < view.settings.hand
   const picked: ItemChoice[] = []
   const good = close

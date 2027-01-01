@@ -161,5 +161,39 @@
   "tarot tower": 9.84,
   "tarot wheel-of-fortune": 2.02,
   "tarot world": 1.41
+ },
+ "round": {
+  "tarot chariot": 0.79,
+  "tarot death": 0.5,
+  "tarot devil": 0.04,
+  "tarot emperor": -1.01,
+  "tarot empress": 0.99,
+  "tarot fool": -0.69,
+  "tarot hanged-man": 0.18,
+  "tarot hermit": 0.8,
+  "tarot hierophant": 0.81,
+  "tarot high-priestess": 0.38,
+  "tarot judgement": -0.02,
+  "tarot justice": 0.71,
+  "tarot lovers": 2.6,
+  "tarot magician": 0.55,
+  "tarot moon": 0.62,
+  "tarot star": 0.24,
+  "tarot strength": 1.57,
+  "tarot sun": 1.46,
+  "tarot temperance": 0.31,
+  "tarot tower": 1.58,
+  "tarot wheel-of-fortune": 0.21,
+  "tarot world": 0.15
+ },
+ "packs": {
+  "recruits": 0.71,
+  "royals": 0.78,
+  "veterans": 0.65,
+  "militia": 0.42,
+  "champions": 0.74,
+  "red": 0.7,
+  "black": 0.62,
+  "destiny": 0.8
  }
 }

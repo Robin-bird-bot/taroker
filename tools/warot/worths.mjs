@@ -97,6 +97,8 @@ if (into) {
   const by = (name) => Math.round(100 * (list.find((one) => one.name === name)?.by ?? 0)) / 100
   // What is measured as good as nothing can still be off by as much as it says, so everything stays close to the others of its kind.
   const worth = Object.fromEntries(list.filter(({ name }) => ['card', 'tarot', 'perk', 'spell', 'item'].includes(groupOf(name))).sort((a, b) => (a.name < b.name ? -1 : 1)).map(({ name, by: points }) => [name, Math.round(100 * points) / 100]))
-  writeFileSync(into, JSON.stringify({ games: games.length, gems: by('gems'), cards: [by('log cards'), Math.round(10 * by(SUM)) / 100], worth }, null, 1) + '\n')
+  // What Tarots do in a single round, and how much of a pack is worth something, comes from the balance test (--rest --short, --group pack) and stays as it is.
+  const { round = {}, packs = {} } = JSON.parse(readFileSync(into, 'utf8'))
+  writeFileSync(into, JSON.stringify({ games: games.length, gems: by('gems'), cards: [by('log cards'), Math.round(10 * by(SUM)) / 100], worth, round, packs }, null, 1) + '\n')
 }
 if (out) writeFileSync(out, JSON.stringify({ games: games.length, list }, null, 1))

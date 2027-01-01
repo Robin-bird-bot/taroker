@@ -4,7 +4,7 @@ import { fits } from '../picks'
 import { spellsOf } from '../settings'
 import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Packed, type Perk, type TarotId, type Ware } from '../state'
 import type { WarotView } from '../view'
-import { cardWorth, rankWorth, valueOf } from './strength'
+import { cardWorth, packShare, rankWorth, valueOf } from './strength'
 import { collects, collectsPerk, type Traits } from './style'
 
 /*
@@ -94,5 +94,5 @@ export function wareValue(needs: Needs, ware: Ware): number {
   if (all.length === 0) return 0
   // Of more than one keeps, the best are taken: so many of everything there is, from the top.
   const best = all.sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil((all.length * ware.count) / (ware.see ?? ware.count))))
-  return (ware.count * best.reduce((sum, value) => sum + value, 0)) / best.length
+  return (packShare(ware.pack, needs.knows) * ware.count * best.reduce((sum, value) => sum + value, 0)) / best.length
 }

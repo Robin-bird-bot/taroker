@@ -32,5 +32,11 @@ export function valueOf(kind: Exclude<Kind, 'card'>, id: string, knows = 1): num
 /** What one more card is worth to somebody who has so many, in gems, and how much more or less it is for a card of some rank. */
 export const cardWorth = (mine: number, knows = 1) => (measured.cards[0] > 0 ? (1 - knows) * card + knows * (measured.cards[0] * Math.log(1 + 1 / Math.max(1, mine)) + measured.cards[1]) * PER_POINT : card)
 export const rankWorth = (rank: string) => (WORTH[`card ${rank}`] ?? 0) * PER_POINT
+const PACKS = measured.packs as Record<string, number | undefined>
+/** How much of what seems to be in a pack is really worth something: many low cards at once make a deck worse, for example. */
+export const packShare = (id: string, knows = 1): number => 1 + knows * ((PACKS[id] ?? 1) - 1)
+const IN_A_ROUND = measured.round as Record<string, number | undefined>
+/** What a Tarot does in a single round, from 0 to 1. Some are worth a lot in a whole game and nothing in the round itself. */
+export const tarotInARound = (id: string): number => Math.max(0, IN_A_ROUND[`tarot ${id}`] ?? 0) / 100
 /** How much more likely somebody is to win the game by using it once, from 0 to 1. */
 export const itemStrength = (id: string): number => Math.max(0, valueOf('item', id) / PER_POINT / 100)
