@@ -6,7 +6,7 @@ import { taroker, type TarokerAction } from '../rules'
 import { withPlayer, type Player, type TarokerState, type TarotId } from '../state'
 import { act, hold, start, table } from '../testing'
 import { guess } from './guess'
-import { newMemory, think, THROWS, watch } from './mind'
+import { bestMoves, hardness, newMemory, think, THROWS, watch } from './mind'
 
 /* The computer players that think: they know no secrets, they never get stuck, and they see what is worth doing. */
 
@@ -43,6 +43,28 @@ describe('a thinking player', () => {
     expect(think(view, memory)).toEqual(think(view, memory))
     expect(JSON.parse(JSON.stringify(think(view, memory).memory))).toEqual(think(view, memory).memory)
   })
+  it('can say which moves it thinks best, and how hard the choice is', () => {
+    let ranked = 0
+    playGame(['hard tactical', 'easy gambler', 'normal steady'], 21, undefined, undefined, (state, action) => {
+      if (!('seat' in action) || state.phase === 'themes') return
+      const view = taroker.viewFor(state, action.seat)
+      const memory = newMemory(3, { level: (['hard', 'easy', 'normal'] as const)[action.seat], archetype: 'steady' })
+      const list = bestMoves(view, memory)
+      const hard = hardness(view, memory)
+      expect(hard).toBeGreaterThanOrEqual(0)
+      expect(hard).toBeLessThanOrEqual(1)
+      expect(list.length).toBeLessThanOrEqual(5)
+      if (list.length === 0) return
+      ranked++
+      expect(list[0].action).toEqual(think(view, memory).action)
+      const worths = list.map(({ worth }) => worth)
+      expect(worths).toEqual([...worths].sort((a, b) => b - a))
+      expect(Math.min(...worths)).toBeGreaterThanOrEqual(0)
+      expect(Math.max(...worths)).toBeLessThanOrEqual(1)
+      for (const { action: move } of list) expect(taroker.applyAction(state, move).ok).toBe(true)
+    })
+    expect(ranked).toBeGreaterThan(20)
+  }, 60_000)
   it('never cheats itself into a move that is not allowed, and every game ends', () => {
     // The player of games stops at the first move that the rules refuse.
     everyBrain.forEach((brain, i) => {

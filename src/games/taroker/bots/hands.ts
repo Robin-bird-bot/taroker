@@ -23,8 +23,6 @@ export interface Option {
   value: number
 }
 
-/** So many plays and so many ways to throw away get a closer look. */
-const LOOKS = { plays: 6, tosses: 7 }
 /** With more cards than this there are too many ways to throw some away to look at them all. */
 const EVERY_WAY = 8
 
@@ -36,7 +34,7 @@ interface Places {
 }
 
 /** The moves worth a closer look, by a rough guess of what each leads to. */
-function sensible(view: TarokerView, outlook: Outlook, hands: number, discards: number): Places[] {
+function sensible(view: TarokerView, outlook: Outlook, hands: number, discards: number, looks: number): Places[] {
   const { hand, looker, size } = outlook
   const all = hand.map((_, i) => i)
   const later = hands > 1 ? 0.5 : 0
@@ -45,9 +43,9 @@ function sensible(view: TarokerView, outlook: Outlook, hands: number, discards: 
     const kept = all.filter((i) => !used.has(hand[i]))
     return { play, kept, points: play.total, rough: play.total + later * looker.keep(kept, size).worth }
   })
-  return [...highest(plays, ({ rough }) => rough).slice(0, LOOKS.plays), ...(discards > 0 ? tosses(outlook, all) : [])]
+  return [...highest(plays, ({ rough }) => rough).slice(0, looks), ...(discards > 0 ? tosses(outlook, all, looks + 1) : [])]
 }
-function tosses({ looker, size, hand }: Outlook, all: number[]): Places[] {
+function tosses({ looker, size, hand }: Outlook, all: number[], most: number): Places[] {
   const found = new Map<string, Places>()
   const add = (from: number[]) => {
     const { worth, cards } = looker.keep(from, size)
@@ -74,7 +72,7 @@ function tosses({ looker, size, hand }: Outlook, all: number[]): Places[] {
     for (const out of all) add(all.filter((i) => i !== out))
     every([], 0)
   }
-  return highest([...found.values()], ({ rough }) => rough).slice(0, LOOKS.tosses)
+  return highest([...found.values()], ({ rough }) => rough).slice(0, most)
 }
 
 /** Hands and discards that are left, as far as this player thinks ahead. */
@@ -91,8 +89,8 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
   const fond = bent(mind, 'risk') === 0 ? undefined : (hand: HandId) => fondOf(mind, hand)
   const before = outlookOf(view, undefined, mind.remembers, fond)
   const all = piles(before, mind.guesses, seed)
-  const outlook = settle(before, all.slice(0, 20), hands, discards)
-  const options = sensible(view, outlook, hands, discards).map((each) => ({ ...each, totals: [] as number[], value: 0 }))
+  const outlook = mind.guesses < 10 ? before : settle(before, all.slice(0, 20), hands, discards)
+  const options = sensible(view, outlook, hands, discards, mind.looks).map((each) => ({ ...each, totals: [] as number[], value: 0 }))
   const { hand } = outlook
   // A card that is kept is a turn older by then.
   const older = hand.map((_, i) => i + hand.length)
@@ -139,7 +137,9 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
       option.value += slope * mind.slips * (luck + random(seed * 31 + 7)[0] - 1)
     }
   }
-  return highest(still, ({ value }) => value).map(({ kept, ...rest }) => {
+  // Those that were left behind come after them, in the order of what was seen of them.
+  const others = options.filter((option) => !still.includes(option))
+  return [...highest(still, ({ value }) => value), ...highest(others, ({ value }) => value)].map(({ kept, ...rest }) => {
     const stay = kept.map((i) => hand[i])
     return { ...rest, kept: stay, gone: hand.filter((card) => !stay.includes(card)) }
   })

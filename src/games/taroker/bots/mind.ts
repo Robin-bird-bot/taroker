@@ -9,7 +9,7 @@ import { handsPerTurn } from '../drawing'
 import type { HandScore } from '../scoring'
 import { laterCounts, rivalScores, roundChance } from './chances'
 import { canWait, finishWith } from './finish'
-import { altarMove, worthNow } from './altar'
+import { altarMove, STAYS, worthNow } from './altar'
 import { isPlain, worthAhead } from './altarAhead'
 import { weigh } from './hands'
 import { quickAnswer } from './picking'
@@ -57,7 +57,7 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   if (phase === 'rituals' && !pending) {
     const worth = mind.altar ? worthAhead(view, seed, mind.guesses) : (id: RitualId) => worthNow(view, id)
     // Some like what helps their own hands, others what gets in everybody's way.
-    return altarMove(view, (id) => worth(id) * (1 + bent(mind, isPlain(id) ? 'ownHand' : 'attackOthers')))
+    return altarMove(view, (id) => worth(id) * (1 + bent(mind, isPlain(id) ? 'ownHand' : 'attackOthers')), STAYS + 8 * bent(mind, 'rituals'))
   }
   if (pending && mind.tries > 0) return { type: 'choose', seat, ...quickAnswer(view, worthsFor(view)) }
   if (pending || phase !== 'playing') return chooseMove(view)
@@ -120,4 +120,55 @@ function playIt(view: TarokerView, plan: Plan): TarokerAction {
   const dark = inTheDark(view, plan)
   if (dark.length > 0) return { type: 'play', seat, cards: [...keysOf(cards), ...dark], ...(plan.tarots.length > 0 && { tarots: plan.tarots }), ...(hides && { faceDown: true }) }
   return playAction(seat, cards, plan.hand.hand, plan.tarots, hides)
+}
+
+/** How many moves are ranked at most. */
+const RANKED = 5
+/**
+ * The moves it thinks best for the move it has to make now, the best first, each with its chance to win the round. None
+ * when there is nothing to rank: at the altar, and when a card asks something.
+ */
+export function bestMoves(view: TarokerView, memory: Memory): { action: TarokerAction; worth: number }[] {
+  try {
+    const { you: seat, hand, pending, phase, turn } = view
+    if (pending || phase !== 'playing' || turn !== seat || hand.length === 0) return []
+    const mind = mindOf(memory.brain)
+    const { action } = think(view, memory)
+    const me = view.players[seat]
+    const [, seed] = random(memory.seed)
+    const chance = roundChance(view, rivalScores(view, 12, seed))
+    const options = weigh(view, mind, seed, (points) => mind.rivals * chance(me.score + points) + (1 - mind.rivals) * (me.score + points) * mind.point, mind.point)
+    if (options.length === 0) return [{ action, worth: 0 }]
+    // Chances for its favourite, and from there down by how much less it likes the others.
+    const top = mean(options[0].totals.map((points) => chance(me.score + points)))
+    const rounded = (worth: number) => Math.round(Math.min(1, Math.max(0, worth)) * 1000) / 1000
+    // Some were left behind after a quick look, which may have been a lucky one. They never come before those that were not.
+    let lowest = 1
+    const list = options.map(({ play, gone, value }) => ({ action: play ? playIt(view, { hand: play, tarots: [], total: 0, worth: 0 }) : discardAction(seat, gone), worth: (lowest = Math.min(lowest, rounded(top + value - options[0].value))) }))
+    // What it really does may have Tarots with it, or be one by itself.
+    const isSame = (other: TarokerAction) => cardsIn(other) === cardsIn(action)
+    return [{ action, worth: rounded(top) }, ...list.filter((each) => !isSame(each.action))].slice(0, RANKED)
+  } catch (problem) {
+    if (THROWS.on) throw problem
+    return []
+  }
+}
+const cardsIn = (action: TarokerAction) => JSON.stringify([action.type, 'cards' in action ? [...(action.cards ?? [])].sort() : null, action.type === 'tarot' ? action.tarot : null])
+const mean = (list: readonly number[]) => list.reduce((sum, each) => sum + each, 0) / Math.max(1, list.length)
+
+/** With this many points between the best two moves there is nothing to think about. */
+const CLEAR = 15
+/** How hard the choice is that it has to make now, from 0 to 1: how close the best two moves are, at a quick look. */
+export function hardness(view: TarokerView, memory: Memory): number {
+  try {
+    const { you: seat, hand, pending, phase, turn } = view
+    if (pending) return 0.3
+    if (phase === 'rituals') return 0.5
+    if (phase !== 'playing' || turn !== seat || hand.length === 0) return 0
+    const [best, next] = weigh(view, { ...mindOf(memory.brain), guesses: 3, looks: 3, slips: 0 }, memory.seed, (points) => points, 1)
+    return next ? Math.min(1, Math.max(0, 1 - (best.value - next.value) / CLEAR)) : 0
+  } catch (problem) {
+    if (THROWS.on) throw problem
+    return 0.5
+  }
 }
