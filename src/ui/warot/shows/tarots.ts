@@ -8,7 +8,7 @@ import { onCards, playNotes } from '../../feel/onCards'
 import { burst, ring, WHITE } from '../../feel/particles'
 import { begin, dress, drop, frames, later, level, mix, move, nap, prop, settle, soft, speed } from '../../feel/run'
 import { behind, bolt, flame, pictureSize, pictureSource } from '../../feel/shapes'
-import { sound } from '../../feel/sound'
+import { inSecret, sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { Lane, Side } from '../tableData'
 import { flip, unflip } from './clash'
@@ -119,8 +119,9 @@ export const calmLion = () => void (roared = '')
 
 const changeBy = (held: SeenCard | null, id: TarotId) => held?.numbers?.changes.find(({ from }) => from.by === 'tarot' && from.id === id)
 
-/** Your Tarots that change a card as it is put down. Only you see this: it would give a face-down card away. */
-export async function entrance({ to }: Telling, entered: Lane[]) {
+/** Your Tarots that change a card as it is put down. Only you see this, and maybe only you may hear it: it would give a face-down card away. */
+export const entrance = (t: Telling, entered: Lane[]) => inSecret(() => greet(t, entered))
+async function greet({ to }: Telling, entered: Lane[]) {
   if (!level()) return
   const { lanes, tower: struck } = to.players[to.you]
   for (const id of GREETERS) {

@@ -22,6 +22,7 @@ import { burst } from '../../feel/particles'
 import { level } from '../../feel/run'
 import { Doing } from '../pieces/Doing'
 import { Icon, Look } from '../pieces/Look'
+import { TurnTimer } from '../../table/TurnTimer'
 import { ManaBar, Orb, UseButton } from '../pieces/Mana'
 import { TarotCard } from '../pieces/TarotCard'
 import type { Message, PanelName, Side, TableActions, TableLane, TablePlayer, TableProps, UseInfo } from '../tableData'
@@ -42,8 +43,11 @@ const at = ({ left, top, width, height }: Box): CSSProperties => ({ left: u(left
 
 const beneath = ({ left, top, width, height = 0 }: Box, gap: number) => ({ x: left + width / 2, y: top + height + gap })
 
+/** The clock for your opening cards is only there for this many seconds at the end. */
+const LAST = 10
+
 /** The battlefield in the middle, everything else around it. See docs/TABLES.md. */
-export function WarotTable({ data, actions, covered, screen, wayOut }: TableProps) {
+export function WarotTable({ data, actions, covered, screen, wayOut, clock = { left: null, runs: false } }: TableProps) {
   const [fan, setFan] = useState(LOW)
   /** The lane an arrow snaps to while dragging. */
   const [aimed, setAimed] = useState<string | null>(null)
@@ -51,7 +55,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut }: TableProp
   useStage(table, screen)
   const { lanes, players, message, extra } = data
   const { isWatching } = data
-  const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes), isWatching)
+  const places = placesFor(screen, Math.max(players.you.lanes, players.them.lanes), isWatching, players.you.mostMana)
   const upright = screen.shape === 'upright'
   const { them, you } = players
 
@@ -356,6 +360,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut }: TableProp
       />}
       {data.confirm && !covered && <Confirm {...beneath(places.lane(data.confirm.side, data.confirm.lane), upright ? 0.9 : 0.4)} screen={screen} onClick={actions.confirm} />}
       {screen.shape === 'computer' && !isWatching && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
+      {data.timer && <TurnTimer {...data.timer} left={clock.left} runs={clock.runs && !data.isBusy} at=".battlefield" isInside last={LAST} onOut={actions.timeUp} />}
       {reading.told && !covered && (
         <Window
           told={reading.told}
@@ -465,7 +470,7 @@ interface ShelfProps {
 }
 
 /** A player's three places for Tarots, and their mana. */
-function Shelf({ side, player: { name, whose, tarots, mana }, places, uses, onUse, onTap }: ShelfProps) {
+function Shelf({ side, player: { name, whose, tarots, mana, mostMana }, places, uses, onUse, onTap }: ShelfProps) {
   const [width, step] = places.tarot[side]
   const isTouch = useRef(false)
   return (
@@ -492,7 +497,7 @@ function Shelf({ side, player: { name, whose, tarots, mana }, places, uses, onUs
         })}
       </div>
       <div className="mana" data-mana={side} style={{ ...at(places.mana(side)), '--orb': places.orb[side] } as CSSProperties}>
-        <ManaBar mana={mana} name={name} />
+        <ManaBar mana={mana} most={mostMana} name={name} />
       </div>
     </>
   )

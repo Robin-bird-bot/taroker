@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { TAROTS } from '../../data'
 import { everyPlayingCard } from '../../engine/cards'
 import { warot } from '../../games/warot/rules'
@@ -10,7 +10,7 @@ import { useDeckImages } from '../cards/looks'
 import { Alone } from '../door/Alone'
 import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
-import { go, goBack, goOn as goOnTo, type Route } from '../router'
+import { go, goBack, goOn as goOnTo, type Route, type WarotPage } from '../router'
 import { sitAlone } from '../table/people'
 import { placingTime, thinkingTime } from '../table/think'
 import { tarotInfo } from './info'
@@ -18,6 +18,7 @@ import { fetchArt } from './pieces/art'
 import { TarotCard } from './pieces/TarotCard'
 import { newOpponents } from './opponents'
 import { Playing, type Rest } from './Playing'
+import { Setup } from './setup/Setup'
 import { Shown } from './Shown'
 import type { WarotSource } from './source'
 import { isTournament } from './tournament/boardData'
@@ -48,12 +49,13 @@ const toTable = () => {
   go(TABLE)
 }
 
-/** `isSetup`: the table for a new game is open, and nothing has begun yet. */
-export function WarotGame({ isSetup }: { isSetup: boolean }) {
+/** `setup`: the table for a new game is open, or its settings, and nothing has begun yet. */
+export function WarotGame({ setup }: { setup?: WarotPage | 'settings' | 'all' }) {
   const game = useWarot()
   const tournament = alone.useTournament()
   usePictures()
-  if (isSetup || (!game && !tournament)) return <Alone />
+  if (setup && setup !== 'all') return <Setup page={setup === 'settings' ? null : setup} />
+  if (setup || (!game && !tournament)) return <Alone />
   return (
     <>
       {tournament ? <TournamentHere key={`many ${tournament.id}`} {...tournament} /> : <OnThisDevice key={game!.id} state={game!.state} order={game!.order} haveMet={game!.haveMet} />}
@@ -106,20 +108,20 @@ function Telling({ isBusy, isCovered }: Rest) {
   return null
 }
 
-const placed = (view: WarotView, seat: number) => view.players[seat].lanes.filter(Boolean).length
-/** While opening cards go down the bot keeps one behind you, until you are done. */
-const isBotsMove = (state: WarotState, view: WarotView) =>
-  warot.waitingFor(state).includes(RIVAL) &&
-  (state.phase !== 'placing' || placed(view, YOU) > placed(view, RIVAL) || placed(view, YOU) === view.opening[YOU])
-
 /** The computer player of this device. It waits until everything has been shown, and while something covers the table, so no move is missed. */
 function Bot({ state, view, isBusy, isCovered }: Rest & { state: WarotState; view: WarotView }) {
+  const { phase } = state
+  // It waits for nobody with its opening cards, but takes its time while you still have some to put down.
+  const isBeside = phase === 'placing' && warot.waitingFor(state).includes(YOU)
+  const about = phase === 'placing' ? `${state.round} ${state.players[RIVAL].hand.length} ${isBeside}` : state
+  const thought = useRef({ about: null as typeof about | null, at: 0 })
   useEffect(() => {
-    if (isCovered || isBusy || !isBotsMove(state, view)) return
-    const choices = warot.viewFor(state, RIVAL).actions.length
-    const timer = window.setTimeout(botMove, state.phase === 'playing' ? thinkingTime(choices / 30) : placingTime())
+    if (isCovered || isBusy || !warot.waitingFor(state).includes(RIVAL)) return
+    // What you put down in the meantime does not make it think again.
+    if (thought.current.about !== about) thought.current = { about, at: performance.now() + (phase === 'playing' ? thinkingTime(warot.viewFor(state, RIVAL).actions.length / 30) : placingTime(isBeside)) }
+    const timer = window.setTimeout(botMove, Math.max(0, thought.current.at - performance.now()))
     return () => window.clearTimeout(timer)
-  }, [state, view, isCovered, isBusy])
+  }, [state, view, about, phase, isBeside, isCovered, isBusy])
   return null
 }
 
@@ -139,6 +141,7 @@ function TournamentFromRoom({ table: { sight }, onLeave }: { table: OnTable; onL
   const source: TournamentSource = {
     view: sight.view as unknown as TournamentView,
     act: sendMove,
+    left: sight.left,
     watch: (round) => void say({ type: 'watch', round }),
     next: goOnFromResult,
     waits: false,
@@ -158,6 +161,7 @@ function FromRoom({ table: { sight, news }, onLeave }: { table: OnTable; onLeave
     order: round === view.round ? order : [],
     ...(view.watching && { wayOut: 'Leave' as const }),
     act: sendMove,
+    left: sight.left,
     arrange: (next) => setKept({ round: view.round, order: next }),
     waits: false,
     next: goOnFromResult,

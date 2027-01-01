@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { newPlayer } from './rules'
-import { DECK_SIZE, MAX_TAROTS, TAROT_IDS, withPlayer, type Perk, type PerkId, type Player, type WarotState } from './state'
+import { NORMAL } from './settings'
+import { TAROT_IDS, withPlayer, type Perk, type PerkId, type Player, type WarotState } from './state'
 import { pairKey, pairUp, type Pair, type Pairs, type Past } from './pairs'
 import { newReaper } from './reaper'
 import { cardsLeft } from './rounds'
@@ -337,9 +338,9 @@ describe('the Reaper', () => {
       const tarots = shuffle(TAROT_IDS, seed)[0].slice(0, seed % 4).map(newTarot)
       const slots = tarots.flatMap((tarot) => tarot.perks.map((_, slot) => ({ tarot, slot })))
       for (const [i, { tarot, slot }] of slots.entries()) if (perks[i]?.ranks.length) tarot.perks[slot] = perks[i]
-      const [you] = newPlayer('You', 0, seed)
+      const [you] = newPlayer('You', 0, seed, NORMAL)
       const across = { ...you, deck: you.deck.slice(0, 1 + (seed % 29)), tarots }
-      sameStrength(newReaper(across, 3, seed)[0], across)
+      sameStrength(newReaper(across, 3, seed, NORMAL)[0], across)
     }
   })
   function sameStrength(he: Player, you: Player) {
@@ -401,7 +402,7 @@ it('whole tournaments between computer players all finish, and nothing is wrong 
         const mine = duelOf(state, seat)
         const now = mine ? mine.duel.game.players[mine.me] : player
         const cards = [...now.deck, ...now.hand, ...now.lanes, ...now.lost].filter((held) => held !== null)
-        if (cards.length !== DECK_SIZE || new Set(cards.map(({ key }) => key)).size !== DECK_SIZE) throw new Error(`Seed ${seed}: player ${seat} has ${cards.length} cards`)
+        if (cards.length !== NORMAL.deck || new Set(cards.map(({ key }) => key)).size !== NORMAL.deck) throw new Error(`Seed ${seed}: player ${seat} has ${cards.length} cards`)
       }
       if (state.round === round) return
       round = state.round
@@ -409,7 +410,7 @@ it('whole tournaments between computer players all finish, and nothing is wrong 
       const rows = tournament.viewFor(state, 0).rows
       // Everyone with cards is in a round, and nobody else is.
       expect(inPlay.filter((seat) => seat < players).sort()).toEqual(rows.flatMap(({ cards }, seat) => (cards > 0 ? [seat] : [])))
-      expect(Math.max(...rows.map(({ tarots }) => tarots.length))).toBeLessThanOrEqual(MAX_TAROTS)
+      expect(Math.max(...rows.map(({ tarots }) => tarots.length))).toBeLessThanOrEqual(NORMAL.most)
       if (state.duels.length === 1) seen.outEarly++
       if (seed <= 6) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
     })

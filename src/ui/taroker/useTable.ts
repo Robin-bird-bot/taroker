@@ -7,7 +7,7 @@ import { comesTo, pointing } from './choices'
 import { TAROTS } from '../../games/taroker/tarots'
 import { THEMES } from '../../games/taroker/themes'
 import { kick } from '../feel/moves'
-import { sound } from '../feel/sound'
+import { secret, sound } from '../feel/sound'
 import { find } from '../feel/stage'
 import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { canHide, isSky, isTarot, NOTHING, pickedCards, pickNext, planFor, possibleHands, powersFor, powerTargets, toBurn, type PowerId, type Selection } from './picks'
@@ -49,12 +49,12 @@ export function useTable(
     // Changing the cards goes back to the best hand they make. Adding a Tarot does not change the cards.
     const next: Selection = { ...NOTHING, picked, chosen: isTarot(id) ? now.chosen : null, faceDown: now.faceDown }
     select(next)
-    if (picked.includes(id)) sound.pick(picked.length)
+    if (picked.includes(id)) sound.pick(secret(picked.length, 3))
     else sound.drop()
     // A small cheer when the cards turn into something good.
     const [before, after] = [now, next].map((each) => possibleHands(view, each).playing?.hand)
     if (after && after !== before && tierOf(after) > 0) {
-      sound.ready(tierOf(after))
+      if (secret(true, false)) sound.ready(tierOf(after))
       requestAnimationFrame(() => kick(find('.choices > :is(span, [aria-pressed="true"])'), 1.12, 220))
     }
   }

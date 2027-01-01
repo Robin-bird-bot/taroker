@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { kick } from '../../feel/moves'
 import { burst, ring, WHITE } from '../../feel/particles'
 import { frames, level, move, nap, soft } from '../../feel/run'
-import { sound } from '../../feel/sound'
+import { secret, sound } from '../../feel/sound'
 import { find, middle, stage, type Spot } from '../../feel/stage'
 import type { OfferInfo, TarotInfo } from '../info'
 import { SUIT_GLOWS } from '../pieces/art'
@@ -34,12 +34,14 @@ export async function turnUp(card: HTMLElement, { tarot, perk }: OfferInfo, show
   move(inner, [{ scale: '0 1.05' }, { scale: '1 1' }], 120, { fill: 'forwards' })
   const at = middle(card)
   const { width } = card.getBoundingClientRect()
+  // How good it is, is for you alone.
+  const isHeard = secret(true, false)
   if (tarot) {
-    sound.magic()
+    if (isHeard) sound.magic()
     ring(at, '#f2b632', 50, 3)
     burst(at, { n: 30, colors: ['#f2b632', '#fff6d8'], speed: 3, up: 1, life: 34, spread: width * 0.7 })
   } else if (perk.ranks.length > 1) {
-    sound.crownlet(perk.ranks.length)
+    if (isHeard) sound.crownlet(perk.ranks.length)
     burst(at, { n: 12 * perk.ranks.length, colors: [SUIT_GLOWS[perk.suit], WHITE], speed: 2.4, up: 1, life: 30, spread: width * 0.7 })
   }
   await nap(95)

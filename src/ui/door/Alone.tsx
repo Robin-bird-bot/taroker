@@ -34,11 +34,16 @@ export function Alone() {
     beginAgainst(opponents)
     goOn({ screen: 'play', game: 'warot' })
   }
+  const settings = (
+    <button className="setup-reset" onClick={() => (sound.pick(3), go({ screen: 'play', game: 'warot', setup: 'settings' }))}>
+      Settings
+    </button>
+  )
   const seats: RoomSeat[] = [you, ...opponents].map((person, i) => ({ person, kind: i === 0 ? 'person' : 'computer', away: null }))
   return (
     <Night title="A new game of Warot" game="warot" onBack={back}>
       {(screen) => (
-        <PageBox name={opponents.length > 1 ? 'Warot Tournament' : GAME_INFO.warot.name} color={GAME_COLORS.warot} className={`room alone ${seats.length > 4 ? 'in-fours' : ''}`} onBack={back}>
+        <PageBox name={opponents.length > 1 ? 'Warot Tournament' : GAME_INFO.warot.name} color={GAME_COLORS.warot} className={`room alone ${seats.length > 4 ? 'in-fours' : ''}`} onBack={back} right={settings}>
           <ul className="room-seats">
             {seats.map((seat, i) => (
               <Seat

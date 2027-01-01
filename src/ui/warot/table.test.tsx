@@ -20,7 +20,7 @@ const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331),
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
-  pick: nothing, quickPlace: () => false, arrange: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
+  pick: nothing, quickPlace: () => false, arrange: nothing, timeUp: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
   useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)

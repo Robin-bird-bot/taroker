@@ -9,5 +9,8 @@ export const thinking = (weight: number, luck: number) => 1000 + 1000 * Math.max
 /** At the altar, where everyone chooses at the same time: 4 to 14 seconds, longer with more to place. */
 export const choosing = (places: number, luck: number) => 3000 + 1000 * places + 8000 * luck
 
-/** Warot's opening cards: one goes down shortly after each of the other player's. */
+/** Warot's opening cards while a person still puts down theirs: whenever it likes, 1.6 to 5.1 seconds. */
+export const placingBeside = (luck: number) => 1600 + luck * 3500
+
+/** Warot's opening cards once nobody else has any to put down, and everything it chooses between rounds. */
 export const placing = (luck: number) => 380 + luck * 420

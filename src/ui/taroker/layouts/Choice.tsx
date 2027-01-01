@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
-import { sound } from '../../feel/sound'
+import { secret, sound } from '../../feel/sound'
 import type { Screen, Shape } from '../../table/screen'
 import type { CardChoice, NamedCard, TableChoice } from '../choices'
 import { TurningCircle } from '../effects/TurningCircle'
@@ -134,7 +134,7 @@ function Cards({ choice, screen, onAnswer, onTake, comesTo }: Omit<Props, 'choic
       return setPicked([])
     }
     // Picking a card is one more; crossing one out is one less.
-    if (isPicked(id) === (pick === 'cross')) sound.pick(picked.length + 1)
+    if (isPicked(id) === (pick === 'cross')) sound.pick(secret(picked.length + 1, 3))
     else sound.drop()
     // With as many as there can be, the first one picked makes way.
     setPicked(isPicked(id) ? without : [...picked.slice(isMoving || pick === 'into' ? 1 : Math.max(0, picked.length + 1 - most)), id])

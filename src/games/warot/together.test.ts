@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { logFor } from './log'
-import { MANA_LIMIT } from './mana'
+import { NORMAL } from './settings'
 import { legalActions, warot } from './rules'
 import { QUIET_TURNS, type WarotState } from './state'
 import { act, asked, attack, card, choose, everyCard, lanesOf, lastFight, names, pair, pass, playCard, refuse, seen, table, use, useHand, useTarot, type Side } from './testing'
@@ -284,7 +284,7 @@ describe('The Devil', () => {
   const given = (name: string) => useTarot(table({ lanes: ['3S'], hand: [name, '4S'], tarots: ['devil'] }, { lanes: ['3C'] }), 'devil', '0-1')
   it('gives 4 red mana for a Jack, Queen or King, and 2 for anything else', () => {
     expect(['JC', 'QC', 'KC', 'AC', '10C', 'J1'].map((name) => given(name).players[0].mana.red)).toEqual([4, 4, 4, 2, 2, 2])
-    expect(MANA_LIMIT).toBe(4)
+    expect(NORMAL.mana).toBe(4)
     expect(given('KC')).toMatchObject({ turn: 0 })
     expect(refuse(given('KC'), { type: 'useTarot', seat: 0, tarot: 'devil' })).toBe('It works once per turn.')
   })

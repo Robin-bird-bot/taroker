@@ -142,6 +142,17 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
       const { x, y } = await spot(selector)
       for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
     },
+    /** A short touch with a finger. */
+    async tap(selector: string) {
+      const { x, y } = await spot(selector)
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    },
+    /** Moves the mouse over something. */
+    async point(selector: string) {
+      const { x, y } = await spot(selector)
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    },
     /** Turns the wheel over something and says how far it went. If everything fits, nothing has to move. */
     async scroll(selector: string) {
       const { x, y } = await run<{ x: number; y: number }>(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 } })()`)

@@ -8,6 +8,7 @@ import { lasting } from '../../feel/run'
 import { clearSave, readSave, writeSave } from '../../saves'
 import { guestsHere, seatComputers, sitAlone, sitDown } from '../../table/people'
 import type { Rest } from '../Playing'
+import { chosen } from '../setup/chosen'
 import { leaveGame, newGame, YOU } from '../store'
 
 /*
@@ -132,7 +133,7 @@ export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random(
   }
   leaveGame()
   seatComputers('warot', opponents)
-  const state = createTournament(guestsHere().map(nameOf), seed)
+  const state = createTournament(guestsHere().map(nameOf), seed, chosen())
   const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat))
   set(settle({ state, memories, hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
 }

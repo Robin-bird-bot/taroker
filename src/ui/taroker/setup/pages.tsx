@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { RITUALS as RITUAL_TEXTS, TAROTS } from '../../../data'
 import { RITUALS } from '../../../games/taroker/rituals'
 import { LONGEST_NAME, nameOf, typedName } from '../../../engine/people'
 import {
-  LIMITS, MOST_OF_ONE, pointsSpent, ritualsIn, SETS, TAROT_POINTS, TIMES, type BurdenLevel, type GameSettings,
+  LIMITS, MOST_OF_ONE, pointsSpent, SETS, TAROT_POINTS, TIMES, type BurdenLevel, type GameSettings,
 } from '../../../games/taroker/settings'
 import type { MajorId, RitualId } from '../../../games/taroker/state'
 import { Card } from '../../cards/Card'
@@ -13,9 +13,9 @@ import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
 import { WhoPicker } from '../../door/WhoPicker'
+import { Chips, Name, Pick, refuse, Step, useAbout } from '../../setup/controls'
 import { RitualItem } from '../layouts/Rituals'
 import { choose, chooseSeats, chosen, useChosen } from './chosen'
-import { Pick, refuse, Step } from './controls'
 
 /* What each window of the setup opens. Every change counts at once and is remembered. */
 
@@ -107,24 +107,6 @@ export function RulesPage() {
   )
 }
 
-/** Something to touch, with a line below the page that says what it does. */
-function useAbout(): [ReactNode, (name: string, text: string) => { onPointerEnter: (event: PointerEvent) => void; onFocus: () => void; onClickCapture: () => void }] {
-  const [about, setAbout] = useState<{ name: string; text: string } | null>(null)
-  const line = (
-    <p className="setup-about" aria-live="polite">
-      {about && (
-        <>
-          <b>{about.name}</b> {about.text}
-        </>
-      )}
-    </p>
-  )
-  return [line, (name, text) => {
-    const show = () => setAbout({ name, text })
-    return { onPointerEnter: show, onFocus: show, onClickCapture: show }
-  }]
-}
-
 // ---------- Tarots ----------
 
 const BURDENS: [BurdenLevel, string][] = [['off', 'Off'], ['rare', 'Rare'], ['normal', 'Normal'], ['common', 'Common']]
@@ -145,7 +127,7 @@ export function TarotsPage() {
       <div className="setup-page tight">
         <Pick label="Burdens" choices={BURDENS} chosen={settings.burdens} onPick={(burdens) => choose({ burdens })} />
         <p className="setup-points">
-          <span>Points</span>
+          <Name of="Points" />
           {Array.from({ length: TAROT_POINTS }, (_, i) => (
             <i key={i} className={i < left ? 'on' : ''} />
           ))}
@@ -198,7 +180,6 @@ export function RitualsPage() {
   const { settings } = useChosen()
   const [line, about] = useAbout()
   const { rituals: isOn, ritualsOff, burdens, picks, picksAfterLoss, places, locked } = settings
-  const inGame = ritualsIn(settings)
   /** Without Burdens there is nothing for it to do, so it cannot be switched on. */
   const isPointless = (id: RitualId) => burdens === 'off' && !!RITUALS[id].aboutBurdens
   return (
@@ -211,51 +192,20 @@ export function RitualsPage() {
             <Step label="After a lost round" shown={picksAfterLoss} onStep={byOne('picksAfterLoss')} />
             <Pick label="Altar places" choices={PLACES} chosen={places} onPick={(chosenPlaces) => choose({ places: chosenPlaces })} />
             <Step label="Places that stay locked" shown={locked || 'None'} onStep={byOne('locked')} />
-            {KINDS.map(({ name, rituals }) => {
-              const ids = rituals.map(({ id }) => id)
-              const count = ids.filter((id) => inGame.includes(id)).length
-              const switchAll = () => {
-                const others = ritualsOff.filter((id) => !ids.includes(id))
-                choose({ ritualsOff: count === 0 ? others : [...others, ...ids] })
-                sound.coin()
-              }
-              return (
-                <section key={name}>
-                  <h3>
-                    {name}
-                    <span>
-                      {count} of {ids.length}
-                    </span>
-                    <button onClick={switchAll}>
-                      All {count === 0 ? 'on' : 'off'}
-                      <span className="sr-only"> {name}</span>
-                    </button>
-                  </h3>
-                  <div className="setup-rituals">
-                    {rituals.map((ritual) => {
-                      const { id } = ritual
-                      const isIn = inGame.includes(id)
-                      return (
-                        <button
-                          key={id}
-                          aria-pressed={isIn}
-                          aria-disabled={isPointless(id)}
-                          aria-label={ritual.name}
-                          {...about(ritual.name, isPointless(id) ? `${ritual.text} Only with Burdens.` : ritual.text)}
-                          onClick={(event) => {
-                            if (isPointless(id)) return refuse(event.currentTarget)
-                            choose({ ritualsOff: isIn ? [...ritualsOff, id] : ritualsOff.filter((off) => off !== id) })
-                            sound.pick(isIn ? 1 : 4)
-                          }}
-                        >
-                          <RitualItem ritual={ritual} />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </section>
-              )
-            })}
+            {KINDS.map(({ name, rituals }) => (
+              <Chips
+                key={name}
+                title={name}
+                className="setup-rituals"
+                chips={rituals.map((ritual) => {
+                  const { id, text } = ritual
+                  return { id, name: ritual.name, text: isPointless(id) ? `${text} Only with Burdens.` : text, picture: <RitualItem ritual={ritual} />, isPointless: isPointless(id) }
+                })}
+                off={ritualsOff}
+                onOff={(off) => choose({ ritualsOff: off })}
+                about={about}
+              />
+            ))}
           </>
         )}
       </div>

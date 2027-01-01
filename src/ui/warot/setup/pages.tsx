@@ -1,0 +1,114 @@
+import type { ReactNode } from 'react'
+import { PERKS, TAROTS, WAROT_ECONOMY } from '../../../data'
+import { stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
+import { PERK_IDS, TAROT_IDS, type PerkId, type TarotId } from '../../../games/warot/state'
+import { Card } from '../../cards/Card'
+import { plainText } from '../../cards/PixelTarot'
+import { suitName } from '../../cards/catalogue'
+import { Chips, Pick, Step, useAbout, type Chip } from '../../setup/controls'
+import { art } from '../pieces/art'
+import { choose, chosen, useChosen } from './chosen'
+
+/* What each window opens. The names, limits and steps are in src/data/warot-economy.json. */
+
+/** What is in brackets there, or after a colon, is for whoever reads the file. */
+export const labelOf = (key: SettingKey) => WAROT_ECONOMY.settings.find((setting) => setting.key === key)!.name.replace(/ ?[(:].*/, '')
+
+/** What some numbers are called instead. */
+const SAID: Partial<Record<SettingKey, (value: number) => string>> = {
+  ptime: (value) => (value ? `${value} s` : 'Off'),
+  spl: (value) => (value ? `${value}` : 'Auto'),
+  every: (value) => (value === 0 ? 'Everyone once' : value === 1 ? 'Each round' : `${value} rounds`),
+}
+function Number({ of }: { of: SettingKey }) {
+  const value = useChosen()[of]
+  const onStep = (by: 1 | -1) => {
+    const next = stepFrom(of, chosen()[of], by)
+    return next !== chosen()[of] && choose({ [of]: next })
+  }
+  return <Step label={labelOf(of)} shown={SAID[of]?.(value) ?? value} onStep={onStep} />
+}
+/** Off or on, or one of two things. */
+const Switch = ({ of, names: [off, on] = ['Off', 'On'] }: { of: SettingKey; names?: [string, string] }) => (
+  <Pick label={labelOf(of)} choices={[[0, off], [1, on]]} chosen={useChosen()[of]} onPick={(value) => choose({ [of]: value })} />
+)
+/** A page with a line at its foot that says what the thing pointed at does. */
+function Listing({ children }: { children: (about: ReturnType<typeof useAbout>[1]) => ReactNode }) {
+  const [line, about] = useAbout()
+  return (
+    <>
+      <div className="setup-page tight">{children(about)}</div>
+      {line}
+    </>
+  )
+}
+interface KindProps {
+  kind: Kind
+  title: string
+  look: string
+  chips: Chip<string>[]
+  about: ReturnType<typeof useAbout>[1]
+}
+/** Everything of one kind, or of a part of it. */
+function Things({ kind, title, look, chips, about }: KindProps) {
+  const { off } = useChosen()
+  return <Chips title={title} className={look} chips={chips} off={off[kind]} onOff={(ids) => choose({ off: { ...chosen().off, [kind]: ids } })} about={about} />
+}
+
+export const RulesPage = () => (
+  <div className="setup-page">
+    {(['deck', 'joke', 'hand', 'mana', 'pick', 'lose', 'ptime'] as const).map((key) => (
+      <Number key={key} of={key} />
+    ))}
+  </div>
+)
+
+const TAROT_CHIPS = TAROTS.warot.filter(({ id }) => TAROT_IDS.includes(id as TarotId)).map((tarot): Chip<string> => ({
+  id: tarot.id, name: tarot.name, text: plainText(tarot.full), picture: <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="warot" showText={false} decorative />,
+}))
+export function TarotsPage() {
+  const { tar } = useChosen()
+  return (
+    <Listing>
+      {(about) => (
+        <>
+          <Switch of="tar" />
+          {tar > 0 && (
+            <>
+              <Switch of="first" />
+              <Number of="most" />
+              <Things kind="tarots" title="Tarots in the game" look="setup-cards" chips={TAROT_CHIPS} about={about} />
+            </>
+          )}
+        </>
+      )}
+    </Listing>
+  )
+}
+
+const SUITS = ['swords', 'cups', 'wands', 'pentagrams'] as const
+const PERK_CHIPS = SUITS.map((suit) => ({
+  suit,
+  chips: PERKS.filter((perk) => perk.suit === suit && PERK_IDS.includes(perk.id as PerkId)).map((perk): Chip<string> => ({
+    id: perk.id, name: perk.name, text: plainText(perk.full),
+    picture: (
+      <>
+        <img className="px" src={art(`slot-${suit}`)} alt="" draggable={false} />
+        <span>{perk.name}</span>
+      </>
+    ),
+  })),
+}))
+export function PerksPage() {
+  const { perk } = useChosen()
+  return (
+    <Listing>
+      {(about) => (
+        <>
+          <Switch of="perk" />
+          {perk > 0 && PERK_CHIPS.map(({ suit, chips }) => <Things key={suit} kind="perks" title={suitName(suit)} look="setup-perks" chips={chips} about={about} />)}
+        </>
+      )}
+    </Listing>
+  )
+}

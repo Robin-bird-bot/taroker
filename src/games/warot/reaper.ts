@@ -4,7 +4,8 @@ import type { Seat } from '../../engine/turns'
 import { fits, newTarot, ranksFor } from './picks'
 import { cardsLeft } from './rounds'
 import { newPlayer } from './rules'
-import { MAX_TAROTS, PERK_IDS, TAROT_IDS, type OwnedTarot, type Perk, type Player } from './state'
+import { perksIn, tarotsIn, type WarotSettings } from './settings'
+import type { OwnedTarot, Perk, Player } from './state'
 
 /*
  * The Reaper. In a tournament with an odd number of players he plays the one who would have had nobody. He is made new for
@@ -17,14 +18,14 @@ const REAPER = 'The Reaper'
 const TRIES = 60
 
 /** Tarots with these perks on them, each for so many ranks. Null if this draw does not work out. */
-function drawTarots(howMany: number, perks: number[], seed: Seed): [OwnedTarot[] | null, Seed] {
+function drawTarots(settings: WarotSettings, howMany: number, perks: number[], seed: Seed): [OwnedTarot[] | null, Seed] {
   const pick = <T>(list: T[]): T => {
     let at: number
     ;[at, seed] = randomBelow(list.length, seed)
     return list[at]
   }
   let ids: OwnedTarot['id'][]
-  ;[ids, seed] = shuffle(TAROT_IDS, seed)
+  ;[ids, seed] = shuffle(tarotsIn(settings), seed)
   const tarots = ids.slice(0, howMany).map(newTarot)
   const taken: Rank[] = []
   // Those for the most ranks are the hardest to place.
@@ -33,7 +34,7 @@ function drawTarots(howMany: number, perks: number[], seed: Seed): [OwnedTarot[]
     if (free.length === 0) return [null, seed]
     const { tarot, slot } = pick(free)
     const left = (id: Perk['id']) => ranksFor(id).filter((rank) => !taken.includes(rank))
-    const able = PERK_IDS.filter((id) => fits(id, tarot.id, slot) && left(id).length >= count)
+    const able = perksIn(settings).filter((id) => fits(id, tarot.id, slot) && left(id).length >= count)
     if (able.length === 0) return [null, seed]
     const id = pick(able)
     let ranks: Rank[]
@@ -46,13 +47,13 @@ function drawTarots(howMany: number, perks: number[], seed: Seed): [OwnedTarot[]
 }
 
 /** He sits down across from this player, on a seat of his own. */
-export function newReaper(across: Player, seat: Seat, seed: Seed): [Player, Seed] {
+export function newReaper(across: Player, seat: Seat, seed: Seed, settings: WarotSettings): [Player, Seed] {
   let reaper: Player
-  ;[reaper, seed] = newPlayer(REAPER, seat, seed)
-  const theirs = across.tarots.slice(0, MAX_TAROTS)
+  ;[reaper, seed] = newPlayer(REAPER, seat, seed, settings)
+  const theirs = across.tarots.slice(0, settings.most)
   const perks = theirs.flatMap((tarot) => tarot.perks.flatMap((perk) => (perk ? [perk.ranks.length] : [])))
   let tarots: OwnedTarot[] | null = null
-  for (let i = 0; i < TRIES && !tarots; i++) [tarots, seed] = drawTarots(theirs.length, perks, seed)
+  for (let i = 0; i < TRIES && !tarots; i++) [tarots, seed] = drawTarots(settings, theirs.length, perks, seed)
   tarots ??= theirs.map((tarot) => ({ ...tarot, perks: tarot.perks.map((perk) => perk && { ...perk, key: `reaper-${perk.key}` }) }))
   return [{ ...reaper, deck: reaper.deck.slice(0, cardsLeft(across)), tarots }, seed]
 }

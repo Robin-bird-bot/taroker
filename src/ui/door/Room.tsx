@@ -4,9 +4,10 @@ import { nameOf } from '../../engine/people'
 import { ONLINE } from '../../online/games'
 import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews } from '../../online/messages'
 import type { GameSettings } from '../../games/taroker/settings'
+import { readSettings } from '../../games/warot/settings'
 import { sound } from '../feel/sound'
 import { REFUSALS, say, takeOver, useOnline, type Online, type OnTable } from '../online'
-import { askFirst, go, goBack, goOn, type RoomPage } from '../router'
+import { askFirst, go, goBack, goOn, isPageOf, type RoomPage } from '../router'
 import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import { Portrait } from '../table/Portrait'
@@ -14,10 +15,12 @@ import { LeaveQuestion } from '../table/LeaveQuestion'
 import { Reconnecting } from '../table/Reconnecting'
 import { screenFor, type Screen } from '../table/screen'
 import { useStayAwake } from './stayAwake'
-import { chooseFor } from '../taroker/setup/chosen'
+import { chooseFor as chooseForTaroker } from '../taroker/setup/chosen'
 import { Setup } from '../taroker/setup/Setup'
 import { TarokerInRoom } from '../taroker/TarokerGame'
 import { isOutOf } from '../warot/tournament/boardData'
+import { chooseFor as chooseForWarot } from '../warot/setup/chosen'
+import { Setup as WarotSetup } from '../warot/setup/Setup'
 import { WarotInRoom } from '../warot/WarotGame'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
@@ -92,13 +95,19 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
   // The windows with the settings show those of the room.
   const { settings, game } = news
   useLayoutEffect(() => {
-    if (game !== 'taroker') return
-    chooseFor({ settings: settings as GameSettings, onChange: isHost ? (next) => say({ type: 'settings', settings: next }) : null })
-    return () => chooseFor(null)
+    const onChange = isHost ? (next: unknown) => void say({ type: 'settings', settings: next }) : null
+    if (game === 'taroker') chooseForTaroker({ settings: settings as GameSettings, onChange })
+    else chooseForWarot({ settings: readSettings(settings), onChange })
+    return () => {
+      chooseForTaroker(null)
+      chooseForWarot(null)
+    }
   }, [settings, game, isHost])
 
   if (page === 'you') return <You game={game} parent={{ screen: 'room', id: news.id }} />
-  if (page && game === 'taroker') return <Setup page={page === 'all' ? null : page} room={{ id: news.id, isHost }} />
+  const room = { id: news.id, isHost }
+  if (page && game === 'taroker') return <Setup page={isPageOf('taroker', page) ? page : null} room={room} />
+  if (page) return <WarotSetup page={isPageOf('warot', page) ? page : null} room={room} />
   return (
     <Night title={`A table of ${GAME_INFO[game].name}`} game={game} onBack={onBack}>
       {(screen) => <Lobby news={news} you={you} password={online.password} screen={screen} onBack={onBack} />}
@@ -131,11 +140,9 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
       className={['room', isShort(screen) && 'short', isInFours && 'in-fours'].filter(Boolean).join(' ')}
       onBack={onBack}
       right={
-        game === 'taroker' && (
-          <button className="setup-reset" onClick={() => open('all')}>
-            {isHost ? 'Settings' : 'See Settings'}
-          </button>
-        )
+        <button className="setup-reset" onClick={() => open('all')}>
+          {isHost ? 'Settings' : 'See Settings'}
+        </button>
       }
     >
       <Invite id={id} password={isHost ? password : null} isLocked={news.isLocked} />

@@ -4,7 +4,7 @@ import { ABILITIES } from './abilities'
 import { AFTER_TWO, fight, isNumber, strength } from './cards'
 import { PERKS } from './perks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
-import { DECK_SIZE, inPlay, type Lane, type WarotState } from './state'
+import { inPlay, type Lane, type WarotState } from './state'
 import { act, attack, card, everyCard, names, refuse, seen, table, use } from './testing'
 
 /** A new game in which both took the first Tarot they were offered. */
@@ -52,8 +52,8 @@ describe('a new game', () => {
     const state = createGame(['You', 'Ash'], 3)
     for (const seat of [0, 1]) {
       const cards = names(everyCard(state, seat))
-      expect(cards).toHaveLength(DECK_SIZE)
-      expect(new Set(cards).size).toBe(DECK_SIZE)
+      expect(cards).toHaveLength(30)
+      expect(new Set(cards).size).toBe(30)
       expect(state.players[seat].hand).toHaveLength(0)
     }
     expect(begin(3).players.map(({ hand, tarots }) => [hand.length, tarots.length])).toEqual([[7, 1], [7, 1]])

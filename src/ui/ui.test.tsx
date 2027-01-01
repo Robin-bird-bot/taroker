@@ -64,17 +64,17 @@ describe('settings', () => {
   it.each(GAMES)('all have a place in the window of %s, with their usual value', (game) => {
     const html = renderToStaticMarkup(<SettingsBox game={game} onBack={() => {}} />)
     const its = ['Played hands', 'Sky', 'Planets']
-    for (const label of ['Music', 'Sounds', 'Effects', 'Speed', 'Your cards', 'Card size', 'Text on Tarots', ...its]) {
-      expect(html.includes(`<span>${label}</span>`), label).toBe(game === 'taroker' || !its.includes(label))
+    for (const label of ['Music', 'Sounds', 'Effects', 'Speed', 'Private Sounds', 'Your cards', 'Card size', 'Text on Tarots', ...its]) {
+      expect(new RegExp(`<span[^>]*>${label}<`).test(html), label).toBe(game === 'taroker' || !its.includes(label))
     }
-    expect([...html.matchAll(/aria-pressed="true">([^<]*)/g)].map(([, name]) => name)).toEqual(['Full', 'Normal', 'Fan', 'On', ...(game === 'taroker' ? ['Normal', 'Turning'] : [])])
+    expect([...html.matchAll(/aria-pressed="true">([^<]*)/g)].map(([, name]) => name)).toEqual(['Off', 'Full', 'Normal', 'Fan', 'On', ...(game === 'taroker' ? ['Normal', 'Turning'] : [])])
     expect([...html.matchAll(/aria-valuetext="([^"]*)"/g)].map(([, text]) => text)).toEqual(['50%', '60%', '100%', ...(game === 'taroker' ? ['100%'] : [])])
   })
 })
 
 describe('addresses', () => {
   it('lead back to the same screen', () => {
-    for (const path of ['#/', '#/settings/taroker', '#/settings/warot', '#/shop/warot', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/cards/warot/playing', '#/cards/warot/perks/lamb', '#/cards/taroker/tarots/moon', '#/cards/taroker/constellations/orion-rising']) {
+    for (const path of ['#/', '#/settings/taroker', '#/settings/warot', '#/shop/warot', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/play/warot/setup', '#/play/warot/setup/settings', '#/play/warot/setup/rules', '#/play/warot/setup/tarots', '#/play/warot/setup/perks', '#/cards/warot/playing', '#/cards/warot/perks/lamb', '#/cards/taroker/tarots/moon', '#/cards/taroker/constellations/orion-rising']) {
       expect(routePath(parseRoute(path))).toBe(path)
     }
   })

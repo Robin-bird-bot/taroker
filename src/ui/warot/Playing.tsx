@@ -88,7 +88,7 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
       <h1 className="sr-only">Warot</h1>
       <EmberSpace />
       <div ref={box} className="table-room">
-        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} wayOut={wayOut} />}
+        {screen && <Table data={meeting ? { ...data, ending: null } : data} actions={actions} covered={open !== null || meeting !== null || data.step !== null} screen={screen} wayOut={wayOut} clock={{ left: source.left ?? null, runs: !isStopped && !meeting }} />}
       </div>
       {screen && !meeting && <Between data={data} screen={screen} round={view.round} you={view.you} act={source.act} others={source.others ?? theOther(data.players.them)} onMenu={() => setOpen({ panel: 'menu' })} />}
       {meeting && (

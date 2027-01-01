@@ -3,12 +3,12 @@ import { random, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { fight, isFace, strength } from './cards'
 import { LASH_OUT } from './fights'
-import { MANA_LIMIT, manaHeld } from './mana'
+import { manaHeld } from './mana'
 import { numbers, perksOf, type Owner } from './numbers'
 import { PERKS } from './perks'
 import { fits } from './picks'
 import { createGame, warot, type WarotAction } from './rules'
-import { MAX_TAROTS, other, QUIET_TURNS, type Lane, type Offer, type Perk, type TarotId, type WarotState } from './state'
+import { other, QUIET_TURNS, type Lane, type Offer, type Perk, type TarotId, type WarotState } from './state'
 import { costOf } from './tasks'
 import type { Aim } from './uses'
 import type { SeenPlayer, WarotView } from './view'
@@ -323,7 +323,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
   /** Numbers that another perk has already. Perks for Queens work together on The Lovers. */
   const clashes = ({ ranks }: Perk, on?: TarotId) =>
     ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && (on ?? 'lovers') === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
-  const scoreOffer = (offer: Offer) => ('tarot' in offer ? (me.tarots.length < MAX_TAROTS ? 0.8 : 0.1) : scorePerk(offer.perk))
+  const scoreOffer = (offer: Offer) => ('tarot' in offer ? (me.tarots.length < view.settings.most ? 0.8 : 0.1) : scorePerk(offer.perk))
 
   /** The cards it can take now. */
   const options = (step && 'options' in step && step.options) || []
@@ -354,7 +354,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
       case 'aim':
         if ('card' in action.at) {
           const { card } = inHand(action.at.card)
-          return 0.25 * Math.min(MANA_LIMIT - manaHeld(me.mana), isRoyal(card) ? 4 : 2) - worth(card)
+          return 0.25 * Math.min(view.settings.mana - manaHeld(me.mana), isRoyal(card) ? 4 : 2) - worth(card)
         }
         if (pending?.type === 'aim' && pending.tarot === 'justice') {
           const card = me.lost.at(-1)!
@@ -399,7 +399,7 @@ export function chooseMove(view: WarotView, memory: Memory): { action: WarotActi
       case 'keep':
         return action.perk === 'new' ? 0.05 : 0
       case 'deleteTarot': {
-        if (me.tarots.length <= MAX_TAROTS) return -5
+        if (me.tarots.length <= view.settings.most) return -5
         return 0.1 - 0.2 * me.tarots.find(({ id }) => id === action.tarot)!.perks.filter(Boolean).length
       }
       case 'deletePerk':

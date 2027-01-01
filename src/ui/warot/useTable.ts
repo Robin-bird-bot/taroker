@@ -65,6 +65,7 @@ export function useTable(
     actions: {
       ...others,
       arrange,
+      timeUp: () => move({ type: 'placeRest', seat: you }),
       pick: (id) => {
         if (busy) return
         if (answers) return answer(answers(view, { card: id }))

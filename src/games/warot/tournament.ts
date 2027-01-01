@@ -7,6 +7,7 @@ import { firstTarots, newTarot } from './picks'
 import { newReaper } from './reaper'
 import { betweenRounds, busyBetween, cardsLeft, deal } from './rounds'
 import { newPlayer, warot, type WarotAction } from './rules'
+import { NORMAL, settingsOf, startsWithTarot, type WarotSettings } from './settings'
 import { withPlayer, type Doing, type Offer, type OwnedTarot, type Player, type WarotState } from './state'
 import type { WarotView } from './view'
 
@@ -49,6 +50,8 @@ export interface Duel {
 }
 export interface TournamentState {
   seed: Seed
+  /** What was chosen before it began. Use `settingsOf`. */
+  settings?: WarotSettings
   /** tarots: everyone picks their first one. */
   phase: 'tarots' | 'rounds' | 'over'
   /** 0 before the first. */
@@ -64,15 +67,16 @@ export interface TournamentState {
 /** The same moves as in an ordinary game, by the seat in the tournament. `meet`: on from the head to head. */
 export type TournamentAction = Exclude<WarotAction, { type: 'nextRound' }> | { type: 'meet'; seat: Seat } | { type: 'nextRound'; seat: Seat }
 
-export function createTournament(names: string[], seed: Seed): TournamentState {
+export function createTournament(names: string[], seed: Seed, settings = NORMAL): TournamentState {
   const entrants = names.map((name, seat): Entrant => {
     let player: Player
-    let options: Offer[]
-    ;[player, seed] = newPlayer(name, seat, seed)
-    ;[options, seed] = firstTarots(player, seed)
+    let options: Offer[] | null = null
+    ;[player, seed] = newPlayer(name, seat, seed, settings)
+    if (startsWithTarot(settings)) [options, seed] = firstTarots(settings, player, seed)
     return { player, options, wins: 0, losses: 0, lost: false, faced: 0 }
   })
-  return { seed, phase: 'tarots', round: 0, entrants, duels: [], met: {}, champion: null }
+  const state: TournamentState = { seed, settings, phase: 'tarots', round: 0, entrants, duels: [], met: {}, champion: null }
+  return waitingFor(state).length > 0 ? state : nextRound(state)
 }
 
 /** The seat of the Reaper, whenever he is there. */
@@ -121,14 +125,14 @@ function nextRound(state: TournamentState): TournamentState {
     let coin: number
     let own: Seed
     let guest: Player | null = null
-    if (seats[1] === reaper) [guest, seed] = newReaper(entrants[seats[0]].player, reaper, seed)
+    if (seats[1] === reaper) [guest, seed] = newReaper(entrants[seats[0]].player, reaper, seed, settingsOf(state))
     ;[coin, seed] = randomBelow(2, seed)
     ;[own, seed] = randomBelow(2 ** 31, seed)
     // Whoever lost their last round picks who goes first. If both did, or neither, it is the coin.
     const picks = seats.filter((seat) => entrants[seat]?.lost)
     const players = seats.map((seat): Player => ({ ...(guest && seat === reaper ? guest : entrants[seat].player), todo: picks.length === 1 && picks[0] === seat ? [{ type: 'first' }] : [] }))
     const game: WarotState = {
-      seed: own, players, round: state.round, phase: 'between', opening: [0, 0], turn: coin, turns: 0,
+      seed: own, settings: state.settings, players, round: state.round, phase: 'between', opening: [0, 0], turn: coin, turns: 0,
       // No two perks may have the same key, and these two may meet the other two later.
       made: roundId(round, i) * 1000,
       pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: seats.map((seat) => entrants[seat]?.wins ?? 0), inTournament: true, log: [],

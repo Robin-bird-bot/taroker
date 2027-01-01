@@ -12,11 +12,12 @@ import { namedOf } from './log'
 import { NO_MANA } from './mana'
 import { attach, deletePerk, deleteTarot, fits, isDecided, JUDGED, mustConfirm, slotsOf, startAttaching, take } from './picks'
 import { PERKS } from './perks'
-import { beforeTheGame, betweenRounds, busyBetween, endRound, isSettled, stepDone } from './rounds'
+import { beforeTheGame, betweenRounds, busyBetween, deal, endRound, isSettled, stepDone } from './rounds'
 import {
-  DECK_SIZE, filled, inPlay, MAX_TAROTS, note, openLanes, other, withLane, withPlayer,
+  filled, inPlay, note, openLanes, other, withLane, withPlayer,
   type Attaching, type Lane, type Pending, type Player, type Step, type TarotId, type WarotState,
 } from './state'
+import { NORMAL, settingsOf, type WarotSettings } from './settings'
 import { drawsOf } from './tarots'
 import { answerChoice, goOn } from './tasks'
 import { resolveUse, sameAim, USES, useProblem, type Aim } from './uses'
@@ -25,6 +26,8 @@ import { viewFor, type WarotView } from './view'
 export type WarotAction =
   /** Puts a card from the hand into an empty lane: an opening card, or a turn spent playing one. */
   | { type: 'play'; seat: Seat; card: string; lane: Lane }
+  /** Your time is up: random cards go into the lanes you have not filled yet. */
+  | { type: 'placeRest'; seat: Seat }
   | { type: 'draw'; seat: Seat }
   | { type: 'attack'; seat: Seat; lane: Lane; target: Lane }
   | { type: 'useAbility'; seat: Seat; lane: Lane; ability: string }
@@ -63,25 +66,25 @@ export type WarotAction =
   /** Who goes first in the next round. */
   | { type: 'first'; seat: Seat; first: Seat }
 
-/** Everyone begins with 30 cards of their own. */
-export function newPlayer(name: string, seat: Seat, seed: Seed): [Player, Seed] {
-  const [cards, next] = shuffle(everyPlayingCard(), seed)
+/** Everyone begins with cards of their own: 30 random ones of a whole deck with its Jokers, unless that is set to something else. */
+export function newPlayer(name: string, seat: Seat, seed: Seed, { deck, joke }: WarotSettings): [Player, Seed] {
+  const [cards, next] = shuffle(everyPlayingCard().filter((card) => !('joker' in card) || card.joker <= joke), seed)
   const player: Player = {
-    name, deck: cards.slice(0, DECK_SIZE).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
+    name, deck: cards.slice(0, deck).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
     tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, sore: false, asksDraw: false, todo: [],
   }
   return [player, next]
 }
 
-export function createGame(names: [string, string], seed: Seed): WarotState {
+export function createGame(names: [string, string], seed: Seed, settings = NORMAL): WarotState {
   const players = names.map((name, seat): Player => {
     let player: Player
-    ;[player, seed] = newPlayer(name, seat, seed)
+    ;[player, seed] = newPlayer(name, seat, seed, settings)
     return player
   })
   const [first, next] = randomBelow(2, seed)
   return beforeTheGame({
-    seed: next, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: [0, 0], log: [],
+    seed: next, settings, players, round: 0, phase: 'between', opening: [0, 0], turn: first, turns: 0, made: 0, pending: null, tasks: [], quiet: 0, winner: null, champion: null, had: [0, 0], wins: [0, 0], log: [],
   })
 }
 
@@ -132,6 +135,22 @@ function play(state: WarotState, { seat, card: key, lane }: Move<'play'>): Outco
   const arriving = [state.turn, other(state.turn)].flatMap((whose) => filled(next.players[whose]).flatMap((at) => arrivals(next, whose, at)))
   return allowed({ ...next, phase: 'playing', tasks: [...arriving, { do: 'firstTurn' }] })
 }
+
+/** Every opening card that is still missing, chosen by chance. */
+function placeRest(state: WarotState, seat: Seat): Outcome<WarotState> {
+  let result = refused('Your cards are down already.') as Outcome<WarotState>
+  for (let now = state; isPlacing(now, seat); ) {
+    const { hand, lanes } = now.players[seat]
+    const [at, seed] = randomBelow(hand.length, now.seed)
+    result = play({ ...now, seed }, { type: 'play', seat, card: hand[at].key, lane: lanes.indexOf(null) })
+    if (!result.ok) break
+    now = result.state
+  }
+  return result
+}
+
+/** What a player's time runs for: putting down their opening cards. Null when it does not. */
+export const timeFor = (state: WarotState, seat: Seat): string | null => (isPlacing(state, seat) ? `placing ${state.round}` : null)
 
 function draw(state: WarotState, seat: Seat): Outcome<WarotState> {
   const player = state.players[seat]
@@ -208,6 +227,7 @@ function arrange(state: WarotState, step: Extract<Step, { type: 'arrange' }>, ac
   const { seat } = action
   const player = state.players[seat]
   const { options, attaching } = step
+  const { most } = settingsOf(state)
   const attachingNow = (now: Attaching | null) => withPlayer(state, seat, { todo: [{ ...step, attaching: now }, ...player.todo.slice(1)] })
   /** Asks the next thing about a perk, or puts it in its slot. */
   const goOn = (now: Attaching) =>
@@ -226,7 +246,7 @@ function arrange(state: WarotState, step: Extract<Step, { type: 'arrange' }>, ac
       if (!offer) return refused('Pick one of the cards.')
       const next = take(state, seat, offer)
       // After a Tarot there may be nothing left to decide.
-      return allowed('tarot' in offer && isSettled(next.players[seat]) ? stepDone(next, seat) : next)
+      return allowed('tarot' in offer && isSettled(next.players[seat], settingsOf(state)) ? stepDone(next, seat) : next)
     }
     case 'attach': {
       const started = startAttaching(player, action.perk, action.tarot, action.slot)
@@ -238,7 +258,7 @@ function arrange(state: WarotState, step: Extract<Step, { type: 'arrange' }>, ac
       return deleteTarot(state, seat, action.tarot)
     case 'ready':
       if (options) return refused('Take a card first.')
-      return player.tarots.length > MAX_TAROTS ? refused(`You can only keep ${MAX_TAROTS} Tarots.`) : allowed(stepDone(state, seat))
+      return player.tarots.length > most ? refused(most === 1 ? 'You can only keep one Tarot.' : `You can only keep ${most} Tarots.`) : allowed(stepDone(state, seat))
     default:
       return refused('You are still arranging your perks.')
   }
@@ -254,7 +274,11 @@ function applyAction(state: WarotState, action: WarotAction): Outcome<WarotState
 }
 
 function act(state: WarotState, action: WarotAction): Outcome<WarotState> {
-  if (action.type === 'nextRound') return state.phase === 'roundEnd' ? allowed(betweenRounds(state)) : refused('The round is not over.')
+  if (action.type === 'nextRound') {
+    if (state.phase === 'roundEnd') return allowed(betweenRounds(state))
+    // Nobody has anything to choose before the first round.
+    return state.phase === 'between' && busyBetween(state).length === 0 ? allowed(deal(state)) : refused('The round is not over.')
+  }
   const { seat } = action
   if (state.phase === 'roundEnd' || state.phase === 'gameOver') return refused('The round is over.')
   if (action.type === 'askDraw') {
@@ -266,6 +290,7 @@ function act(state: WarotState, action: WarotAction): Outcome<WarotState> {
   if (state.pending) return answer(state, state.pending, action)
   if (state.phase === 'between') return between(state, state.players[seat].todo[0], action)
   if (action.type === 'play') return play(state, action)
+  if (action.type === 'placeRest') return placeRest(state, seat)
   if (state.phase === 'placing') return refused('Put down your opening cards first.')
   switch (action.type) {
     case 'draw':
@@ -360,7 +385,7 @@ function stepActions(state: WarotState, seat: Seat, step: Step): WarotAction[] {
         ),
         ...perks.map(({ key }): WarotAction => ({ type: 'deletePerk', seat, perk: key })),
         ...player.tarots.map(({ id }): WarotAction => ({ type: 'deleteTarot', seat, tarot: id })),
-        ...(!step.options && player.tarots.length <= MAX_TAROTS ? [{ type: 'ready' as const, seat }] : []),
+        ...(!step.options && player.tarots.length <= settingsOf(state).most ? [{ type: 'ready' as const, seat }] : []),
       ]
     }
   }

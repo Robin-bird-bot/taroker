@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { TAROTS as TEXTS } from '../../data'
-import { MANA_LIMIT, addMana, manaHeld } from './mana'
+import { addMana, manaHeld } from './mana'
 import { createGame, legalActions, warot } from './rules'
+import { NORMAL } from './settings'
 import { TAROT_IDS, type TarotId, type WarotState } from './state'
 import { TAROTS } from './tarots'
 import { act, attack, card, lanesOf, lastFight, names, pair, pass, refuse, seen, table, use, useTarot, type Side } from './testing'
@@ -37,11 +38,11 @@ describe('mana', () => {
     }
   })
   it('with a full bar turns white: red turns a blue one, blue turns a red one', () => {
-    expect(addMana({ red: 2, blue: 2, white: 0 }, 'red')).toEqual({ red: 2, blue: 1, white: 1 })
-    expect(addMana({ red: 2, blue: 2, white: 0 }, 'blue')).toEqual({ red: 1, blue: 2, white: 1 })
-    expect(addMana({ red: 4, blue: 0, white: 0 }, 'red')).toEqual({ red: 4, blue: 0, white: 0 })
-    expect(addMana({ red: 0, blue: 3, white: 1 }, 'white')).toEqual({ red: 0, blue: 2, white: 2 })
-    expect(addMana({ red: 0, blue: 0, white: 4 }, 'white')).toEqual({ red: 0, blue: 0, white: 4 })
+    expect(addMana({ red: 2, blue: 2, white: 0 }, 'red', 4)).toEqual({ red: 2, blue: 1, white: 1 })
+    expect(addMana({ red: 2, blue: 2, white: 0 }, 'blue', 4)).toEqual({ red: 1, blue: 2, white: 1 })
+    expect(addMana({ red: 4, blue: 0, white: 0 }, 'red', 4)).toEqual({ red: 4, blue: 0, white: 0 })
+    expect(addMana({ red: 0, blue: 3, white: 1 }, 'white', 4)).toEqual({ red: 0, blue: 2, white: 2 })
+    expect(addMana({ red: 0, blue: 0, white: 4 }, 'white', 4)).toEqual({ red: 0, blue: 0, white: 4 })
   })
   it('white pays for either colour, after the right one', () => {
     const state = table({ lanes: ['7S'], lost: ['KS'], tarots: ['justice'], mana: { red: 1, blue: 1, white: 2 } }, { lanes: ['8C', 'KC'] })
@@ -50,7 +51,7 @@ describe('mana', () => {
   it('is gone after the round', () => {
     const over = seen(act(table({ lanes: ['KS'], mana: { white: 3 } }, { lanes: ['3C'], mana: { blue: 2 } }), attack(0, 0)))
     expect(over.players.map(({ mana: left }) => manaHeld(left))).toEqual([0, 0])
-    expect(MANA_LIMIT).toBe(4)
+    expect(NORMAL.mana).toBe(4)
   })
 })
 

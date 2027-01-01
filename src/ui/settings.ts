@@ -14,6 +14,8 @@ export interface Settings {
   /** How loud the music and the sounds are, from 0 to 100. */
   music: number
   sound: number
+  /** For playing next to each other: whatever only you should know sounds like everything else of its kind, or makes no sound. */
+  privateSounds: boolean
   /** full: everything. calm: fewer particles, no shaking, flashes or rays. off: results appear at once. */
   effects: (typeof CHOICES.effects)[number]
   speed: (typeof CHOICES.speed)[number]
@@ -35,7 +37,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, music: 50, sound: 60, effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, music: 50, sound: 60, privateSounds: false, effects: 'full', speed: 'normal', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = 'taroker.settings'
 

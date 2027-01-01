@@ -34,6 +34,8 @@ export interface TournamentSource {
   waits: boolean
   /** How you keep your hand, where that is remembered. Otherwise it is only for as long as the round is on the screen. */
   hand?: { order: string[]; arrange: (order: string[]) => void }
+  /** What is left of your time to put down your cards, in milliseconds, when it was running before the table was there. */
+  left?: number | null
   /** Null where only the whole room can begin another one. */
   newGame: (() => void) | null
   leave: () => void
@@ -98,7 +100,7 @@ export function Tournament({ source }: { source: TournamentSource }) {
                   title="Choose a Tarot"
                   player={NOBODY}
                   screen={screen}
-                  arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, left: null, news: null }}
+                  arranging={{ type: 'arrange', title: 'Choose a Tarot', options: options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, left: null, news: null }}
                   onArrange={act}
                   onMenu={onMenu}
                   others={others}
@@ -141,6 +143,7 @@ function Round({ view, ready, source: from, others, onEnd }: { view: WarotView; 
     view,
     ...(from.hand ?? { order, arrange }),
     act: from.act,
+    left: from.left,
     waits: from.waits,
     next: onEnd,
     isTournament: true,

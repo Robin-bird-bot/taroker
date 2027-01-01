@@ -4,18 +4,15 @@ import type { Seat } from '../../engine/turns'
 import type { Held, Origin } from './cards'
 import type { LogEntry, Shown } from './log'
 import type { Numbers } from './numbers'
+import type { WarotSettings } from './settings'
 import type { Aim } from './uses'
 
-export const DECK_SIZE = 30
-export const HAND_SIZE = 7
 /** How many lanes everyone has. A Tarot can add one on the right. */
 export const LANES = 3
 /** Once both decks and hands are empty, this many turns in a row without a card dying end the round. */
 export const QUIET_TURNS = 10
 /** How many cards each player puts down before the first turn, however many lanes they have. */
 export const OPENING_CARDS = 3
-/** How many Tarots a player can have. With one more, one has to be deleted before the game goes on. */
-export const MAX_TAROTS = 3
 /** Which of a player's lanes: 0 is the one on the left. */
 export type Lane = number
 
@@ -208,6 +205,8 @@ export type Doing = 'fighting' | 'choosing' | 'ready'
 
 export interface WarotState {
   seed: Seed
+  /** What was chosen before the game. Use `settingsOf`: games from before there were any have none. */
+  settings?: WarotSettings
   players: Player[]
   /** What each of them had before they began to choose. The other one sees only this until the next round begins, and it is gone then. */
   before?: Pick<Player, 'tarots' | 'spare'>[]

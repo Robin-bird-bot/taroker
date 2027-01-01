@@ -1,5 +1,5 @@
 import { settings } from '../settings'
-import { isSkipping, later } from './run'
+import { isSilent, isSkipping, later, silently } from './run'
 
 /*
  * Every sound but one kind, made on the spot from simple waves and noise. The music of the rare Constellations is
@@ -58,6 +58,7 @@ export function speakers(): { context: AudioContext; volume: number } | null {
 
 function ready(): { context: AudioContext; out: GainNode } | null {
   const volume = settings().sound / 100
+  if (isSilent()) return null
   if (!context || !out || context.state !== 'running' || volume === 0 || isSkipping() || voices > MOST_VOICES) return null
   out.gain.value = volume
   return { context, out }
@@ -156,6 +157,19 @@ const soft = 'triangle' as const
 const band = 'bandpass' as const
 let lastFlick = 0
 
+// ---------- Private Sounds ----------
+
+/*
+ * For people who sit next to each other with the sound on. Whatever only one of them should know sounds the same as
+ * everything like it, or makes no sound at all. Every new sound has to follow that: see docs/MENUS.md.
+ */
+/** `usual`, or `same` while your sounds may not give anything away. */
+export const secret = <Of>(usual: Of, same: Of): Of => (settings().privateSounds ? same : usual)
+/** Something that nobody else is told about. It has no sound while your sounds may not give anything away. */
+export const inSecret = <Out>(show: () => Promise<Out>): Promise<Out> => (settings().privateSounds ? silently(show) : show())
+/** For the tests: is told of every sound that is asked for and may be heard. */
+export const asked: { by: ((name: string, how: unknown[]) => void) | null } = { by: null }
+
 /**
  * Nothing that goes wrong with a sound may stop the game. A wrong number in one once ended a turn halfway. It is said in the
  * console, and everything goes on.
@@ -170,7 +184,7 @@ export function quietly<Out>(make: () => Out, instead: Out): Out {
 }
 type Sounds = Record<string, (...how: never[]) => void>
 const safe = <All extends Sounds>(all: All): { [Name in keyof All]: (...how: Parameters<All[Name]>) => void } =>
-  Object.fromEntries(Object.entries(all).map(([name, make]) => [name, (...how: never[]) => quietly(() => make(...how), undefined)])) as All
+  Object.fromEntries(Object.entries(all).map(([name, make]) => [name, (...how: never[]) => quietly(() => (isSilent() || asked.by?.(name, how), make(...how)), undefined)])) as All
 
 export const sound = safe({
   // ---------- Cards in the hand ----------

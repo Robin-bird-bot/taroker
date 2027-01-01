@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { GAMES, type Game } from '../data'
-import { CARD_SETS } from '../ui/router'
+import { CARD_SETS, SETUP_PAGES } from '../ui/router'
 import { openChrome, serveBuilt, type Chrome, type Size, type Tab } from './chrome.testing'
 
 /* Every window of the main menus in the built game and a real browser: open it, press something, scroll, and go back. In
@@ -135,6 +135,59 @@ async function alone(tab: Tab) {
   await tab.press('.leave-panel .go')
   await tab.until(`document.querySelectorAll('.crowd li').length === 3`, 'the tournament goes on')
 }
+/** Every question mark on a page: its text comes, lies whole on the screen beside it, and goes again. */
+async function asks(tab: Tab, isPhone: boolean) {
+  const many = await tab.run<number>(`(() => { const all = [...document.querySelectorAll('.question-mark')]; all.forEach((it, i) => it.id = 'ask-' + i); return all.length })()`)
+  for (let i = 0; i < many; i++) {
+    await (isPhone ? tab.tap(`#ask-${i}`) : tab.point(`#ask-${i}`))
+    await tab.until(`document.querySelectorAll('.question-tip').length === 1`, `question mark ${i} answers`)
+    await tab.run(`new Promise((done) => setTimeout(done, 130))`)
+    const { box, mark, screen } = await tab.run<Record<'box' | 'mark' | 'screen', number[]>>(`(() => {
+      const sides = (it) => { const { left, top, right, bottom } = it.getBoundingClientRect(); return [left, top, right, bottom] }
+      return { box: sides(document.querySelector('.question-tip')), mark: sides(document.querySelector('#ask-${i}')), screen: [innerWidth, innerHeight] }
+    })()`)
+    expect(box[0] >= 0 && box[1] >= 0 && box[2] <= screen[0] && box[3] <= screen[1], `the text of question mark ${i} is on the screen: ${box}`).toBe(true)
+    expect(box[0] < mark[2] && box[2] > mark[0] && box[1] < mark[3] && box[3] > mark[1], `it covers question mark ${i}`).toBe(false)
+    await (isPhone ? tab.tap(`#ask-${i}`) : tab.point('.setup-back'))
+    await tab.until(`!document.querySelector('.question-tip')`, `the text of question mark ${i} goes`)
+  }
+  return many
+}
+/** The settings of a game, page by page, with every question mark. In Warot one is changed, which the next game then goes by. */
+async function rules(tab: Tab, game: Game, isPhone: boolean) {
+  let marks = 0
+  const open = async (path: string) => {
+    await tab.run(`location.hash = '#/play/${game}/setup${path}'`)
+    await tab.until(`document.querySelector('.setup-back')`)
+  }
+  for (const page of SETUP_PAGES[game]) {
+    await open(`/${page}`)
+    await at(tab, `#/play/${game}/setup/${page}`)
+    await tab.until(`document.querySelector('.setup-page') || document.querySelector('.setup-window')`)
+    marks += await asks(tab, isPhone)
+  }
+  await tab.run(`location.hash = '#/settings/${game}'`)
+  await tab.until(`document.querySelector('.settings .question-mark')`)
+  marks += await asks(tab, isPhone)
+  expect(marks).toBeGreaterThan(game === 'warot' ? 8 : 12)
+  if (game === 'taroker') return
+  await open('')
+  await tab.press('.setup-reset')
+  await at(tab, '#/play/warot/setup/settings')
+  await tab.press('.setup-window')
+  await at(tab, '#/play/warot/setup/rules')
+  const hand = `[...document.querySelectorAll('.setup-page > *')].find((row) => row.textContent.startsWith('Cards in hand'))`
+  await tab.until(hand)
+  await tab.run(`[...${hand}.querySelectorAll('button')].at(-1).id = 'more'`)
+  await tab.press('#more')
+  await tab.press('#more')
+  await tab.until(`${hand}.textContent.includes('9')`, 'nine cards in hand')
+  await tab.press('.setup-back')
+  await tab.press('.setup-back')
+  await at(tab, '#/play/warot/setup')
+  await tab.press('.room-start')
+  await tab.until(`Object.values(localStorage).some((kept) => kept.includes('"hand":9') && kept.includes('"lanes"'))`, 'the game has nine cards in a hand')
+}
 /** Into a game and out again, on the same page, so that whatever the game leaves behind is still there. */
 async function afterGame(tab: Tab, game: Game) {
   await tab.press('.menu-card')
@@ -165,6 +218,16 @@ describe.concurrent.each(SIZES)('on %s', (_, size) => {
         await tab.close()
       }
     })
+  })
+  it.concurrent.each([...GAMES])('the settings of a game of %s, with every question mark', { timeout: 40_000 }, async (game) => {
+    const tab = await chrome.newTab(size)
+    try {
+      await tab.open(`${site.address}#/game/${game}`)
+      await rules(tab, game, size.isPhone)
+      expect(tab.errors).toEqual([])
+    } finally {
+      await tab.close()
+    }
   })
   it.concurrent('the table for a game of Warot alone', { timeout: 30_000 }, async () => {
     const tab = await chrome.newTab(size)

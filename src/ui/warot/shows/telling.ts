@@ -179,7 +179,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     /** Pays for something without knowing what it was: whatever makes the mana come out right. */
     paySecret(seat: number, after: LogEntry) {
       const later = earned(news.slice(news.indexOf(after)), seat)
-      const fits = (cost: Cost) => JSON.stringify(later.reduce(addMana, spend(purses[seat], cost))) === JSON.stringify(to.players[seat].mana)
+      const fits = (cost: Cost) => JSON.stringify(later.reduce((mana, color) => addMana(mana, color, to.settings.mana), spend(purses[seat], cost))) === JSON.stringify(to.players[seat].mana)
       const cost = SECRET_COSTS.find((each) => canPay(purses[seat], each) && fits(each))
       purses = purses.map((mana, i) => (i === seat && cost ? spend(mana, cost) : mana))
       show(withPurses(scene))
@@ -188,7 +188,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     emptyPurses: () => void (purses = purses.map(() => NO_MANA)),
     /** Mana flies to someone's bar from wherever it was earned. */
     gain(seat: number, color: Color, at: Spot | null) {
-      const mana = addMana(purses[seat], color)
+      const mana = addMana(purses[seat], color, to.settings.mana)
       purses = purses.map((held, i) => (i === seat ? mana : held))
       const land = () => {
         show(withPlayer(scene, seat, () => ({ mana })))

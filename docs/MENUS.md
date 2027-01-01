@@ -49,7 +49,7 @@ For this player on this device only. The game's own rules are on the setup scree
 | Sky (Taroker) | Normal, Low, Lowest, None | Normal |
 | Planets (Taroker) | Turning, Still | Turning |
 
-**Private Sounds** (Wyatt, 31 December 2026) is for people who sit next to each other with the sound on. On: whatever only you should know sounds the same as everything like it, or makes no sound at all. It does not touch what the other person can see anyway or gains nothing from. Off: sounds may differ. Code: `secret(a, b)` and `hushFor(ms)` in `feel.js`; look for them to find every place.
+**Private Sounds** (Wyatt, 31 December 2026) is for people who sit next to each other with the sound on. On: whatever only you should know sounds the same as everything like it, or makes no sound at all. It does not touch what the other person can see anyway or gains nothing from. Off: sounds may differ. Code: `secret(a, b)` and `inSecret(show)` in `src/ui/feel/sound.ts` (in the prototype `secret` and `hushFor(ms)` in `feel.js`); look for them to find every place.
 
 | | Off | On |
 |---|---|---|

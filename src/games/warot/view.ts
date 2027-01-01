@@ -9,6 +9,7 @@ import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
 import { findPerk, isDecided, JUDGED, loosePerk, ranksKept, replaced } from './picks'
 import type { WarotAction } from './rules'
+import { settingsOf, type WarotSettings } from './settings'
 import { other, type Cause, type From, type Lane, type Mana, type Offer, type OwnedTarot, type Pending, type Perk, type PerkId, type Player, type Step, type TarotId, type WarotState } from './state'
 import { costOf } from './tasks'
 import { USES, useProblem, type Aim } from './uses'
@@ -120,6 +121,8 @@ export interface WarotView {
   /** For the head to head: how many cards each player had left when this round began, and the rounds each has won. */
   had: number[]
   wins: number[]
+  /** What was chosen before the game. */
+  settings: WarotSettings
   /** What you may do now. */
   actions: WarotAction[]
   log: LogEntry[]
@@ -262,6 +265,7 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     champion,
     had,
     wins,
+    settings: settingsOf(state),
     actions,
     log: (before ? untold(state.log, you) : state.log).flatMap((entry) => logFor(entry, you) ?? []),
   }

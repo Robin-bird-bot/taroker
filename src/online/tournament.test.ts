@@ -148,12 +148,16 @@ describe('a tournament at a table', () => {
 
   it('a round without a person in it goes fast, and one with a person as always', () => {
     const hub = begun(1, 4)
-    const mine = gameOf(hub, 0)
+    const down = (seat: number) => gameOf(hub, 0).players[seat].lanes.filter(Boolean).length
     hub.wait(30_000)
     expect(gameOf(hub, 2).phase).not.toBe('placing')
     expect(viewOf(hub.devices[0]).rows.map(({ doing }) => doing)).toEqual(['fighting', 'fighting', 'ready', 'ready'])
-    // The computer player across from the person waits for them.
-    expect(gameOf(hub, 0)).toEqual(mine)
+    // The computer player across from the person puts its cards down when it likes, and then waits for them.
+    expect(gameOf(hub, 0)).toMatchObject({ phase: 'placing', turns: 0 })
+    expect([down(0), down(1)]).toEqual([0, gameOf(hub, 0).opening[1]])
+    // Their time begins once their device has shown everything, or after eight seconds.
+    hub.wait(9_000)
+    expect([gameOf(hub, 0).phase, down(0)]).toEqual(['playing', gameOf(hub, 0).opening[0]])
   })
 
   it('with three, one of them plays the Reaper, who does everything by himself and is told nothing', () => {

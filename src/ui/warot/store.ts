@@ -5,6 +5,7 @@ import type { WarotState } from '../../games/warot/state'
 import { nameOf, type Person } from '../../engine/people'
 import { clearSave, readSave, writeSave } from '../saves'
 import { personAt, seatComputers } from '../table/people'
+import { chosen } from './setup/chosen'
 
 /** The person at this device, and the bot across the table. */
 export const YOU = 0
@@ -46,12 +47,16 @@ function set(next: Table | null) {
 /** Against the one who sits at the table, or against somebody new. */
 export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[]) {
   seatComputers('warot', opponents)
-  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed), memory: newMemory(seed ^ 0x5eed), order: [], haveMet: false, id: ++games })
+  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, chosen()), memory: newMemory(seed ^ 0x5eed), order: [], haveMet: false, id: ++games })
 }
 /** On from the head to head: to the first Tarots, or to what comes after a round. */
 export function goOn() {
   if (table?.state.phase === 'roundEnd') act({ type: 'nextRound' })
-  else if (table) set({ ...table, haveMet: true })
+  else if (table) {
+    set({ ...table, haveMet: true })
+    // Without Tarots nobody has anything to choose before the first round.
+    act({ type: 'nextRound' })
+  }
 }
 export const leaveGame = () => set(null)
 export function arrangeHand(order: string[]) {

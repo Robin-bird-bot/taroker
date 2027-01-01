@@ -4,9 +4,10 @@ import type { Seat } from '../../engine/turns'
 import { itself, mark, plain, turnBack, type Held } from './cards'
 import { NO_MANA } from './mana'
 import { changedBy } from './numbers'
-import { firstTarots, LOSER_PICKS_FROM, offers, WINNER_PICKS_FROM } from './picks'
+import { firstTarots, offers } from './picks'
+import { settingsOf, startsWithTarot, type WarotSettings } from './settings'
 import {
-  eachInPlay, first, HAND_SIZE, inPlay, LANES, MAX_TAROTS, note, OPENING_CARDS, other, QUIET_TURNS, STEPS, TAROT_IDS, withPlayer,
+  eachInPlay, first, inPlay, LANES, note, OPENING_CARDS, other, QUIET_TURNS, STEPS, TAROT_IDS, withPlayer,
   type Player, type Step, type TarotId, type WarotState,
 } from './state'
 import { TAROTS, type TarotEffect } from './tarots'
@@ -26,7 +27,7 @@ export const cardsLeft = ({ deck, hand, lanes }: Player) => deck.length + hand.l
 export function deal({ before: _, ...state }: WarotState, isPicked = false): WarotState {
   const players = state.players.map((player): Player => {
     // After a draw they agreed on, there are still cards in the hand.
-    const { hand, pile } = drawTo(HAND_SIZE, player.hand, player.deck.map(itself))
+    const { hand, pile } = drawTo(settingsOf(state).hand, player.hand, player.deck.map(itself))
     return {
       ...player, hand, deck: pile, lost: player.lost.map(plain), lanes: Array.from({ length: lanesFor(player) }, () => null),
       mana: NO_MANA, tower: null, used: [], begun: false, rally: null, asksDraw: false, todo: [],
@@ -115,10 +116,11 @@ export function endRound(state: WarotState, winner: Seat | null, draw?: 'asked' 
 
 const asTheyAre = ({ players }: WarotState) => players.map(({ tarots, spare }) => ({ tarots, spare }))
 
-/** Both pick their first Tarot. */
+/** Both pick their first Tarot, if there is one to begin with. */
 export function beforeTheGame(state: WarotState): WarotState {
+  if (!startsWithTarot(settingsOf(state))) return state
   return [0, 1].reduce<WarotState>((now, seat) => {
-    const [options, seed] = firstTarots(now.players[seat], now.seed)
+    const [options, seed] = firstTarots(settingsOf(state), now.players[seat], now.seed)
     return withPlayer({ ...now, seed }, seat, { todo: [{ type: 'pick', options }] })
   }, { ...state, before: asTheyAre(state) })
 }
@@ -130,19 +132,26 @@ export function beforeTheGame(state: WarotState): WarotState {
  * somebody else, so who goes first is asked later, and whoever has no cards left has nothing more to do.
  */
 export function betweenRounds(state: WarotState): WarotState {
+  const { pick, lose, most } = settingsOf(state)
   let next: WarotState = { ...state, phase: 'between', before: asTheyAre(state) }
   for (const seat of [0, 1]) {
     if (cardsLeft(state.players[seat]) === 0) continue
     const hasLost = seat !== state.winner
-    const [options, after] = offers(next, seat, hasLost ? LOSER_PICKS_FROM : WINNER_PICKS_FROM)
+    const [options, after] = offers(next, seat, hasLost ? lose : pick)
     const gifts = hasLost ? state.players[seat].tarots.flatMap(({ id }) => TAROTS[id].lostRound?.(state, seat) ?? []) : []
-    const todo: Step[] = [...gifts, { type: 'arrange', options, attaching: null }]
+    const { spare, tarots } = state.players[seat]
+    // With nothing to take and nothing to decide there is no such step.
+    const hasToArrange = options.length > 0 || spare.length > 0 || tarots.length > most
+    const todo: Step[] = [...gifts, ...(hasToArrange ? [{ type: 'arrange' as const, options: options.length > 0 ? options : null, attaching: null }] : [])]
     if (hasLost && state.winner !== null && !state.inTournament) todo.push({ type: 'first' })
     next = withPlayer(after, seat, { todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
   }
-  if (state.winner !== null || state.inTournament) return next
-  const [first, seed] = randomBelow(2, next.seed)
-  return { ...next, seed, turn: first }
+  if (state.inTournament) return next
+  if (state.winner === null) {
+    const [first, seed] = randomBelow(2, next.seed)
+    next = { ...next, seed, turn: first }
+  }
+  return busyBetween(next).length > 0 ? next : deal(next)
 }
 
 /**
@@ -155,7 +164,7 @@ export function busyBetween(state: WarotState): Seat[] {
 }
 
 /** With this there is nothing left to put anywhere or to delete. */
-export const isSettled = ({ spare, tarots }: Player) => spare.length === 0 && tarots.length <= MAX_TAROTS
+export const isSettled = ({ spare, tarots }: Player, { most }: WarotSettings) => spare.length === 0 && tarots.length <= most
 /** This player has done their first step. Deals the next round once nobody has anything left to do. In a tournament only saying who goes first comes right before a round. */
 export function stepDone(state: WarotState, seat: Seat): WarotState {
   const [done, ...todo] = state.players[seat].todo

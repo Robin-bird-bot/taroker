@@ -3,11 +3,12 @@ import { expect } from 'vitest'
 import { playBotGame } from './bots'
 import { isOpen } from './cards'
 import type { FightEntry, LogEntry } from './log'
-import { MANA_LIMIT, manaHeld } from './mana'
+import { manaHeld } from './mana'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { createGame, legalActions, warot } from './rules'
-import { DECK_SIZE, MAX_TAROTS, PERK_IDS, TAROT_IDS, withPlayer, type WarotState } from './state'
+import { NORMAL } from './settings'
+import { PERK_IDS, TAROT_IDS, withPlayer, type WarotState } from './state'
 import { everyCard } from './testing'
 
 /** Something the other player did that this one is never told about: only mana goes down. */
@@ -85,7 +86,7 @@ export function fullStart(seed: number): WarotState {
   for (const seat of [0, 1]) {
     const [ids, next] = shuffle(TAROT_IDS, state.seed)
     state = { ...state, seed: next }
-    const tarots = ids.slice(0, MAX_TAROTS).map(newTarot)
+    const tarots = ids.slice(0, NORMAL.most).map(newTarot)
     const taken = new Set<string>()
     for (const { id, perks } of tarots) {
       perks.forEach((_, slot) => {
@@ -131,12 +132,12 @@ export function checkGames(from: number, to: number) {
     // Every other game starts with perks everywhere.
     const isFull = i % 2 === 1
     const game = playBotGame(i * 7919, (state) => {
-      for (const { mana } of state.players) if (Math.min(...Object.values(mana)) < 0 || manaHeld(mana) > MANA_LIMIT) throw new Error(`Wrong mana: ${JSON.stringify(mana)}`)
+      for (const { mana } of state.players) if (Math.min(...Object.values(mana)) < 0 || manaHeld(mana) > NORMAL.mana) throw new Error(`Wrong mana: ${JSON.stringify(mana)}`)
       for (const entry of state.log.slice(read)) if (entry.type === 'fight') checkNumbers(entry)
       read = state.log.length
       for (const seat of [0, 1]) {
         const keys = everyCard(state, seat).map(({ key }) => key)
-        if (keys.length !== DECK_SIZE || new Set(keys).size !== DECK_SIZE) throw new Error(`Player ${seat} has ${keys.length} cards`)
+        if (keys.length !== NORMAL.deck || new Set(keys).size !== NORMAL.deck) throw new Error(`Player ${seat} has ${keys.length} cards`)
         // A 2 that was used is only something else while the round goes on.
         const { deck, lost } = state.players[seat]
         if ((state.phase === 'playing' ? [...deck, ...lost] : everyCard(state, seat)).some(({ marks }) => marks?.two)) throw new Error('A 2 did not turn back')

@@ -6,14 +6,11 @@ const PICTURES: Record<Color, string> = { red: 'mana-r', blue: 'mana-b', white: 
 
 export const Orb = ({ color }: { color: Color }) => <img className="px orb" src={art(PICTURES[color])} alt={`${color} mana`} draggable={false} />
 
-/** The most mana a player can have. */
-const MOST = 4
-
-/** A player's mana: four orbs, dark where there is none. */
-export function ManaBar({ mana, name }: { mana: Color[]; name: string }) {
+/** A player's mana: as many orbs as they can hold, dark where there is none. */
+export function ManaBar({ mana, most, name }: { mana: Color[]; most: number; name: string }) {
   return (
     <span role="img" aria-label={`${name}: ${mana.length > 0 ? mana.join(', ') : 'no'} mana`} className="mana-orbs">
-      {Array.from({ length: MOST }, (_, i) => (
+      {Array.from({ length: most }, (_, i) => (
         <img key={i} className="px" src={art(mana[i] ? PICTURES[mana[i]] : 'mana-none')} alt="" draggable={false} />
       ))}
     </span>

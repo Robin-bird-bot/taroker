@@ -1,6 +1,7 @@
 import { randomBelow, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import * as bots from './bots'
+import type { WarotSettings } from './settings'
 import { createTournament, tournament, type TournamentAction, type TournamentState, type TournamentView } from './tournament'
 import type { WarotView } from './view'
 
@@ -40,8 +41,8 @@ export function chooseMove(view: TournamentView, memory: Memory): { action: Tour
 }
 
 /** Plays a whole tournament with a bot in every seat. Used to check that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void): TournamentState {
-  let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed)
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings): TournamentState {
+  let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
   // One more for the Reaper.
   let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
   for (let step = 0; step < 40_000; step++) {

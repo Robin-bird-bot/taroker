@@ -9,8 +9,11 @@ export const CARD_SETS = {
   warot: ['tarots', 'perks', 'playing'],
 } as const
 export type CardSet = (typeof CARD_SETS)[Game][number]
-const SETUP_PAGES = ['players', 'rules', 'tarots', 'rituals', 'sky'] as const
-export type SetupPage = (typeof SETUP_PAGES)[number]
+export const SETUP_PAGES = { taroker: ['players', 'rules', 'tarots', 'rituals', 'sky'], warot: ['rules', 'tarots', 'perks', 'spells', 'auction', 'fields'] } as const
+/** The pages of Taroker's settings, and those of Warot's. */
+export type SetupPage = (typeof SETUP_PAGES)['taroker'][number]
+export type WarotPage = (typeof SETUP_PAGES)['warot'][number]
+export const isPageOf = <Of extends Game>(game: Of, page?: string): page is (typeof SETUP_PAGES)[Of][number] => (SETUP_PAGES[game] as readonly string[]).includes(page ?? '')
 export type Route =
   /** The first screen, with both games. */
   | { screen: 'menu' }
@@ -22,13 +25,14 @@ export type Route =
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
   | { screen: 'settings' | 'shop'; game: Game }
-  /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot. */
-  | { screen: 'play'; game: Game; setup?: SetupPage | 'all' }
+  /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot, whose settings open from there. */
+  | { screen: 'play'; game: 'taroker'; setup?: SetupPage | 'all' }
+  | { screen: 'play'; game: 'warot'; setup?: WarotPage | 'settings' | 'all' }
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
   /** A table with others has an address of its own, `/t/m4kq7wd2xv`, which is what its link and its QR code lead to. `page` is what is open in it. */
   | { screen: 'room'; id: string; page?: RoomPage }
-/** Your name and character, or Taroker's settings. */
-export type RoomPage = 'you' | 'all' | Exclude<SetupPage, 'players'>
+/** Your name and character, or the settings of its game. */
+export type RoomPage = 'you' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
 
 const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 
@@ -37,7 +41,8 @@ export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
   if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop') && isGame(game)) return { screen, game }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
-  if (screen === 'play' && isGame(game)) return set === 'setup' ? { screen, game, setup: (game === 'taroker' && SETUP_PAGES.find((page) => page === card)) || 'all' } : { screen, game }
+  if (screen === 'play' && game === 'taroker') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) ? card : 'all' }) }
+  if (screen === 'play' && game === 'warot') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) || card === 'settings' ? card : 'all' }) }
   if (screen === 'cards' && isGame(game)) return { screen, game, set: CARD_SETS[game].find((each) => each === set) ?? 'tarots', ...(card ? { card } : {}) }
   return { screen: 'menu' }
 }
@@ -50,7 +55,7 @@ export function roomIn(path: string): string | null {
 const roomRoute = (id: string, hash: string): Route => {
   const [screen, page] = hash.replace(/^#?\/?/, '').split('/')
   if (screen === 'you') return { screen: 'room', id, page: 'you' }
-  if (screen === 'settings') return { screen: 'room', id, page: SETUP_PAGES.filter((each) => each !== 'players').find((each) => each === page) ?? 'all' }
+  if (screen === 'settings') return { screen: 'room', id, page: (isPageOf('taroker', page) && page !== 'players') || isPageOf('warot', page) ? page : 'all' }
   return { screen: 'room', id }
 }
 /** The route of a whole address. */

@@ -5,8 +5,13 @@ import tarokerRituals from './taroker-rituals.json'
 import tarokerTarots from './taroker-tarots.json'
 import tarokerThemed from './taroker-themed.json'
 import themes from './themes.json'
+import warotEconomy from './warot-economy.json'
+import warotPacks from './warot-packs.json'
 import warotPerks from './warot-perks.json'
+import warotSpells from './warot-spells.json'
+import warotSpoils from './warot-spoils.json'
 import warotTarots from './warot-tarots.json'
+import warotWarItems from './warot-war-items.json'
 
 export const GAMES = ['taroker', 'warot'] as const
 export type Game = (typeof GAMES)[number]
@@ -123,6 +128,84 @@ export const THEMED_TAROTS: Tarot[] = THEMED_TEXTS.map(({ id, number, name, text
 
 /** The Warot perks that are in the game so far. */
 export const PERKS = warotPerks as PerkText[]
+
+// ---------- Warot's items ----------
+
+export type Stars = 1 | 2 | 3
+/** A tome. */
+export interface SpellText {
+  id: string
+  name: string
+  element: 'basic' | 'fire' | 'ice' | 'electric' | 'nature' | 'magic' | 'wind' | 'holy' | 'chaos'
+  stars: Stars
+  /** How many tomes one lot of it has. */
+  copies: number
+  /** A letter for each mana: r red, b blue, w white, a any. x is as much as you like. */
+  cost: string
+  /** What it can be aimed at, in words. */
+  aim: string
+  text: string
+  art: string
+}
+export const WAROT_SPELLS = warotSpells as SpellText[]
+
+/** Used once, before the cards are placed. */
+export interface WarItemText {
+  id: string
+  name: string
+  kind: 'plan' | 'orb' | 'battlefield' | 'banner'
+  text: string
+  /** What everybody reads while it works. */
+  textOnTable?: string
+  /** What its owner decides about it. */
+  choose?: string
+  /** A Battlefield that is for both, or for the side its owner picks. */
+  side?: string
+  chance?: number
+  rounds?: number
+  minimumBid: number
+  weight: number
+  botValue: number
+}
+export const WAROT_WAR_ITEMS = warotWarItems as WarItemText[]
+
+/** Drawn for a lost round, and played at the auction. */
+export interface SpoilText {
+  id: string
+  name: string
+  when: 'before the bell' | 'in your own turn' | 'both'
+  text: string
+  weight: number
+}
+export const WAROT_SPOILS = warotSpoils as SpoilText[]
+
+export interface PackText {
+  id: string
+  name: string
+  gives: string
+  of: 'card' | 'spell' | 'perk' | 'tarot'
+  /** The least and the most it has. With `see` and `keep` its owner picks some of them. */
+  howMany?: [number, number]
+  see?: [number, number]
+  keep?: [number, number]
+  minimumBid: string
+  weight: number
+  botValueEach: number
+  colors: string[]
+}
+export const WAROT_PACKS = warotPacks as unknown as PackText[]
+
+/** One number that can be chosen before a game of Warot. Without `least` and `most` it is 0 or 1. */
+export interface SettingText {
+  key: string
+  tab: string
+  name: string
+  standard: number
+  least?: number
+  most?: number
+  step?: number
+}
+export const WAROT_ECONOMY = warotEconomy as unknown as Omit<typeof warotEconomy, 'settings'> & { settings: SettingText[] }
 
 export type RitualType = 'potion' | 'tome' | 'relic' | 'bounty' | 'sigil' | 'specialty'
 /** The words and the look of one of Taroker's Rituals. */

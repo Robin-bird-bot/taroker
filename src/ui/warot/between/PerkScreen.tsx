@@ -47,7 +47,7 @@ interface Props {
  */
 export function PerkScreen({ title, player: { tarots, spare }, screen, arranging, onArrange, uses = [], onUse, onClose, onMenu, others }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const { options, attaching, mustDelete, left, news } = arranging ?? { options: null, attaching: null, mustDelete: false, left: null, news: null }
+  const { options, attaching, mustDelete, hasRoom, left, news } = arranging ?? { options: null, attaching: null, mustDelete: false, hasRoom: false, left: null, news: null }
   const things = { tarots, spare, options: options ?? [] }
   const isChoosing = options !== null
   const count = things.options.length
@@ -123,7 +123,7 @@ export function PerkScreen({ title, player: { tarots, spare }, screen, arranging
     setTaking(true)
     sound.pick(4)
     // The rules make you ready by yourself after a Tarot with nothing left to place or to delete.
-    const isLast = !offer.perk && spare.length === 0 && tarots.length < 3
+    const isLast = !offer.perk && spare.length === 0 && hasRoom
     try {
       if (level()) await burnOthers(cards(), option)
       if (level() && isLast) await flyToShelf(cards()[option])

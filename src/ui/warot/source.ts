@@ -13,6 +13,8 @@ export interface WarotSource {
   /** False if it is not allowed, or cannot be done right now. */
   act: (action: WarotAction) => boolean
   arrange: (order: string[]) => void
+  /** What is left of your time to put down your cards, in milliseconds, when it was running before the table was there. */
+  left?: number | null
   /** Whether the game stands still while something covers the table. In a room the others do not wait for that. */
   waits: boolean
   /** On from the end of the game. In a tournament, from the end of every round: the board comes then, and not the head to head. */

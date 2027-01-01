@@ -621,5 +621,16 @@ Rules: `rules/WAROT-ITEMS.md`.
 | Placing cards | 30 seconds, shown only for the last 10 |
 | Balance | Tested once the computer players are good at it. Everything may still change, so nothing is built on today's numbers. Suggestions only; Wyatt decides |
 
+Small things chosen while building it. Easy to change.
+
+| | |
+|---|---|
+| Settings of Warot | `src/data/warot-economy.json` holds every name, limit, step and usual value. The host changes them, everybody else can look. Tables and saved games from before play on as they were |
+| Parts still being built | Switched off for everyone, whatever a table or a save says, and without a window in the settings, until their step is online (`UNFINISHED` in `src/games/warot/settings.ts`) |
+| Time to place cards | Random cards go into the lanes that are still empty. "Time ran out" shows for a moment, as in Taroker. Computer players take their own time meanwhile |
+| Without Tarots | There are no perks to pick either, because nothing could hold them. If nobody has anything to pick, that step is skipped |
+| More mana than usual | The orbs shrink, so that they are never wider than the Tarots beside them |
+| Private Sounds | Also the music cues only you would hear: a rare perk or a Tarot turning up when you choose, your Tarots greeting a card you put down, and the small cheer in Taroker when your cards turn into a better hand |
+
 ## Open
 - Needed before star levels are added: Taroker question 7

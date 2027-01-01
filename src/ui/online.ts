@@ -3,6 +3,7 @@ import type { Game } from '../data'
 import { Connection, type Line, type Sight, type Status } from '../online/connection'
 import { isRoomId, RAISED_EVERY, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
 import { chosen } from './taroker/setup/chosen'
+import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
 import { myPeople, sitDown } from './table/people'
 
@@ -290,7 +291,7 @@ export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
 /** Makes a table. Null if that did not work. */
 export async function makeRoom(game: Game): Promise<string | null> {
   try {
-    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : null }), signal: AbortSignal.timeout(10_000) })
+    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : chosenForWarot() }), signal: AbortSignal.timeout(10_000) })
     const { id } = (await answer.json()) as { id: string }
     if (answer.ok && isRoomId(id)) return id
   } catch {

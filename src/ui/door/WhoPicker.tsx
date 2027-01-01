@@ -8,7 +8,7 @@ import { changePerson, COLORS, useMyPeople } from '../table/people'
 import { Portrait, Sitter } from '../table/Portrait'
 import type { Screen } from '../table/screen'
 import { settings } from '../settings'
-import { Choices } from '../taroker/setup/controls'
+import { Choices } from '../setup/controls'
 
 /** How high the one you are choosing is, in u. */
 const TALL = { computer: 22.43, sideways: 17.25, upright: 22.43 }

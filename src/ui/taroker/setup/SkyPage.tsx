@@ -2,8 +2,8 @@ import { useState, type CSSProperties } from 'react'
 import { movesByRound, oddsIn } from '../../../games/taroker/odds'
 import { TIERS, type SkyLevel, type SkySettings, type SkyWay, type Tier } from '../../../games/taroker/settings'
 import { sound } from '../../feel/sound'
+import { PlainPick, refuse } from '../../setup/controls'
 import { choose, useChosen } from './chosen'
-import { Choices, refuse } from './controls'
 
 const WAYS: [SkyWay, string][] = [['set', 'Set'], ['increasing', 'Increasing'], ['ascending', 'Ascending'], ['mixed', 'Mixed']]
 const LEVELS: [SkyLevel, string][] = [['calm', 'Calm'], ['normal', 'Normal'], ['wild', 'Wild'], ['chaos', 'Chaos']]
@@ -34,8 +34,8 @@ export function SkyPage() {
   const inColor = (tier: Tier) => ({ '--c': KINDS[tier].color }) as CSSProperties
   return (
     <div className="setup-page setup-sky">
-      <Choices label="How the chances move" choices={WAYS} chosen={own ? null : way} onPick={(picked) => pick({ way: picked })} />
-      <Choices label="How wild the sky is" choices={LEVELS} chosen={own ? null : level} onPick={(picked) => pick({ level: picked })} />
+      <PlainPick label="How the chances move" choices={WAYS} chosen={own ? null : way} onPick={(picked) => pick({ way: picked })} />
+      <PlainPick label="How wild the sky is" choices={LEVELS} chosen={own ? null : level} onPick={(picked) => pick({ level: picked })} />
       {!isAdvanced && (
         <div className={`setup-rounds ${movesByRound(sky) ? '' : 'off'}`} role="group" aria-label="Round">
           <span>Round</span>

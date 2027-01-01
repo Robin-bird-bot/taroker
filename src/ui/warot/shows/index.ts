@@ -1,6 +1,6 @@
 import type { PlayingCard } from '../../../engine/cards'
 import { ABILITIES } from '../../../games/warot/abilities'
-import type { LogEntry } from '../../../games/warot/log'
+import { logFor, type LogEntry } from '../../../games/warot/log'
 import type { From, PerkId } from '../../../games/warot/state'
 import { costOf } from '../../../games/warot/tasks'
 import { USES } from '../../../games/warot/uses'
@@ -10,7 +10,7 @@ import { leanIn } from '../../feel/emblem'
 import { burnHand, drawIn, float, kick, mend, popTop, putDown, shake } from '../../feel/moves'
 import { ring } from '../../feel/particles'
 import { begin, dress, frames, level, move, nap, settle, soft } from '../../feel/run'
-import { sound } from '../../feel/sound'
+import { inSecret, secret, sound } from '../../feel/sound'
 import { find, middle, stage } from '../../feel/stage'
 import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
@@ -102,6 +102,18 @@ function payFor(t: Telling, seat: number, lane: From) {
   if (lane === 'hand') t.pay(seat, costOf('ranged'))
 }
 
+/**
+ * Something you did that the other player learns less about than you. While your sounds may not give anything away it is heard
+ * like every perk they only know was used, or not at all if they do not even know that.
+ */
+async function asTold({ to }: Telling, entry: LogEntry, show: () => Promise<void>) {
+  const told = to.watching ? entry : logFor(entry, 1 - to.you)
+  const isHidden = told === null || (told.type === 'perk' && told.perk === null)
+  if (!isHidden) return show()
+  if (told && secret(false, true)) sound.glow()
+  await inSecret(show)
+}
+
 /** Plays out one thing that happened. True if there was something to see. */
 async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
   const { sideOf, to } = t
@@ -131,7 +143,7 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       await goOff(t, entry)
       return true
     case 'perk':
-      await perk(t, entry)
+      await asTold(t, entry, () => perk(t, entry))
       return true
     case 'turnedBack':
       await turnReal(t, entry)
@@ -142,7 +154,7 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       return true
     case 'armed':
       t.show({ ...to, say: '' })
-      await arm(entry.lane)
+      await asTold(t, entry, () => arm(entry.lane))
       return true
     case 'swap':
       t.pay(entry.seat, ABILITIES.necromancer.cost)

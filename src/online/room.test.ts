@@ -5,6 +5,7 @@ import { STANDARD } from '../games/taroker/settings'
 import type { TarokerState } from '../games/taroker/state'
 import type { TarokerView } from '../games/taroker/view'
 import type { WarotState } from '../games/warot/state'
+import { everyCard } from '../games/warot/testing'
 import { Hub, ID, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import { ID_LENGTH, ID_LETTERS, isRoomId, isSamePassword, typedPassword, type FromRoom } from './messages'
 import { FORGOTTEN, isInGame, lettersFrom, LOOKS, PATIENCE } from './room'
@@ -411,6 +412,64 @@ describe('the turn timer', () => {
     expect(stateOf(hub).players[0].played.length + stateOf(hub).players[0].handsLeft).toBeGreaterThan(0)
     expect(host.refusals).toEqual([])
     expect(stateOf(hub).players[0].handsLeft).toBe(2)
+  })
+})
+
+describe('the time to put down the opening cards in Warot', () => {
+  const game = (hub: Hub) => hub.room!.play!.state as WarotState
+  const inLanes = (hub: Hub) => game(hub).players.map(({ lanes }) => lanes.filter(Boolean).length)
+  const begun = (settings: object) => {
+    const hub = new Hub('warot', 4, settings)
+    const devices = [0, 1].map((i) => hub.join(`P${i}`))
+    hub.say(devices[0], { type: 'start' })
+    for (const device of devices) hub.say(device, { type: 'ready', number: device.number })
+    // They only pick their first Tarot.
+    for (const device of devices) hub.say(device, { type: 'action', number: device.number, action: { type: 'pick', option: 0 } })
+    expect(game(hub).phase).toBe('placing')
+    for (const device of devices) hub.say(device, { type: 'shown', number: device.number })
+    return { hub, devices }
+  }
+  it('runs on the server, and then random cards go down for everyone who is late', () => {
+    const { hub, devices } = begun({ ptime: 20 })
+    hub.wait(18_500)
+    expect(inLanes(hub)).toEqual([0, 0])
+    const [card] = game(hub).players[0].hand
+    hub.say(devices[0], { type: 'action', number: devices[0].number, action: { type: 'play', card: card.key, lane: 2 } })
+    expect(inLanes(hub)).toEqual([1, 0])
+    hub.wait(4_000)
+    expect(game(hub).phase).toBe('playing')
+    expect(inLanes(hub)).toEqual([...game(hub).opening])
+    expect(game(hub).players[0].lanes[2]?.key).toBe(card.key)
+  })
+  it('does not run when it is switched off', () => {
+    const { hub } = begun({ ptime: 0 })
+    hub.wait(120_000)
+    expect(inLanes(hub)).toEqual([0, 0])
+  })
+  it('is as usual in a room from before there were settings', () => {
+    const { hub } = begun({})
+    hub.wait(28_500)
+    expect(inLanes(hub)).toEqual([0, 0])
+    hub.wait(4_000)
+    expect(game(hub).phase).toBe('playing')
+  })
+})
+
+describe('the settings of a table of Warot', () => {
+  it('are changed by the host alone, before the game, and it is played with them', () => {
+    const hub = new Hub('warot', 3, { deck: 20 })
+    const [host, guest] = [0, 1].map((i) => hub.join(`P${i}`, {}, warotBrain(i)))
+    expect(guest.room).toMatchObject({ settings: { deck: 20, hand: 7, auc: 0 } })
+    hub.say(guest, { type: 'settings', settings: { deck: 50 } })
+    expect(guest.room).toMatchObject({ settings: { deck: 20 } })
+    hub.say(host, { type: 'settings', settings: { deck: 24, hand: 5, auc: 1, off: { tarots: ['moon'] } } })
+    expect(guest.room).toMatchObject({ settings: { deck: 24, hand: 5, auc: 0, off: { tarots: ['moon'] } } })
+    hub.say(host, { type: 'start' })
+    const state = hub.room!.play!.state as WarotState
+    expect(state.settings).toMatchObject({ deck: 24, hand: 5 })
+    for (const player of state.players) expect(everyCard(state, state.players.indexOf(player))).toHaveLength(24)
+    hub.say(host, { type: 'settings', settings: { deck: 50 } })
+    expect((hub.room!.play!.state as WarotState).settings).toMatchObject({ deck: 24 })
   })
 })
 

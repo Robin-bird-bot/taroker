@@ -143,7 +143,7 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 ## Phase 7: Warot items and economy
 See `docs/phases/phase-7.md`.
 - [x] Two to eight players, victory screen, coin
-- [ ] Settings for Warot, Private Sounds, question marks beside settings
+- [x] Settings for Warot, Private Sounds, question marks beside settings
 - [ ] Gems, the auction, spoils and packs
 - [ ] 27 spells
 - [ ] War items: plans, orbs, ten Battlefields, eight banners

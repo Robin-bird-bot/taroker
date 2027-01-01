@@ -45,10 +45,34 @@ export function nap(ms: number): Promise<void> {
   })
 }
 
-/** Does something a little later, unless everything has been stopped by then. */
+/** Something is being shown that makes no sound: see `inSecret` in sound.ts. */
+let silent = 0
+export const isSilent = () => silent > 0
+/** Runs something without a sound, until it is done or until what it gives back has ended. */
+export async function silently<Out>(act: () => Out | Promise<Out>): Promise<Out> {
+  silent++
+  try {
+    return await act()
+  } finally {
+    silent--
+  }
+}
+
+/** Does something a little later, unless everything has been stopped by then. Whatever belongs to something silent is silent too. */
 export function later(ms: number, act: () => void) {
   const mine = run
-  setTimeout(() => mine === run && act(), skipping ? 0 : lasting(ms))
+  const wasSilent = isSilent()
+  const due = () => {
+    if (mine !== run) return
+    if (!wasSilent) return act()
+    silent++
+    try {
+      act()
+    } finally {
+      silent--
+    }
+  }
+  setTimeout(due, skipping ? 0 : lasting(ms))
 }
 /** Whether the show this was made in is still going. */
 export function alive() {

@@ -7,13 +7,13 @@ import { SMALLEST } from '../table/fanLayout'
 import { screenStyle, type Screen } from '../table/screen'
 import { Veil } from '../table/Veil'
 import { LEAST_SOLID } from '../taroker/layouts/View'
-import { Pick } from '../taroker/setup/controls'
+import { Name, Pick } from '../setup/controls'
 import { Night, PageBox, TINTS } from './Night'
 import './settings.css'
 
 /* How the game looks and sounds, for this player on this device only. The rules of a game are on its setup screen. */
 
-const SHARED = ['music', 'sound', 'effects', 'speed', 'straight', 'fanSize', 'showCardText'] as const
+const SHARED = ['music', 'sound', 'privateSounds', 'effects', 'speed', 'straight', 'fanSize', 'showCardText'] as const
 /** Only Taroker's table has these. */
 const TAROKERS = ['solidHands', 'skyShows', 'planets'] as const
 const shownIn = (game: Game): readonly (keyof All)[] => (game === 'taroker' ? [...SHARED, ...TAROKERS] : SHARED)
@@ -34,7 +34,7 @@ function Slide({ label, value, ends: [least, most] = [0, 100], onSlide }: SlideP
   const full = Math.round(((Math.min(most, Math.max(least, value)) - least) / (most - least)) * 100)
   return (
     <label className="setting-slide">
-      <span>{label}</span>
+      <Name of={label} />
       <input
         type="range"
         min={0}
@@ -77,6 +77,7 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
       <div className="setup-page">
         <Slide label="Music" value={now.music} onSlide={(music) => updateSettings({ music })} />
         <Slide label="Sounds" value={now.sound} onSlide={slide('sound')} />
+        <Pick label="Private Sounds" choices={[[false, 'Off'], [true, 'On']]} chosen={now.privateSounds} onPick={pick('privateSounds')} />
         <Pick label="Effects" choices={[['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']]} chosen={now.effects} onPick={pick('effects')} />
         <Pick label="Speed" choices={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]} chosen={now.speed} onPick={pick('speed')} />
         <Pick label="Your cards" choices={[[false, 'Fan'], [true, 'Row']]} chosen={now.straight} onPick={pick('straight')} />

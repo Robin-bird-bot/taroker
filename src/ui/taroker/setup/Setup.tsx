@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { RITUALS, TAROTS } from '../../../data'
 import { STANDARD, type GameSettings } from '../../../games/taroker/settings'
 import { Card } from '../../cards/Card'
@@ -7,6 +7,7 @@ import { level, move } from '../../feel/run'
 import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { go, goBack, goOn, type RoomPage, type Route, type SetupPage } from '../../router'
+import { Windows } from '../../setup/Windows'
 import { resetComputers, useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
@@ -79,8 +80,7 @@ export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom
             <BackButton onBack={back} />
             <Windows
               list={windows}
-              windows={room ? WINDOWS.filter(({ id }) => id !== 'players' && id !== 'ready') : WINDOWS}
-              shape={screen.shape}
+              windows={(room ? WINDOWS.filter(({ id }) => id !== 'players' && id !== 'ready') : WINDOWS).map((each) => ({ ...each, pictures: <Pictures of={each.id} shape={screen.shape} /> }))}
               onOpen={(id) => {
                 if (id === 'ready') return start()
                 sound.pick(3)
@@ -91,28 +91,6 @@ export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom
         )
       }
     </Night>
-  )
-}
-
-function Windows({ list, windows, shape, onOpen }: { windows: Window[]; list: RefObject<HTMLDivElement | null>; shape: Shape; onOpen: (id: Window['id']) => void }) {
-  // They slide in from both sides, one after another.
-  useLayoutEffect(() => {
-    if (!level()) return
-    ;[...list.current!.children].forEach((each, i) =>
-      move(each, [{ opacity: 0, translate: `${i % 2 ? 4 : -4}vw 0` }, { opacity: 1, translate: '0 0' }], 190, { delay: i * 35, fill: 'backwards', easing: 'steps(6)' }),
-    )
-  }, [])
-  return (
-    <div ref={list} className="setup-windows">
-      {windows.map(({ id, name, color }) => (
-        <button key={id} className={`setup-window ${id}`} style={{ '--c': color } as CSSProperties} onClick={() => onOpen(id)}>
-          <b>{name}</b>
-          <span aria-hidden="true">
-            <Pictures of={id} shape={shape} />
-          </span>
-        </button>
-      ))}
-    </div>
   )
 }
 

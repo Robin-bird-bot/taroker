@@ -114,6 +114,8 @@ export interface TablePlayer {
   /** Perks that are not on a Tarot. */
   spare: PerkInfo[]
   mana: Color[]
+  /** The most mana they can hold. */
+  mostMana: number
 }
 
 export interface Message {
@@ -143,6 +145,8 @@ export interface ArrangeInfo {
   options: OfferInfo[] | null
   attaching: Attaching | null
   mustDelete: boolean
+  /** One more Tarot can be kept. */
+  hasRoom: boolean
   /** How many cards of each rank you still have, Ace to King. Null before the first round, when nobody has lost any. */
   left: number[] | null
   /** What the other player did to you meanwhile. */
@@ -194,6 +198,8 @@ export interface TableData {
   draw: DrawInfo | null
   /** Your cards in play can attack or be used right now. */
   canAttack: boolean
+  /** How long you have to put down your opening cards, and which round that is for. Null when there is no clock. */
+  timer: { seconds: number; turn: string | null } | null
   /** The lane a card from your hand was put on with a finger. It waits there until you confirm. */
   confirm: { side: Side; lane: Lane } | null
 }
@@ -207,6 +213,8 @@ export interface TableActions {
   quickPlace: (id: string) => boolean
   /** Keeps your cards in a new order. Not a move in the game. */
   arrange: (ids: string[]) => void
+  /** The time for your opening cards is over. */
+  timeUp: () => void
   /** A card from your hand is being held over the table, so the lanes it can go in light up. */
   hold: (id: string | null) => void
   /** `focus` is the card in the hand that a finger was last on. */
@@ -242,6 +250,8 @@ export interface TableProps {
   screen: Screen
   /** What the only button says for whoever watches. */
   wayOut?: 'Back' | 'Leave'
+  /** What was left of your time when the table came, in milliseconds, and whether it runs. */
+  clock?: { left: number | null; runs: boolean }
 }
 
 /** What you have done at the table that is not a move yet. */
@@ -410,6 +420,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       tarots: tarots.map(tarotInfo),
       spare: spare.map(perkInfo),
       mana: orbs(mana),
+      mostMana: view.settings.mana,
     }
   }
   const picked = selection.held ?? selection.hand ?? wait?.card
@@ -456,9 +467,12 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     picksCard,
     draw: view.phase === 'playing' && !view.watching ? { isMine: view.players[you].asksDraw, isTheirs: view.players[them].asksDraw } : null,
     canAttack: now.actions.some(({ type }) => type === 'attack'),
+    timer: view.settings.ptime > 0 && !view.watching ? { seconds: view.settings.ptime, turn: isPlacing(view) ? `${view.round}` : null } : null,
     confirm: wait && !busy ? { side: wait.side, lane: wait.lane } : null,
   }
 }
+/** You still have opening cards to put down. */
+const isPlacing = ({ phase, players, you, opening }: WarotScene) => phase === 'placing' && players[you].lanes.filter(Boolean).length < opening[you]
 
 /** The card on top of a discard pile while Justice sends it out, or a card that attacks from the hand. */
 function sentCard(view: WarotScene, shown: Shown[]): TableLane | null {
@@ -481,7 +495,7 @@ const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, it
 function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
   switch (step.type) {
     case 'pick':
-      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, left: null, news: null }
+      return { type: 'arrange', title: 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, left: null, news: null }
     case 'takeBack': {
       const strong = (held: Held) => ('rank' in held.card ? ORDER.indexOf(held.card.rank) : -1)
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
@@ -494,7 +508,8 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
         type: 'arrange' as const,
         title: step.options ? 'Choose one' : 'Tarots and perks',
         options: step.options ? step.options.map(offerInfo) : null,
-        mustDelete: view.players[view.you].tarots.length > MOST_TAROTS,
+        mustDelete: view.players[view.you].tarots.length > view.settings.most,
+        hasRoom: view.players[view.you].tarots.length < view.settings.most,
         left: step.left,
         news: judgement(view),
       }
@@ -513,7 +528,6 @@ function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
       return null
   }
 }
-const MOST_TAROTS = 3
 /** The card that the other player's Judgement took out of your deck just now. */
 function judgement({ log, you, players }: WarotView): string | null {
   const last = log.slice(log.findLastIndex(({ type }) => type === 'roundEnd')).find((entry) => entry.type === 'judged' && entry.seat !== you)

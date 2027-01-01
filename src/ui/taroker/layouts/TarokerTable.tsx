@@ -448,7 +448,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       {looking && !choice && !altar && isThere(looking) && <Look {...looking} screen={screen} onClose={() => setLooking(null)} />}
       {choice && <Choice key={choice.id} choice={choice} screen={screen} ready={!covered && !data.isBusy} onAnswer={actions.answer} comesTo={actions.comesTo} />}
       {isViewing && <ViewWindow shape={shape} onClose={() => setViewing(false)} />}
-      {data.timer && <TurnTimer {...data.timer} runs={!data.isBusy} above={altar ? '.altar-begin' : choice ? '.choice .box' : '.choices'} onOut={actions.timeUp} />}
+      {data.timer && <TurnTimer {...data.timer} runs={!data.isBusy} at={altar ? '.altar-begin' : choice ? '.choice .box' : '.choices'} onOut={actions.timeUp} />}
       {data.ending && (
         <Ending {...data.ending} screen={screen} y={(AREA[shape].top + screen.height - AREA[shape].bottom) / 2} edge={EDGE[shape].top} covered={covered} onDone={actions.next} />
       )}

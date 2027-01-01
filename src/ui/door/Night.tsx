@@ -6,7 +6,7 @@ import { sound } from '../feel/sound'
 import { useSettings } from '../settings'
 import { screenStyle, useScreen, type Screen } from '../table/screen'
 import { behindWindow, useBackdrop } from './Backdrop'
-import '../taroker/setup/setup.css'
+import '../setup/setup.css'
 import './door.css'
 
 /** The colour of a game in its windows. */

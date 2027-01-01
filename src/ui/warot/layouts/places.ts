@@ -86,7 +86,10 @@ export interface Places extends Sizes {
   mana: (side: Side) => Box
 }
 
-export function placesFor({ shape, width: across, height }: Screen, lanes = 3, isWatched = false): Places {
+/** Between two orbs, as in the stylesheet. */
+const ORB_GAP = 0.35
+
+export function placesFor({ shape, width: across, height }: Screen, lanes = 3, isWatched = false, mostMana = 4): Places {
   const size = { ...SIZES[shape], ...(isWatched && WATCHED[shape]) }
   const { top, bottom, above, below, card, between, lift, portrait, back, pile } = size
   const pitch = Math.min(size.pitch, size.across / lanes)
@@ -115,6 +118,12 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
     from.you = { tarots: [left, height - top - tall - 1.4], mana: [orbs, height - under - size.orb.them - 1.4] }
   }
   const at = ([left, top]: number[], width: number): Box => ({ left, top, width })
+  const shelf = (side: Side) => at(from[side].tarots, size.tarot[side][1] * 2 + size.tarot[side][0])
+  // More mana than usual is never wider than the Tarots beside it. On a computer it also stays off the battlefield.
+  const gaps = (mostMana - 1) * ORB_GAP
+  const firstOrb = (side: Side) => Math.max(shelf(side).left, shape === 'computer' ? across - size.side + 1 : 0)
+  const orb = (side: Side) => Math.min(size.orb[side], (shelf(side).left + shelf(side).width - firstOrb(side) - gaps) / mostMana)
+  size.orb = { you: orb('you'), them: orb('them') }
   return {
     ...size,
     pitch,
@@ -124,11 +133,11 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
     struck: (side, lane) => ({ left: center(lane) - width / 2 - edge, top: rows[side] - edge, width: width + 2 * edge, height: width * 1.4 + 2 * edge }),
     extra: (side) => (beside ? { left: center(lanes) - width / 2, top: rows[side], width, height: width * 1.4 } : { left: middleX - width / 2, top: middle - width * 0.7, width, height: width * 1.4 }),
     around: ({ x, y }) => ({ left: x - width / 2, top: y - width * 0.7, width, height: width * 1.4 }),
-    tarots: (side) => at(from[side].tarots, size.tarot[side][1] * 2 + size.tarot[side][0]),
+    tarots: shelf,
     mana: (side) => {
-      const box = at(from[side].mana, size.orb[side] * 4 + 1.05)
-      const shelf = from[side].tarots[0] + size.tarot[side][1] * 2 + size.tarot[side][0]
-      return isWatched ? { ...box, left: shelf - box.width } : box
+      const box = at(from[side].mana, size.orb[side] * mostMana + gaps)
+      const last = shelf(side).left + shelf(side).width - box.width
+      return { ...box, left: isWatched ? last : Math.min(box.left, Math.max(last, firstOrb(side))) }
     },
     column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
     middle,

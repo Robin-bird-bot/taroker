@@ -43,7 +43,7 @@ function Screen() {
     case 'tables':
       return <Tables game={route.game} door={route.door} />
     case 'play':
-      return route.game === 'taroker' ? <TarokerGame setup={route.setup} /> : <WarotGame isSetup={route.setup !== undefined} />
+      return route.game === 'taroker' ? <TarokerGame setup={route.setup} /> : <WarotGame setup={route.setup} />
     case 'cards':
       return <Gallery game={route.game} set={route.set} cardId={route.card} />
     case 'settings':

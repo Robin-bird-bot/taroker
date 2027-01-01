@@ -8,6 +8,14 @@
   box-shadow: 0 0 0 calc(0.2 * var(--u)) #07070f;
   pointer-events: none;
 }
+/* At the lower edge of a table, with a little room on both sides */
+.turn-timer.inside {
+  box-sizing: border-box;
+  padding: 0 var(--u);
+  background-clip: content-box;
+  box-shadow: none;
+}
+.turn-timer.inside b { right: 50%; top: calc(-1.2 * var(--u)); translate: 50% -50%; }
 .turn-timer[hidden] { display: none; }
 .turn-timer i {
   display: block;
