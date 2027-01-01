@@ -309,7 +309,7 @@ const count = (mask: number) => {
 const [NOTHING, JOKERS, JOKERS_2, ONE, , , , PAIRS, FOUR_SUIT, THREE_SUIT, RUN_OPEN, RUN_GAP] = Array.from({ length: 12 }, (_, i) => i)
 /**
  * What the best hand is worth after filling up, for each way: so much, and so much for every point the kept cards are
- * worth, and for every card that is drawn. Measured with a few hundred thousand plain hands: `node tools/taroker/hopes.mjs`.
+ * worth, and for every card that is drawn. Measured with a few hundred thousand plain hands.
  */
 export const HOPES: [number, number, number][] = [
   [-10.11, 0, 5.49], [0.08, 0.77, 5.63], [0.08, 1.55, 4.4], [-11.32, 0.62, 5.76], [-9.6, 1.1, 5.2], [2.44, 1.05, 3.83],

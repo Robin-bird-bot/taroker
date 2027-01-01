@@ -6,8 +6,15 @@ import { rivalsOf } from './judge'
 
 /* How good a score is: the chance to win the round with it, and what that means for the game. */
 
-/** How sure it is about its guess of a rival's score, in points. Nobody knows their Tarots. */
-const BLUR = 9
+/**
+ * Imagined rounds know nothing of Tarots and Rituals still to come. So much more than imagined a round really brings,
+ * and so far off the guess usually is, by hands that are left. Measured in a few hundred rounds of good players.
+ */
+const MORE = { mine: [0, 1, 5, 7], theirs: [0, 6, 13, 20] }
+const OFF = { mine: [1, 10, 16, 22], theirs: [7.5, 14, 21, 27] }
+const by = (list: readonly number[], hands: number) => list[Math.min(hands, list.length - 1)]
+/** How steep the chance is for a guess that is so far off. */
+const STEEP = 1.81
 /** What a hand that lies face down is probably worth. */
 const HIDDEN = 30
 
@@ -25,20 +32,26 @@ export function rivalScores(view: TarokerView, guesses: number, seed: Seed): num
 /** What a score is worth: more is better, unless the Constellation has a target. */
 const rated = (target: number | undefined) => (score: number) => (target === undefined ? score : -Math.abs(score - target) * 2)
 
-/** The chance to win the round with a score, from 0 to 1. `shifts` is what happens to everyone else's score on top of that, by seat. */
-export function roundChance(view: TarokerView, rivals: number[][]): (score: number, shifts?: readonly number[]) => number {
+/**
+ * The chance to win the round with a score, from 0 to 1. `shifts` is what happens to everyone else's score on top of
+ * that, by seat. `left` is how many hands of its own are still to come: with none, its score is sure.
+ */
+export function roundChance(view: TarokerView, rivals: number[][], left = view.players[view.you].handsLeft): (score: number, shifts?: readonly number[]) => number {
   const { target } = constellation(view.constellation)
   const rate = rated(target)
   const seats = rivalsOf(view)
-  const isOver = seats.map((seat) => view.players[seat].handsLeft === 0)
-  const isFirm = view.players[view.you].tarotsInHand === 0
+  const blurs = seats.map((seat) => {
+    const { handsLeft, tarotsInHand } = view.players[seat]
+    const theirs = handsLeft === 0 && tarotsInHand === 0 ? 1 : by(OFF.theirs, handsLeft)
+    return Math.hypot(by(OFF.mine, left), theirs) / STEEP
+  })
+  const ahead = seats.map((seat) => by(MORE.mine, left) - by(MORE.theirs, view.players[seat].handsLeft))
   const known = new Map<number, number>()
   const at = (score: number, shifts?: readonly number[]) => {
-    const mine = rate(score)
     return rivals.reduce((chance, scores, i) => {
-      const blur = isOver[i] ? (isFirm ? 1 : 2.5) : BLUR
+      const mine = rate(score + ahead[i])
       const shift = shifts?.[seats[i]] ?? 0
-      return chance * (scores.reduce((sum, other) => sum + 1 / (1 + Math.exp(-(mine - rate(other + shift)) / blur)), 0) / scores.length)
+      return chance * (scores.reduce((sum, other) => sum + 1 / (1 + Math.exp(-(mine - rate(other + shift)) / blurs[i])), 0) / scores.length)
     }, 1)
   }
   return (score, shifts) => {

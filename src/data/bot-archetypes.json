@@ -6,11 +6,11 @@
    {"id": "hard", "name": "Hard", "says": "Plans all its hands, counts cards and saves its Tarots for when they decide the round.", "skill": {"ahead": 9, "guesses": 40, "remembers": 1, "slips": 0, "rivals": 1, "lean": 0.6, "waits": true, "thrift": 8, "tries": 8, "altar": true}}
   ],
   "archetypes": [
-   {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},
-   {"id": "gambler", "name": "Gambler", "says": "Goes for big hands, whatever the odds.", "traits": {"risk": 0.95, "discard": 0.7, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.4}},
-   {"id": "steady", "name": "Steady", "says": "Takes the points it is sure of.", "traits": {"risk": 0.15, "discard": 0.35, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.7}},
+   {"id": "tactical", "name": "Tactical", "says": "Does whatever gives it the best chance to win the round.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},
+   {"id": "gambler", "name": "Gambler", "says": "Throws cards away to chase flushes and straights.", "traits": {"risk": 0.95, "discard": 0.7, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.4}},
+   {"id": "steady", "name": "Steady", "says": "Plays the pairs it has and saves its Tarots.", "traits": {"risk": 0.3, "discard": 0.4, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.7}},
    {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 1, "ownHand": 0.2, "rituals": 0.5, "protect": 0.4}},
-   {"id": "builder", "name": "Builder", "says": "Cares about its own hands and little else.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0, "ownHand": 1, "rituals": 0.5, "protect": 0.5}}
+   {"id": "builder", "name": "Builder", "says": "Uses everything on its own hands and leaves yours alone.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0, "ownHand": 1, "rituals": 0.5, "protect": 0.5}}
   ]
  },
  "warot": {

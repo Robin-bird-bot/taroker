@@ -68,13 +68,14 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   if (power) return power
   const isLate = me.turns > view.handsPerRound + view.discardsPerRound + PATIENCE
   const { target } = constellation(view.constellation)
-  const chance = mind.rivals > 0 ? roundChance(view, rivalScores(view, 12, seed)) : null
+  const rivals = mind.rivals > 0 ? rivalScores(view, 12, seed) : null
   // How much it enjoys it when others lose points.
   const hits = 1 + bent(mind, 'attackOthers')
-  const good = (points: number, shifts?: readonly number[]) => {
+  const goodWith = (chance: ReturnType<typeof roundChance> | null) => (points: number, shifts?: readonly number[]) => {
     const plain = (target === undefined ? me.score + points : valueOf(view, me.score + points, 0)) * mind.point
     return chance ? mind.rivals * chance(me.score + points, shifts && shifts.map((shift, other) => (other === seat ? shift : shift * hits))) + (1 - mind.rivals) * plain : plain
   }
+  const good = goodWith(rivals && roundChance(view, rivals))
   const price = mind.thrift * mind.point * laterCounts(view)
   // Tarots that can wait are not even looked at before the last turn.
   const now = mind.waits ? { ...view, tarots: tarots.filter((held) => !canWait(view, held)) } : view
@@ -93,7 +94,8 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
   if (!best) return chooseMove(view)
   const isLast = me.handsLeft <= handsPerTurn(me)
   if (best.play && mind.waits && isLast && !isLate) {
-    const everyones = (shifts: readonly number[]) => good(shifts[seat], shifts)
+    const atEnd = goodWith(rivals && roundChance(view, rivals, 0))
+    const everyones = (shifts: readonly number[]) => atEnd(shifts[seat], shifts)
     const ends = lastHands(view, best.play).map((each) => finishWith(view, each, mind, everyones, price))
     const end = ends.reduce((top, each) => (each.value > top.value + 1e-9 ? each : top))
     if (end.first) return { type: 'tarot', seat, ...end.first }
