@@ -114,9 +114,15 @@ export function weigh(view: TarokerView, mind: Mind, seed: Seed, good: (points: 
   const look = (option: (typeof options)[number], some: Pile[]) => {
     const after = outlookAfter(option)
     const points = option.points + (option.play && fond ? fond(option.play.hand) : 0)
-    const kept = afterShedding(after, option.kept.map((i) => older[i]))
+    const left = option.kept.map((i) => older[i])
+    // Two hands in a turn: the second comes out of what this one leaves, before any card is drawn.
+    const isDouble = option.play !== undefined && after.perTurn > 1 && hands > 1
+    const second = isDouble ? Math.max(0, after.looker.best(left)) : 0
+    const used = isDouble ? after.looker.cards() : []
+    const kept = afterShedding(after, isDouble ? left.filter((i) => !used.includes(i)) : left)
+    const handsAfter = !option.play ? hands : hands - (isDouble ? 2 : 1)
     for (const pile of some) {
-      option.totals.push(points + playOut(after, pile, kept, 0, option.play ? hands - 1 : hands, option.play ? discardsLeft : discards - 1))
+      option.totals.push(points + second + playOut(after, pile, kept, 0, handsAfter, option.play ? discardsLeft : discards - 1))
     }
   }
   const risk = bent(mind, 'risk') * 0.5

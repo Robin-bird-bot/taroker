@@ -94,7 +94,11 @@ export const HEXED: Record<(typeof THEMED_TAROTS)['hexed'][number], TarotEffect>
   'hexed-magician': {
     play: 'alone',
     problem: (view) => (view.players[view.you].cardsInHand === 0 ? 'You have no cards to discard.' : needsDeck(view)),
-    use: (state, seat, _, held) => ask(throwOut(state, seat, state.players[seat].hand.map(keyOf), false), { by: seat, held }, 'suits', [...SUITS], [1, 1], { step: 'first' }),
+    use(state, seat, _, held) {
+      const next = throwOut(state, seat, state.players[seat].hand.map(keyOf), false)
+      // Tome of Escape can draw the last cards for those that were thrown away. Then there is nothing to guess.
+      return hasDeck(next, seat) ? ask(next, { by: seat, held }, 'suits', [...SUITS], [1, 1], { step: 'first' }) : next
+    },
     picked(state, { seat, held, step }, picks) {
       const { next, card, isRight } = guess(state, seat, picks[0] as Suit)
       const after = noteTarot(takeIn(next, seat, [card]), seat, 'hexed-magician', 1, { suit: picks[0] as Suit, isRight, own: { cards: [card] } })

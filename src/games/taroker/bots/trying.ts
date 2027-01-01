@@ -5,7 +5,7 @@ import { taroker, type TarokerAction } from '../rules'
 import { tarotOf, type HeldTarot, type TarokerState } from '../state'
 import { fullScore, tableHands, tarotRefusal, type TarokerView } from '../view'
 import { outlook, playOut, type Outlook } from './ahead'
-import { costOfTarot } from './burdens'
+import { costOfTarot, MEASURED } from './burdens'
 import { guess } from './guess'
 import { handsNow, highest, rivalsOf, rulesOf } from './judge'
 import type { Mind } from './levels'
@@ -80,7 +80,7 @@ export function tryAlone(view: TarokerView, mind: Mind, worths: Worths, rivalWor
     return starts[i]
   }
   return list.map(({ held, at }): Tried => {
-    const price = costOfTarot(view, held) * mind.point
+    const price = costOfTarot(view, held, MEASURED) * mind.point
     const before: number[][] = []
     const after: number[][] = []
     const shifts = [...none]

@@ -42,6 +42,13 @@ describe('Hexed Magician', () => {
     // The others hear what was guessed, but not which card came.
     expect(JSON.stringify(taroker.viewFor(state, ASH).log.at(-1))).not.toContain('"rank"')
   })
+  it('asks nothing when Tome of Escape has drawn the last cards', () => {
+    const ready = withPlayer(hold(myTurn(), ME, 'Ac 3c Kp', ['hexed-magician']), ME, () => ({ active: [{ id: 238 }] }))
+    const few = (text: string) => withPlayer(stack(ready, ME, text), ME, ({ draw }) => ({ draw: draw.slice(0, text.split(' ').length) }))
+    const state = useTarot(few('9c 8s'), 'hexed-magician')
+    expect([state.pending, state.turn, named(mine(state).hand), mine(state).draw]).toEqual([null, ME, 'cups-9 swords-8', []])
+    expect(useTarot(few('9c 8s 7w'), 'hexed-magician').pending).toMatchObject({ of: 'suits' })
+  })
   it('needs a card to discard', () => {
     expect(refusal(hold(myTurn(), ME, '', ['hexed-magician']), { type: 'tarot', seat: ME, tarot: 'hexed-magician' })).toMatch(/no cards/)
   })

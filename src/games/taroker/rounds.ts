@@ -138,7 +138,7 @@ function gather(state: TarokerState): TarokerState {
   const draws: TableCard[][] = state.players.map(({ draw }) => draw)
   const { tarotsBack, turnsDeck, turnStarts } = constellation(state.constellation)
   /** Tarots that come back to the hand of whoever played them. */
-  const back = state.players.map((player): HeldTarot[] => (tarotsBack === 'round' ? player.usedTarots : []))
+  const back = state.players.map((player): HeldTarot[] => (tarotsBack === 'round' ? [...player.usedTarots] : []))
   const decks = state.players.map(({ tarotDeck, usedTarots }, seat): HeldTarot[] => [...tarotDeck, ...usedTarots.filter((held) => !back[seat].includes(held))])
   /** Tarots that were put on somebody's hand and are theirs from now on. */
   const taken = state.players.map((): HeldTarot[] => [])

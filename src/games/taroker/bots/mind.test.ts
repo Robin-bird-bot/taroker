@@ -102,6 +102,24 @@ describe('what a good player sees', () => {
     state = withPlayer(withPlayer(state, 1, () => ({ handsLeft: 0, discardsLeft: 0 })), 2, () => ({ handsLeft: 0, discardsLeft: 0 }))
     expect(move(state)).toMatchObject({ type: 'discard' })
   })
+  it('still throws cards away with Relic of Swiftness, since the second hand comes out of what the first one leaves', () => {
+    const SWIFTNESS = 63
+    let [tosses, rounds] = [0, 0]
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const before = start(2, seed)
+      let state = withPlayer(before, 0, ({ handsLeft, discardsLeft }) => ({ active: [{ id: SWIFTNESS }], handsLeft: handsLeft + 1, discardsLeft: discardsLeft + 1 }))
+      rounds++
+      for (let i = 0; i < 300 && state.phase === 'playing' && state.round === before.round; i++) {
+        const [seat] = taroker.waitingFor(state)
+        const view = taroker.viewFor(state, seat)
+        const { action } = think(view, newMemory(seed * 100 + i, { level: 'hard', archetype: 'tactical' }))
+        if (seat === 0 && action.type === 'discard') tosses++
+        state = act(state, action)
+      }
+    }
+    // It has three. Before it understood this, it threw cards away about once in three rounds.
+    expect(tosses / rounds).toBeGreaterThan(1.5)
+  }, 60_000)
   it('uses a Tarot on whoever stands between it and the round', () => {
     // 57 against 59, and Judgement takes 6.
     let state = turn('9c 9p 4s 3w 2c Js 7w', ['judgement'], { handsLeft: 1, discardsLeft: 0, turns: 4 })

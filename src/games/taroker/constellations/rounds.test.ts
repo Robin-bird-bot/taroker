@@ -313,6 +313,14 @@ describe('Tarots', () => {
     expect(mine(next).tarots).toEqual(expect.arrayContaining(['fool', 'star']))
     sound(next)
   })
+  it('Crux: the round that is over stays as it was, so that it can be played on from there again', () => {
+    const done = play(begin('crux-rising', 'Kp Kc', 2, ['fool', 'star']), 'Kp Kc', ['star'])
+    const over: TarokerState = { ...done, phase: 'roundEnd', winners: [ME], todo: [], pending: null }
+    const before = JSON.stringify(over)
+    const first = act(over, { type: 'nextRound' })
+    expect(JSON.stringify(over)).toBe(before)
+    expect(act(over, { type: 'nextRound' })).toEqual(first)
+  })
   it('Crux Ascended: they come back at the start of your next turn, but no Fools', () => {
     const state = act(begin('crux-ascended', 'Kp Kc', 2, ['fool', 'star']), { type: 'tarot', seat: ME, tarot: 'fool' })
     const done = back(play(state, 'Kp Kc', ['star']))
