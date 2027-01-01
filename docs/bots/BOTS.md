@@ -68,6 +68,7 @@ At the same difficulty every archetype is worth playing. Wins of a hundred again
 | Defensive | 49.4 | Builder | 47.6 |
 | Mystic | 48.1 | | |
 
+- At tables of four all six of Warot win 23 to 26 of 100 (±4, 25 is average). In Taroker Tactical and Builder win 28, Gambler 21
 - The goal was: Tactical ahead by 2 to 5 points, and nobody more than 5 below the average. The second half holds. **The first does not:** nobody is provably better than the others. Everybody on Hard thinks the same way, and an archetype only decides between moves that are about equally good
 
 ## Random
