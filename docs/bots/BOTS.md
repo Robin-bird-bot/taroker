@@ -1,41 +1,48 @@
 # Computer players
 
-Decided with Wyatt, 31 December 2026. Both games. How to play Warot well: `WAROT-GUIDE.md`. What it looks like: `design/table-prototype.html`, code `design/feel/computer-players.js`. In the prototype they still play as before, whatever is chosen; **how they think is made in the real game.**
+Decided with Wyatt on 31 December 2026, and brought in line with what training found on 1 January 2027. Both games. How to play Warot well: `WAROT-GUIDE.md`. What was measured: `WHAT-TRAINING-FOUND.md` for Warot, `taroker-training.md` for Taroker.
 
-Two things are chosen for each of them: **difficulty,** how well they think, and **archetype,** what they like to do. Neither ever gives them anything in the game: no extra cards, no better luck, no look at hidden things. They get exactly what `viewFor` gives a person in their seat, and a test proves it.
+Two things are chosen for each of them: **difficulty,** how well they think, and **archetype,** what they like to do. Neither ever gives them anything in the game: no extra cards, no better luck, no look at hidden things. They get exactly what `viewFor` gives a person in their seat, and tests prove it: everything hidden is changed, and they still make the same move.
+
+Names, question mark texts and traits are in `src/data/bot-archetypes.json`. How well each level thinks is in `mind.ts` in the `bots/` folder of each game.
 
 ## Difficulty
+Three levels. A fourth, above Hard, was tried in Warot and is not there: thinking longer than Hard does wins no more games (`WHAT-TRAINING-FOUND.md`).
+
+### Warot
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| **Memory** | Forgets a card it has seen after a few turns | Remembers, but may mix up lanes after cards changed places | Everything it has ever seen, and what must be left because of it |
-| **Looks ahead** | Its own move | Its move and your likely answer | To the end of the round, and what the round costs for the whole game |
-| **Guesses hidden cards** | Takes the average | By what is left in the deck | By what is left and by how you played: why did you put it there, why did you not attack? |
-| **Deceives** | Hardly ever | Keeps its best cards hidden, a bluff now and then | Changes its patterns, baits, bluffs, and notices habits of yours **in this game** |
-| **Tied to its archetype** | Tunnel vision: does its thing even when it is wrong | Leans that way | Always looks for the best move. Between good ones it takes the one it likes |
-| **Mistakes** | The second or third best move quite often, never an absurd one | Sometimes | Only what it cannot know |
+| **Memory** | Forgets a card it has seen after a few turns, and all of them when cards change places | Remembers most, but mixes up lanes after cards changed places | Everything, also that a card is still somewhere among the ones that changed places |
+| **Looks ahead** | Its own move | Its move and your likely answer, for its two best moves | The same for its four best moves |
+| **Guesses hidden cards** | Thinks of two ways it could be, so it is often far off | Of four | Of ten, and the likelier ones more often: by what is left and by how you played |
+| **Deceives** | Lays its first cards in the same lanes every time. You can learn where its strong one is | Changes its lanes | The same, and does not always do the obvious, like laying an Ace right after it saw a King |
+| **Notices** | Nothing | Nothing | Habits of yours **in this game:** where you put your strong cards, for example. Nothing is stored |
+| **Knows what things are worth** | Hardly. Buys and picks by liking | About a third | What thousands of games have shown |
+| **Tied to its archetype** | A lot, also when it is wrong | Leans that way | A little: between moves that are about equally good |
+| **Mistakes** | Every third move may be its second or third best. Never one that is much worse | One move in seven | None on purpose |
 
-Easy should feel like a beginner, not like a broken machine: it may fall for things, but it does not throw away a King for nothing.
+### Taroker
+TAROKER_LEVELS
 
 ## Archetypes
-**Found by training, not invented.** A few to start from:
+Found by training. An archetype is a list of numbers, **traits,** each from 0 to 1, with 0.5 for somebody who does not care: how readily it attacks, draws, holds back strong cards, saves mana, bluffs, protects, takes odds, spends gems, and what it likes to collect. It also decides what they pick and bid on. The numbers are apart from the code, **so that the campaigns can give any character its own** later. For now a character has nothing to do with how it plays.
 
-| Warot | |
-|---|---|
-| **Tactical** | Mixes everything and looks for the best move, now and later. **Meant to be the strongest** (Wyatt), by a little |
-| **Offensive** | Ends rounds fast, builds cards that beat everything |
-| **Defensive** | Keeps its own losses low and lets others attack into losing fights |
+### Warot
+| | How it plays | What you notice |
+|---|---|---|
+| **Tactical** | Patient: keeps strong cards hidden, protects them, lays few cards and strikes when it pays. The strongest by a little | Attacks in two of three turns, with a weaker card first. Its strongest card comes late |
+| **Offensive** | Attacks whenever it can and hardly ever waits | Attacks in three of four turns, hardly ever draws, short rounds |
+| **Defensive** | Builds a full field and lets you run into it | Waits nearly every other turn, lays twice as many new cards as the others and three times as many as Offensive. Long rounds |
+| **Sly** | New. Shows its strong cards as late as possible, puts empty pouches on the table | You see less of its cards than of anybody's. An empty pouch more often than others |
+| **Thrifty** | New. Gives up bad rounds early and would rather have cards than anything else | Few new cards in a round, fewest losses next to what it takes |
+| **Mystic** | New. Collects spells and uses more of them than anybody | A third more spells than the others, and the least mana left over |
 
-| Taroker | |
-|---|---|
-| **Tactical** | As above |
-| **Gambler** | Discards for big hands, whatever the odds |
-| **Steady** | Takes points it is sure of |
-| **Hostile** | Uses Tarots and Rituals against whoever leads |
-| **Builder** | Its own hands, Rituals and bonuses; leaves others alone |
+Tried and dropped: **Warlord,** who collected War items. It played like the others and was the weakest in the end.
 
-- An archetype is a list of numbers, **traits,** each from 0 to 1: how readily it attacks, draws, holds back strong cards, saves mana, bluffs, protects, takes odds, goes after the leader, spends gems, and what it likes to collect. Names and numbers are in `src/data/bot-archetypes.json`, apart from the code, **so that the campaigns can give any character its own** later. For now a character has nothing to do with how it plays
-- It also decides what they pick and bid on: Tarots, perks, spells, War items, packs that fit together and fit it
-- At the same difficulty every archetype has to be worth playing: Tactical ahead by 2 to 5 points of win rate against the average of the others, none of the others more than 5 points below the average **[assumed]**. Warot and Taroker each
+### Taroker
+TAROKER_TYPES
+
+- At the same difficulty every archetype is worth playing. The goal was: Tactical ahead by 2 to 5 points of win rate, and nobody more than 5 points below the average
 
 ## Random
 For both choices. What came out stays hidden and is shown **when the game ends,** with the result: "Moon: Hard Defensive". Finding out is part of the game. Chosen ones are shown there too.
