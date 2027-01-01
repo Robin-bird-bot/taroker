@@ -24,6 +24,8 @@ export interface Mind {
   bends: number
   /** How much its archetype decides about what it collects and bids on, from 0 to 1. */
   leans: number
+  /** How well it knows what Tarots, perks, spells, War items and cards are really worth: only what anybody would guess, or what thousands of games have shown. */
+  knows: number
   /** How far off it can be about what something is worth, in parts of it. */
   taste: number
   /** How much it reads into how the other one plays: nothing, or everything that usually goes with it. */
@@ -34,9 +36,9 @@ export interface Mind {
 }
 
 export const MINDS: Record<string, Mind> = {
-  easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 0, slips: 0, slack: 0 },
-  normal: { care: 6, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 0, slips: 0, slack: 0 },
-  hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, taste: 0.15, reads: 1, slips: 0, slack: 0 },
+  easy: { care: 2, recall: 0.6, mixed: 'gone', isCreature: true, notices: false, closer: 0, ahead: 0, trust: 0, bends: 0, leans: 1, knows: 0.1, taste: 0.5, reads: 0, slips: 0.35, slack: 0.03 },
+  normal: { care: 4, recall: 0.85, mixed: 'confused', isCreature: false, notices: false, closer: 2, ahead: 0, trust: 0.5, bends: 0, leans: 1, knows: 0.5, taste: 0.3, reads: 0, slips: 0.1, slack: 0.015 },
+  hard: { care: 10, recall: 1, mixed: 'among', isCreature: false, notices: true, closer: 4, ahead: 0, trust: 0.5, bends: 0, leans: 1, knows: 1, taste: 0.05, reads: 1, slips: 0, slack: 0 },
 }
 
 export const mindOf = ({ brain }: { brain?: { level: string } }): Mind => MINDS[brain?.level ?? 'normal'] ?? MINDS.normal

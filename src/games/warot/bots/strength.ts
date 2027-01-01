@@ -23,13 +23,14 @@ const USUAL: Record<Exclude<Kind, 'card'>, (id: string) => number> = {
   spell: (id) => spellByStars[String(spellText(id).stars) as keyof typeof spellByStars] ?? spellByStars[1],
   item: (id) => itemText(id).botValue,
 }
-/** What owning it is worth, in gems. */
-export function valueOf(kind: Exclude<Kind, 'card'>, id: string): number {
+/** What owning it is worth, in gems. `knows`: from 0, only what anybody would guess, to 1, everything that was measured. */
+export function valueOf(kind: Exclude<Kind, 'card'>, id: string, knows = 1): number {
   const points = WORTH[`${kind} ${id}`]
-  return points === undefined ? USUAL[kind](id) : Math.max(LEAST, points * PER_POINT)
+  const usual = USUAL[kind](id)
+  return points === undefined ? usual : (1 - knows) * usual + knows * Math.max(LEAST, points * PER_POINT)
 }
 /** What one more card is worth to somebody who has so many, in gems, and how much more or less it is for a card of some rank. */
-export const cardWorth = (mine: number) => (measured.cards[0] > 0 ? (measured.cards[0] * Math.log(1 + 1 / Math.max(1, mine)) + measured.cards[1]) * PER_POINT : card)
+export const cardWorth = (mine: number, knows = 1) => (measured.cards[0] > 0 ? (1 - knows) * card + knows * (measured.cards[0] * Math.log(1 + 1 / Math.max(1, mine)) + measured.cards[1]) * PER_POINT : card)
 export const rankWorth = (rank: string) => (WORTH[`card ${rank}`] ?? 0) * PER_POINT
 /** How much more likely somebody is to win the game by using it once, from 0 to 1. */
 export const itemStrength = (id: string): number => Math.max(0, valueOf('item', id) / PER_POINT / 100)

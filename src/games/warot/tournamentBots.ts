@@ -1,5 +1,5 @@
 import type { Brain } from '../../engine/brains'
-import { randomBelow, type Seed } from '../../engine/random'
+import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import * as bots from './bots'
 import type { WarotSettings } from './settings'
@@ -36,8 +36,8 @@ export function chooseMove(view: TournamentView, memory: Memory, mind?: bots.Min
   const { you: seat, stage, options, hall, log } = view
   const mine = ownRound(view)
   if (stage === 'tarot' && options) {
-    const [option, seed] = randomBelow(options.length, memory.seed)
-    return { action: { type: 'pick', seat, option }, memory: { ...memory, seed } }
+    const tarots = options.flatMap((offer) => ('tarot' in offer ? [offer.tarot] : []))
+    return { action: { type: 'pick', seat, option: bots.firstTarot(tarots, memory.duel, mind) }, memory }
   }
   if (stage === 'meeting') return { action: { type: 'meet', seat }, memory }
   if (hall) {

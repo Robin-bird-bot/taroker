@@ -123,13 +123,13 @@ const valuesOf = (auction: SeenAuction, needs: Needs, seed: Seed, much: number) 
   new Map(auction.lots.map((lot) => [lot.key, wareValue(needs, lot.ware) * taste(lot.key, seed, much) + denied(auction, lot, needs)]))
 
 /** What it is worth that somebody else does not get it: as much as it is to them, shared by everybody who plays against them. */
-function denied(auction: SeenAuction, lot: SeenLot, { view, traits }: Needs): number {
+function denied(auction: SeenAuction, lot: SeenLot, { view, traits, knows }: Needs): number {
   const { players, you } = view
   const left = players.map(({ cardsInDeck, cardsInHand }) => cardsInDeck + cardsInHand)
   const wants = auction.bidders.flatMap(({ out }, seat) => (seat !== you && left[seat] > 0 && (!out || lot.bids.some(({ by }) => by === seat)) ? [seat] : []))
   if (wants.length === 0) return 0
   const bidding = wants.filter((seat) => lot.bids.some(({ by }) => by === seat))
-  const usual = wareValue({ view, traits: {}, cards: 1, left: null }, lot.ware)
+  const usual = wareValue({ ...needsOf(view, {}, knows), left: null }, lot.ware)
   // Whoever is ahead counts more.
   const average = left.reduce((sum, count) => sum + count, 0) / left.length
   const ahead = bidding.length > 0 ? Math.max(...bidding.map((seat) => left[seat])) / average : 0.5
@@ -180,7 +180,7 @@ export function auctionMove(view: WarotView, memory: Memory, mind: Mind): { acti
   const { you: seat, actions } = view
   const auction = view.auction!
   const traits = softened(traitsOf(memory), mind.leans)
-  const needs = needsOf(view, traits)
+  const needs = needsOf(view, traits, mind.knows)
   // The same for the whole auction, and different for everybody.
   const mood = view.round * 7919 + seat * 104729 + view.settings.deck
   let { seed } = memory
@@ -229,7 +229,7 @@ export function auctionMove(view: WarotView, memory: Memory, mind: Mind): { acti
 
 /** Which things out of a pack to keep. */
 export function packMove(view: WarotView, memory: Memory, mind: Mind): { action: WarotAction; memory: Memory } {
-  const needs = needsOf(view, softened(traitsOf(memory), mind.leans))
+  const needs = needsOf(view, softened(traitsOf(memory), mind.leans), mind.knows)
   const options = (view.step?.type === 'pack' && view.step.options) || []
   const values = options.map((one) => packedValue(needs, one))
   const worth = (action: WarotAction) => (action.type === 'unpack' ? action.keep.reduce((sum, at) => sum + values[at], 0) : -1)

@@ -17,6 +17,7 @@ import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
 import { worthAfter, worthAnswered } from './rollout'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
+import { valueOf } from './strength'
 import { charm, softened, traitsOf } from './style'
 import { keptValue, needsOf, packedValue } from './value'
 
@@ -272,7 +273,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
   /** Numbers that another perk has already. Perks for Queens work together on The Lovers. */
   const clashes = ({ ranks }: Perk, on: TarotId) =>
     ranks.filter((rank) => me.tarots.some(({ id, perks }) => !(rank === 'Q' && id === 'lovers' && on === 'lovers') && perks.some((perk) => perk?.ranks.includes(rank)))).length
-  const needs = needsOf(view, softened(traitsOf(memory), mind.leans))
+  const needs = needsOf(view, softened(traitsOf(memory), mind.leans), mind.knows)
   const scoreOffer = (offer: Offer) => packedValue(needs, offer) / 100
 
   /** The cards it can take now. */
@@ -349,7 +350,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
         return action.perk === 'new' ? 0.05 : 0
       case 'deleteTarot': {
         if (me.tarots.length <= view.settings.most) return -5
-        return 0.5 - keptValue(me.tarots.find(({ id }) => id === action.tarot)!) / 1000
+        return 0.5 - keptValue(me.tarots.find(({ id }) => id === action.tarot)!, mind.knows) / 1000
       }
       case 'deletePerk':
         return -5
@@ -371,7 +372,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
   if (view.arming) return chosenItems(view, memory, Math.ceil(care / 2))
   if (view.phase === 'placing') return openingCard(view, memory, Math.ceil(care / 1.5), mind.isCreature)
   let { seed } = memory
-  const guess = options.length > 0 ? 0.3 : 0.08
+  const guess = options.length > 0 ? 2 * mind.taste : 0.08
   let best = { action: actions[0], score: -Infinity }
   for (const action of actions) {
     let luck: number
@@ -380,6 +381,12 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
     if (total > best.score) best = { action, score: total }
   }
   return { action: best.action, memory: { ...memory, seed } }
+}
+
+/** Which of these Tarots it would rather have, before there is a game to look at: its place in the list. */
+export function firstTarot(tarots: TarotId[], memory: Memory, mind: Mind = mindOf(memory)): number {
+  const worths = tarots.map((id, i) => valueOf('tarot', id, mind.knows) * (1 + mind.taste * (2 * random(memory.seed + 101 * i)[0] - 1)))
+  return worths.indexOf(Math.max(...worths))
 }
 
 /** How much better a position has to get for something to be worth using up. So nothing is ever used without an effect. */
