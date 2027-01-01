@@ -676,5 +676,34 @@ Details: `bots/BOTS.md`.
 | Sanguine | Only takes. Once in each played hand, then docile |
 | Order | First phase 7 with computer players good enough to test, then this, then the balance test again with all Tarots and perks |
 
+### Phase 7b: small things chosen while building
+Easy to change. Say so if you want one of them different.
+
+| | |
+|---|---|
+| Sanguine's thirst | A card only remembers that it still has to bite while it is in the hand that was played |
+| Levels and archetypes | Names, question mark texts and traits are in `src/data/bot-archetypes.json`, one list for each game |
+| End of a tournament on a phone held upright | With more than four others there is only room for the archetype under each sword |
+| Tables from before | Go on with plain computer players (Normal, Tactical) and show nothing at the end |
+| Somebody who lost the connection | Their stand-in plays Normal and Tactical and does not talk. Neither does the Reaper, who plays Hard and Tactical |
+| Ice around your own card | You can break it yourself. The rule was there, but the table never offered it |
+| A beginner's habit | Easy always lays its strongest first card in the same lane. Which one is different in every game |
+| After a shuffle | Easy forgets the cards, Normal thinks it still knows where they are and is often wrong, Hard knows that it is one of these |
+| What Hard notices about you | Counts for this game only and is never stored |
+| Losing cheaply | A computer player gives up a round it is losing, to keep its cards for the next ones |
+| War items of the other one | Computer players imagine that none are played, because nobody can know |
+| Taste | Each computer player thinks a little differently about every lot. Easy is off by a lot, Hard hardly |
+| What things are worth | Computer players go by `src/data/warot-measured.json`: what every Tarot, perk, spell and War item was really worth in thousands of games. Nothing in the game itself reads it, and it is made anew with one command after every change of a number |
+| Thrown away for nothing | Also Easy never attacks a card it knows with one that is sure to lose, as long as anything else is about as good |
+| Bad move: what is kept | The whole position, what the computer player knew, its move, the five it thought best, and your words. Names become "Player 1" and so on. The last six moves can be picked |
+| Bad move: where | In a free store at Cloudflare, for 120 days, at most 60 an hour. Only somebody logged in to your Cloudflare account can read it. In a game at home the report waits on the device until there is a connection |
+| Bad move at a table with friends | Only the server knows what the computer player was thinking. A device is told that there was a move, never what was behind it |
+| Reactions | One for each thing that happens, decided from what somebody who only watches would see, and the same for everybody at the table. Hard ones sometimes act scared or smug with nothing behind it |
+| Lines for being scared | Were missing and are added. "Slow and steady." said out loud which archetype it is, so it is "Slow and sure." now |
+| A big hand in Taroker | 90 points or more, for reactions |
+| Thinking time | 0.9 to 3.1 seconds. Easy and Normal: longer the closer their two best moves are. Hard: by chance, and one time in five the opposite of the truth |
+| A computer player that fails | Forgets the round and makes a quick move. If that fails too, it makes any move that is allowed. A game never waits for it |
+| Where they think | On a device in the background, so that nothing stutters |
+
 ## Open
 - Needed before star levels are added: Taroker question 7

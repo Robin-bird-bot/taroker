@@ -153,9 +153,9 @@ See `docs/phases/phase-7.md`.
 
 ## Phase 7b: computer players that think
 See `docs/phases/phase-7b.md`.
-- [ ] Sanguine only takes, and bites once in each played hand
-- [ ] Difficulty and archetype for each computer player, with Random that is revealed at the end
-- [ ] "Bad move" for testing
+- [x] Sanguine only takes, and bites once in each played hand
+- [x] Difficulty and archetype for each computer player, with Random that is revealed at the end
+- [x] "Bad move" for testing
 - [ ] Warot: memory, guesses, planning, deception, by Wyatt's guide
 - [ ] Taroker: better odds and planning
 - [ ] Training, archetypes, reactions

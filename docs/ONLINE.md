@@ -53,6 +53,14 @@ So: let a room sleep whenever nobody is acting (WebSocket hibernation), never po
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
 
+## Reporting a bad move of a computer player
+Only for testing. Nobody else ever sees the button.
+1. Open `https://taroker.taroker.workers.dev/?test` once on the device. From then on a small red flag is beside Log. `?test=off` takes it away again
+2. Click the flag during a game, pick the move, write what was wrong with it, Send. Without a connection the report waits on the device
+3. Claude Code fetches new ones with `npm run badmoves`. They land in `docs/bots/bad-moves/`, and the tests play each of these positions again
+
+The reports are in a free key-value store at Cloudflare named `BAD_MOVES`. Wrangler made it by itself when the first version that needs it was put online. They stay for 120 days, at most 60 are taken in an hour, and nobody can read them from outside. They hold the position and the words, never a name.
+
 ## Without Cloudflare: this computer as the server
 For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run wifi` builds the game, prints an address such as `http://192.168.1.20:8787`, and serves the app and the rooms from this computer.
 - Everyone opens that address, also on this computer, so that the QR code and Copy Link lead to the right place
