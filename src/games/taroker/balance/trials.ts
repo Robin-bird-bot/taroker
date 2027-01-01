@@ -42,6 +42,9 @@ export function position(luck: number, seats: number): TarokerState {
   return withPlayer(state, 0, () => ({ burdens: [], owed: [] }))
 }
 
+/** The same position, but whoever wins the next round wins the game. Nobody has a reason to save a Tarot for later. */
+export const deciding = (state: TarokerState): TarokerState => ({ ...state, players: state.players.map((player) => ({ ...player, wins: state.settings.wins - 1 })) })
+
 export interface Came {
   /** Whether seat 0 won the round, or what part of it, and how far it was ahead of the best of the others. */
   won: number
@@ -81,7 +84,7 @@ export function playWith(before: TarokerState, luck: number, item: Item | null, 
     state = ready
   }
   if (what === 'ritual') {
-    const ready = offer(state, which === 'none' ? null : (Number(which) as RitualId), players[0])
+    const ready = offer(state, which === 'none' ? IDLE : (Number(which) as RitualId), players[0])
     if (!ready) return null
     state = ready
   }
@@ -114,17 +117,20 @@ function lay(before: TarokerState, seat: Seat, id: RitualId): TarokerState | nul
   if (altarRefusal(view, id, partner) || (partners && partner === undefined) || !stillHeld(view).includes(id)) return null
   return must(state, { type: 'place', seat, ritual: id, ...(partner !== undefined && { partner }) })
 }
-/** Seat 0 fills its altar as it likes, but one place is for this Ritual, or for none. */
-function offer(before: TarokerState, id: RitualId | null, player: Player): TarokerState | null {
-  if (before.phase !== 'rituals') return null
-  const laid = id === null ? before : lay(before, 0, id)
+/**
+ * Relic of Fortune does nothing until the round is over. It lies there in place of none, so that the player has just as
+ * many places and choices with a Ritual as without one. An empty place would not do: it could not change old Sigils then.
+ */
+const IDLE: RitualId = 66
+/** Seat 0 fills its altar as it likes, but one place is for this Ritual. */
+function offer(before: TarokerState, id: RitualId, player: Player): TarokerState | null {
+  const laid = lay(before, 0, id)
   if (!laid) return null
   let state = laid
   const players = state.players.map(() => player)
   for (let steps = 0; steps < 20; steps++) {
     const view = taroker.viewFor(state, 0)
     if (!view.players[0].isChoosing) return state
-    if (id === null && freePlaces(view) <= 1) return must(state, { type: 'begin', seat: 0 })
     const { waitingFor } = taroker
     if (waitingFor(state)[0] !== 0) return state
     state = step(state, players)

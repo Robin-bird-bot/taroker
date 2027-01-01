@@ -3,14 +3,14 @@ import type { ConstellationId } from '../constellations'
 import { THROWS } from '../bots/mind'
 import { addStats, playSet, type Stats } from './match'
 import type { Who } from './play'
-import { ARCHETYPES, playUnder, playWith, position, type Came, type Item, type Under } from './trials'
+import { ARCHETYPES, deciding, playUnder, playWith, position, type Came, type Item, type Under } from './trials'
 
 /** One of several that play at the same time. It is told what to play, and sends back what it counted. */
 export type Job = { id: number } & (
   /** Whole games between these, with the same cards once for every way to seat them. */
   | { who: Who[]; from: number; to: number }
   /** One position, with and without each of these. */
-  | { luck: number; seats: number; items: Item[]; against?: Item }
+  | { luck: number; seats: number; items: Item[]; against?: Item; isLast?: boolean }
   /** One position under each of these Constellations. */
   | { luck: number; seats: number; skies: ConstellationId[] }
 )
@@ -21,7 +21,8 @@ function work(job: Job) {
     for (let luck = job.from; luck < job.to; luck++) for (const [name, stats] of Object.entries(playSet(job.who, luck * 7919 + 13))) all[name] = addStats(all[name], stats)
     return { all }
   }
-  const before = position(job.luck, job.seats)
+  const there = position(job.luck, job.seats)
+  const before = 'items' in job && job.isLast ? deciding(there) : there
   const archetype = ARCHETYPES[Math.floor(job.luck / 3) % ARCHETYPES.length]
   if ('items' in job) {
     const base = playWith(before, job.luck, null, job.against)
