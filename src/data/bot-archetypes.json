@@ -20,9 +20,12 @@
    {"id": "hard", "name": "Hard", "says": "Remembers everything, plans the whole round and bluffs."}
   ],
   "archetypes": [
-   {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"attack": 0.5, "draw": 0.5, "holdBack": 0.5, "saveMana": 0.5, "bluff": 0.5, "protect": 0.5, "risk": 0.5, "goForLeader": 0.5, "spendGems": 0.5}},
-   {"id": "offensive", "name": "Offensive", "says": "Hits hard and builds cards nothing can stop.", "traits": {"attack": 0.85, "draw": 0.45, "holdBack": 0.3, "saveMana": 0.25, "bluff": 0.45, "protect": 0.25, "risk": 0.65, "goForLeader": 0.5, "spendGems": 0.6}},
-   {"id": "defensive", "name": "Defensive", "says": "Protects its cards and lets you run into them.", "traits": {"attack": 0.25, "draw": 0.35, "holdBack": 0.7, "saveMana": 0.6, "bluff": 0.45, "protect": 0.85, "risk": 0.25, "goForLeader": 0.4, "spendGems": 0.45}}
+   {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"draw": 0.2, "build": 0.35, "cards": 0.75, "spendGems": 0.4, "protect": 0.5}},
+   {"id": "offensive", "name": "Offensive", "says": "Hits hard and often, and hardly ever waits.", "traits": {"attack": 0.85, "hunt": 0.8, "draw": 0.35, "saveMana": 0.35, "holdBack": 0.4, "swords": 0.65, "items": 0.65}},
+   {"id": "defensive", "name": "Defensive", "says": "Protects its cards and lets you run into them.", "traits": {"attack": 0.25, "protect": 0.8, "build": 0.6, "holdBack": 0.65, "draw": 0.3, "cups": 0.7, "cards": 0.65}},
+   {"id": "sly", "name": "Sly", "says": "Keeps its best cards hidden and bluffs with empty pouches.", "traits": {"holdBack": 0.95, "bluff": 0.95, "risk": 0.85, "wands": 0.7, "draw": 0.4}},
+   {"id": "thrifty", "name": "Thrifty", "says": "Gives up bad rounds early and saves its cards and gems.", "traits": {"cards": 1, "draw": 0.05, "build": 0.25, "spendGems": 0.35, "protect": 0.55}},
+   {"id": "mystic", "name": "Mystic", "says": "Collects spells and uses them all the time.", "traits": {"spells": 0.9, "saveMana": 0.35, "wands": 0.6, "draw": 0.35, "risk": 0.6}}
   ]
  }
 }
