@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { WarotAction } from '../../games/warot/rules'
 import type { TarotId } from '../../games/warot/state'
 import { sound } from '../feel/sound'
+import { askFor, openTome, type Casting } from './casting'
 import { thumb } from '../table/thumb'
 import type { WarotSource } from './source'
 import {
-  aimAction, chooseAction, handAction, nextLane, NOTHING, tableData, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
+  aimAction, asking, chooseAction, fitsSpell, handAction, keyInLane, nextLane, NOTHING, tableData, total, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
 } from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
@@ -27,7 +28,11 @@ export function useTable(
   const isHeld = (key: string | null) => key === null || view.hand.some((held) => held.key === key)
   const { selection: last } = chosen
   const isWaiting = last.wait === null || (isHeld(last.wait.card) && handAction(view, last.wait.card, last.wait.side, last.wait.lane) !== undefined)
-  const selection = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) && isWaiting ? last : NOTHING
+  const isFine = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) && isWaiting
+  // A tome can be read at any time. It stays open until it is put back, or gone.
+  const tome = last.tome && view.slots.some((slot) => slot?.key === last.tome!.tome) ? last.tome : null
+  const isReading = tome !== null && !tome.isOn && !tome.isHeld
+  const selection = isFine && tome === last.tome ? last : isReading ? { ...NOTHING, tome } : NOTHING
   useLayoutEffect(() => void (newest.current = selection), [selection])
   const pickOnly = (change: Partial<Selection>) => {
     const isPicked = Object.values(change).some((value) => value !== null)
@@ -60,6 +65,63 @@ export function useTable(
     move(action)
   }
 
+  // ---------- Spells ----------
+
+  const ask = busy ? null : asking(view, selection)
+  const casting = selection.tome
+  /** Something more is known about the spell. Once nothing is left to ask it is used. */
+  const goOn = (next: Casting) => {
+    const slot = view.slots.find((one) => one?.key === next.tome)
+    const now = slot ? askFor(slot, next) : null
+    if (!now || busy) return void setSelection(NOTHING)
+    if (now.what === 'nothing') {
+      sound.ready(2)
+      return void move({ type: 'cast', seat: you, tome: next.tome, ...now.cast })
+    }
+    sound.pick(4)
+    setSelection({ ...NOTHING, tome: { ...next, at: now.at, isOn: true, isHeld: false } })
+  }
+  const closeTome = () => {
+    sound.drop()
+    setSelection(NOTHING)
+  }
+  const pickForSpell = (card: string) => {
+    if (!casting || !ask || !('cards' in ask) || !ask.cards.includes(card)) return sound.drop()
+    if (ask.what === 'card') {
+      sound.ready(2)
+      return void move({ type: 'cast', seat: you, tome: casting.tome, at: ask.at, cards: [card] })
+    }
+    const cards = casting.cards.includes(card) ? casting.cards.filter((one) => one !== card) : [...casting.cards, card]
+    sound.pick(cards.length)
+    setSelection({ ...NOTHING, tome: { ...casting, cards } })
+  }
+  /** What a click on a lane does while a spell is being used. False if that has nothing to do with it. */
+  const tapForSpell = (side: Side, lane: number): boolean => {
+    if (!casting) return false
+    const seat = side === 'you' ? you : 1 - you
+    if (!ask || !fitsSpell(view, ask, seat, lane)) {
+      // Anywhere else puts it back. Half way through that takes the Back button.
+      if (casting.isOn) sound.drop()
+      else closeTome()
+      return true
+    }
+    if (ask.what === 'many') pickForSpell(keyInLane(view, lane)!)
+    else goOn({ ...casting, at: [...ask.at, { seat, lane }], isOn: true })
+    return true
+  }
+  const answerSpell = (id: string) => {
+    if (id === 'back') closeTome()
+    else if (!casting || !ask) return
+    else if (id === 'cast' && casting.cards.length > 0) {
+      sound.ready(2)
+      move({ type: 'cast', seat: you, tome: casting.tome, at: ask.at, cards: casting.cards })
+    } else if (ask.what === 'mana') {
+      const mana = ask.amounts.find((amount) => id === `mana-${total(amount)}`)
+      sound.ready(2)
+      if (mana) move({ type: 'cast', seat: you, tome: casting.tome, at: ask.at, mana })
+    }
+  }
+
   return {
     data: tableData(view, selection, order, busy),
     actions: {
@@ -69,6 +131,7 @@ export function useTable(
       pick: (id) => {
         if (busy) return
         if (answers) return answer(answers(view, { card: id }))
+        if (ask && 'cards' in ask) return pickForSpell(id)
         // Put back with a finger, a card is still in focus.
         if (view.phase !== 'placing') return pickOnly(selection.hand !== id ? { hand: id } : thumb() ? { held: id } : {})
         const lane = nextLane(view, selection)
@@ -79,13 +142,15 @@ export function useTable(
         return lane >= 0 && place(id, 'you', lane)
       },
       hold: (id) => {
-        const { held, next, wait } = newest.current
-        if (id !== held) setSelection({ ...NOTHING, held: id, next, wait })
+        const { held, next, wait, tome: inUse } = newest.current
+        // A spell that asks for cards is not put back because a finger looks at one.
+        if (id !== held && !(inUse && (inUse.isOn || id === null))) setSelection({ ...NOTHING, held: id, next, wait })
       },
       lift: (lane) => pickOnly({ lane }),
       tapLane: (side: Side, lane: Spot, focus = null) => {
         if (busy || typeof lane !== 'number') return
         if (answers) return answer(answers(view, { side, lane }))
+        if (tapForSpell(side, lane)) return
         const { wait } = selection
         if (wait?.side === side && wait.lane === lane) return pickOnly({})
         const card = selection.hand ?? focus ?? wait?.card
@@ -109,7 +174,15 @@ export function useTable(
         sound.pick(asksDraw ? 1 : 3)
         move({ type: 'askDraw', seat: you, on: !asksDraw })
       },
+      openTome: (key, isHeld) => {
+        const isUsable = !busy && (view.slots.find((slot) => slot?.key === key)?.casts.length ?? 0) > 0
+        sound.pick(isUsable ? 4 : 1)
+        setSelection({ ...NOTHING, tome: openTome(key, isHeld && isUsable) })
+      },
+      closeTome: () => casting && closeTome(),
+      cast: () => casting && goOn({ ...casting, isOn: true }),
       answer: (id) => {
+        if (casting) return answerSpell(id)
         sound.pick(1)
         if (id === 'seen') move({ type: 'seen', seat: you })
         else if (id === 'cancel') move({ type: 'cancel', seat: you })

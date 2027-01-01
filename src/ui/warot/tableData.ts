@@ -14,6 +14,9 @@ import type { Person } from '../../engine/people'
 import { awayAt, colorOf, personAt, type Guest } from '../table/people'
 import type { EndingInfo } from '../table/Ending'
 import type { Screen } from '../table/screen'
+import { spellText } from '../../games/warot/goods'
+import { powerOf } from '../../games/warot/spells'
+import { askFor, type Ask, type Casting } from './casting'
 import { changeInfo, offerInfo, perkInfo, perkName, tarotInfo, tarotName, type ChangeInfo, type OfferInfo, type PerkInfo, type TarotInfo } from './info'
 import { lookText, PLAIN, type CardLook } from './pieces/looks'
 import { newest } from './logData'
@@ -76,6 +79,8 @@ export interface TableLane {
   /** Being shown right now, before it turns back over. */
   isUp: boolean
   isPicked: boolean
+  /** Chosen for a spell. */
+  isChosen: boolean
   /** Can be clicked for what is picked: a card to hit, or a lane to put a card in. */
   isTarget: boolean
   /** While opening cards are placed: the lane the next one goes to. */
@@ -113,6 +118,9 @@ export interface TablePlayer {
   tarots: TarotInfo[]
   /** Perks that are not on a Tarot. */
   spare: PerkInfo[]
+  /** Places for spells, and how many lie there. */
+  slots: number
+  spells: number
   mana: Color[]
   /** The most mana they can hold. */
   mostMana: number
@@ -121,7 +129,7 @@ export interface TablePlayer {
 export interface Message {
   text: string
   /** Buttons that answer something the game is waiting for. */
-  answers: { id: string; label: string; isDanger?: boolean }[]
+  answers: { id: string; label: string; isDanger?: boolean; isOff?: boolean; amount?: { mana: number; damage: number } }[]
   /** Time to look at cards: a bar that runs down in this many milliseconds, and then gives the first answer. */
   timer: number | null
   /** You pick who goes first: you, or the other player. */
@@ -171,6 +179,26 @@ export interface DrawInfo {
   isTheirs: boolean
 }
 
+/** One of your spells for this round. */
+export interface TableTome {
+  key: string
+  /** Which spell it is. */
+  id: string
+  name: string
+  text: string
+  /** How often it can still be used. Null unless that can be twice. */
+  charges: number | null
+  canUse: boolean
+  isOpen: boolean
+}
+/** The one that lies open beside the table. */
+export interface OpenTome extends TableTome {
+  /** Its element, which has a colour. */
+  element: string
+  /** What the button says that uses it without a target. */
+  button: string | null
+}
+
 export interface TableData {
   /** You only look on: there is no hand, and nothing here can be used. */
   isWatching: boolean
@@ -181,6 +209,10 @@ export interface TableData {
   extraSpot: { x: number; y: number } | null
   players: Record<Side, TablePlayer>
   hand: HandCard[]
+  tomes: TableTome[]
+  openTome: OpenTome | null
+  /** Cards on the table can be picked for the spell as well as those in the hand. */
+  picksInLanes: boolean
   /** Your Tarots that have a Use button. */
   uses: UseInfo[]
   message: Message
@@ -228,6 +260,11 @@ export interface TableActions {
   confirm: () => void
   attack: (lane: Lane, target: Lane) => void
   use: (ability: string) => void
+  /** Opens a tome, or holds it over the table. */
+  openTome: (key: string, isHeld?: boolean) => void
+  closeTome: () => void
+  /** Uses the open tome without a target. */
+  cast: () => void
   /** Uses one of your Tarots. */
   useTarot: (id: string) => void
   draw: () => void
@@ -268,8 +305,9 @@ export interface Selection {
   next: Lane | null
   /** A card from your hand that a finger put on a lane, until you confirm it. */
   wait: { card: string; side: Side; lane: Lane } | null
+  tome: Casting | null
 }
-export const NOTHING: Selection = { hand: null, lane: null, held: null, next: null, wait: null }
+export const NOTHING: Selection = { hand: null, lane: null, held: null, next: null, wait: null, tome: null }
 
 /** Time to look at the cards a Joker shows. This is reading time, so no setting changes it. */
 export const LOOK_TIME = 6000
@@ -314,8 +352,24 @@ export function nextLane(view: WarotView, selection: Selection): Lane | null {
   return first < 0 ? null : first
 }
 
+/** What the tome that is being used asks for. Null if there is none, or it cannot be used. */
+export function asking(view: WarotView, { tome: casting }: Selection): Ask | null {
+  const tome = casting && view.slots.find((slot) => slot?.key === casting.tome)
+  return tome ? askFor(tome, casting) : null
+}
+/** Whether a click on this lane answers what the spell asks. */
+export function fitsSpell(view: WarotView, ask: Ask, seat: number, lane: Lane): boolean {
+  if (ask.what === 'open' || ask.what === 'target') return ask.targets.some((target) => target.seat === seat && target.lane === lane)
+  return ask.what === 'many' && seat === view.you && ask.cards.includes(keyInLane(view, lane) ?? '')
+}
+/** Your card in this lane, as spells know it. */
+export const keyInLane = (view: WarotView, lane: Lane) => view.laneKeys[lane] ?? null
+
 /** Whether a lane can be clicked for what is picked. */
-function isTarget(view: WarotView, { hand, held, wait, lane: from }: Selection, side: Side, lane: Lane): boolean {
+function isTarget(view: WarotView, selection: Selection, side: Side, lane: Lane): boolean {
+  const { hand, held, wait, lane: from } = selection
+  const ask = asking(view, selection)
+  if (ask) return fitsSpell(view, ask, side === 'you' ? view.you : 1 - view.you, lane)
   if (view.pending?.type === 'aim') return !!aimAction(view, { side, lane })
   if (view.pending?.type === 'choice') return !!chooseAction(view, { side, lane })
   if (wait?.side === side && wait.lane === lane) return false
@@ -332,7 +386,7 @@ function faceUp(player: Pick<SeenPlayer, 'tarots' | 'asleep'>, card: PlayingCard
   const item = asItem(card)
   const perks = silent ? [] : perksOf(awakeIn(player), { card })
   const isChanged = numbers !== null && (numbers.attack !== numbers.start || numbers.defense !== numbers.start)
-  const look: CardLook = { ...PLAIN, film: perks.length > 0 ? perkInfo(perks[0]).suit : null, stats: isChanged ? numbers : null, ...more }
+  const look: CardLook = { ...PLAIN, film: perks.length > 0 ? perkInfo(perks[0]).suit : null, stats: isChanged ? numbers : null, ...more, wounds: 0 }
   const why = (numbers?.changes ?? []).map(changeInfo)
   // A perk that does not change the numbers right now is still worth reading about.
   for (const other of [...perks, shieldFrom]) {
@@ -343,10 +397,10 @@ function faceUp(player: Pick<SeenPlayer, 'tarots' | 'asleep'>, card: PlayingCard
 }
 const faceDown = (seat: number, look: Partial<CardLook> = {}): TableCard => {
   const full = { ...PLAIN, ...look }
-  return { item: backOf(seat), name: [look.isHidden ? 'Hidden card' : 'Face-down card', look.shield && lookText(full)].filter(Boolean).join(', '), look: full, why: [] }
+  return { item: backOf(seat), name: [look.isHidden ? 'Hidden card' : 'Face-down card', lookText({ ...full, isHidden: false })].filter(Boolean).join(', '), look: full, why: [] }
 }
-const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed }: SeenCard, isYours: boolean) => ({
-  isGlowing: glowing, shield, isHidden: hidden, isArmed: armed, isTaunting: taunting, isBomb: bomb, isLamb: lamb,
+const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed, frozen, raging, wounds }: SeenCard, isYours: boolean) => ({
+  wounds, isFrozen: frozen > 0, isRaging: raging, isGlowing: glowing, shield, isHidden: hidden, isArmed: armed, isTaunting: taunting, isBomb: bomb, isLamb: lamb,
   // A Glowing card says so itself.
   isSeen: isYours && open && !glowing,
 })
@@ -355,10 +409,12 @@ const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed }
 function inLane(seat: number, player: SeenPlayer, held: SeenCard | null, up: Shown | undefined, shield: number | undefined, isYours: boolean): TableCard | null {
   const marks: Partial<CardLook> = held ? { ...seenLook(held, isYours), ...(shield !== undefined && { shield }) } : {}
   if (up?.card) return faceUp(player, up.card, up.numbers ?? held?.numbers ?? null, { ...marks, ...(up.hidden && { isHidden: true }) }, held ?? {})
-  if (up) return faceDown(seat, { shield: marks.shield ?? 0, isHidden: up.hidden ?? false })
+  if (up) return faceDown(seat, { ...onBack(marks), isHidden: up.hidden ?? false })
   if (!held) return null
-  return held.card ? faceUp(player, held.card, held.numbers, marks, held) : faceDown(seat, { shield: marks.shield ?? 0 })
+  return held.card ? faceUp(player, held.card, held.numbers, marks, held) : faceDown(seat, onBack(marks))
 }
+/** What everybody sees on a card that lies face down. */
+const onBack = ({ shield = 0, wounds = 0, isFrozen = false, isRaging = false }: Partial<CardLook>) => ({ shield, wounds, isFrozen, isRaging })
 
 /** `busy` is true while something is being shown and nothing can be done yet. */
 export function tableData(view: WarotScene, selection: Selection, order: string[], busy: boolean): TableData {
@@ -371,13 +427,15 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
   const next = nextLane(now, selection)
   const asked = asksYou(view)
   /** You have to pick a card in your hand, for a perk or for the Devil. */
-  const picksCard = !busy && (asked?.on === 'hand' || (pending?.type === 'aim' && pending.seat === you && pending.tarot === 'devil'))
+  const ask = busy ? null : asking(view, selection)
+  const picksCard = !busy && (asked?.on === 'hand' || ask?.what === 'card' || ask?.what === 'many' || (pending?.type === 'aim' && pending.seat === you && pending.tarot === 'devil'))
 
   const whoseIs = (seat: number, own: string) => (seat === mine ? own : ownerOf(view.players[seat].name))
   const { wait } = selection
   /** The card on its way into a lane, unless its perk is only used there. */
   const waiting = wait && wait.side === 'you' && view.players[you].lanes[wait.lane] === null ? view.hand.find(({ key }) => key === wait.card) : undefined
-  const yours = (held: HeldCard) => faceUp(view.players[you], held.card, held.numbers, seenLook(held, true), held)
+  const yours = (held: HeldCard) => faceUp(view.players[you], held.card, held.numbers, { ...seenLook(held, true), isWinded: held.winded > 0 }, held)
+  const forSpell = ask && 'cards' in ask ? ask.cards : null
   const lanes = ([['them', them], ['you', you]] as const).flatMap(([side, seat]) => {
     const player = view.players[seat]
     return player.lanes.map((held, lane): TableLane => {
@@ -395,6 +453,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
         isUp: !!up,
         isPicked: isChosen || (isAbout && held !== null),
         isTarget: isTarget(now, selection, side, lane),
+        isChosen: ask !== null && (ask.at.some((target) => target.seat === seat && target.lane === lane) || (side === 'you' && selection.tome!.cards.includes(keyInLane(view, lane) ?? ''))),
         waits: isWaiting ? wait.card : null,
         isNext: (side === 'you' && next === lane && wait === null) || (isAbout && held === null && asked.on === 'hand'),
         isStruck: player.tower === lane,
@@ -425,6 +484,8 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
       tarots: tarots.map(tarotInfo),
       spare: spare.map(perkInfo),
       mana: orbs(mana),
+      slots: slotsOf(view, seat),
+      spells: view.players[seat].spells,
       mostMana: view.settings.mana,
     }
   }
@@ -449,12 +510,13 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
           item: card.item,
           name: card.name,
           card,
-          picked: picked === held.key && selection.held === null,
-          isMuted: picksCard && !(aimAction(view, { card: held.key }) ?? chooseAction(view, { card: held.key })),
+          picked: (picked === held.key && selection.held === null) || (selection.tome?.cards.includes(held.key) ?? false),
+          isMuted: picksCard && !(forSpell ? forSpell.includes(held.key) : (aimAction(view, { card: held.key }) ?? chooseAction(view, { card: held.key }))),
           canPlace: now.actions.some((action) => (action.type === 'play' || action.type === 'useHand') && action.card === held.key),
         }
       }),
     ),
+    ...tomes(view, selection, ask),
     uses: view.uses.map(({ id, cost, reason }) => ({
       id,
       name: tarotName(id),
@@ -471,11 +533,31 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     canDraw: now.actions.some(({ type }) => type === 'draw'),
     picksCard,
     draw: view.phase === 'playing' && !view.watching ? { isMine: view.players[you].asksDraw, isTheirs: view.players[them].asksDraw } : null,
-    canAttack: now.actions.some(({ type }) => type === 'attack'),
+    canAttack: ask === null && now.actions.some(({ type }) => type === 'attack'),
     timer: view.settings.ptime > 0 && !view.watching ? { seconds: view.settings.ptime, turn: isPlacing(view) ? `${view.round}` : null } : null,
     confirm: wait && !busy ? { side: wait.side, lane: wait.lane } : null,
   }
 }
+/** How many places for spells somebody has: one more with the Hierophant. */
+function slotsOf({ settings, players }: WarotView, seat: number): number {
+  const { tarots, asleep, spells } = players[seat]
+  return settings.spell ? Math.max(spells, settings.slots + (awakeIn({ tarots, asleep }).tarots.some(({ id }) => id === 'hierophant') ? 1 : 0)) : 0
+}
+function tomes(view: WarotView, { tome: casting }: Selection, ask: Ask | null): Pick<TableData, 'tomes' | 'openTome' | 'picksInLanes'> {
+  const all = view.slots.filter((slot) => slot !== null)
+  const isTwice = view.players[view.you].tarots.some(({ id }) => id === 'hierophant') || all.some(({ charges }) => charges > 1)
+  const list = all.map(({ key, id, charges, casts }): TableTome => ({
+    key, id, name: spellText(id).name, text: spellText(id).text, charges: isTwice ? charges : null, canUse: casts.length > 0, isOpen: casting?.tome === key,
+  }))
+  const open = casting && !casting.isHeld && !casting.isOn ? list.find(({ key }) => key === casting.tome) : undefined
+  const isFree = ask?.what === 'open' && ask.isFree
+  return {
+    tomes: list,
+    openTome: open ? { ...open, canUse: open.canUse && ask !== null, element: spellText(open.id).element, button: isFree ? (ask.targets.length > 0 ? 'Random' : 'Cast') : null } : null,
+    picksInLanes: ask?.what === 'many' && view.laneKeys.some((key) => key !== null && ask.cards.includes(key)),
+  }
+}
+
 /** You still have opening cards to put down. */
 const isPlacing = ({ phase, players, you, opening }: WarotScene) => phase === 'placing' && players[you].lanes.filter(Boolean).length < opening[you]
 
@@ -492,7 +574,7 @@ function sentCard(view: WarotScene, shown: Shown[]): TableLane | null {
   const [side, whose] = seat === you ? (['you', 'your'] as const) : (['them', 'their'] as const)
   const lane = sent?.lane === 'hand' ? 'hand' : 'lost'
   const place = lane === 'hand' ? `The card from ${whose} hand` : `The card ${side === 'you' ? '' : 'their '}Justice sends`
-  return { side, lane, place, card, isUp: true, isPicked: false, isTarget: false, isNext: false, waits: null, isStruck: false, uses: [] }
+  return { side, lane, place, card, isUp: true, isPicked: false, isChosen: false, isTarget: false, isNext: false, waits: null, isStruck: false, uses: [] }
 }
 
 const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, item: asItem(card), name: cardName(asItem(card)) }))
@@ -600,15 +682,43 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
   if (phase === 'placing') return say(`Round ${view.round}`)
   if (phase === 'roundEnd' || phase === 'gameOver') return say('')
   if (turn !== you) return say(`${rival} is thinking`)
+  const spell = castMessage(view, selection)
+  if (spell) return say(spell.text, spell)
   const blocked = selection.lane !== null && view.abilities[selection.lane].find(({ reason }) => reason)?.reason
   if (blocked) return say(blocked)
   const picked = view.hand.find(({ key }) => key === selection.hand)
   if (picked && players[you].lanes.every(Boolean) && !canUse(view, picked)) return say(picked.use?.reason ?? 'Your lanes are full')
+  if (view.forced.length > 0) return say('An enraged card has to attack')
   if (players[1 - you].asksDraw && !players[you].asksDraw) return say(`${rival} asks for a draw`)
   // Nobody has cards left to draw or play.
   const left = QUIET_TURNS - view.quiet
   return say(view.quiet >= QUIET_TURNS / 2 ? `Your turn. A draw in ${left} ${left === 1 ? 'turn' : 'turns'}` : 'Your turn')
 }
+/** What a spell still wants to know. Nothing while it lies open and can be used: then its targets show that. */
+function castMessage(view: WarotScene, selection: Selection): Pick<Message, 'text' | 'answers'> | null {
+  const { tome: casting } = selection
+  const tome = casting && view.slots.find((slot) => slot?.key === casting.tome)
+  if (!tome) return null
+  const ask = askFor(tome, casting)
+  const spell = spellText(tome.id)
+  const back = { id: 'back', label: 'Back' }
+  if (tome.reason || !ask) return { text: (tome.reason ?? '').replace(/\.$/, ''), answers: [] }
+  switch (ask.what) {
+    case 'open':
+    case 'nothing':
+      return { text: '', answers: [] }
+    case 'many': {
+      const { length } = casting.cards
+      return { text: length > 0 ? `${spell.name} ${length}` : spell.name, answers: [{ id: 'cast', label: 'Cast', isOff: length === 0 }, back] }
+    }
+    case 'mana':
+      return { text: '', answers: [...ask.amounts.map((mana) => ({ id: `mana-${total(mana)}`, label: `${total(mana)}`, amount: { mana: total(mana), damage: powerOf(spell, mana) } })), back] }
+    default:
+      return { text: spell.name, answers: [back] }
+  }
+}
+export const total = ({ red, blue, white }: Record<Color, number>) => red + blue + white
+
 /** What stands in the middle of a round that you only watch. */
 function watched(view: WarotScene): string {
   const { pending, phase, players, turn } = view

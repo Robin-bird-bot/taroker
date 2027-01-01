@@ -455,6 +455,14 @@
   padding: 0 calc(1.6 * var(--f)) calc(0.8 * var(--q));
   font-size: calc(1.9 * var(--f));
 }
+/* How much mana a spell takes is a button for each: on a narrow screen they go in rows */
+:is(.sideways, .upright) .say.amounts {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(96 * var(--u));
+}
+.upright .say.amounts { max-width: 94vw; }
 /* How long is left to look */
 .time {
   width: calc(26 * var(--f));
@@ -563,3 +571,13 @@ button.wpile::after {
 .who-first button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--own) 46%, #12060a); translate: 0 calc(-0.6 * var(--u)); }
 .who-first button .portrait { --size: inherit; width: var(--size); height: var(--size); }
 .sideways .who-first button { --size: calc(11 * var(--u)); }
+
+/* ---------- Room for spells beside the table ---------- */
+.upright.with-spells:not(.watched) .rival-name {
+  left: 50%;
+  top: calc(0.8 * var(--u));
+  width: max-content;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.wt.upright.with-spells .draw-button { bottom: calc(8.9 * var(--u)); height: calc(4.6 * var(--u)); }

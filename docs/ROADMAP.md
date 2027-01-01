@@ -145,7 +145,7 @@ See `docs/phases/phase-7.md`.
 - [x] Two to eight players, victory screen, coin
 - [x] Settings for Warot, Private Sounds, question marks beside settings
 - [x] Gems, the auction, spoils and packs
-- [ ] 27 spells
+- [x] 27 spells
 - [ ] War items: plans, orbs, ten Battlefields, eight banners
 - [ ] Computer players that use all of it
 - [ ] Balance test: win rate of every spell and item, with suggestions for Wyatt. The same tool for Taroker later

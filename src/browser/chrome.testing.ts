@@ -32,11 +32,14 @@ export async function serveBuilt() {
   }
 }
 
+/** Otherwise Chrome 159 and later draws nothing in a tab that it believes to be covered by another one. */
+const ALWAYS_DRAW = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
+
 export async function openChrome() {
   const path = PLACES.find((place) => place && existsSync(place))
   if (!path) throw new Error('This test needs Google Chrome. Install it, or put the path to it in the variable CHROME.')
   const profile = mkdtempSync(join(tmpdir(), 'taroker-chrome-'))
-  const chrome = spawn(path, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const chrome = spawn(path, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', ...ALWAYS_DRAW, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
   // Also when a test is cut short.
   process.once('exit', () => chrome.kill())
   const line = await new Promise<string>((found, failed) => {
@@ -151,6 +154,19 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
       const { x, y } = await spot(selector)
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    },
+    /** Drags one thing onto another, with a finger on a phone. `hold` keeps it there without letting go. */
+    async drag(from: string, to: string, hold = false) {
+      const [a, b] = [await spot(from), await spot(to)]
+      const at = (part: number) => ({ x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part })
+      const mouse = (type: string, part: number) => send('Input.dispatchMouseEvent', { type, ...at(part), button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 })
+      const touch = (type: string, part: number) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [at(part)] })
+      await (isPhone ? touch('touchStart', 0) : mouse('mousePressed', 0))
+      for (let i = 1; i <= 12; i++) {
+        await (isPhone ? touch('touchMove', i / 12) : mouse('mouseMoved', i / 12))
+        await wait(16)
+      }
+      if (!hold) await (isPhone ? touch('touchEnd', 1) : mouse('mouseReleased', 1))
     },
     /** Moves the mouse over something. */
     async point(selector: string) {

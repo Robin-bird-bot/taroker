@@ -32,19 +32,22 @@ interface Sizes {
   tarot: Record<Side, [width: number, step: number]>
   /** One orb of mana, on each side. */
   orb: Record<Side, number>
+  /** A spell on the other side of the table, and one that lies open. */
+  tome: Record<Side, [width: number, step: number]>
+  openTome: number
 }
 const SIZES: Record<Shape, Sizes> = {
   computer: {
     top: 16, bottom: 20, side: 25, pitch: 18.6, across: 93, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 16.76, back: 8, pile: 8.4,
-    tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 },
+    tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 }, tome: { you: [7.6, 8.2], them: [7, 7.5] }, openTome: 21,
   },
   sideways: {
     top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, across: 66, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 9.95, back: 5.4, pile: 5,
-    tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 },
+    tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 }, tome: { you: [5, 5.5], them: [5, 5.5] }, openTome: 15,
   },
   upright: {
     top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, across: 50.4, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11.9, back: 5, pile: 5,
-    tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 },
+    tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 }, tome: { you: [4.6, 5], them: [4.6, 5] }, openTome: 17,
   },
 }
 
@@ -87,6 +90,10 @@ export interface Places extends Sizes {
   backAt: (index: number, count: number, side: Side) => (Box & { angle: number }) | null
   tarots: (side: Side) => Box
   mana: (side: Side) => Box
+  /** So many spells in a row. Null where there is no room for them: upright, in a round that you only watch. */
+  tomes: (side: Side, slots: number) => (Box & { tome: number; gap: number }) | null
+  /** The spell that lies open beside the table. */
+  reading: Box
 }
 
 /** Between two orbs, as in the stylesheet. */
@@ -141,6 +148,23 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
       const box = at(from[side].mana, size.orb[side] * mostMana + gaps)
       const last = shelf(side).left + shelf(side).width - box.width
       return { ...box, left: isWatched ? last : Math.min(box.left, Math.max(last, firstOrb(side))) }
+    },
+    tomes: (side, slots) => {
+      if (isWatched && shape === 'upright') return null
+      const [wide, step] = size.tome[side]
+      // With the Hierophant upright they are smaller, so that nothing beside them has to move.
+      const tome = shape === 'upright' && slots > 3 ? wide * 0.74 : wide
+      const gap = step - wide
+      const left = { computer: 2.6, sideways: 1.8, upright: 1.4 }[shape]
+      const own = { computer: height - 17, sideways: height - 8.2, upright: height - 20.6 }[shape]
+      // What the button for the way out leaves free.
+      const theirs = { computer: isWatched ? 8.4 : 1.6, sideways: isWatched ? 6.6 : 1, upright: 2 }[shape]
+      return { left, top: side === 'you' ? own : theirs, width: slots * tome + (slots - 1) * gap, tome, gap }
+    },
+    reading: {
+      left: { computer: 2.2, sideways: 1.8, upright: 1.4 }[shape],
+      top: Math.max(0.6, { computer: height - 25 - size.openTome * 1.4, sideways: height - 9.7 - size.openTome * 1.4, upright: height - 26.4 }[shape]),
+      width: size.openTome,
     },
     column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
     middle,

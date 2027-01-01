@@ -15,13 +15,21 @@ export interface CardLook {
   isTaunting: boolean
   isLamb: boolean
   isBomb: boolean
+  /** Damage from spells. Only for a card that lies face down: otherwise it is in the numbers. */
+  wounds: number
+  isFrozen: boolean
+  /** It has to attack in its owner's next turn, or in this one. */
+  isRaging: boolean
+  /** Blown back to your hand, where it has to wait. */
+  isWinded: boolean
 }
 export const PLAIN: CardLook = {
-  film: null, isGlowing: false, stats: null, shield: 0, isHidden: false, isArmed: false, isSeen: false, isTaunting: false, isLamb: false, isBomb: false,
+  film: null, isGlowing: false, stats: null, shield: 0, isHidden: false, isArmed: false, isSeen: false, isTaunting: false, isLamb: false, isBomb: false, wounds: 0, isFrozen: false,
+  isRaging: false, isWinded: false,
 }
 
 /** What lies over a card, for someone who cannot see it. */
-export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb }: CardLook): string {
+export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isWinded }: CardLook): string {
   const parts = [
     stats && `${stats.attack} attack, ${stats.defense} defense`,
     shield > 0 && `shield of ${shield}`,
@@ -31,6 +39,10 @@ export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, 
     isTaunting && 'taunting',
     isLamb && 'a lamb',
     isBomb && 'a bomb',
+    wounds > 0 && `${wounds} damage`,
+    isFrozen && 'frozen',
+    isRaging && 'enraged',
+    isWinded && 'cannot be played yet',
     isSeen && 'seen by the other player',
   ]
   return parts.filter(Boolean).join(', ')

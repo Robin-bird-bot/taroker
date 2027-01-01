@@ -378,6 +378,30 @@ export async function fight(t: Telling, entry: FightEntry) {
   await nap(60)
 }
 
+/** Mind Control: one card of somebody has hit another of theirs. Only what comes of it is left to show. */
+export async function controlled(t: Telling, entry: FightEntry) {
+  const pending = t.to.pending?.type === 'look' ? t.to.pending : null
+  const [one, two] = entry.sides
+  const places = [one, two].map(({ seat, lane }) => laneOf(t.sideOf(seat), lane as Lane))
+  const shown = pending?.shown ?? []
+  const say = fightText(entry, pending ?? {})
+  t.change({ pending: look(shown), say })
+  if (entry.shield) await hitShield(t, two.seat, two.lane as Lane, entry.shield)
+  else if (entry.why === 'missed') float(middle(places[1]), 'Miss', 'fx', 1.2)
+  else if (shown.length > 1 && !(isPlain(shown[0]) && isPlain(shown[1])) && shown[0].numbers && shown[1].numbers) {
+    number(places[0], 'attack', shown[0].numbers.attack)
+    number(places[1], 'defense', shown[1].numbers.defense)
+  }
+  await nap(level() ? 480 : 1400)
+  payOut(t, entry.mana, (seat) => middle(seat === one.seat ? places[1] : places[0]))
+  const { dead, gather } = await fall(t, entry.lost, { isBlast: entry.mine || entry.kamikaze })
+  await gather()
+  for (const [i, { seat, lane }] of entry.sides.entries()) {
+    if (!dead.some(({ element }) => element === places[i]) && shown.some((up) => up.lane === lane)) await turnBack(t, seat, lane, places[i])
+  }
+  await nap(60)
+}
+
 /** A Mine or a Kamikaze: a beat after the card dies, the other one is blown up. */
 function explode(element: HTMLElement) {
   const at = middle(element)
@@ -417,9 +441,27 @@ async function turnBack(t: Telling, seat: number, lane: From, element: HTMLEleme
   flip(element, true)
 }
 
+const ICE = ['#ffffff', '#a4e2fb', '#4aa4ec']
+/** Ice breaks, or has melted. */
+export function breakIce(element: HTMLElement) {
+  const at = middle(element)
+  sound.clash(0.3)
+  sound.star(4, 6)
+  ring(at, '#a4e2fb', 52, 3)
+  burst(at, { n: 46, colors: ICE, speed: 3.4, up: 1, life: 36, size: 3, spread: element.offsetWidth })
+  kick(element, 1.08, 220)
+}
+
 /** Too weak a hit does nothing. A strong enough one breaks the shield, and the card behind it is safe this time. */
-export async function hitShield(t: Telling, seat: number, lane: Lane, { broke }: { broke: boolean }) {
+export async function hitShield(t: Telling, seat: number, lane: Lane, { broke, ice }: { broke: boolean; ice?: true }) {
   const element = laneOf(t.sideOf(seat), lane)
+  if (ice) {
+    shake(2.4)
+    breakIce(element)
+    const held = t.scene().players[seat].lanes[lane]
+    if (held) t.lane(seat, lane, { ...held, frozen: 0 })
+    return nap(170)
+  }
   const shield = element.querySelector<HTMLElement>('.shield')
   const at = middle(shield ?? element)
   const wide = element.offsetWidth
@@ -547,13 +589,18 @@ export async function goOff(t: Telling, entry: Extract<LogEntry, { type: 'bomb' 
   t.show(t.outcome())
   popTop(pileOf(side, 'lost'))
   await nap(330)
-  for (const { lane, broke } of entry.shields) await hitShield(t, seat, lane, { broke })
+  for (const { lane, ...shield } of entry.shields) await hitShield(t, seat, lane, shield)
 }
-/** What a Time Bomb killed. */
-export async function blast(t: Telling, entry: Extract<LogEntry, { type: 'blast' }>) {
+/** What a Time Bomb, a spell or the weather killed. */
+export async function blast(t: Telling, entry: Extract<LogEntry, { type: 'blast' | 'felled' }>) {
+  t.change({ say: '' })
   reveal(t, entry.lost)
   await nap(level() ? 260 : 1400)
-  payOut(t, entry.mana, (seat) => middle(laneOf(t.sideOf(seat), entry.lost.find((dead) => dead.seat === seat)!.lane as Lane)))
+  const placeOf = (seat: number) => {
+    const dead = entry.lost.find((card) => card.seat === seat)
+    return dead ? middle(laneOf(t.sideOf(seat), dead.lane as Lane)) : tableMiddle()
+  }
+  payOut(t, entry.mana, placeOf)
   const { gather } = await fall(t, entry.lost, { gap: 90 })
   await gather()
   await nap(60)

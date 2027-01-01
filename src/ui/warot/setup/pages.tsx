@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PERKS, TAROTS, WAROT_ECONOMY, WAROT_SPOILS } from '../../../data'
+import { PERKS, TAROTS, WAROT_ECONOMY, WAROT_SPELLS, WAROT_SPOILS } from '../../../data'
 import { GEM_WORTHS } from '../../../games/warot/goods'
 import { KNOWN_PACKS, KNOWN_PERKS, KNOWN_TAROTS, stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
 import type { PerkId, TarotId } from '../../../games/warot/state'
@@ -9,7 +9,7 @@ import { suitName } from '../../cards/catalogue'
 import { Chips, Pick, Step, useAbout, type Chip } from '../../setup/controls'
 import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
-import { PackCard, packOf, SpoilCard } from '../pieces/Ware'
+import { PackCard, packOf, SpoilCard, TomeCard } from '../pieces/Ware'
 import { packSpan } from '../wareText'
 import { choose, chosen, useChosen } from './chosen'
 
@@ -111,6 +111,27 @@ export function PerksPage() {
         <>
           <Switch of="perk" />
           {perk > 0 && PERK_CHIPS.map(({ suit, chips }) => <Things key={suit} kind="perks" title={suitName(suit)} look="setup-perks" chips={chips} about={about} />)}
+        </>
+      )}
+    </Listing>
+  )
+}
+
+const SPELL_CHIPS = WAROT_SPELLS.map(({ id, name, text }): Chip<string> => ({ id, name, text, picture: <TomeCard spell={id} /> }))
+export function SpellsPage() {
+  const { spell } = useChosen()
+  return (
+    <Listing>
+      {(about) => (
+        <>
+          <Switch of="spell" />
+          {spell > 0 && (
+            <>
+              <Number of="slots" />
+              <Number of="sblank" />
+              <Things kind="spells" title="Spells in the game" look="setup-cards wares" chips={SPELL_CHIPS} about={about} />
+            </>
+          )}
         </>
       )}
     </Listing>

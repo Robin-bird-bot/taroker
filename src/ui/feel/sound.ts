@@ -56,14 +56,16 @@ export function speakers(): { context: AudioContext; volume: number } | null {
   return context && context.state === 'running' && volume > 0 ? { context, volume } : null
 }
 
-function ready(): { context: AudioContext; out: GainNode } | null {
+/** What a sound goes into, or null while there is none to be heard. */
+export function ready(): { context: AudioContext; out: GainNode } | null {
   const volume = settings().sound / 100
   if (isSilent()) return null
   if (!context || !out || context.state !== 'running' || volume === 0 || isSkipping() || voices > MOST_VOICES) return null
   out.gain.value = volume
   return { context, out }
 }
-function play(source: AudioScheduledSourceNode, from: number, until: number) {
+/** Starts a sound and counts it until it ends. */
+export function play(source: AudioScheduledSourceNode, from: number, until: number) {
   voices++
   source.onended = () => void voices--
   source.start(from)

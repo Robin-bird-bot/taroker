@@ -40,7 +40,8 @@ function finish(state: TournamentState, seat: number, result: 'wins' | 'both die
     const [mine, theirs] = me === 0 ? [0, 1] : [1, 0]
     const put = (into: WarotState, to: number, from: number) => {
       const { deck, lanes, hand, lost } = end.players[from]
-      return withPlayer(into, to, { deck: deck.slice(0, keeps[from]), lanes, hand, lost, begun: true })
+      // For a tie nobody has the Tarot they picked. It could make one of the two cards stronger.
+      return withPlayer(into, to, { deck: deck.slice(0, keeps[from]), lanes, hand, lost, begun: true, ...(result === 'both die' && { tarots: [] }) })
     }
     return put(put({ ...game, phase: 'playing', turn: mine, pending: null, tasks: [], opening: [0, 0] }, mine, 0), theirs, 1)
   })

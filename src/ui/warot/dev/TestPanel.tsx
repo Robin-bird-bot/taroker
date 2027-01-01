@@ -1,13 +1,14 @@
+import { Fragment } from 'react'
 import { flushSync } from 'react-dom'
-import { PERKS } from '../../../data'
+import { PERKS, WAROT_SPELLS } from '../../../data'
 import { KNOWN_PERKS, KNOWN_TAROTS } from '../../../games/warot/settings'
 import { stopShows } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { Panel } from '../../table/Panel'
 import type { Screen } from '../../table/screen'
 import { tarotName } from '../info'
-import { act, tryOut } from '../store'
-import { card, endRound, fullMana, picks, shieldAll, tryFight, tryJoker, tryPerk, tryTarot, tryTwo, tryTwoBack, twoPerks, yourTurn, type Try } from './tries'
+import { act, RIVAL, tryOut, YOU } from '../store'
+import { card, endRound, fullMana, picks, shieldAll, tryFight, tryJoker, tryPerk, trySpell, tryTarot, tryTwo, tryTwoBack, twoPerks, yourTurn, type Try } from './tries'
 import '../../table/test-panel.css'
 
 const FIGHTS = [
@@ -47,6 +48,16 @@ export default function TestPanel({ screen, onClose }: { screen: Screen; onClose
           <button key={id} onClick={() => (sound.magic(), go(tryPerk(id)))}>{PERKS.find((perk) => perk.id === id)!.name}</button>
         ))}
       </div>
+      {([['A spell for you', YOU], ['A spell from the other side', RIVAL]] as const).map(([title, seat]) => (
+        <Fragment key={seat}>
+          <p>{title}</p>
+          <div>
+            {WAROT_SPELLS.map(({ id, name }) => (
+              <button key={id} onClick={() => go(trySpell(id, seat))}>{name}</button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
       <p>Attack</p>
       <div>
         {FIGHTS.map(([name, mine, theirs]) => (

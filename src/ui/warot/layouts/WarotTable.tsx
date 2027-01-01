@@ -22,11 +22,13 @@ import { burst } from '../../feel/particles'
 import { level } from '../../feel/run'
 import { Doing } from '../pieces/Doing'
 import { Icon, Look } from '../pieces/Look'
+import { ELEMENTS, type Element as Kind } from '../spells/pictures'
 import { TurnTimer } from '../../table/TurnTimer'
 import { ManaBar, Orb, UseButton } from '../pieces/Mana'
 import { TarotCard } from '../pieces/TarotCard'
 import type { Message, PanelName, Side, TableActions, TableLane, TablePlayer, TableProps, UseInfo } from '../tableData'
 import { MOST_BACKS, placesFor, type Box, type Places } from './places'
+import { OpenedTome, SpellShelf, tomeTip, YourSpells } from './Spells'
 import { useWindow } from './useWindow'
 import { Window } from './Window'
 import './warot-table.css'
@@ -91,12 +93,13 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
   const aimFromHand = (id: string, to: Spot) => aimTo(tipOf(id), to, attacksFromHand ? ATTACK : PLACE, { small: !attacksFromHand })
 
   // When a perk asks for a card in your hand, the hand comes up.
-  const { picksCard } = data
+  // On a phone a raised hand lies over your lanes, which can be what is asked for too.
+  const raisesHand = data.picksCard && !(data.picksInLanes && screen.shape !== 'computer')
   useEffect(() => {
-    if (!picksCard) return
+    if (!raisesHand) return
     setFan({ raised: true, hot: null })
     return () => setFan(LOW)
-  }, [picksCard])
+  }, [raisesHand])
 
   // The card in the hand that a finger was last on can go in a lane at once, so the lanes light up for it.
   const focus = (fan.raised && fan.focus) || null
@@ -195,18 +198,20 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
     if (event.pointerType === 'touch' || press.current?.isDrag) return
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.lane[data-target]') : null
     if (!target) return aimOff()
-    if (inHand) aimFromHand(inHand.id, middle(target))
+    const tip = tomeTip(table.current)
+    if (tip && data.openTome) aimTo(tip, middle(target), ELEMENTS[data.openTome.element as Kind].glow[1])
+    else if (inHand) aimFromHand(inHand.id, middle(target))
     else if (extra) aimTo(middle(find(`[data-key="${extra.side}-${extra.lane}"]`)!), middle(target), ATTACK)
     else if (picked) aimTo(middle(find(`[data-key="you-${picked.lane}"]`)!), middle(target), ATTACK)
   }
-  const ready = inHand?.id ?? (picked ? `lane ${picked.lane}` : extra && !extra.card ? null : extra ? 'sent' : null)
+  const ready = (data.openTome?.canUse ? data.openTome.key : null) ?? inHand?.id ?? (picked ? `lane ${picked.lane}` : extra && !extra.card ? null : extra ? 'sent' : null)
   // The arrow goes as soon as the card is put back or the turn ends.
   useEffect(() => {
     if (ready === null && !press.current?.isDrag) aimOff()
   }, [ready, data.canAttack])
 
   return (
-    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''}`} style={screenStyle(screen)} inert={covered}>
+    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''} ${you.slots > 0 ? 'with-spells' : ''}`} style={screenStyle(screen)} inert={covered}>
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
         <Eyes />
@@ -262,6 +267,14 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
           }}
         />
       ))}
+      {SIDES.map((side) => {
+        const { slots, spells } = players[side]
+        const place = places.tomes(side, slots)
+        if (!slots || !place) return null
+        if (side === 'them' || isWatching) return <SpellShelf key={`${side}-spells`} side={side} slots={slots} count={spells} place={place} tomes={[]} />
+        return <YourSpells key="your-spells" slots={slots} tomes={data.tomes} open={data.openTome} place={place} actions={actions} targetAt={targetAt} onAim={setAimed} onOpen={() => screen.shape !== 'computer' && setFan(LOW)} covered={covered} />
+      })}
+      {data.openTome && !covered && <OpenedTome tome={data.openTome} place={places.reading} actions={actions} />}
       {message.isWhoFirst ? (
         <WhoFirst message={message} people={[data.players.you.person, data.players.them.person]} onAnswer={actions.answer} />
       ) : (
@@ -512,7 +525,7 @@ interface LaneProps {
 }
 
 /** Presses on it are worked out by the table. Only the keyboard uses the buttons' own clicks, which have no `detail`. */
-function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, isNext, waits, uses }, style, isAimed, actions, onTap }: LaneProps) {
+function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isChosen, isTarget, isNext, waits, uses }, style, isAimed, actions, onTap }: LaneProps) {
   const states = { up: isUp, picked: isPicked, aimed: isAimed, next: isNext, waiting: waits !== null, sent: typeof lane !== 'number' }
   return (
     <div
@@ -533,6 +546,7 @@ function LaneCard({ lane: { side, lane, place, card, isUp, isPicked, isTarget, i
           ) : (
             <i className="lane-empty" />
           )}
+          {isChosen && <i className="spell-chosen" />}
         </button>
         {uses.length > 0 && (
           <div className="uses">
@@ -576,16 +590,24 @@ function WhoFirst({ message: { text, answers }, people, onAnswer }: { message: M
 function MiddleMessage({ message: { text, answers, timer }, top, paused, onAnswer }: { message: Message; top: number; paused: boolean; onAnswer: (id: string) => void }) {
   if (!text && answers.length === 0) return null
   return (
-    <div className="say" style={{ top: u(top) }}>
+    <div className={`say ${answers.some(({ amount }) => amount) ? 'amounts' : ''}`} style={{ top: u(top) }}>
       {text && <span>{text}</span>}
       {timer !== null && (
         <span className="time" role="timer" aria-label="Time to look">
           <i style={{ animationDuration: `${timer}ms`, animationPlayState: paused ? 'paused' : 'running' }} onAnimationEnd={() => onAnswer(answers[0].id)} />
         </span>
       )}
-      {answers.map(({ id, label, isDanger }) => (
-        <button key={id} className={`tb named ${isDanger ? 'go' : timer !== null ? 'gold' : ''}`} data-answer={id} onClick={() => onAnswer(id)}>
-          {label}
+      {answers.map(({ id, label, isDanger, isOff, amount }) => (
+        <button key={id} className={`tb named ${isDanger ? 'go' : timer !== null ? 'gold' : ''}`} data-answer={id} disabled={isOff} aria-label={amount ? `${amount.mana} mana, ${amount.damage} damage` : undefined} onClick={() => onAnswer(id)}>
+          {amount ? (
+            <span className="spell-amount">
+              <Orb color="blue" />
+              {amount.mana}
+              <b>−{amount.damage}</b>
+            </span>
+          ) : (
+            label
+          )}
         </button>
       ))}
     </div>

@@ -54,7 +54,7 @@ export const STANDARD: WarotSettings = { ...(Object.fromEntries(SETTING_KEYS.map
  * Parts of the game that are still being built. Nobody can play with them yet: whatever comes from a setup screen, a table
  * or a saved choice has them switched off. Tests and the balance test can have them on.
  */
-export const UNFINISHED: SettingKey[] = ['spell', 'field']
+export const UNFINISHED: SettingKey[] = ['field']
 export const isReady = (key: SettingKey) => !UNFINISHED.includes(key)
 const ready = (settings: WarotSettings): WarotSettings => ({ ...settings, ...Object.fromEntries(UNFINISHED.map((key) => [key, 0])) })
 /** As the game comes out of the box. */

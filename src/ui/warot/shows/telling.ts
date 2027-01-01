@@ -51,7 +51,7 @@ const earned = (news: LogEntry[], seat: number): Color[] =>
   news.flatMap((entry): Color[] => {
     if (entry.type === 'mana') return entry.seat === seat ? entry.colors : []
     if (entry.type === 'sacrifice') return entry.seat === seat ? entry.mana : []
-    return entry.type === 'fight' || entry.type === 'reaped' || entry.type === 'blast' ? entry.mana.filter((gained) => gained.seat === seat).map(({ color }) => color) : []
+    return entry.type === 'fight' || entry.type === 'reaped' || entry.type === 'blast' || entry.type === 'felled' ? entry.mana.filter((gained) => gained.seat === seat).map(({ color }) => color) : []
   })
 
 export const FACE_DOWN: SeenCard = {
@@ -59,8 +59,8 @@ export const FACE_DOWN: SeenCard = {
   wounds: 0, frozen: 0, burning: false, scented: false, raging: false, silent: false,
 }
 /** Whatever kills cards. */
-type Blow = Extract<LogEntry, { type: 'fight' | 'reaped' | 'bomb' | 'blast' }>
-const isBlow = (entry: LogEntry): entry is Blow => ['fight', 'reaped', 'bomb', 'blast'].includes(entry.type)
+type Blow = Extract<LogEntry, { type: 'fight' | 'reaped' | 'bomb' | 'blast' | 'felled' }>
+const isBlow = (entry: LogEntry): entry is Blow => ['fight', 'reaped', 'bomb', 'blast', 'felled'].includes(entry.type)
 export const isEnded = ({ phase }: WarotScene) => phase === 'roundEnd' || phase === 'gameOver'
 const keyOf = (seat: number, lane: Lane) => `${seat}-${lane}`
 
@@ -93,6 +93,12 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     const old = from.players[seat].lanes[lane] ?? (isMine(seat) ? from.hand.find((held) => JSON.stringify(held.card) === JSON.stringify(card)) : null) ?? FACE_DOWN
     return isMine(seat) || old.card ? { ...old, card, numbers: numbers ?? old.numbers } : old
   }
+  /** What a spell left in the lanes: another card, or none at all where the wind blew it away. */
+  const castOn = (view: WarotScene, { spell, hits, changed = [] }: Extract<LogEntry, { type: 'cast' }>) => {
+    const blown = spell === 'windbolt' ? hits : []
+    const gone = blown.reduce((now, { seat, lane }) => withLane(now, seat, lane, null), view)
+    return changed.reduce((now, { seat, lane, to: card }) => (lane === null ? now : withLane(now, seat, lane, inBetween(seat, lane, card))), gone)
+  }
   /** Once a round is over the lanes are empty. Until that is shown, they are as they were. */
   const last = !isEnded(to)
     ? to
@@ -101,6 +107,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
           if (entry.type === 'play') return withLane({ ...view, hand: view.hand.filter(({ key }) => to.hand.some((held) => held.key === key) || !isMine(entry.seat)) }, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.card))
           if (entry.type === 'perk' && entry.perk?.id === 'backup' && entry.lane !== null) return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.cards[0].card))
           if (entry.type === 'ability' && entry.ability === 'two') return withLane(view, entry.seat, entry.lane, inBetween(entry.seat, entry.lane, entry.became ?? null))
+          if (entry.type === 'cast') return castOn(view, entry)
           return view
         },
         { ...to, hand: from.hand, players: from.players },
@@ -175,6 +182,11 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     done: (blow: Blow) => void waiting.delete(blow),
     pay: (seat: number, cost: Cost = {}) => {
       purses = purses.map((mana, i) => (i === seat ? spend(mana, cost) : mana))
+      show(withPurses(scene))
+    },
+    /** Mana that is gone: so much of each colour. */
+    spent(seat: number, { red, blue, white }: Mana) {
+      purses = purses.map((mana, i) => (i === seat ? { red: mana.red - red, blue: mana.blue - blue, white: mana.white - white } : mana))
       show(withPurses(scene))
     },
     /** Pays for something without knowing what it was: whatever makes the mana come out right. */

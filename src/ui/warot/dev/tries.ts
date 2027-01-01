@@ -1,6 +1,8 @@
 import { isJoker, type PlayingCard, type Rank, type Suit } from '../../../engine/cards'
 import { PERKS } from '../../../data'
-import type { WarotAction } from '../../../games/warot/rules'
+import { withGoods } from '../../../games/warot/goods'
+import { legalActions, type WarotAction } from '../../../games/warot/rules'
+import { settingsOf } from '../../../games/warot/settings'
 import { betweenRounds, deal, endRound as finish } from '../../../games/warot/rounds'
 import { changedBy } from '../../../games/warot/numbers'
 import { newTarot, ranksFor } from '../../../games/warot/picks'
@@ -59,6 +61,24 @@ const KING = card('K', 'wands')
 const lost = (state: WarotState) =>
   betweenRounds({ ...you(yourTurn(state), (player) => ({ lanes: player.lanes.map(() => null), lost: [...player.lost, ...[KING, card('9', 'cups'), card('5', 'cups')].map(held)] })), winner: RIVAL })
 
+/** Somebody owns these tomes, and nothing else. */
+const own = (state: WarotState, seat: number, ids: string[]) => withGoods(state, seat, { tomes: ids.map((id, i) => ({ key: `test-${seat}-${i}-${++made}`, id })) })
+/** One spell in your slots and mana for it, or the other side uses it at once. An empty lane each, as some need one. */
+export function trySpell(id: string, seat = YOU): Try {
+  return {
+    before(state) {
+      const ready = own({ ...yourTurn(state), turn: seat, settings: { ...settingsOf(state), spell: 1 } }, seat, [id])
+      const { lanes } = ready.players[seat]
+      return withPlayer(ready, seat, {
+        slots: [ready.players[seat].goods!.tomes[0].key], mana: { red: 2, blue: 2, white: 3 }, used: [], ...(id === 'ambush' && { lanes: lanes.with(2, null) }),
+      })
+    },
+    ...(seat !== YOU && {
+      moves: (state) => legalActions(state, seat).filter(({ type }) => type === 'cast').slice(0, 1),
+    }),
+  }
+}
+
 /** How to see what each Tarot does. */
 const TAROT_TRIES: Record<TarotId, Try> = {
   fool: { before: (state) => lay(lay(state, YOU, [, card('8', 'wands')] as never), RIVAL, [, card('7', 'cups')] as never), moves: () => [attack()] },
@@ -66,12 +86,12 @@ const TAROT_TRIES: Record<TarotId, Try> = {
   'high-priestess': { before: (state) => state },
   empress: { before: (state) => give(lay(state, YOU, [null]), card('Q', 'cups')), moves: playFirst(0) },
   emperor: { before: (state) => give(lay(state, YOU, [null]), KING), moves: playFirst(0) },
-  hierophant: { before: (state) => state },
+  hierophant: { before: (state) => again(own(state, YOU, ['firebolt', 'ward', 'gale', 'warp'])) },
   lovers: { before: (state) => give(lay(state, YOU, [null, card('6', 'cups')]), card('6', 'swords')), moves: playFirst(0) },
   chariot: { before: (state) => lay(lay(state, YOU, [card('3', 'cups'), KING, card('J', 'swords')]), RIVAL, [card('4', 'cups'), card('3', 'wands'), KING]), moves: () => [attack()] },
   strength: { before: (state) => ({ ...give(lay(state, YOU, [null]), card('7', 'pentagrams')), round: state.round + 100 }), moves: playFirst(0) },
   hermit: { before: (state) => give(lay(state, YOU, [null, null, null]), card('8', 'cups')), moves: playFirst(1) },
-  'wheel-of-fortune': { before: (state) => state },
+  'wheel-of-fortune': { before: (state) => picks(false)(state) },
   justice: { before: (state) => you(fullMana(state), (player) => ({ lost: [...player.lost, held(KING)] })), moves: use('justice') },
   'hanged-man': { before: (state) => lay(lay(state, YOU, [, card('4', 'cups')] as never), RIVAL, [, KING] as never), moves: () => [attack()] },
   death: { before: fullMana, moves: use('death') },

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { asItem, cardName } from '../../cards/catalogue'
 import { useDeckImages } from '../../cards/looks'
 import type { PackText } from '../../../data'
@@ -6,6 +7,7 @@ import { itemText, packText, spellText, spoilText } from '../../../games/warot/g
 import type { Ware } from '../../../games/warot/state'
 import { offerInfo } from '../info'
 import { wareName } from '../itemLines'
+import { coverPicture } from '../spells/pictures'
 import { packLine } from '../wareText'
 import { art } from './art'
 import { PerkCard } from './Perk'
@@ -14,13 +16,26 @@ import '../../feel/wares.css'
 
 /* Everything that can be bid on, as pictures of 100 x 140 pixels. As wide as what they are in. */
 
+/** The cover of a tome. Its words are put on it here, so they are always those in the data. Until then it has none. */
+export function useCover(spell: string): string {
+  const [cover, setCover] = useState<{ of: string; picture: string } | null>(null)
+  useEffect(() => {
+    let isGone = false
+    coverPicture(spell).then((picture) => !isGone && setCover({ of: spell, picture }), () => {})
+    return () => void (isGone = true)
+  }, [spell])
+  return cover?.of === spell ? cover.picture : art(`spells/c-${spell}`)
+}
 /** A spell book. `copies`: how many of it there are. */
-export const TomeCard = ({ spell, copies }: { spell: string; copies?: number }) => (
-  <span className="ware-card" role="img" aria-label={`${spellText(spell).name}. ${spellText(spell).text}${copies ? ` ${copies} of it.` : ''}`}>
-    <img className="px" src={art(`tomes/${spell}`)} alt="" draggable={false} />
-    {copies && <b className="ware-copies">×{copies}</b>}
-  </span>
-)
+export function TomeCard({ spell, copies }: { spell: string; copies?: number }) {
+  const cover = useCover(spell)
+  return (
+    <span className="ware-card" role="img" aria-label={`${spellText(spell).name}. ${spellText(spell).text}${copies ? ` ${copies} of it.` : ''}`}>
+      <img className="px" src={cover} alt="" draggable={false} />
+      {copies && <b className="ware-copies">×{copies}</b>}
+    </span>
+  )
+}
 export const ItemCard = ({ item }: { item: string }) => (
   <span className="ware-card item-card" role="img" aria-label={`${itemText(item).name}. ${itemText(item).text}`}>
     <img className="px" src={art(`items/${item}`)} alt="" draggable={false} />

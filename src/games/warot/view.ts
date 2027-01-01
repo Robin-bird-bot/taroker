@@ -15,7 +15,7 @@ import { findPerk, isDecided, JUDGED, loosePerk, ranksKept, replaced } from './p
 import { awake } from './rounds'
 import { forced, type WarotAction } from './rules'
 import { settingsOf, type WarotSettings } from './settings'
-import { castProblem, castsOf, chargesOf, type CastAt } from './spells'
+import { castProblem, castsOf, chargesOf, type CastAt, takesMany } from './spells'
 import { other, type Auction, type Banner, type Cause, type From, type ItemChoice, type Lane, type Lot, type Mana, type Offer, type OwnedTarot, type Pending, type Perk, type PerkId, type Plan, type Player, type Step, type TarotId, type Tome, type WarotState } from './state'
 import { costOf } from './tasks'
 import { USES, useProblem, type Aim } from './uses'
@@ -47,7 +47,7 @@ export interface SeenCard {
   frozen: number
   burning: boolean
   scented: boolean
-  /** Its owner has to attack with it in this turn. */
+  /** It is enraged: everyone sees that it has to attack, in its owner's next turn or in this one. */
   raging: boolean
   /** Holy Light: its perks do nothing in this round. */
   silent: boolean
@@ -73,7 +73,7 @@ export interface SeenChoice {
   canSkip: boolean
   shown: Shown[]
   /** What would kill the card that a Lamb can die for. It has not happened yet. Only its owner is told. */
-  during: { by: Cause['by']; from: { seat: Seat; lane: From; target: Lane } | null } | null
+  during: { by: Cause['by']; from: { seat: Seat; lane: From; target: Lane; own?: true } | null } | null
 }
 
 /** What one player has to do between rounds, with everything they need to see for it. */
@@ -139,6 +139,8 @@ export interface SeenTome {
   /** Why it cannot be used right now, and everything it can be used on. */
   reason: string | null
   casts: CastAt[]
+  /** Any number of your cards can be picked for it. `casts` only has each one alone, and all of them. */
+  takesMany?: true
 }
 export interface SeenGoods {
   /** What each of your gems is worth by itself. */
@@ -180,6 +182,10 @@ export interface WarotView {
   /** You only look on. `you` is then no more than the side you sit on, and nothing below is there that not both players see. */
   watching?: true
   hand: HeldCard[]
+  /** The keys of your cards in play, by lane. */
+  laneKeys: (string | null)[]
+  /** Lanes with an enraged card of yours that has to attack in this turn. Nothing else can take the turn then. */
+  forced: Lane[]
   /** What each of your cards in play can be used for, by lane, and why not right now. */
   abilities: { id: string; name: string; text: string; cost: Cost; takesTurn: boolean; reason: string | null }[][]
   /** Your Tarots with a Use button, and why you cannot use them right now. */
@@ -229,7 +235,7 @@ function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you:
     shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
     wounds: marks?.wounds ?? 0, frozen: marks?.frozen ?? 0, burning: marks?.burning === true, scented: lane !== null && state.players[other(seat)]?.scent === held.key,
     silent: marks?.noPerks === true,
-    raging: lane !== null && state.phase === 'playing' && state.turn === seat && forced(state, seat).includes(lane),
+    raging: lane !== null && marks?.effects?.some(({ forces }) => forces) === true,
     taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null, two: null,
   }
   if (!isMine && !isOpen(held)) return { card: null, numbers: null, perks: [], ...base }
@@ -284,7 +290,7 @@ function seenStep(state: WarotState, seat: Seat): SeenStep {
 const seenTome = (state: WarotState, seat: Seat, key: string): SeenTome => {
   const player = state.players[seat]
   const tome = goodsOf(player).tomes.find((one) => one.key === key)!
-  return { key, id: tome.id, charges: chargesOf(player, tome), reason: castReason(state, seat, key), casts: isTheirTurn(state, seat) ? castsOf(state, seat, key) : [] }
+  return { key, id: tome.id, charges: chargesOf(player, tome), reason: castReason(state, seat, key), casts: isTheirTurn(state, seat) ? castsOf(state, seat, key) : [], ...(takesMany(tome.id) && { takesMany: true }) }
 }
 const isTheirTurn = (state: WarotState, seat: Seat) => state.phase === 'playing' && state.turn === seat && !state.pending
 const castReason = (state: WarotState, seat: Seat, key: string) => (isTheirTurn(state, seat) ? castProblem(state, seat, key) : 'It is not your turn.')
@@ -325,7 +331,7 @@ function handUse(state: WarotState, seat: Seat, held: Held): HeldCard['use'] {
 
 function duringOf(cause: Cause): NonNullable<SeenChoice['during']> {
   const from = cause.by === 'fight' ? cause.move : cause.by === 'lash-out' ? cause : null
-  return { by: cause.by, from: from && { seat: from.seat, lane: from.lane, target: from.target } }
+  return { by: cause.by, from: from && { seat: from.seat, lane: from.lane, target: from.target, ...('own' in from && from.own && { own: true as const }) } }
 }
 
 /** Someone else's choice says nothing about what it is: a Lamb is a secret. */
@@ -361,6 +367,8 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     you: isWatching ? 0 : you,
     ...(isWatching && { watching: true }),
     hand: (me?.hand ?? []).map((held) => ({ key: held.key, ...seen(state, you, held, null, you), card: held.card, winded: held.marks?.winded ?? 0, use: handUse(state, you, held) })),
+    laneKeys: (me?.lanes ?? []).map((held) => held?.key ?? null),
+    forced: me && isTheirTurn(state, you) ? forced(state, you) : [],
     abilities: (me?.lanes ?? []).map((held, lane) =>
       me && held
         ? abilitiesOf(me, held).map((id) => {

@@ -62,7 +62,8 @@ describe('the cards after a round', () => {
       const ids = cards.flatMap((offer) => ('perk' in offer ? [offer.perk.id] : []))
       expect(new Set(ids).size).toBe(ids.length)
     }
-    expect(new Set(perksIn(all).map(({ id }) => id)).size).toBe(KNOWN_PERKS.length)
+    // Every one there is, except Shrug Off: there are no spells in this game.
+    expect(new Set(perksIn(all).map(({ id }) => id)).size).toBe(KNOWN_PERKS.length - 1)
   })
   it('always have one that fits a free slot, if there is one', () => {
     for (const cards of many([['high-priestess', null], ['justice', 'strong 9']], 1, 3)) {
@@ -80,9 +81,11 @@ describe('the cards after a round', () => {
     const expected = [[10, 0], [25, 3], [35, 8], [42, 15], [42, 15]]
     shares.forEach((share, i) => share.forEach((value, j) => expect(Math.abs(value - expected[i][j])).toBeLessThan(4)))
   })
-  it('leave out what is not in the game yet', () => {
+  it('leave out what does nothing in a game without spells', () => {
     const all = many([['fool', null, null, null]], 1).flat()
-    for (const id of ['hierophant', 'wheel-of-fortune']) expect(all.map((offer) => 'tarot' in offer && offer.tarot)).not.toContain(id)
+    const tarots = all.map((offer) => 'tarot' in offer && offer.tarot)
+    expect(tarots).not.toContain('hierophant')
+    expect(tarots).toContain('wheel-of-fortune')
     expect(perksIn([all]).map(({ id }) => id)).not.toContain('shrug-off')
   })
 })
@@ -318,12 +321,11 @@ describe('The Wheel of Fortune', () => {
     const count = (state: WarotState) => [0, 1].map((seat) => legalActions(state, seat).filter(({ type }) => type === 'pick').length)
     expect([count(after([['wheel-of-fortune']])), count(after([['sun']]))]).toEqual([[4, 6], [3, 5]])
   })
-  it('only joins when there are spells in the game, like The Hierophant and Shrug Off', () => {
-    const ids = [...KNOWN_TAROTS, ...KNOWN_PERKS] as string[]
-    for (const id of ['hierophant', 'wheel-of-fortune', 'shrug-off']) expect(ids).not.toContain(id)
-    expect(tarotsIn(STANDARD)).toEqual(expect.arrayContaining(['hierophant', 'wheel-of-fortune']))
-    expect(perksIn(STANDARD)).toContain('shrug-off')
-    for (const id of ['hierophant', 'wheel-of-fortune']) expect(tarotsIn({ ...STANDARD, spell: 0 })).not.toContain(id)
+  it('is always in the game. The Hierophant and Shrug Off only join when there are spells', () => {
+    for (const ids of [KNOWN_TAROTS, tarotsIn(STANDARD)]) expect(ids).toEqual(expect.arrayContaining(['hierophant', 'wheel-of-fortune']))
+    for (const ids of [KNOWN_PERKS, perksIn(STANDARD)]) expect(ids).toContain('shrug-off')
+    expect(tarotsIn({ ...STANDARD, spell: 0 })).toContain('wheel-of-fortune')
+    expect(tarotsIn({ ...STANDARD, spell: 0 })).not.toContain('hierophant')
     expect(perksIn({ ...STANDARD, spell: 0 })).not.toContain('shrug-off')
   })
 })

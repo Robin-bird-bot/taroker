@@ -17,9 +17,11 @@ import { COLORS, personAt } from '../../table/people'
 import type { Play } from '../../table/useShow'
 import type { Lane, Side, WarotScene } from '../tableData'
 import { flip, fly } from './clash'
-import { blast, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
+import { blast, controlled, cutDown, fight, goOff, isLocked, lashOut, meet, reap, sendJustice, shieldUp, throwBolt } from './fights'
 import { whoBegins } from './coin'
 import { loot } from './loot'
+import { cast, crack, smoke, thaw } from './spells'
+import { closeBooks } from '../spells/cast'
 import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
 import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
@@ -69,6 +71,7 @@ async function play(t: Telling): Promise<WarotScene | void> {
   if (news.length > 0) {
     for (const { seat, lane } of t.risen()) shieldUp(t, seat, lane)
     newCurses(t)
+    thaw(t)
     await lantern(t)
   }
   if (await startOfTurn(t, next)) rest = t.outcome()
@@ -85,7 +88,9 @@ async function lockUp(t: Telling): Promise<WarotScene | void> {
     await meet(t, pending.fight, pending.shown)
   } else if (pending?.type === 'choice' && pending.during) {
     const { by, from } = pending.during
-    if (by === 'fight' && from) {
+    // With Mind Control the one card has hit the other already.
+    if (from?.own) t.change({ pending })
+    else if (by === 'fight' && from) {
       payFor(t, from.seat, from.lane)
       await meet(t, from, pending.shown)
     } else if (by === 'lash-out' && from) {
@@ -126,7 +131,8 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       if (entry.how === 'lash-out') {
         if (!isLocked(t.from)) t.pay(seat, ABILITIES['lash-out'].cost)
         await lashOut(t, entry)
-      } else {
+      } else if (entry.how === 'controlled') await controlled(t, entry)
+      else {
         if (!isLocked(t.from)) payFor(t, seat, lane)
         await fight(t, entry)
       }
@@ -138,7 +144,14 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       await reap(t, entry)
       t.done(entry)
       return true
+    case 'cast':
+      await cast(t, entry)
+      return true
+    case 'cracked':
+      await crack(t, entry)
+      return true
     case 'blast':
+    case 'felled':
       await blast(t, entry)
       t.done(entry)
       return true
@@ -168,7 +181,8 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       await sacrifice(t, entry)
       return true
     case 'shuffled':
-      await chariot(t, entry.seat)
+      if (entry.by === 'smokescreen') await smoke(t, entry)
+      else await chariot(t, entry.seat)
       return true
     case 'draw':
       await draw(t, entry.seat, entry.cards.length)
@@ -251,6 +265,7 @@ async function dealRound(t: Telling, news: LogEntry[]) {
   t.emptyPurses()
   const undealt = to.players.map((player, seat) => ({ ...player, tower: null, mana: t.outcome().players[seat].mana, cardsInDeck: player.cardsInDeck + player.cardsInHand - from.players[seat].cardsInHand }))
   const begins = news.find((entry) => entry.type === 'round')
+  if (to.round === 1) closeBooks()
   if (begins) {
     t.show(t.outcome({ hand: to.hand.filter(({ key }) => kept.has(key)).map(unmarked), players: undealt.map((player, seat) => ({ ...player, cardsInHand: from.players[seat].cardsInHand })) }))
     await whoBegins(t, begins.first, begins.coin === true)

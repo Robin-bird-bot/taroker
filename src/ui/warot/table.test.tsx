@@ -15,6 +15,7 @@ import { auctionInfo } from './auction/auctionData'
 import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
 import { warLog, type LogFight, type LogLine } from './logData'
+import { askFor, openTome } from './casting'
 import { aimAction, LOOK_TIME, nextLane, NOTHING, tableData, type Selection, type TableActions, type TableData } from './tableData'
 
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
@@ -22,7 +23,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, quickPlace: () => false, arrange: nothing, timeUp: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
-  useTarot: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
+  useTarot: nothing, openTome: nothing, closeTome: nothing, cast: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
@@ -422,6 +423,24 @@ function offers(state: WarotState, action: WarotAction): boolean {
       // The perks are placed with the same word.
       if (view.step?.type === 'arrange') return true
       return action.type === 'ready' ? auction!.stage === 'viewing' && !auction!.isReady : auction!.isYourTurn
+    case 'cast': {
+      // One choice after another, each of them lit on the table.
+      const tome = view.slots.find((slot) => slot?.key === action.tome)!
+      if (!data.tomes.some(({ key, canUse }) => key === action.tome && canUse)) return false
+      let casting = openTome(action.tome)
+      for (const target of action.at ?? []) {
+        const now = askFor(tome, casting)
+        // With only one left it is chosen by itself.
+        if (now && now.what !== 'open' && now.what !== 'target') break
+        const lit = dataOf(state, { tome: casting }).lanes.find(({ side, lane }) => side === (target.seat === 0 ? 'you' : 'them') && lane === target.lane)
+        if (!lit?.isTarget) return false
+        casting = { ...casting, at: [...casting.at, target], isOn: true }
+      }
+      const last = askFor(tome, { ...casting, isOn: true })
+      if (last?.what === 'card' || last?.what === 'many') return action.cards!.every((key) => last.cards.includes(key)) && (last.what === 'many' || action.cards!.length === 1)
+      if (last?.what === 'mana') return last.amounts.some(({ red, blue, white }) => red + blue + white === action.mana!.red + action.mana!.blue + action.mana!.white)
+      return last?.what === 'nothing'
+    }
     case 'bid':
       return auction!.isYourTurn && auction!.laid < auction!.most && auction!.purse!.some(({ gem, count }) => gem === action.gem && count > 0) && auction!.lots.some(({ key, isShut }) => key === action.lot && !isShut)
     case 'spoil':

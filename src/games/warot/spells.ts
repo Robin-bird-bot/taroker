@@ -470,6 +470,9 @@ export function castsOf(state: WarotState, seat: Seat, key: string): CastAt[] {
     })
 }
 
+/** Any number of cards can be picked for it, not just one. */
+export const takesMany = (id: string) => effectFor(id).anyNumber === true
+
 /** Uses a spell. It takes no turn. */
 export function cast(state: WarotState, seat: Seat, key: string, { at = [], cards = [], mana }: CastAt): Outcome<WarotState> {
   const problem = castProblem(state, seat, key)

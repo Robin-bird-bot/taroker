@@ -640,7 +640,15 @@ Small things chosen while building it. Easy to change.
 | Auctions that come rarely | One or two more lots, also with two players |
 | False bids | Shown in the purse as a fifth gem worth 0. At home in a game for two you see how the auction ended for as long as you like; whoever only watches goes on after 3.2 seconds |
 | Auction on a phone | Bids lie over the lower edge of the cards on short screens, and the lots lie in as many rows as make them largest. A touch on a lot brings up the gems, or you drag a gem onto it |
-| Gallery | New tabs for Spoils and Packs, later for Spells and War Items |
+| Gallery | New tabs for Spells, Spoils and Packs, later for War Items |
+| Words on a tome | Put on the blank covers in the app, from `src/data/warot-spells.json`. A changed number, text or cost shows by itself, and a new spell gets the plain cover of its element |
+| A book opens slowly | The first time in each game, and once more after the page was reloaded. After that it opens at once |
+| Spells aimed at a card face down | Always allowed, also if it turns out to be one that nothing can be done to. Refusing would give the card away |
+| Manabolt | Coloured mana goes first. The buttons say how much mana and how much damage |
+| Polymorph with two white mana | Both ways: click a card, or the button Random |
+| Damage from spells | A card that lies face down shows how much it has taken, for both |
+| Enraged | Both see it from the moment the spell is used. In that turn a line says that the card has to attack |
+| Effects off | The name of the spell shows for a moment, so that you know what the other side did |
 
 ## Open
 - Needed before star levels are added: Taroker question 7
