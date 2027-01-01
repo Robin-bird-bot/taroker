@@ -394,6 +394,8 @@ export function firstTarot(tarots: TarotId[], memory: Memory, mind: Mind = mindO
 const PRICE = 0.006
 /** What a try that cannot work is worth less than one that might, when both seem the same. */
 const IN_VAIN = 0.004
+/** How much better an Ace has to be to be put down all the same when everybody expects it. */
+const OBVIOUS = 0.03
 /** So much chance is in every choice, so that nobody can tell for sure what comes. */
 const MOOD = 0.001
 
@@ -420,6 +422,9 @@ function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: 
   const judged = lookedCloser(judge(guesses, view.you, actions), view.you, mind)
   const traits = traitsOf(memory)
   const idle = turnsIdle(view)
+  const isFaceSeen = view.players[other(view.you)].lanes.some((held, lane) => held && isRoyal(held.card ?? memory.known[lane] ?? { joker: 1 }))
+  const hides = mind.hides > 0 && isFaceSeen && random(memory.seed + 17)[0] < mind.hides
+  const isAce = (key: string) => view.hand.some(({ key: held, card }) => held === key && !isJoker(card) && card.rank === 'A')
   return {
     now: worthNow(guesses, view.you),
     choices: judged.map(({ action, worth, ends, afters, worths }) => {
@@ -429,7 +434,8 @@ function weighed(view: WarotView, memory: Memory, actions: WarotAction[], mind: 
       const change = (after: Guess, i: number, seat: Seat) => alive(after.state, seat) - alive((guesses[i] ?? guesses[0]).state, seat)
       const isKnown = action.type === 'attack' && (view.players[other(view.you)].lanes[action.target]?.card ?? memory.known[action.target])
       const inVain = !!isKnown && afters.every((after, i) => change(after, i, view.you) < 0 && change(after, i, other(view.you)) >= 0)
-      return { action, ends, worth: worth + liked - again - (inVain ? IN_VAIN : 0), inVain }
+      const isObvious = hides && action.type === 'play' && isAce(action.card)
+      return { action, ends, worth: worth + liked - again - (inVain ? IN_VAIN : 0) - (isObvious ? OBVIOUS : 0), inVain }
     }),
   }
 }
