@@ -28,7 +28,8 @@ export function useTable(
   const isHeld = (key: string | null) => key === null || view.hand.some((held) => held.key === key)
   const { selection: last } = chosen
   const isWaiting = last.wait === null || (isHeld(last.wait.card) && handAction(view, last.wait.card, last.wait.side, last.wait.lane) !== undefined)
-  const isFine = chosen.turn === turn && !busy && isHeld(last.hand) && isHeld(last.held) && isWaiting
+  const isPlanning = last.plan === null || view.actions.some(({ type }) => type === 'morph')
+  const isFine = chosen.turn === turn && isPlanning && !busy && isHeld(last.hand) && isHeld(last.held) && isWaiting
   // A tome can be read at any time. It stays open until it is put back, or gone.
   const tome = last.tome && view.slots.some((slot) => slot?.key === last.tome!.tome) ? last.tome : null
   const isReading = tome !== null && !tome.isOn && !tome.isHeld
@@ -132,6 +133,10 @@ export function useTable(
         if (busy) return
         if (answers) return answer(answers(view, { card: id }))
         if (ask && 'cards' in ask) return pickForSpell(id)
+        if (selection.plan) {
+          sound.ready(2)
+          return void move({ type: 'morph', seat: you, card: id })
+        }
         // Put back with a finger, a card is still in focus.
         if (view.phase !== 'placing') return pickOnly(selection.hand !== id ? { hand: id } : thumb() ? { held: id } : {})
         const lane = nextLane(view, selection)
@@ -142,15 +147,16 @@ export function useTable(
         return lane >= 0 && place(id, 'you', lane)
       },
       hold: (id) => {
-        const { held, next, wait, tome: inUse } = newest.current
-        // A spell that asks for cards is not put back because a finger looks at one.
-        if (id !== held && !(inUse && (inUse.isOn || id === null))) setSelection({ ...NOTHING, held: id, next, wait })
+        const { held, next, wait, tome: inUse, plan } = newest.current
+        // Something that asks for cards is not put back because a finger looks at one.
+        if (id !== held && plan === null && !(inUse && (inUse.isOn || id === null))) setSelection({ ...NOTHING, held: id, next, wait })
       },
       lift: (lane) => pickOnly({ lane }),
       tapLane: (side: Side, lane: Spot, focus = null) => {
         if (busy || typeof lane !== 'number') return
         if (answers) return answer(answers(view, { side, lane }))
         if (tapForSpell(side, lane)) return
+        if (selection.plan) return pickOnly({})
         const { wait } = selection
         if (wait?.side === side && wait.lane === lane) return pickOnly({})
         const card = selection.hand ?? focus ?? wait?.card
@@ -169,6 +175,11 @@ export function useTable(
         sound.pick(2)
         move({ type: 'useTarot', seat: you, tarot: id as TarotId })
       },
+      usePlan: (id) => {
+        if (busy || !view.actions.some(({ type }) => type === 'morph')) return
+        pickOnly({ plan: selection.plan === id ? null : id })
+      },
+      arm: (items) => move({ type: 'arm', seat: you, items }),
       draw: () => move({ type: 'draw', seat: you }),
       askDraw: () => {
         sound.pick(asksDraw ? 1 : 3)
@@ -183,6 +194,7 @@ export function useTable(
       cast: () => casting && goOn({ ...casting, isOn: true }),
       answer: (id) => {
         if (casting) return answerSpell(id)
+        if (selection.plan) return pickOnly({})
         sound.pick(1)
         if (id === 'seen') move({ type: 'seen', seat: you })
         else if (id === 'cancel') move({ type: 'cancel', seat: you })

@@ -1,5 +1,5 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
-import { TAROTS, WAROT_ECONOMY, WAROT_SPELLS } from '../../../data'
+import { TAROTS, WAROT_ECONOMY, WAROT_SPELLS, WAROT_WAR_ITEMS } from '../../../data'
 import { isReady, NORMAL, SETTING_KEYS, type Kind, type SettingKey, type WarotSettings } from '../../../games/warot/settings'
 import { Card } from '../../cards/Card'
 import { BackButton, Night, PageBox } from '../../door/Night'
@@ -12,7 +12,7 @@ import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
 import { TomeCard } from '../pieces/Ware'
 import { choose, chosen } from './chosen'
-import { AuctionPage, PerksPage, RulesPage, SpellsPage, TarotsPage } from './pages'
+import { AuctionPage, PerksPage, RulesPage, SpellsPage, TarotsPage, WarItemsPage } from './pages'
 
 /*
  * What is chosen before a game of Warot: a window for each part of the game over the red sky, and the page each of them
@@ -38,6 +38,7 @@ const picture = (name: string) => (
 const FEW_CARDS = [['swords', 'K'], ['cups', 'A'], ['pentagrams', '7']] as const
 const FEW_TAROTS = [7, 4, 13, 16, 18].map((number) => TAROTS.warot.find((tarot) => tarot.number === number)!)
 const FEW_SPELLS = ['summon', 'firebolt', 'icebolt', 'polymorph'].filter((id) => WAROT_SPELLS.some((spell) => spell.id === id))
+const FEW_ITEMS = ['battle', 'necrosis', 'scavenge'].filter((id) => WAROT_WAR_ITEMS.some((item) => item.id === id))
 const SUITS = ['swords', 'cups', 'wands', 'pentagrams']
 
 export const PAGES: Record<WarotPage, Page> = {
@@ -67,7 +68,10 @@ export const PAGES: Record<WarotPage, Page> = {
     )),
   },
   auction: { name: 'Auction', color: '#e2642e', needs: 'auc', kinds: ['spoils', 'packs'], contents: () => <AuctionPage />, pictures: () => GEM_WORTHS.map((gem) => <span key={gem} className="setup-thing"><Gem gem={gem} /></span>) },
-  fields: { name: 'War Items', color: '#6f8fe8', needs: 'field', kinds: ['warItems'], contents: () => null, pictures: () => null },
+  fields: {
+    name: 'War Items', color: '#6f8fe8', needs: 'field', kinds: ['warItems'], contents: () => <WarItemsPage />,
+    pictures: () => FEW_ITEMS.map((item) => <span key={item} className="setup-thing"><img className="px" src={art(`items/signs/${item}`)} alt="" draggable={false} /></span>),
+  },
 }
 /** The windows there are by now. */
 export const SHOWN = (Object.keys(PAGES) as WarotPage[]).filter((id) => !PAGES[id].needs || isReady(PAGES[id].needs))

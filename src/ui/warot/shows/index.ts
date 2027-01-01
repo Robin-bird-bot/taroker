@@ -24,7 +24,9 @@ import { cast, crack, smoke, thaw } from './spells'
 import { closeBooks } from '../spells/cast'
 import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
-import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, type Telling } from './telling'
+import { rise, smokeSwap, sniff, weather } from './battlefields'
+import { avenge, bannersFall, handGoes, litRanks, morphed, planPulse, turnItems } from './warItems'
+import { cardIn, FACE_DOWN, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, unmarked, type Telling } from './telling'
 
 /*
  * What happened in Warot, played out on the table. Each show gets the view from before a move and the one after it,
@@ -47,6 +49,7 @@ async function play(t: Telling): Promise<WarotScene | void> {
   const news = to.log.slice(from.log.length)
   if (to.phase === 'between') return betweenRounds(t, news)
   if (news.some(({ type }) => type === 'round')) return dealRound(t, news)
+  if (from.phase === 'arming') return to.phase === 'arming' ? undefined : afterArming(t, news)
   if (from.phase === 'placing') return placeOpening(t, news)
 
   const { pending } = to
@@ -65,7 +68,10 @@ async function play(t: Telling): Promise<WarotScene | void> {
   const isFight = pending?.type === 'look' && pending.why === 'fight'
   const isWaiting = isFight || isLocked(to)
   let rest: WarotScene | void = undefined
-  for (const entry of now) if ((await perform(t, entry)) && isFight) rest = t.outcome()
+  for (const entry of now) {
+    if ((await perform(t, entry)) && isFight) rest = t.outcome()
+    avenge(t, entry)
+  }
   if (rest) t.show(rest)
   else if (news.length > 0) t.show(t.outcome({ pending: isWaiting ? null : pending }))
   if (news.length > 0) {
@@ -158,6 +164,12 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
     case 'bomb':
       await goOff(t, entry)
       return true
+    case 'weather':
+      await weather(t, entry)
+      return true
+    case 'morphed':
+      await morphed(t, entry)
+      return true
     case 'perk':
       await asTold(t, entry, () => perk(t, entry))
       return true
@@ -182,6 +194,7 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
       return true
     case 'shuffled':
       if (entry.by === 'smokescreen') await smoke(t, entry)
+      else if (entry.by) await smokeSwap(t, entry)
       else await chariot(t, entry.seat)
       return true
     case 'draw':
@@ -205,7 +218,8 @@ async function perform(t: Telling, entry: LogEntry): Promise<boolean> {
 async function startOfTurn(t: Telling, news: LogEntry[]): Promise<boolean> {
   let hasKilled = false
   for (const entry of news) {
-    if (entry.type === 'mana') {
+    if (entry.type === 'turn') scent(t, entry.seat)
+    else if (entry.type === 'mana') {
       t.show(t.outcome())
       await priestess(t, entry.seat, entry.colors[0])
     } else if (entry.type === 'bomb' || entry.type === 'blast') {
@@ -216,6 +230,15 @@ async function startOfTurn(t: Telling, news: LogEntry[]): Promise<boolean> {
   }
   if (hasKilled) t.show(t.outcome())
   return hasKilled
+}
+
+/** Aroma marks the rival card with the most defense as its owner's turn begins. */
+function scent({ from, to, sideOf }: Telling, seat: number) {
+  const them = 1 - seat
+  const lane = to.players[them].lanes.findIndex((held) => held?.scented)
+  if (lane < 0) return
+  planPulse(sideOf(seat), 'aroma')
+  sniff(find(`[data-plan="${sideOf(seat)}-aroma"]`), laneOf(sideOf(them), lane), !from.players[them].lanes[lane]?.scented)
 }
 
 // ---------- Between rounds ----------
@@ -255,11 +278,9 @@ async function betweenRounds(t: Telling, news: LogEntry[]) {
 // ---------- Dealing and drawing ----------
 
 const backOf = (side: Side) => find(`[data-pile="${side}-deck"] img`)?.getAttribute('src') ?? ''
-/** A card in your hand before the Sun or the Moon has shown which one it picked. */
-const unmarked = (held: HeldCard): HeldCard => (held.open || held.hidden ? { ...held, open: false, hidden: false, numbers: null } : held)
 
 async function dealRound(t: Telling, news: LogEntry[]) {
-  const { from, to, sideOf } = t
+  const { from, to } = t
   // After a draw you agreed on, both of you still hold cards. Only the others come from the deck.
   const kept = new Set(from.hand.map(({ key }) => key))
   t.emptyPurses()
@@ -267,10 +288,12 @@ async function dealRound(t: Telling, news: LogEntry[]) {
   const begins = news.find((entry) => entry.type === 'round')
   if (to.round === 1) closeBooks()
   if (begins) {
-    t.show(t.outcome({ hand: to.hand.filter(({ key }) => kept.has(key)).map(unmarked), players: undealt.map((player, seat) => ({ ...player, cardsInHand: from.players[seat].cardsInHand })) }))
+    // While they still stand there.
+    bannersFall(t)
+    t.show(t.outcome({ hand: to.hand.filter(({ key }) => kept.has(key)).map((held) => unmarked(held)), players: undealt.map((player, seat) => ({ ...player, cardsInHand: from.players[seat].cardsInHand })) }))
     await whoBegins(t, begins.first, begins.coin === true)
   }
-  t.show(t.outcome({ hand: to.hand.map(unmarked), players: undealt }))
+  t.show(t.outcome({ hand: to.hand.map((held) => unmarked(held)), players: undealt }))
   const leave = (seat: number) => () => t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
   /** Cards that nobody here may see, on their way into a hand. */
   const unseen = (side: Side, seat: number) => {
@@ -281,25 +304,37 @@ async function dealRound(t: Telling, news: LogEntry[]) {
     to.watching ? unseen('you', to.you) : drawIn(inFan().flatMap((element) => (kept.has(element.dataset.card!) ? [] : [{ element }])), pileOf('you', 'deck'), backOf('you'), leave(to.you)),
     unseen('them', 1 - to.you),
   ])
-
-  // The Tarots that do something as a round begins: the other player's first.
+  // With War items the Tarots wait until those have been turned over.
+  if (to.phase !== 'arming') await roundStarts(t, news)
+}
+/** Both have chosen their War items. They are turned over and take hold, and then it is the Tarots' turn. */
+async function afterArming(t: Telling, news: LogEntry[]) {
+  const { to } = t
+  await turnItems(t, news)
+  t.show(t.outcome({ hand: to.hand.map((held) => unmarked(held, litRanks(t))), players: t.outcome().players.map((player) => ({ ...player, tower: null })) }))
+  await roundStarts(t, news)
+}
+/** The Tarots that do something as a round begins: the other player's first. */
+async function roundStarts(t: Telling, news: LogEntry[]) {
+  const { to, sideOf } = t
   for (const seat of [1 - to.you, to.you]) {
     const side = sideOf(seat)
-    if (to.players[seat].tarots.some(({ id }) => id === 'world')) await world(side)
+    const { tarots, asleep } = to.players[seat]
+    if (asleep !== 'world' && tarots.some(({ id }) => id === 'world')) await world(side)
     const mine = news.filter((entry) => 'seat' in entry && entry.seat === seat)
     for (const entry of mine) if (entry.type === 'tower') await tower(t, seat, entry.lane)
     for (const entry of mine) if (entry.type === 'mana') await magician(t, seat)
-    for (const entry of mine) if (entry.type === 'marked') await mark(t, side, entry.tarot)
+    for (const entry of mine) if (entry.type === 'marked') await mark(t, side, entry.tarot, entry.card)
   }
 }
 
 /** The Sun or the Moon marks a card. For the other player only the Tarot lights up. */
-async function mark(t: Telling, side: Side, tarot: 'sun' | 'moon') {
+async function mark(t: Telling, side: Side, tarot: 'sun' | 'moon', card: PlayingCard | null) {
   if (side === 'them' || t.to.watching) {
     light(side, tarot)
     return nap(260)
   }
-  const isIt = (held: HeldCard) => (tarot === 'sun' ? held.open : held.hidden)
+  const isIt = (held: HeldCard) => (tarot === 'sun' ? held.open : held.hidden) && JSON.stringify(held.card) === JSON.stringify(card)
   const chosen = t.to.hand.find(isIt)
   await marked(tarot, chosen ? find(`[data-card="${CSS.escape(chosen.key)}"]`) : null, () =>
     t.change({ hand: t.scene().hand.map((held) => t.to.hand.find((now) => now.key === held.key && isIt(now)) ?? held) }),
@@ -331,11 +366,16 @@ async function draw(t: Telling, seat: number, count: number) {
 async function placeOpening(t: Telling, news: LogEntry[]) {
   const { from, to } = t
   const both = [['you', to.you], ['them', 1 - to.you]] as const
+  /** On a Holy field their cards only turn up once both sides are ready. */
+  const covered = (): WarotScene => {
+    const now = t.outcome()
+    return { ...now, players: now.players.map((player, seat) => (to.players[seat].ground === 'holy' && !t.isMine(seat) ? { ...player, lanes: player.lanes.map((held) => held && FACE_DOWN) } : player)) }
+  }
   for (const [side, seat] of both) {
     const lane = to.players[seat].lanes.findIndex((held, i) => held && !from.players[seat].lanes[i])
     if (lane < 0) continue
     const pose = t.isMine(seat) ? handPose(t) : theirHand(side)
-    t.show(to.phase === 'playing' ? t.outcome() : to)
+    t.show(to.phase === 'playing' ? covered() : to)
     begin(putDown(laneOf(side, lane), pose, sideColor(side)))
   }
   if (to.phase !== 'playing') return
@@ -357,9 +397,11 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
   }
   ring(tableMiddle(), sideColor('you'), 90, 2)
   await nap(200)
+  if (to.players.some(({ ground }) => ground === 'holy')) await rise(t, () => t.show(t.outcome()))
   if (!to.watching) await entrance(t, lanes)
   const turn = news.findIndex(({ type }) => type === 'turn')
-  for (const entry of turn < 0 ? news : news.slice(0, turn)) if (entry.type === 'perk') await perform(t, entry)
+  for (const entry of turn < 0 ? news : news.slice(0, turn)) if (['perk', 'weather', 'felled'].includes(entry.type)) await perform(t, entry)
+  t.show(t.outcome())
   if (turn >= 0) await startOfTurn(t, news.slice(turn))
 }
 
@@ -450,6 +492,10 @@ async function endRound(t: Telling): Promise<WarotScene> {
     t.show(kept)
     return kept
   }
+  // What a plan saves of a hand flies away before anything else does.
+  const handed = t.news.filter((entry) => entry.type === 'handed')
+  const isSaved = handed.some(({ seat }) => t.isMine(seat))
+  const flights = handed.map((entry) => handGoes(t, entry))
   const scene: WarotScene = {
     ...to,
     say: '',
@@ -457,11 +503,12 @@ async function endRound(t: Telling): Promise<WarotScene> {
     players: to.players.map((player, seat) => {
       const { lanes, cardsInHand, cardsInDeck } = from.players[seat]
       if (seat === winner) return { ...player, lanes, cardsInHand, cardsInDeck }
-      return seat === you ? { ...player, lost: player.lost.slice(0, player.lost.length - from.hand.length) } : player
+      return seat === you && !isSaved ? { ...player, lost: player.lost.slice(0, player.lost.length - from.hand.length) } : player
     }),
   }
-  if (winner === you || from.hand.length === 0) {
+  if (winner === you || from.hand.length === 0 || isSaved) {
     t.show(scene)
+    await Promise.all(flights.map((go) => go()))
     if (winner === you && !to.watching) await backToTwos(t, you)
     return t.scene()
   }
@@ -473,6 +520,6 @@ async function endRound(t: Telling): Promise<WarotScene> {
     popTop(pileOf('you', 'lost'))
   })
   t.show(scene)
-  await burn()
+  await Promise.all([burn(), ...flights.map((go) => go())])
   return { ...to, say: '', players: t.scene().players.map((player, seat) => (seat === you ? to.players[you] : player)) }
 }

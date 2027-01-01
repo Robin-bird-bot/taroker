@@ -52,7 +52,7 @@ export function Window({ told, screen, onUse }: { told: Told; screen: Screen; on
     if (moving.length > 0) void Promise.allSettled(moving.map(({ finished }) => finished)).then(place)
   }, [told, width, u, shape, across, tall])
 
-  const { tarot, card } = told
+  const { tarot, card, item } = told
   return (
     <div ref={box} className={`box window ${tarot ? 'about-tarot' : ''}`} style={{ width: `calc(${width} * var(--u))` }}>
       {tarot && (
@@ -67,6 +67,13 @@ export function Window({ told, screen, onUse }: { told: Told; screen: Screen; on
             {tarot.use && <UseButton use={tarot.use} onUse={() => onUse(tarot.use!.id)} />}
           </div>
         </>
+      )}
+      {item && (
+        <div className="window-item">
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+          {item.more && <p className="dim">{item.more}</p>}
+        </div>
       )}
       {card?.why.map((change, i) => (change.perk ? <PerkRow key={i} perk={change.perk} change={change} /> : <ChangeRow key={i} change={change} />))}
     </div>

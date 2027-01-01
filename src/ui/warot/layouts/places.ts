@@ -94,7 +94,27 @@ export interface Places extends Sizes {
   tomes: (side: Side, slots: number) => (Box & { tome: number; gap: number }) | null
   /** The spell that lies open beside the table. */
   reading: Box
+  /** Plans and orbs at work lie at the edge of the table, each on its owner's half. */
+  planAt: (side: Side, index: number, count: number) => Box
+  /** Banners stand on both sides of their owner. `hasPlans`: there is a sign beside the first one. */
+  bannerAt: (side: Side, index: number, count: number, hasPlans: boolean) => Box & { angle: number; isBehind: boolean }
+  /** What a Battlefield covers, and how far down it the two halves meet, from 0 to 1. */
+  ground: Box & { height: number; split: number }
+  /** Its name, and where that lies if it only covers one half. */
+  groundName: (part: 'all' | 'top' | 'low') => { left: number; top: number }
+  /** Cards of the other player that everybody can see, where their hand is only a number. */
+  openAt: (index: number) => Box | null
 }
+
+/** How high a banner is for its width, and a plan's sign. */
+const BANNER = 116 / 72
+const SIGN = 0.867
+/** How wide somebody's picture is for its height. */
+const PERSON = 102 / 88
+/** Where the buttons beside the table end, on a computer. */
+const BUTTONS = 26.6
+/** From the table's edge to a Battlefield: the table's own line. */
+const FRAME = 0.62
 
 /** Between two orbs, as in the stylesheet. */
 const ORB_GAP = 0.35
@@ -134,6 +154,15 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
   const firstOrb = (side: Side) => Math.max(shelf(side).left, shape === 'computer' ? across - size.side + 1 : 0)
   const orb = (side: Side) => Math.min(size.orb[side], (shelf(side).left + shelf(side).width - firstOrb(side) - gaps) / mostMana)
   size.orb = { you: orb('you'), them: orb('them') }
+  const isUpright = shape === 'upright'
+  const isComputer = shape === 'computer'
+  const inner = across - 2 * size.side
+  /** Open ground on the table beside the lanes, on each side. */
+  const open = center(0) - width / 2 - size.side
+  // Sideways three of each player lie below each other.
+  const sign = isComputer ? 8.6 : isUpright ? 5.6 : Math.min(lanes > 4 ? 4.4 : 6.4, (height - bottom - middle) / 2.85)
+  const signs = isComputer ? 0 : 6.6
+  const table = { top: top + FRAME, height: height - top - bottom - 2 * FRAME }
   return {
     ...size,
     pitch,
@@ -166,6 +195,62 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
       top: Math.max(0.6, { computer: height - 25 - size.openTome * 1.4, sideways: height - 9.7 - size.openTome * 1.4, upright: height - 26.4 }[shape]),
       width: size.openTome,
     },
+    planAt: (side, index, count) => {
+      const box = { width: sign, height: sign * SIGN }
+      const along = index * (sign + 0.4)
+      if (isUpright) return { ...box, left: side === 'you' ? size.side + 0.6 + along : across - size.side - sign - 0.6 - along, top: middle - box.height / 2 }
+      const left = isComputer ? size.side - sign - 2.2 : size.side + (sign < 5 ? 0.5 : 1.2)
+      const step = sign * (isComputer ? 0.9 : 0.95)
+      const first = rows[side] + width * 0.7 - box.height / 2 - ((count - 1) / 2) * step
+      // On a computer the buttons are above them, and there is room for three of each player below those.
+      if (isComputer) return { ...box, left, top: Math.max(first, BUTTONS + (side === 'you' ? 3 * step : 0)) + index * step }
+      // On a phone each player's stay on their own half.
+      return { ...box, left, top: (side === 'you' ? Math.max(first, middle) : Math.min(first, middle - count * step)) + index * step }
+    },
+    bannerAt: (side, index, count, hasPlans) => {
+      const isBehind = index === 2
+      const at = (width: number, left: number, top: number, angle = 0) => ({ width, left, top, height: width * BANNER, angle, isBehind })
+      if (isUpright) {
+        // In the open ground between the two rows. On a short screen there is too little of it: then they stand beside the cards,
+        // one above the other, and with more lanes than usual off the table, beside the buttons.
+        const gap = rows.you - rows.them - width * 1.4
+        const roomy = Math.min(7.2, (gap - sign * SIGN - 1.6) / 2 / BANNER)
+        if (roomy > 5.8) return at(roomy, across - size.side - (index + 1) * roomy * 0.93 - 0.8, side === 'you' ? rows.you - roomy * BANNER - 0.6 : rows.them + width * 1.4 + 0.9)
+        if (open > 3.8) {
+          // Three of them have to end above the plans in the middle.
+          const wide = Math.min(count > 2 ? 3.7 : 4.8, open + 0.4)
+          return at(wide, across - size.side - wide, rows[side] + index * (wide * BANNER - 0.4) - 0.6)
+        }
+        return side === 'you' ? at(4.2, 10.6 + index * 4.4, height - bottom + 0.4) : at(3.7, 10.4 + index * 3.3, top - 3.7 * BANNER - 0.5)
+      }
+      if (open - (hasPlans ? signs : 0) < (isComputer ? 11 : 8)) {
+        // No open ground beside four or five lanes: theirs stand at the shoulders of the character, and yours at the ends of your hand.
+        const wide = isComputer ? 10.4 : 6
+        const person = (portrait * PERSON) / 2
+        const left = side === 'you'
+          ? [isComputer ? 27 : 19.6, isComputer ? 105 : 79.6, isComputer ? 21.5 : 14.6]
+          : [middleX - person - wide - 0.4, middleX + person + (isComputer ? 13.5 : 10.5), middleX - person - wide * 1.85]
+        const foot = side === 'you' ? height - 0.5 : top + (isComputer ? 1.6 : 0.8)
+        return at(wide, left[index], Math.max(0.3, foot - wide * BANNER), [-2, 2, -4][index])
+      }
+      const isLeft = index !== 1
+      const taken = isLeft && hasPlans ? signs : 0
+      const spread = isLeft && count > 2 ? 1.42 : 1
+      const wide = Math.max(isComputer ? 9 : 6.4, Math.min(isComputer ? 17 : 11.6, (open - taken - 1) / spread))
+      const left = isLeft
+        ? size.side + taken + Math.max(-0.5, (open - taken - wide * spread) / 2) + (spread > 1 && !isBehind ? wide * 0.42 : 0)
+        : across - size.side - open + Math.max(0, (open - wide) / 2)
+      const foot = side === 'you' ? height - bottom + (isComputer ? 4.2 : 1.2) : (top + height - bottom) / 2 - (isComputer ? 9.5 : 3.4)
+      return at(wide, left, Math.max(0.4, foot - wide * BANNER - (isBehind ? wide * 0.16 : 0)), isBehind ? -5 : !isLeft ? 2 : spread > 1 ? 3 : -2)
+    },
+    ground: { left: size.side + FRAME, width: inner - 2 * FRAME, ...table, split: (middle - table.top) / table.height },
+    groundName: (part) => {
+      const isTop = shape === 'sideways' ? part !== 'low' : part === 'top'
+      const isBeside = isTop || (shape === 'sideways' && part === 'low')
+      // Over the first lane it lies between the banners and the character.
+      return { left: isBeside ? center(0) : middleX, top: isTop ? top : height - bottom }
+    },
+    openAt: (index) => (isUpright && !isWatched ? { left: 17 + index * 2.2, top: 9.6, width: 4.8 } : null),
     column: (lane) => ({ left: center(lane) - pitch / 2, top: top + 1.3, width: pitch, height: height - top - bottom - 2.6 }),
     middle,
     pileAt: (side, kind) => {

@@ -105,8 +105,8 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
     return result.value
   }
   /** Waits until something is true in the page. */
-  const until = async (code: string, what = code) => {
-    for (const end = Date.now() + 6_000; Date.now() < end; await wait(40)) if (await run<boolean>(`!!(${code})`)) return
+  const until = async (code: string, what = code, time = 6_000) => {
+    for (const end = Date.now() + time; Date.now() < end; await wait(40)) if (await run<boolean>(`!!(${code})`)) return
     throw new Error(`Did not happen: ${what}. The page is at ${await run('location.hash')}`)
   }
   /** The middle of something, once it has come to rest. Fails if a click there would hit something else. */
@@ -134,6 +134,8 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
   }
   return {
     run, until,
+    /** Anything else Chrome can do, like slowing down the processor. */
+    send,
     /** Turns the phone, or makes the window another size. */
     size: (to: { width: number; height: number }) => send('Emulation.setDeviceMetricsOverride', { ...to, deviceScaleFactor: 1, mobile: isPhone }),
     go: (address: string) => send('Page.navigate', { url: address }),

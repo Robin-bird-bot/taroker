@@ -25,8 +25,9 @@ function takeTome(t: Telling, seat: number): DOMRect | null {
 }
 
 /** The spell is over the cards, and the table shows how things now stand. */
-async function show(t: Telling, entry: CastEntry, from: DOMRect | null) {
+async function show(t: Telling, entry: CastEntry, from: DOMRect | null, before: () => void = () => {}) {
   const land = () => {
+    before()
     // A shield that the spell has put up has already been shown.
     for (const { seat, lane } of entry.hits) t.shield(seat, lane)
     t.show(t.outcome())
@@ -65,8 +66,10 @@ export async function cast(t: Telling, entry: CastEntry) {
 }
 
 /** A turn is over, and the cards of whoever cast Smoke Screen change places under it. */
-export const smoke = (t: Telling, { seat }: Extract<LogEntry, { type: 'shuffled' }>) =>
-  show(t, { type: 'cast', seat, spell: 'smokescreen', mana: { red: 0, blue: 0, white: 0 }, at: [], hits: [] }, null)
+export function smoke(t: Telling, entry: Extract<LogEntry, { type: 'shuffled' }>) {
+  t.show(t.outcome())
+  return show(t, { type: 'cast', seat: entry.seat, spell: 'smokescreen', mana: { red: 0, blue: 0, white: 0 }, at: [], hits: [] }, null, () => t.done(entry))
+}
 
 /** Somebody has broken the ice around their own card. */
 export async function crack(t: Telling, { seat, lane, target }: Extract<LogEntry, { type: 'cracked' }>) {

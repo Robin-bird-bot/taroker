@@ -409,6 +409,23 @@ export const sound = safe({
     for (const f of [1900, 2650]) tone(f, 0.42, { v: 0.035, at: 0.1, to: f * 0.93 })
     tone(98, 0.6, { type: soft, v: 0.26, at: 0.14, to: 46 })
   },
+  /** Thunder a long way off. */
+  farThunder: (loud: number) => {
+    hiss(1.5, { f: 420, to: 50, v: 0.16 * loud, at: 0.12 })
+    tone(58, 1.2, { type: soft, v: 0.13 * loud, at: 0.14, to: 26 })
+    for (let i = 0; i < 3; i++) hiss(0.2, { f: 260 + Math.random() * 160, v: 0.06 * loud, at: 0.4 + i * 0.2 + Math.random() * 0.08 })
+  },
+  /** Wind that rises and falls again, and one hard gust of it. */
+  wind: () => {
+    hiss(1.5, { f: 300, to: 1500, v: 0.17, kind: band })
+    hiss(1.9, { f: 900, to: 260, v: 0.12, at: 0.7, kind: band })
+  },
+  gust: () => {
+    hiss(1, { f: 380, to: 1900, v: 0.2, kind: band })
+    tone(46, 0.9, { type: 'sawtooth', v: 0.05, to: 74 })
+  },
+  /** Something important is played. */
+  call: (pitch: number, long: number) => brass(pitch, long, 0.3),
   thunder: () => {
     hiss(0.09, { f: 8000, to: 3000, v: 0.42 })
     hiss(1.1, { f: 1800, to: 60, v: 0.4, at: 0.05 })

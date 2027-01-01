@@ -581,3 +581,10 @@ button.wpile::after {
   text-align: center;
 }
 .wt.upright.with-spells .draw-button { bottom: calc(8.9 * var(--u)); height: calc(4.6 * var(--u)); }
+
+/* ---------- War items ---------- */
+.shelf-tarot.asleep .shelf-open { filter: grayscale(1) brightness(0.42); }
+.rival-open { z-index: 3; }
+.window-item { text-align: center; }
+.window-item h3 { margin-bottom: calc(0.8 * var(--u)); }
+.window-item p + p { margin-top: calc(0.7 * var(--u)); }

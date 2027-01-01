@@ -112,7 +112,8 @@ describe.each(UNUSUAL)('games with %s', (_, settings) => {
 })
 
 describe('the clock for the opening cards', () => {
-  const started = (settings = NORMAL) => {
+  const ONLY = { ...NORMAL, field: 0 }
+  const started = (settings = ONLY) => {
     let state = createGame(['A', 'B'], 9, settings)
     for (const seat of [0, 1]) state = act(state, { type: 'pick', seat, option: 0 })
     return state
@@ -142,7 +143,16 @@ describe('the clock for the opening cards', () => {
     state = act(state, { type: 'placeRest', seat: 1 })
     expect(state.phase).toBe('playing')
     refuse(state, { type: 'placeRest', seat: state.turn })
-    expect(warot.viewFor(state, 0).settings).toEqual(NORMAL)
+    expect(warot.viewFor(state, 0).settings).toEqual(ONLY)
+  })
+  it('stands still while War items are chosen, and runs as soon as both have', () => {
+    let state = started(NORMAL)
+    expect(state.phase).toBe('arming')
+    expect([timeFor(state, 0), timeFor(state, 1)]).toEqual([null, null])
+    state = act(state, { type: 'arm', seat: 1, items: [] })
+    expect([timeFor(state, 0), timeFor(state, 1)]).toEqual([null, null])
+    state = act(state, { type: 'arm', seat: 0, items: [] })
+    expect([timeFor(state, 0), timeFor(state, 1)]).toEqual(['placing 1', 'placing 1'])
   })
 })
 

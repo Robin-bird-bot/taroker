@@ -79,6 +79,21 @@ export function trySpell(id: string, seat = YOU): Try {
   }
 }
 
+/** A round begins, and somebody has this War item and nothing else. You choose for yourself. The other side plays it at once. */
+export function tryItem(id: string, seat = YOU): Try {
+  const has = (state: WarotState, items: string[], who: number) => withGoods(state, who, { items })
+  return {
+    before(state) {
+      // Golden is only there together with auctions.
+      const ready = { ...yourTurn(state), settings: { ...settingsOf(state), field: 1, auc: 1 } }
+      // Null needs a Tarot of the other side.
+      const able = ready.players[1 - seat].tarots.length > 0 ? ready : giveTarot(ready, 'star', 1 - seat)
+      return again(has(has(able, seat === YOU ? [id] : [], YOU), seat === YOU ? [] : [id], RIVAL))
+    },
+    ...(seat !== YOU && { moves: (state) => legalActions(state, seat).filter((move) => move.type === 'arm' && move.items.length > 0).slice(0, 1) }),
+  }
+}
+
 /** How to see what each Tarot does. */
 const TAROT_TRIES: Record<TarotId, Try> = {
   fool: { before: (state) => lay(lay(state, YOU, [, card('8', 'wands')] as never), RIVAL, [, card('7', 'cups')] as never), moves: () => [attack()] },

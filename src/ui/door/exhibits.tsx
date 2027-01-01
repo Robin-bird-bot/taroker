@@ -115,7 +115,7 @@ const spells = (): ExhibitGroup[] =>
     cards: WAROT_SPELLS.filter((spell) => spell.element === element).map(({ id, name }) => ({ id, name, tall: PLAYING, look: () => <TomeCard spell={id} /> })),
   }))
 const items = (): ExhibitGroup[] =>
-  ([['plan', 'Plans'], ['banner', 'Banners'], ['battlefield', 'Battlefields']] as const).map(([kind, name]) => ({
+  ([['plan', 'Plans'], ['orb', 'Orbs'], ['banner', 'Banners'], ['battlefield', 'Battlefields']] as const).map(([kind, name]) => ({
     name,
     cards: WAROT_WAR_ITEMS.filter((item) => item.kind === kind).map(({ id, name }) => ({ id, name, tall: PLAYING, look: () => <ItemCard item={id} /> })),
   }))

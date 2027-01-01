@@ -29,6 +29,7 @@ When a step is done and all tests and the build pass: commit, merge into the mai
 - `docs/DECISIONS.md`: settled choices and open questions. Read the open questions before starting a phase
 - `docs/rules/TAROKER.md`, `docs/rules/WAROT.md`: the rules to build from. Taroker's Rituals and Burdens are in `RITUALS.md` and `BURDENS.md` beside them
 - `docs/rules/source/`: Wyatt's original notes. For lookup; the two files above win
+- `docs/rules/WAROT-ITEMS.md`: Warot's gems, auctions, spells, War items, spoils and packs
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
 - `docs/MENUS.md`: first screen, main menus, gallery, settings, shop
@@ -53,7 +54,7 @@ src/games/warot/     Warot rules, card effects, bots
 src/ui/              shared pieces: Card, Hand, Preview, menus
 src/ui/table/        shared by both tables: the edge, the fan, portraits, panels, the log, screen shapes
 src/ui/taroker/      Taroker table
-src/ui/warot/        Warot table
+src/ui/warot/        Warot table. Its settings are in setup/, and auction/, spells/ and fields/ hold what their names say
 src/online/          a room as plain code, and the app's side of the connection
 server/              the thin Cloudflare part, nothing else
 src/data/            card text and numbers

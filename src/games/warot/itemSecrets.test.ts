@@ -2,7 +2,6 @@ import { expect, it } from 'vitest'
 import type { PlayingCard } from '../../engine/cards'
 import { WATCHER } from '../../engine/turns'
 import { playBotGame } from './bots'
-import { isOpen } from './cards'
 import { goodsOf } from './goods'
 import { createGame, warot } from './rules'
 import { STANDARD } from './settings'
@@ -70,7 +69,7 @@ it('nobody is sent what gems, spells, War items and spoils the others have, what
         compared++
         if (viewOf(otherwise(state, you), you) !== viewOf(state, you)) expect(JSON.parse(viewOf(otherwise(state, you), you))).toEqual(JSON.parse(viewOf(state, you)))
         // And what the cards are that lie face down, or are in the hand.
-        if (you === WATCHER || cards.shows(state, you) || state.players[1 - you].hand.some(isOpen)) continue
+        if (you === WATCHER || cards.shows(state, you)) continue
         const other = cards.otherwise(state, you)
         if (viewOf(other, you) !== viewOf(state, you)) expect(JSON.parse(viewOf(other, you))).toEqual(JSON.parse(viewOf(state, you)))
         // Whoever has all of it does see it.

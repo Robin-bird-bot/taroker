@@ -21,6 +21,7 @@ import { kick } from '../../feel/moves'
 import { burst } from '../../feel/particles'
 import { level } from '../../feel/run'
 import { Doing } from '../pieces/Doing'
+import { art } from '../pieces/art'
 import { Icon, Look } from '../pieces/Look'
 import { ELEMENTS, type Element as Kind } from '../spells/pictures'
 import { TurnTimer } from '../../table/TurnTimer'
@@ -28,7 +29,11 @@ import { ManaBar, Orb, UseButton } from '../pieces/Mana'
 import { TarotCard } from '../pieces/TarotCard'
 import type { Message, PanelName, Side, TableActions, TableLane, TablePlayer, TableProps, UseInfo } from '../tableData'
 import { MOST_BACKS, placesFor, type Box, type Places } from './places'
+import { Arming } from './Arming'
+import { Ground, GroundName } from './Ground'
+import { Signs } from './Signs'
 import { OpenedTome, SpellShelf, tomeTip, YourSpells } from './Spells'
+import { Turned } from './Turned'
 import { useWindow } from './useWindow'
 import { Window } from './Window'
 import './warot-table.css'
@@ -47,6 +52,8 @@ const beneath = ({ left, top, width, height = 0 }: Box, gap: number) => ({ x: le
 
 /** The clock for your opening cards is only there for this many seconds at the end. */
 const LAST = 10
+/** So many of the open cards in the other player's hand are shown upright. */
+const MOST_OPEN = 5
 
 /** The battlefield in the middle, everything else around it. See docs/TABLES.md. */
 export function WarotTable({ data, actions, covered, screen, wayOut, clock = { left: null, runs: false } }: TableProps) {
@@ -211,7 +218,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
   }, [ready, data.canAttack])
 
   return (
-    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''} ${you.slots > 0 ? 'with-spells' : ''}`} style={screenStyle(screen)} inert={covered}>
+    <div ref={table} className={`table wt ${screen.shape} ${data.ending?.champions ? 'all-grey' : ''} ${isWatching ? 'watched' : ''} ${you.slots > 0 ? 'with-spells' : ''} ${data.arming ? 'is-arming' : ''}`} style={screenStyle(screen)} inert={covered}>
       <div className="battlefield" style={{ left: u(places.side), right: u(places.side), top: u(places.top), bottom: u(places.bottom) }}>
         <TableTop />
         <Eyes />
@@ -219,6 +226,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
       {Array.from({ length: places.lanes }, (_, lane) => (
         <div key={lane} className={`lane-column ${lane === 1 ? 'light' : lane > 2 ? 'added' : ''}`} style={at(places.column(lane))} />
       ))}
+      {data.ground && <Ground ground={data.ground} lanes={lanes} places={places} screen={screen} isPaused={covered || data.arming !== null} />}
       <div className="middle-line" style={at({ left: (screen.width - places.line) / 2, top: places.middle, width: places.line })} />
 
       {(isWatching ? SIDES : (['them'] as const)).map((side) => (
@@ -250,6 +258,20 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
         ))}
       </div>
 
+      {data.ground && <GroundName ground={data.ground} places={places} onRead={() => reading.pin({ item: 'ground' })} />}
+      {SIDES.map((side) => (
+        <Signs
+          key={`${side}-signs`}
+          side={side}
+          player={players[side]}
+          places={places}
+          onRead={(item) => reading.pin({ item })}
+          onUse={(plan) => {
+            reading.pin(null)
+            actions.usePlan(plan)
+          }}
+        />
+      ))}
       {SIDES.map((side) => (
         <Shelf
           key={side}
@@ -384,6 +406,8 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
           }}
         />
       )}
+      {data.arming && !isWatching && <Arming arming={data.arming} places={places} screen={screen} colors={[them.color, you.color]} onArm={actions.arm} />}
+      {data.turned && <Turned key={`${data.turned.color} ${data.turned.id}`} turned={data.turned} />}
       {data.ending && <Ending {...data.ending} screen={screen} y={places.middle} covered={covered} onDone={actions.next} />}
     </div>
   )
@@ -402,14 +426,26 @@ interface RivalProps {
 
 /** The opponent: portrait, the backs of their hand, and their name. In a round that you only watch, both players look like this. */
 function Rival({ side, player, places, screen, isWatched, isChoosing, hasWon }: RivalProps) {
-  const { name, color, person, away, back, isTurn, cardsInHand, cardsInDeck, cardsLeft, record } = player
+  const { name, color, person, away, back, isTurn, cardsInHand, cardsInDeck, cardsLeft, record, openHand } = player
   const count = Math.min(cardsInHand, MOST_BACKS)
   const backs = Array.from({ length: count }, (_, i) => {
     const place = places.backAt(i, count, side)
     return (
       place && (
         <div key={i} className="rival-card" style={{ ...at(place), rotate: `${place.angle}deg` }}>
-          <Card item={back} game="warot" decorative />
+          <Card item={openHand[i]?.item ?? back} game="warot" decorative={!openHand[i]} />
+          {openHand[i] && <Look look={openHand[i].look} />}
+        </div>
+      )
+    )
+  })
+  /** Where their hand is only a number, what everybody can see of it lies in front of them. */
+  const open = openHand.slice(0, MOST_OPEN).map((card, i) => {
+    const place = places.openAt(i)
+    return (
+      place && (
+        <div key={i} className="rival-card rival-open" style={at(place)}>
+          <Card item={card.item} game="warot" />
         </div>
       )
     )
@@ -422,6 +458,7 @@ function Rival({ side, player, places, screen, isWatched, isChoosing, hasWon }: 
         {isChoosing && <Doing what="choosing" />}
       </div>
       {isWatched && backs}
+      {open}
       <div className="rival-name">
         <h2>
           {name}
@@ -483,7 +520,7 @@ interface ShelfProps {
 }
 
 /** A player's three places for Tarots, and their mana. */
-function Shelf({ side, player: { name, whose, tarots, mana, mostMana }, places, uses, onUse, onTap }: ShelfProps) {
+function Shelf({ side, player: { name, whose, tarots, asleep, mana, mostMana }, places, uses, onUse, onTap }: ShelfProps) {
   const [width, step] = places.tarot[side]
   const isTouch = useRef(false)
   return (
@@ -493,15 +530,16 @@ function Shelf({ side, player: { name, whose, tarots, mana, mostMana }, places, 
           const tarot = tarots[place]
           const use = tarot && uses.find(({ id }) => id === tarot.id)
           return tarot ? (
-            <div key={place} className="shelf-tarot" data-shelf={`${side}-${place}`} data-owned={tarot.id}>
+            <div key={place} className={`shelf-tarot ${tarot.id === asleep ? 'asleep' : ''}`} data-shelf={`${side}-${place}`} data-owned={tarot.id}>
               <button
                 className="shelf-open"
-                aria-label={`${whose} Tarot: ${tarot.name}`}
+                aria-label={`${whose} Tarot: ${tarot.name}${tarot.id === asleep ? '. It does nothing in this round' : ''}`}
                 onPointerDown={(event) => void (isTouch.current = event.pointerType === 'touch')}
                 onClick={(event) => onTap(place, isTouch.current && event.detail !== 0)}
               >
                 <TarotCard tarot={tarot} />
               </button>
+              {tarot.id === asleep && <img className="px null-sign" src={art('items/signs/null')} alt="" draggable={false} />}
               {use && <UseButton use={use} onUse={() => onUse(use.id)} />}
             </div>
           ) : (

@@ -5,6 +5,7 @@ import { chooseMove, newMemory, playBotGame, watch } from '../../games/warot/bot
 import { newTarot } from '../../games/warot/picks'
 import { deal } from '../../games/warot/rounds'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
+import { NORMAL } from '../../games/warot/settings'
 import type { WarotState } from '../../games/warot/state'
 import { isOpen } from '../../games/warot/cards'
 import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
@@ -23,7 +24,7 @@ const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
 const nothing = () => {}
 const actions: TableActions = {
   pick: nothing, quickPlace: () => false, arrange: nothing, timeUp: nothing, hold: nothing, tapLane: nothing, lift: nothing, place: nothing, confirm: nothing, attack: nothing, use: nothing,
-  useTarot: nothing, openTome: nothing, closeTome: nothing, cast: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
+  useTarot: nothing, usePlan: nothing, arm: nothing, openTome: nothing, closeTome: nothing, cast: nothing, draw: nothing, askDraw: nothing, answer: nothing, next: nothing, openPanel: nothing, openTarots: nothing, leave: nothing,
 }
 const dataOf = (state: WarotState, more: Partial<Selection> = {}, busy = false) => tableData(warot.viewFor(state, 0), { ...NOTHING, ...more }, [], busy)
 const draw = (data: TableData, shape: Shape = 'computer') =>
@@ -32,7 +33,7 @@ const count = (text: string, what: RegExp) => text.match(what)?.length ?? 0
 
 /** Both have taken their first Tarot, and the opening cards are being put down. */
 const opening = (seed = 3) => {
-  let state = createGame(['You', 'Ash'], seed)
+  let state = createGame(['You', 'Ash'], seed, { ...NORMAL, field: 0 })
   for (const seat of [0, 1]) state = act(state, { type: 'pick', seat, option: 0 })
   return state
 }
@@ -345,7 +346,8 @@ describe('what stays hidden on the Warot table', () => {
         {
           ...them,
           deck: seesDeck ? them.deck : them.deck.map(other),
-          hand: them.hand.map(other),
+          // A War item can have opened some of them.
+          hand: them.hand.map((held) => (isOpen(held) ? held : other(held))),
           lanes: them.lanes.map((held, lane) => (held && !isOpen(held) && !up.has(lane) ? other(held) : held)),
           lost: them.lost.map((held) => (held.marks?.hidden ? other(held) : held)),
         },
@@ -441,6 +443,16 @@ function offers(state: WarotState, action: WarotAction): boolean {
       if (last?.what === 'mana') return last.amounts.some(({ red, blue, white }) => red + blue + white === action.mana!.red + action.mana!.blue + action.mana!.white)
       return last?.what === 'nothing'
     }
+    case 'arm':
+      // Every item and every choice for it is there to press.
+      return data.arming !== null && action.items.length <= data.arming.most && action.items.every(({ item, side, rank, tarot }) => {
+        const one = data.arming!.cards.find(({ id }) => id === item)
+        if (one?.asks === 'side') return data.arming!.sides.some((each) => each.side === side)
+        if (one?.asks === 'rank') return one.ranks.includes(rank!)
+        return one?.asks === 'tarot' ? one.tarots.some(({ id }) => id === tarot) : one?.asks === 'nothing'
+      })
+    case 'morph':
+      return data.players.you.plans.some(({ id, canUse }) => id === 'morphing' && canUse) && dataOf(state, { plan: 'morphing' }).picksCard && data.hand.some(({ id }) => id === action.card)
     case 'bid':
       return auction!.isYourTurn && auction!.laid < auction!.most && auction!.purse!.some(({ gem, count }) => gem === action.gem && count > 0) && auction!.lots.some(({ key, isShut }) => key === action.lot && !isShut)
     case 'spoil':

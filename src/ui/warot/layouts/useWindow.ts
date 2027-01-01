@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import type { TarotInfo } from '../info'
+import type { ItemInfo } from '../itemData'
 import type { Side, TableCard, TableData, UseInfo } from '../tableData'
+import { itemAt } from './Signs'
 
 /** What a window is about, and what it is beside. */
 export interface Told {
@@ -9,8 +11,10 @@ export interface Told {
   isInHand: boolean
   tarot?: { info: TarotInfo; side: Side; use?: UseInfo }
   card?: TableCard
+  /** A plan, a banner, or the Battlefield. */
+  item?: ItemInfo
 }
-type Pointed = { tarot: { side: Side; place: number } } | { lane: string } | { hand: string }
+type Pointed = { item: string } | { tarot: { side: Side; place: number } } | { lane: string } | { hand: string }
 
 /** How often it looks at what is under the mouse, in milliseconds. A card has to be pointed at for two looks. */
 const LOOK = 110
@@ -33,6 +37,8 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
   const under = (x: number, y: number): Pointed | null => {
     const element = document.elementFromPoint(x, y)
     if (!element || !table.current?.contains(element)) return null
+    const item = element.closest<HTMLElement>('[data-item]')
+    if (item) return { item: item.dataset.item! }
     const tarot = element.closest<HTMLElement>('[data-shelf]')
     if (tarot) {
       const [side, place] = tarot.dataset.shelf!.split('-')
@@ -46,6 +52,11 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
   }
 
   const describe = (at: Pointed): Told | null => {
+    if ('item' in at) {
+      const item = itemAt(data, at.item)
+      const beside = find(`[data-item="${at.item}"]`)
+      return item && beside ? { key: ['item', at.item, item.title, item.more].join('|'), beside, isInHand: false, item } : null
+    }
     if ('tarot' in at) {
       const { side, place } = at.tarot
       const info = data.players[side].tarots[place]
@@ -73,7 +84,7 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
     const key = found?.key ?? null
     if (key === (told?.key ?? null)) return void (waiting.current = null)
     if (told) setTold(null)
-    if (found && (pinned.current || found.tarot || waiting.current === key)) {
+    if (found && (pinned.current || found.tarot || found.item || waiting.current === key)) {
       waiting.current = null
       setTold(found)
     } else waiting.current = key
@@ -92,7 +103,7 @@ export function useWindow(table: RefObject<HTMLElement | null>, data: TableData,
     window.clearTimeout(press.timer)
     const target = event.target instanceof Element ? event.target : null
     if (event.pointerType !== 'touch' || target?.closest('.window')) return
-    if (!target?.closest('[data-shelf]')) pinned.current = null
+    if (!target?.closest('[data-shelf], [data-item]')) pinned.current = null
     rest(event, press)
   })
   /** Begins to wait for a finger to rest on a card. */

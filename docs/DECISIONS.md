@@ -649,6 +649,16 @@ Small things chosen while building it. Easy to change.
 | Damage from spells | A card that lies face down shows how much it has taken, for both |
 | Enraged | Both see it from the moment the spell is used. In that turn a line says that the card has to attack |
 | Effects off | The name of the spell shows for a moment, so that you know what the other side did |
+| Choosing War items | Each kind shows once, with ×2 if you have more. One too many and the first you picked makes way, and there is one Battlefield at a time. Nothing is written while the other one still chooses: a thought bubble shows it, and the clock for placing stands still |
+| Order as a round begins | War items are turned over first, then the Tarots do their part. So Null also stops what a Tarot does as a round begins |
+| A Battlefield arrives | Over the half it lies on, or over both. If both played one, the one that does not count turns grey and goes back to its owner |
+| Cards lightning struck | Crackle until the round ends, for both to see |
+| Middle Lane | Is always the second lane, also with four or five |
+| A fourth banner | Takes the place of the one with the fewest rounds left |
+| Enough cards | The weather never takes somebody's last card in play |
+| Banners on a phone | Where there is little room they are smaller, beside the cards, or with four and five lanes beside the buttons |
+| How smooth it is | Measured on a phone screen with the processor six times slower: with any Battlefield, three banners each and a full hand it stays at 60 pictures a second, and no wait is longer than 33 ms. So nothing had to be made coarser |
+| Mouse over a plan, a banner or the name of a Battlefield | Shows what it does. With a finger that is a tap. Morphing is used with a click |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

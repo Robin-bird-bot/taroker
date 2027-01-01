@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PERKS, TAROTS, WAROT_ECONOMY, WAROT_SPELLS, WAROT_SPOILS } from '../../../data'
+import { PERKS, TAROTS, WAROT_ECONOMY, WAROT_SPELLS, WAROT_SPOILS, WAROT_WAR_ITEMS } from '../../../data'
 import { GEM_WORTHS } from '../../../games/warot/goods'
 import { KNOWN_PACKS, KNOWN_PERKS, KNOWN_TAROTS, stepFrom, type Kind, type SettingKey } from '../../../games/warot/settings'
 import type { PerkId, TarotId } from '../../../games/warot/state'
@@ -9,7 +9,7 @@ import { suitName } from '../../cards/catalogue'
 import { Chips, Pick, Step, useAbout, type Chip } from '../../setup/controls'
 import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
-import { PackCard, packOf, SpoilCard, TomeCard } from '../pieces/Ware'
+import { ItemCard, PackCard, packOf, SpoilCard, TomeCard } from '../pieces/Ware'
 import { packSpan } from '../wareText'
 import { choose, chosen, useChosen } from './chosen'
 
@@ -174,6 +174,31 @@ export function AuctionPage() {
                 </>
               )}
               <Things kind="packs" title="Packs in the game" look="setup-cards wares" chips={PACK_CHIPS} about={about} />
+            </>
+          )}
+        </>
+      )}
+    </Listing>
+  )
+}
+
+/** An orb is a plan with a choice. */
+const ITEM_CHIPS = ([['Plans', ['plan', 'orb']], ['Banners', ['banner']], ['Battlefields', ['battlefield']]] as const).map(([title, kinds]) => ({
+  title: `${title} in the game`,
+  chips: WAROT_WAR_ITEMS.filter(({ kind }) => (kinds as readonly string[]).includes(kind)).map(({ id, name, text }): Chip<string> => ({ id, name, text, picture: <ItemCard item={id} /> })),
+}))
+export function WarItemsPage() {
+  const { field } = useChosen()
+  return (
+    <Listing>
+      {(about) => (
+        <>
+          <Switch of="field" />
+          {field > 0 && (
+            <>
+              <Number of="wstart" />
+              <Number of="wper" />
+              {ITEM_CHIPS.map(({ title, chips }) => <Things key={title} kind="warItems" title={title} look="setup-cards wares" chips={chips} about={about} />)}
             </>
           )}
         </>

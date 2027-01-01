@@ -16,6 +16,7 @@ import { fightText } from '../words'
 import { breakUp, clearShades, driveOn, flip, fly, strike, toBase, unflip, weight } from './clash'
 import { flash } from './drawing'
 import { hang, rollDice, scales } from './tarots'
+import { planPulse } from './warItems'
 import { cardIn, flare, laneOf, light, sideColor, pictureOf, pileOf, portraitOf, tableMiddle, theirCards, theirHand, type Telling } from './telling'
 
 /* Fights, from the arrow to the last piece on the pile. */
@@ -252,18 +253,22 @@ function hide(t: Telling, seat: number, lane: From) {
   if (pending?.type === 'look') t.change({ pending: { ...pending, shown: pending.shown.filter((up) => up.seat !== seat || up.lane !== lane) } })
 }
 /** Its pieces come together on the pile, or in its owner's hand. */
-async function gatherUp(t: Telling, { seat, lane, card, back, element }: Dead, piece: number) {
+async function gatherUp(t: Telling, { seat, lane, card, back, under, element }: Dead, piece: number) {
   const side = t.sideOf(seat)
   const portrait = portraitOf(side)
   const hand = t.isMine(seat) ? find('.fan-area') : (theirCards(side)[0] ?? portrait)
-  await mend(piece, back ? null : pileOf(side, 'lost'), back ? hand : portrait)
+  await mend(piece, back ? null : pileOf(side, under ? 'deck' : 'lost'), back ? hand : portrait)
   hide(t, seat, lane)
   t.lane(seat, lane, null)
   if (back) t.change({ hand: side === 'you' ? t.to.hand : t.scene().hand })
   if (back) t.player(seat, () => ({ cardsInHand: t.to.players[seat].cardsInHand }))
-  else t.bury(seat, card)
+  else if (under) {
+    // Necrosis: it goes under its owner's deck.
+    planPulse(side, 'necrosis')
+    t.player(seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck + 1, plans: t.to.players[seat].plans }))
+  } else t.bury(seat, card)
   settle(element)
-  if (!back) popTop(pileOf(side, 'lost'))
+  if (!back && !under) popTop(pileOf(side, 'lost'))
 }
 
 const WOOL = ['#fbf4e8', '#d6cace', '#fff']

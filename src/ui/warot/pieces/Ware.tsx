@@ -9,6 +9,8 @@ import { offerInfo } from '../info'
 import { wareName } from '../itemLines'
 import { coverPicture } from '../spells/pictures'
 import { packLine } from '../wareText'
+import { LivePicture } from '../../feel/LivePicture'
+import { fieldFilm } from '../fields/films'
 import { art } from './art'
 import { PerkCard } from './Perk'
 import { TarotCard } from './TarotCard'
@@ -36,12 +38,18 @@ export function TomeCard({ spell, copies }: { spell: string; copies?: number }) 
     </span>
   )
 }
-export const ItemCard = ({ item }: { item: string }) => (
-  <span className="ware-card item-card" role="img" aria-label={`${itemText(item).name}. ${itemText(item).text}`}>
-    <img className="px" src={art(`items/${item}`)} alt="" draggable={false} />
-    <span>{itemText(item).text}</span>
-  </span>
-)
+/** A War item. The picture of a Battlefield is its weather, which never stands still. */
+export function ItemCard({ item }: { item: string }) {
+  const { name, text, kind } = itemText(item)
+  const isField = kind === 'battlefield'
+  return (
+    <span className={`ware-card ${isField ? 'field-card' : 'item-card'}`} role="img" aria-label={`${name}. ${text}`}>
+      {isField ? <LivePicture kind={fieldFilm(item)} /> : <img className="px" src={art(`items/${item}`)} alt="" draggable={false} />}
+      {isField && <b>{name}</b>}
+      <span>{text}</span>
+    </span>
+  )
+}
 export const SpoilCard = ({ spoil }: { spoil: string }) => (
   <span className="ware-card spoil-card" role="img" aria-label={`${spoilText(spoil).name}. ${spoilText(spoil).text}`}>
     <img className="px" src={art(`spoils/${spoil}`)} alt="" draggable={false} />

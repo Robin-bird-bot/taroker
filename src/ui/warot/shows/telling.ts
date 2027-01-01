@@ -1,10 +1,10 @@
-import type { PlayingCard } from '../../../engine/cards'
+import { isJoker, type PlayingCard, type Rank } from '../../../engine/cards'
 import type { LogEntry, Shown } from '../../../games/warot/log'
 import { addMana, canPay, NO_MANA, spend, type Cost } from '../../../games/warot/mana'
-import type { Numbers } from '../../../games/warot/numbers'
+import type { Change, Numbers } from '../../../games/warot/numbers'
 import { costOf } from '../../../games/warot/tasks'
 import type { Color, Mana, PerkId, TarotId } from '../../../games/warot/state'
-import type { SeenCard, SeenPlayer } from '../../../games/warot/view'
+import type { HeldCard, SeenCard, SeenPlayer } from '../../../games/warot/view'
 import { PERKS, TAROTS } from '../../../data'
 import { float, kick, poseOf, type Pose } from '../../feel/moves'
 import { backOfCard, faceOfCard } from '../../feel/cards'
@@ -56,8 +56,25 @@ const earned = (news: LogEntry[], seat: number): Color[] =>
 
 export const FACE_DOWN: SeenCard = {
   card: null, numbers: null, perks: [], open: false, glowing: false, taunting: false, bomb: false, hidden: false, armed: false, lamb: false, was: null, two: null, shield: 0, shieldFrom: null,
-  wounds: 0, frozen: 0, burning: false, scented: false, raging: false, silent: false,
+  wounds: 0, frozen: 0, burning: false, scented: false, charged: false, raging: false, silent: false,
 }
+/** A card in your hand before the Sun or the Moon has shown which one it picked. Of some ranks an orb shows every card, which has been seen already. */
+export const unmarked = (held: HeldCard, lit: Rank[] = []): HeldCard =>
+  (held.open && (isJoker(held.card) || !lit.includes(held.card.rank))) || held.hidden ? { ...held, open: false, hidden: false, numbers: null } : held
+
+/** What happens by itself at the end of a turn: the smoke and the weather. The cards stay as they were until it is shown. */
+type Nature = Extract<LogEntry, { type: 'weather' | 'shuffled' }>
+const isNature = (entry: LogEntry): entry is Nature => entry.type === 'weather' || (entry.type === 'shuffled' && entry.by !== undefined)
+const isSame = (a: PlayingCard | null, b: PlayingCard | null) => JSON.stringify(a) === JSON.stringify(b)
+/** The numbers of a card without what a War item has just done to them. */
+function withoutItem(now: Numbers | null, old: Numbers | null, item: string): Numbers | null {
+  if (!now) return null
+  const isFrom = ({ from }: Change) => from.by === 'item' && from.id === item
+  const changes = [...now.changes.filter((change) => !isFrom(change)), ...(old?.changes.filter(isFrom) ?? [])]
+  const sum = (which: 'attack' | 'defense') => changes.reduce((total, change) => total + change[which], now.start)
+  return { start: now.start, attack: sum('attack'), defense: sum('defense'), changes }
+}
+
 /** Whatever kills cards. */
 type Blow = Extract<LogEntry, { type: 'fight' | 'reaped' | 'bomb' | 'blast' | 'felled' }>
 const isBlow = (entry: LogEntry): entry is Blow => ['fight', 'reaped', 'bomb', 'blast', 'felled'].includes(entry.type)
@@ -118,11 +135,12 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     let next = view
     for (const blow of [...waiting].reverse()) {
       const gone: Shown[] = blow.type === 'bomb' ? [{ seat: blow.seat, lane: blow.lane, card: blow.card.card, lost: true }] : blow.lost
-      for (const { seat, lane, card, numbers, back } of gone) {
+      for (const { seat, lane, card, numbers, back, under } of gone) {
         if (typeof lane !== 'number') continue
         next = withLane(next, seat, lane, inBetween(seat, lane, card, numbers))
         if (isEnded(to)) continue
-        if (!back) next = withPlayer(next, seat, ({ lost }) => ({ lost: lost.slice(0, -1) }))
+        if (under) next = withPlayer(next, seat, ({ cardsInDeck }) => ({ cardsInDeck: cardsInDeck - 1 }))
+        else if (!back) next = withPlayer(next, seat, ({ lost }) => ({ lost: lost.slice(0, -1) }))
         else {
           next = withPlayer(next, seat, ({ cardsInHand }) => ({ cardsInHand: cardsInHand - 1 }))
           if (isMine(seat)) next = { ...next, hand: next.hand.slice(0, -1) }
@@ -131,6 +149,48 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     }
     return next
   }
+  const unseen = new Set(news.filter(isNature))
+  /** The cards as they lay before the smoke mixed them: as before this move, apart from what it did to them. */
+  function beforeSmoke(view: WarotScene, smoke: Extract<Nature, { type: 'shuffled' }>): WarotScene {
+    const { seat } = smoke
+    const now = [...view.players[seat].lanes]
+    let lanes = from.players[seat].lanes.map((held) => {
+      // Your own cards can be told apart, so they are as they are now.
+      const at = held?.card ? now.findIndex((other) => other && isSame(other.card, held.card)) : -1
+      return at < 0 ? held : now.splice(at, 1, null)[0]
+    })
+    for (const entry of news.slice(0, news.indexOf(smoke))) {
+      if (entry.type === 'play' && entry.seat === seat) lanes = lanes.with(entry.lane, inBetween(seat, entry.lane, entry.card))
+      else if (entry.type === 'cast') ({ lanes } = castOn({ ...view, players: view.players.map((player) => ({ ...player, lanes })) }, { ...entry, hits: entry.hits.filter((hit) => hit.seat === seat), changed: entry.changed?.filter((one) => one.seat === seat) }).players[seat])
+      else if (isBlow(entry) && !waiting.has(entry) && entry.type !== 'bomb') for (const dead of entry.lost) if (dead.seat === seat && typeof dead.lane === 'number') lanes = lanes.with(dead.lane, null)
+    }
+    return withPlayer(view, seat, () => ({ lanes }))
+  }
+  const beforeWeather = (view: WarotScene, { item, struck, changed = [] }: Extract<Nature, { type: 'weather' }>): WarotScene => {
+    let next = view
+    for (const { seat, lane } of struck) {
+      const now = next.players[seat].lanes[lane]
+      const old = from.players[seat].lanes[lane]
+      const swapped = changed.find((one) => one.seat === seat && one.lane === lane)
+      if (swapped) {
+        next = withLane(next, seat, lane, old && isSame(old.card, swapped.from) ? old : inBetween(seat, lane, swapped.from))
+        if (!isMine(seat)) continue
+        // The card that was blown back has not reached your hand yet, and the other one is still in it.
+        const had = new Set(from.hand.map(({ key }) => key))
+        const has = new Set(to.hand.map(({ key }) => key))
+        const gone = from.hand.find((held) => !has.has(held.key) && isSame(held.card, swapped.to))
+        const came = next.hand.find((held) => !had.has(held.key) && isSame(held.card, swapped.from))
+        next = { ...next, hand: [...next.hand.filter((held) => held !== came), ...(gone ? [gone] : [])] }
+      } else if (now) {
+        const was = old && isSame(old.card, now.card) ? old : null
+        next = withLane(next, seat, lane, { ...now, numbers: withoutItem(now.numbers, was?.numbers ?? null, item), frozen: was?.frozen ?? 0, burning: was?.burning ?? false, charged: was?.charged ?? false })
+      }
+    }
+    return next
+  }
+  const beforeNature = (view: WarotScene): WarotScene =>
+    isEnded(to) ? view : [...unseen].reverse().reduce((next, entry) => (entry.type === 'weather' ? beforeWeather(next, entry) : beforeSmoke(next, entry)), view)
+
   /** Shields that are new, or that something hits: they change when that is shown. Not those of cards that changed places. */
   let shields: Record<string, number> = {}
   last.players.forEach(({ lanes }, seat) => {
@@ -146,7 +206,7 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
   }
 
   /** How things now stand, apart from what is still to come. */
-  const outcome = (more: Partial<WarotScene> = {}): WarotScene => ({ ...beforeBlows(withPurses(last)), shields, say: '', actions: [], pending: null, ...more })
+  const outcome = (more: Partial<WarotScene> = {}): WarotScene => ({ ...beforeNature(beforeBlows(withPurses(last))), shields, say: '', actions: [], pending: null, ...more })
   const change = (more: Partial<WarotScene>) => show({ ...scene, ...more })
   return {
     from,
@@ -178,8 +238,11 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
       return (last.players[seat].lanes[lane]?.shield ?? 0) > shields[key] ? [{ seat, lane }] : []
     }),
     outcome,
-    /** This fight or blast has been shown. */
-    done: (blow: Blow) => void waiting.delete(blow),
+    /** This fight or blast, or what the weather did, has been shown. */
+    done: (entry: LogEntry) => {
+      if (isBlow(entry)) waiting.delete(entry)
+      else if (isNature(entry)) unseen.delete(entry)
+    },
     pay: (seat: number, cost: Cost = {}) => {
       purses = purses.map((mana, i) => (i === seat ? spend(mana, cost) : mana))
       show(withPurses(scene))

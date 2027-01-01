@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { playBotGame } from './bots'
 import { offers, ranksFor, slotsOf, suitOf } from './picks'
 import { createGame, legalActions, warot, type WarotAction } from './rules'
-import { KNOWN_PERKS, KNOWN_TAROTS, perksIn, STANDARD, tarotsIn } from './settings'
+import { KNOWN_PERKS, KNOWN_TAROTS, NORMAL, perksIn, STANDARD, tarotsIn } from './settings'
 import { TAROT_IDS, type OwnedTarot, type Perk, type TarotId, type WarotState } from './state'
 import { act, attack, perk, refuse, seen, table } from './testing'
 
@@ -23,7 +23,7 @@ const spare = (state: WarotState) => state.players[0].spare.map(({ key }) => key
 
 describe('the first Tarot', () => {
   it('is 1 of 3 different ones for each player, and the other never sees yours', () => {
-    const state = createGame(['You', 'Ash'], 7)
+    const state = createGame(['You', 'Ash'], 7, { ...NORMAL, field: 0 })
     expect(warot.waitingFor(state)).toEqual([0, 1])
     const { step } = warot.viewFor(state, 0)
     const ids = step?.type === 'pick' ? step.options.map((offer) => 'tarot' in offer && offer.tarot) : []
@@ -196,7 +196,7 @@ describe('what the other one chooses', () => {
     return { tarots: players[0].tarots.map(({ id }) => id), spare: players[0].spare.length, told: log.flatMap((entry) => ('seat' in entry && entry.seat === 0 ? [entry.type] : [])), busy }
   }
   it('is not told before the first round, only that they are done', () => {
-    const start = createGame(['One', 'Two'], 3)
+    const start = createGame(['One', 'Two'], 3, { ...NORMAL, field: 0 })
     const picked = act(start, { type: 'pick', seat: 0, option: 0 })
     const [{ id }] = picked.players[0].tarots
     expect(theirs(start)).toEqual({ tarots: [], spare: 0, told: [], busy: [0, 1] })

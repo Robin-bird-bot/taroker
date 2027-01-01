@@ -47,6 +47,8 @@ export interface SeenCard {
   frozen: number
   burning: boolean
   scented: boolean
+  /** Lightning on a Battlefield has struck it, which everyone saw. */
+  charged: boolean
   /** It is enraged: everyone sees that it has to attack, in its owner's next turn or in this one. */
   raging: boolean
   /** Holy Light: its perks do nothing in this round. */
@@ -235,6 +237,7 @@ function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you:
     shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
     wounds: marks?.wounds ?? 0, frozen: marks?.frozen ?? 0, burning: marks?.burning === true, scented: lane !== null && state.players[other(seat)]?.scent === held.key,
     silent: marks?.noPerks === true,
+    charged: marks?.effects?.some(({ item }) => item === 'storm') === true,
     raging: lane !== null && marks?.effects?.some(({ forces }) => forces) === true,
     taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null, two: null,
   }
@@ -401,7 +404,7 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
       pouches: (goods?.gems.length ?? 0) + (state.auction && state.auction.stage !== 'over' ? state.auction.bidders[seat].fakes : 0),
       spoils: goods?.spoils.length ?? 0,
       spells: slots.filter((key) => key !== null).length,
-      openHand: hand.filter((held) => 'rank' in held.card && ranks.includes(held.card.rank) && !isHidden(held)).sort((a, b) => rankOf(a) - rankOf(b) || a.key.localeCompare(b.key)).map((held) => seen(state, seat, held, null, you)),
+      openHand: hand.filter((held) => 'rank' in held.card && ranks.includes(held.card.rank) && isOpen(held)).sort((a, b) => rankOf(a) - rankOf(b) || a.key.localeCompare(b.key)).map((held) => seen(state, seat, held, null, you)),
       banners: goods?.banners ?? [],
       plans,
       ground,

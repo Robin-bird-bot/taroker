@@ -30,7 +30,7 @@ describe('the gallery', () => {
     for (const card of cards) {
       expect(card.name).toBeTruthy()
       for (const html of [draw(card), draw(card, true), card.upClose && renderToStaticMarkup(<>{card.upClose()}</>)]) {
-        if (html !== undefined) expect(html, card.id).toMatch(/<img|background-image/)
+        if (html !== undefined) expect(html, card.id).toMatch(/<img|<canvas|background-image/)
         expect(html ?? '').not.toMatch(/undefined|NaN/)
         // Every card is a button, and one button cannot be in another.
         expect(html ?? '').not.toContain('<button')

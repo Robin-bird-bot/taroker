@@ -9,10 +9,10 @@ import { noise } from './shapes'
  */
 
 export type LiveKind = 'swords' | 'pentagrams' | 'cups' | 'wands' | 'tint' | 'sun' | 'tower'
-export const LIVE_SIZE: Record<LiveKind, [width: number, height: number]> = {
-  swords: [100, 140], pentagrams: [100, 140], cups: [100, 140], wands: [100, 140], tint: [100, 140],
-  sun: [136, 176],
-  tower: [80, 106],
+export interface Film {
+  size: [width: number, height: number]
+  /** Draws one frame. `t` is how far round the film is, from 0 to 1, `now` the time in milliseconds. */
+  draw: (drawing: Drawing, t: number, now: number) => void
 }
 
 /** One frame lasts this long, in milliseconds, and one round of a film this long. */
@@ -23,34 +23,34 @@ const STILL = 0.3
 
 type Rgb = [number, number, number]
 /** The film's colour, and the colour of the shine that crosses it. */
-const FILMS: Record<'swords' | 'pentagrams' | 'cups' | 'wands', [Rgb, Rgb]> = {
+const SHEETS: Record<'swords' | 'pentagrams' | 'cups' | 'wands', [Rgb, Rgb]> = {
   swords: [[58, 52, 78], [232, 228, 250]],
   pentagrams: [[236, 84, 62], [255, 128, 104]],
   cups: [[84, 150, 244], [128, 192, 255]],
   wands: [[166, 112, 238], [212, 160, 255]],
 }
 
-interface Drawing {
+export interface Drawing {
   canvas: HTMLCanvasElement
   cx: CanvasRenderingContext2D
   image: ImageData
 }
-const drawings = new Map<LiveKind, Drawing>()
-function drawingOf(kind: LiveKind): Drawing {
-  const known = drawings.get(kind)
+const drawings = new Map<Film, Drawing>()
+function drawingOf(film: Film): Drawing {
+  const known = drawings.get(film)
   if (known) return known
   const canvas = document.createElement('canvas')
-  ;[canvas.width, canvas.height] = LIVE_SIZE[kind]
+  ;[canvas.width, canvas.height] = film.size
   const cx = canvas.getContext('2d')!
   const drawing = { canvas, cx, image: cx.createImageData(canvas.width, canvas.height) }
-  drawings.set(kind, drawing)
+  drawings.set(film, drawing)
   return drawing
 }
 const ragged = (x: number, y: number) => RAGGED[((y & 3) << 2) + (x & 3)]
 
 /** A waving sheet with a slow shine. It is multiplied with the card below it, so the numbers stay clear. */
-function film(suit: keyof typeof FILMS, { data }: ImageData, t: number) {
-  const [base, shine] = FILMS[suit]
+function sheet(suit: keyof typeof SHEETS, { data }: ImageData, t: number) {
+  const [base, shine] = SHEETS[suit]
   const turn = Math.PI * 2 * t
   const [thin, thick] = suit === 'swords' ? [0.24, 0.4] : [0.34, 0.44]
   for (let y = 0, o = 0; y < 140; y++) {
@@ -109,7 +109,7 @@ interface Cell {
 let ringCells: Cell[] | null = null
 function cells(): Cell[] {
   if (ringCells) return ringCells
-  const [w, h] = LIVE_SIZE.sun
+  const [w, h] = SUN
   const gap = 18
   const [right, bottom] = [w - 1 - gap, h - 1 - gap]
   ringCells = []
@@ -144,7 +144,7 @@ function sun({ data, width }: ImageData, now: number) {
 
 /** The lane the Tower struck: red heat, embers, and lightning that keeps jumping round its edge. */
 function tower({ cx, image }: Drawing, now: number) {
-  const [w, h] = LIVE_SIZE.tower
+  const [w, h] = TOWER
   const seconds = Math.floor(now / 90)
   const { data } = image
   for (let y = 0, o = 0; y < h; y++) {
@@ -194,24 +194,40 @@ function tower({ cx, image }: Drawing, now: number) {
   }
 }
 
-/** Draws a kind's next frame. `t` is how far round the film is, `now` the time in milliseconds. */
-function frameOf(kind: LiveKind, t: number, now: number): HTMLCanvasElement {
-  const drawing = drawingOf(kind)
-  if (kind === 'tower') tower(drawing, now)
-  else {
-    if (kind === 'tint') tint(drawing.image, t)
-    else if (kind === 'sun') sun(drawing.image, now)
-    else film(kind, drawing.image, t)
-    drawing.cx.putImageData(drawing.image, 0, 0)
-  }
-  return drawing.canvas
+const SUN: Film['size'] = [136, 176]
+const TOWER: Film['size'] = [80, 106]
+/** One that is painted pixel by pixel. */
+const painted = (size: Film['size'], paint: (image: ImageData, t: number, now: number) => void): Film => ({
+  size,
+  draw({ cx, image }, t, now) {
+    paint(image, t, now)
+    cx.putImageData(image, 0, 0)
+  },
+})
+const sheetOf = (suit: keyof typeof SHEETS) => painted([100, 140], (image, t) => sheet(suit, image, t))
+const FILMS: Record<LiveKind, Film> = {
+  swords: sheetOf('swords'), pentagrams: sheetOf('pentagrams'), cups: sheetOf('cups'), wands: sheetOf('wands'),
+  tint: painted([100, 140], tint),
+  sun: painted(SUN, (image, _, now) => sun(image, now)),
+  tower: { size: TOWER, draw: (drawing, _, now) => tower(drawing, now) },
 }
+export const filmOf = (film: LiveKind | Film): Film => (typeof film === 'string' ? FILMS[film] : film)
 
 // ---------- The clock ----------
 
-const shown = new Map<HTMLCanvasElement, LiveKind>()
+const shown = new Map<HTMLCanvasElement, Film>()
 /** Not drawn since they were put on screen, or since the films last stood still. */
 const fresh = new Set<HTMLCanvasElement>()
+/** Scrolled away: nothing is drawn there until they come back. */
+const away = new Set<Element>()
+let watcher: IntersectionObserver | null = null
+const watch = () =>
+  (watcher ??= new IntersectionObserver((changes) => {
+    for (const { target, isIntersecting } of changes) {
+      if (isIntersecting) away.delete(target)
+      else away.add(target)
+    }
+  }))
 let isRunning = false
 let last = 0
 
@@ -227,27 +243,32 @@ function tick(now: number) {
   if (isDue) last = now
   // New pictures join in with the frame the others are on.
   const at = moves ? last : 700
-  const due = isDue ? [...shown.keys()] : [...fresh]
-  const frames = new Map<LiveKind, HTMLCanvasElement>()
+  const due = (isDue ? [...shown.keys()] : [...fresh]).filter((canvas) => fresh.has(canvas) || !away.has(canvas))
+  const drawn = new Set<Film>()
   for (const canvas of due) {
-    const kind = shown.get(canvas)!
-    if (!frames.has(kind)) frames.set(kind, frameOf(kind, moves ? (at / ROUND) % 1 : STILL, at))
+    const film = shown.get(canvas)!
+    const drawing = drawingOf(film)
+    if (!drawn.has(film)) film.draw(drawing, moves ? (at / ROUND) % 1 : STILL, at)
+    drawn.add(film)
     const cx = canvas.getContext('2d')!
     cx.clearRect(0, 0, canvas.width, canvas.height)
-    cx.drawImage(frames.get(kind)!, 0, 0)
+    cx.drawImage(drawing.canvas, 0, 0)
   }
   fresh.clear()
 }
 
 /** Keeps a picture moving for as long as it is on screen. Gives a way to end it. */
-export function keepAlive(canvas: HTMLCanvasElement, kind: LiveKind): () => void {
-  shown.set(canvas, kind)
+export function keepAlive(canvas: HTMLCanvasElement, film: Film): () => void {
+  shown.set(canvas, film)
   fresh.add(canvas)
+  if (typeof IntersectionObserver !== 'undefined') watch().observe(canvas)
   if (!isRunning) {
     isRunning = true
     requestAnimationFrame(tick)
   }
   return () => {
+    watcher?.unobserve(canvas)
+    away.delete(canvas)
     shown.delete(canvas)
     fresh.delete(canvas)
   }

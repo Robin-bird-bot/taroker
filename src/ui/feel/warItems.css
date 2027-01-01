@@ -1,0 +1,386 @@
+/* War items: Battlefields on the table, plans and orbs at its edge, banners, and what they leave on a card. */
+
+/* ---------- The Battlefield ---------- */
+.field-ground,
+.field-air {
+  position: absolute;
+  pointer-events: none;
+}
+.field-ground { animation: field-comes 0.9s steps(9); }
+@keyframes field-comes { from { opacity: 0; } }
+/* In front of the cards, and behind the hand and what is written in the middle */
+.field-air { z-index: 9; }
+.field-name {
+  position: absolute;
+  z-index: 10;
+  translate: -50% -50%;
+  padding: calc(0.45 * var(--f)) calc(1.4 * var(--u));
+  border: 0;
+  background: var(--dark);
+  box-shadow: 0 0 0 calc(0.2 * var(--u)) var(--line);
+  color: var(--name);
+  font: calc(1.35 * var(--f)) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Easier to hit with a finger */
+.field-name::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1.6 * var(--u)) calc(-0.6 * var(--u));
+}
+
+/* ---------- Plans and orbs ---------- */
+.plan-sign,
+.war-banner {
+  position: absolute;
+  z-index: 6;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.plan-sign {
+  --line: calc(0.25 * var(--u));
+  filter: drop-shadow(var(--line) 0 0 var(--own)) drop-shadow(calc(-1 * var(--line)) 0 0 var(--own)) drop-shadow(0 var(--line) 0 var(--own)) drop-shadow(0 calc(-1 * var(--line)) 0 var(--own));
+}
+.plan-sign img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.plan-sign b {
+  position: absolute;
+  right: calc(-0.6 * var(--u));
+  bottom: calc(-0.5 * var(--u));
+  padding: calc(0.3 * var(--u)) calc(0.6 * var(--u));
+  background: var(--own);
+  color: #0a0508;
+  font: 400 calc(2.4 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+.plan-sign.usable { animation: plan-calls 0.6s steps(5) infinite alternate; }
+@keyframes plan-calls { to { scale: 1.14; translate: 0 calc(-0.5 * var(--u)); } }
+
+/* ---------- Banners ---------- */
+.war-banner { filter: drop-shadow(0 calc(0.6 * var(--u)) 0 #0008); }
+.war-banner.behind { z-index: 5; }
+.war-banner .live {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+/* One diamond for every round it is still there */
+.war-banner > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  display: flex;
+  justify-content: center;
+  gap: calc(0.45 * var(--u));
+  margin-top: calc(-0.9 * var(--u));
+}
+.war-banner > span i {
+  --size: calc(0.85 * var(--u));
+  width: var(--size);
+  height: var(--size);
+  background: #ffd35a;
+  box-shadow: 0 0 0 calc(0.28 * var(--u)) #140806;
+  rotate: 45deg;
+}
+.computer .war-banner > span i { --size: calc(1 * var(--u)); }
+:is(.plan-sign, .war-banner, .field-name):focus-visible { outline: calc(0.4 * var(--u)) solid #ffd35a; }
+
+/* ---------- On a card ---------- */
+.live.item-aura {
+  position: absolute;
+  z-index: 4;
+  left: -18%;
+  top: -22.86%;
+  width: 136%;
+  height: 135.72%;
+  pointer-events: none;
+}
+/* Aroma marks the card with the most defense */
+.item-scent {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  box-shadow: inset 0 0 0 calc(0.45 * var(--u)) #c04ae0, 0 0 0 calc(0.35 * var(--u)) #3a0f52;
+  pointer-events: none;
+}
+.item-scent img {
+  position: absolute;
+  right: calc(-1.2 * var(--u));
+  top: calc(-1.6 * var(--u));
+  width: 46%;
+}
+/* A Tarot that Null has put to sleep */
+.null-sign {
+  position: absolute;
+  left: 15%;
+  top: 26%;
+  z-index: 4;
+  width: 70%;
+  pointer-events: none;
+}
+/* Its numbers can be read through anything */
+:has(> :is(.item-aura, .item-scent)) > .stats { z-index: 5; }
+
+/* ---------- Choosing them before a round ----------
+   In front of the table, and behind your hand, which stays below it. */
+.arming {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  top: calc(-1 * env(safe-area-inset-top));
+  width: 100vw;
+  height: calc(var(--end) * var(--u) + env(safe-area-inset-top));
+  padding-top: calc(var(--start) * var(--u) + env(safe-area-inset-top));
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+  background: #05030ad0;
+  touch-action: manipulation;
+}
+.sideways .arming { flex-direction: row; gap: calc(2.4 * var(--u)); }
+.upright .arming { gap: calc(2 * var(--u)); }
+.arming-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--gap) * var(--u));
+}
+.arming-card,
+.arming-ranks > button,
+.arming-tarots > button {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.arming-card { transition: translate 0.12s steps(3); }
+.arming-card.chosen { translate: 0 calc(-1.6 * var(--u)); }
+.arming-card.chosen::after,
+.arming-card:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: calc(-0.6 * var(--u));
+  box-shadow: 0 0 0 calc(0.6 * var(--u)) #ffd35a;
+  pointer-events: none;
+}
+.arming-card.not-now {
+  filter: brightness(0.5) saturate(0.6);
+  cursor: default;
+}
+.arming-count {
+  position: absolute;
+  right: calc(-0.6 * var(--u));
+  top: calc(-0.8 * var(--u));
+  padding: calc(0.5 * var(--u)) calc(0.8 * var(--u));
+  background: #0a0508;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #ffd35a;
+  color: #fff6e6;
+  font: 400 calc(2.8 * var(--u)) / 1 EditUndo, DotGothic, monospace;
+}
+@media (hover: hover) {
+  .arming-card:not(.not-now, .chosen):hover { translate: 0 calc(-0.7 * var(--u)); }
+  :is(.arming-ranks, .arming-tarots) > button:hover { translate: 0 calc(-0.8 * var(--u)); filter: brightness(1.08); }
+}
+.arming-answers { display: flex; gap: calc(3 * var(--u)); }
+.sideways .arming-answers { flex-direction: column; gap: calc(2 * var(--u)); }
+.war-answer {
+  position: relative;
+  padding: calc(2.2 * var(--u)) calc(3 * var(--u));
+  border: 0;
+  background: #3a1216;
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #05030a, 0 0 0 calc(0.7 * var(--u)) #8a2c1a;
+  color: #fff6e6;
+  font: 400 calc(3.6 * var(--u)) / 1 Alagard, DotGothic, serif;
+  cursor: pointer;
+}
+.war-answer.yes { background: #12506a; box-shadow: 0 0 0 calc(0.35 * var(--u)) #05030a, 0 0 0 calc(0.7 * var(--u)) #57b9e0; }
+.war-answer:disabled { opacity: 0.4; cursor: default; }
+.war-answer:focus-visible { outline: calc(0.5 * var(--u)) solid #fff6e6; outline-offset: calc(0.8 * var(--u)); }
+.war-answer::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+:is(.sideways, .upright) .war-answer { padding: calc(1.5 * var(--u)) calc(2.4 * var(--u)); font-size: calc(3 * var(--u)); }
+
+/* ---------- What a card is used on ---------- */
+.arming-ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+}
+.arming-item { flex: none; width: calc(20 * var(--u)); }
+.arming-ranks {
+  --card-w: calc(8.4 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(7, var(--card-w));
+  gap: calc(1.1 * var(--u));
+}
+.arming-ranks.of-9 { grid-template-columns: repeat(5, var(--card-w)); }
+.arming-tarots { display: flex; gap: calc(2 * var(--u)); }
+.arming-tarots > button { width: calc(17 * var(--u)); }
+:is(.arming-ranks, .arming-tarots) > button { transition: translate 0.1s steps(3); }
+:is(.arming-ranks, .arming-tarots) > button:focus-visible { outline: calc(0.4 * var(--u)) solid #ffd35a; }
+.sideways .arming-item { width: calc(15 * var(--u)); }
+.sideways .arming-ranks { --card-w: calc(7.6 * var(--u)); }
+.sideways .arming-tarots > button { width: calc(12.6 * var(--u)); }
+.upright .arming-ask { flex-direction: column; gap: calc(2 * var(--u)); }
+
+/* ---------- On which side ---------- */
+.arming-sides {
+  position: absolute;
+  z-index: 24;
+  inset: -50vh -50vw;
+  background: #05030a80;
+}
+.arming-sides button {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  margin: 50vh 50vw;
+  cursor: pointer;
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--card) 20%, transparent) 0 calc(1.2 * var(--u)), transparent calc(1.2 * var(--u)) calc(2.6 * var(--u))), color-mix(in srgb, color-mix(in srgb, var(--card) 45%, #000) 60%, transparent);
+  box-shadow: inset 0 0 0 calc(0.6 * var(--u)) color-mix(in srgb, var(--own) 70%, #000);
+}
+.arming-sides button:focus-visible { outline: 0; }
+.arming-sides button:is(:hover, :focus-visible) {
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--card) 40%, transparent) 0 calc(1.2 * var(--u)), transparent calc(1.2 * var(--u)) calc(2.6 * var(--u))), color-mix(in srgb, color-mix(in srgb, var(--card) 60%, #000) 75%, transparent);
+  box-shadow: inset 0 0 0 calc(0.9 * var(--u)) var(--own);
+}
+.arming-sides b {
+  color: var(--own);
+  font: 400 calc(4.6 * var(--u)) / 1 Alagard, DotGothic, serif;
+  -webkit-text-stroke: calc(1.1 * var(--u)) #0a0508;
+  paint-order: stroke fill;
+}
+/* The way out is still there, out of their way */
+.wt.is-arming .menu-button { z-index: 16; }
+.wt.is-arming:is(.computer, .sideways) .menu-button {
+  left: calc(1.8 * var(--u));
+  top: calc(1 * var(--u));
+}
+
+/* ---------- One that is turned over ---------- */
+.turned {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  top: 50%;
+  width: calc(25 * var(--u));
+  margin: calc(-17.5 * var(--u)) 0 0 calc(-12.5 * var(--u));
+  pointer-events: none;
+}
+.turned-item { box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--own), 0 calc(1.4 * var(--u)) 0 calc(0.8 * var(--u)) #000a; }
+.turned .portrait {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-8.6 * var(--u));
+  translate: -50% 0;
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+}
+.turned-pick {
+  --card-w: calc(11 * var(--u));
+  position: absolute;
+  right: -26%;
+  top: 8%;
+  width: 44%;
+  rotate: 7deg;
+  filter: drop-shadow(0 calc(0.8 * var(--u)) 0 #000a);
+}
+.sideways .turned {
+  width: calc(19 * var(--u));
+  margin: calc(-13.3 * var(--u)) 0 0 calc(-9.5 * var(--u));
+}
+.sideways .turned-pick { --card-w: calc(8.4 * var(--u)); }
+.sideways .turned .portrait {
+  left: calc(-8 * var(--u));
+  bottom: auto;
+  top: 0;
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+}
+
+/* ---------- A Battlefield arrives ---------- */
+.field-arrival {
+  position: fixed;
+  z-index: 58;
+  pointer-events: none;
+}
+.field-arrival > canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.field-words {
+  position: absolute;
+  left: 50%;
+  width: min(96%, calc(64 * var(--u)));
+  translate: -50% -50%;
+  text-align: center;
+  paint-order: stroke fill;
+}
+.field-words b {
+  display: block;
+  color: var(--name);
+  font: 400 calc(11 * var(--big) * var(--u)) / 1 Alagard, DotGothic, serif;
+  -webkit-text-stroke: calc(1.6 * var(--u)) var(--dark);
+  paint-order: stroke fill;
+}
+.field-words p {
+  margin: calc(1 * var(--big) * var(--u)) 0 0;
+  color: #fbf1de;
+  font: calc((1 + 1.1 * var(--big)) * var(--f)) / 1.3 DotGothic, sans-serif;
+  text-wrap: balance;
+  -webkit-text-stroke: calc(0.9 * var(--u)) var(--dark);
+  paint-order: stroke fill;
+}
+
+/* ---------- The weather at the start of a turn ---------- */
+.weather-dark {
+  position: fixed;
+  inset: 0;
+  background: #02030a;
+  opacity: 0.55;
+  animation: field-comes 0.3s steps(4);
+  pointer-events: none;
+}
+.weather-pop {
+  position: fixed;
+  z-index: 66;
+  display: grid;
+  gap: calc(0.3 * var(--u));
+  padding: calc(0.5 * var(--u)) calc(0.9 * var(--u));
+  background: #080a13;
+  border: calc(0.3 * var(--u)) solid #6f8cff;
+  color: #fff;
+  font: 400 calc(3.1 * var(--f)) / 1 Alagard, DotGothic, serif;
+  pointer-events: none;
+}
+.weather-pop span {
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+}
+.weather-pop .less { color: #ff9a86; }
+.weather-pop img { height: 0.86em; }
+.blown-card {
+  position: fixed;
+  z-index: 62;
+  pointer-events: none;
+}
+.fallen-banner { transform-origin: 50% 100%; }
+.fallen-banner canvas { width: 100%; height: 100%; }

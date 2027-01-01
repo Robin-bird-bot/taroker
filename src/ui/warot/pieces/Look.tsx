@@ -2,14 +2,16 @@ import type { CSSProperties } from 'react'
 import { LivePicture } from '../../feel/LivePicture'
 import { art, maskOf, SUIT_LINES } from './art'
 import type { CardLook } from './looks'
+import { BURNING, SCENT } from '../fields/films'
 import './pieces.css'
 import '../../feel/spells.css'
+import '../../feel/warItems.css'
 
 const change = (now: number, start: number) => (now > start ? 'more' : now < start ? 'less' : '')
 export const Icon = ({ name }: { name: string }) => <i className="shape" style={{ '--m': maskOf(name) } as CSSProperties} />
 
 /** What lies over a card, in the lanes and in the hand: a perk's film, fire, its numbers, a shield, small marks, and a lamb or a bomb. */
-export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isWinded } }: { look: CardLook }) {
+export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isBurning, isScented, isWinded } }: { look: CardLook }) {
   return (
     <>
       {isGlowing && <LivePicture kind="sun" className="corona" />}
@@ -46,6 +48,13 @@ export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed
       )}
       {isFrozen && <i className="ice-block" />}
       {isRaging && <i className="rage-edge" />}
+      {isScented && <LivePicture kind={SCENT} className="item-aura" />}
+      {isBurning && <LivePicture kind={BURNING} className="item-aura" />}
+      {isScented && (
+        <i className="item-scent">
+          <img className="px" src={art('items/signs/aroma')} alt="" draggable={false} />
+        </i>
+      )}
       {isWinded && <i className="wind-film" />}
       {isLamb && <img className="px rider lamb" src={art('lamb')} alt="" draggable={false} />}
       {isBomb && <img className="px rider bomb" src={art('bomb')} alt="" draggable={false} />}

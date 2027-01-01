@@ -20,16 +20,21 @@ export interface CardLook {
   isFrozen: boolean
   /** It has to attack in its owner's next turn, or in this one. */
   isRaging: boolean
+  /** It burns, or the other player's Aroma has marked it. Everyone sees both, also on its back. */
+  isBurning: boolean
+  isScented: boolean
+  /** Struck by lightning: it crackles for the rest of the round. */
+  isCharged: boolean
   /** Blown back to your hand, where it has to wait. */
   isWinded: boolean
 }
 export const PLAIN: CardLook = {
   film: null, isGlowing: false, stats: null, shield: 0, isHidden: false, isArmed: false, isSeen: false, isTaunting: false, isLamb: false, isBomb: false, wounds: 0, isFrozen: false,
-  isRaging: false, isWinded: false,
+  isRaging: false, isBurning: false, isScented: false, isCharged: false, isWinded: false,
 }
 
 /** What lies over a card, for someone who cannot see it. */
-export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isWinded }: CardLook): string {
+export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isBurning, isScented, isCharged, isWinded }: CardLook): string {
   const parts = [
     stats && `${stats.attack} attack, ${stats.defense} defense`,
     shield > 0 && `shield of ${shield}`,
@@ -42,6 +47,9 @@ export function lookText({ isGlowing, stats, shield, isHidden, isArmed, isSeen, 
     wounds > 0 && `${wounds} damage`,
     isFrozen && 'frozen',
     isRaging && 'enraged',
+    isBurning && 'burning',
+    isScented && 'the most defense',
+    isCharged && 'struck by lightning',
     isWinded && 'cannot be played yet',
     isSeen && 'seen by the other player',
   ]

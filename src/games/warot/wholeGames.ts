@@ -76,7 +76,7 @@ export function otherwise(state: WarotState, you: number): WarotState {
   const change = <T extends { card: unknown }>(held: T) => ({ ...held, card: { rank: 'A' as const, suit: 'wands' as const } })
   const players = state.players.map((player, seat) =>
     seat === theirs
-      ? { ...player, hand: player.hand.map(change), deck: player.deck.map(change), lanes: player.lanes.map((held) => held && change(held)), lost: player.lost.map((held) => (held.marks?.hidden ? change(held) : held)) }
+      ? { ...player, hand: player.hand.map((held) => (isOpen(held) ? held : change(held))), deck: player.deck.map(change), lanes: player.lanes.map((held) => held && change(held)), lost: player.lost.map((held) => (held.marks?.hidden ? change(held) : held)) }
       : player,
   )
   return { ...state, players }
