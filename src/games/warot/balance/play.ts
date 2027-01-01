@@ -13,11 +13,8 @@ import type { ItemChoice, WarotState } from '../state'
  * once with the thing and once without it, and counts. It only ever plays. No rule and no number is changed by it.
  */
 
-/** Somebody who has to use every War item they have, in one of the ways that `may` allows. */
-export interface Force {
-  seat: Seat
-  may: (choice: ItemChoice) => boolean
-}
+/** Who has to use every War item they have, and in which ways. Nobody else has to. */
+export type Force = (((choice: ItemChoice) => boolean) | undefined)[]
 /** Goes on with two bots until `isOver` says so, or the game ends. */
 export const playOn = (from: WarotState, seed: number, care: number, isOver: (state: WarotState) => boolean, force?: Force): WarotState => playing(from, seed, care, isOver, force).state
 /** The same, and what both of them remember by then. */
@@ -35,8 +32,9 @@ export function playing(from: WarotState, seed: number, care: number, isOver: (s
     let action: WarotAction = { type: 'nextRound' }
     if (seat !== undefined) {
       const view = views[seat]
-      const chosen = seat === force?.seat && view.arming
-        ? chosenItems({ ...view, arming: { ...view.arming, choices: view.arming.choices.filter(force.may) } }, memories[seat], Math.ceil(care / 2), true)
+      const may = force?.[seat]
+      const chosen = may && view.arming
+        ? chosenItems({ ...view, arming: { ...view.arming, choices: view.arming.choices.filter(may) } }, memories[seat], Math.ceil(care / 2), true)
         : chooseMove(view, memories[seat], mind)
       // Choosing War items does not change what they guess later, so that two rounds stay as alike as they can be.
       memories[seat] = state.phase === 'arming' ? { ...chosen.memory, seed: memories[seat].seed } : chosen.memory

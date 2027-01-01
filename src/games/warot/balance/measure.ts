@@ -7,7 +7,7 @@ import { warot } from '../rules'
 import { STANDARD } from '../settings'
 import { withPlayer, type ItemChoice, type Packed, type PerkId, type WarotState } from '../state'
 import { openPack, unpack } from '../wares'
-import { playOn, playRounds, type Outcome } from './play'
+import { playOn, playRounds, type Force, type Outcome } from './play'
 import { auctionDay, dealt, plainStart, situation, type Situation } from './situations'
 import { nameOf, type Counter, type Pair, type Thing } from './things'
 
@@ -131,9 +131,13 @@ function playWith({ seed, state: from }: Situation, seat: Seat, things: Thing[],
     next = withPlayer(next, who, { slots })
   }
   // Which side a Battlefield lies on is part of what is tried. Everything else there is to pick, the bot picks.
-  const sides = new Map(things.flatMap((thing) => (thing.kind === 'item' && thing.side ? [[thing.id, thing.side === 'own' ? seat : 1 - seat] as const] : [])))
-  const force = { seat, may: ({ item, side }: ItemChoice) => !sides.has(item) || side === sides.get(item) }
-  return playRounds(next, seat, seed, care, rounds, things.some(isItem) ? force : undefined)
+  const force: Force = []
+  for (const [who, list] of both) {
+    if (!list.some(isItem)) continue
+    const sides = new Map(list.flatMap((thing) => (thing.kind === 'item' && thing.side ? [[thing.id, thing.side === 'own' ? who : 1 - who] as const] : [])))
+    force[who] = ({ item, side }: ItemChoice) => !sides.has(item) || side === sides.get(item)
+  }
+  return playRounds(next, seat, seed, care, rounds, force)
 }
 
 /** Tries all of these things in the i-th situation. */
