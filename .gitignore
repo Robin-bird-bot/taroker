@@ -11,3 +11,4 @@ Thumbs.db
 reference/old-taroker/
 # title font: the app uses lettering made from it, not the font itself
 reference/fonts/
+tools/training/
