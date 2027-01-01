@@ -10,7 +10,7 @@
    {"id": "gambler", "name": "Gambler", "says": "Throws cards away to chase flushes and straights.", "traits": {"risk": 0.95, "discard": 0.7, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.4}},
    {"id": "steady", "name": "Steady", "says": "Plays the pairs it has and saves its Tarots.", "traits": {"risk": 0.3, "discard": 0.4, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.7}},
    {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 1, "ownHand": 0.2, "rituals": 0.5, "protect": 0.4}},
-   {"id": "builder", "name": "Builder", "says": "Uses everything on its own hands and leaves yours alone.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0, "ownHand": 1, "rituals": 0.5, "protect": 0.5}}
+   {"id": "builder", "name": "Builder", "says": "Keeps looking for better Rituals and builds on its own hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.4, "ownHand": 0.7, "rituals": 1, "protect": 0.5}}
   ]
  },
  "warot": {

@@ -53,7 +53,7 @@ function show() {
     for (const [name, stats] of Object.entries(totals)) {
       const { did, rounds } = stats
       const hands = (...those) => `${(those.reduce((sum, hand) => sum + (did[hand] ?? 0), 0) / did.plays * 100).toFixed(0)}%`
-      console.log(`${group.padEnd(20)} ${name.padEnd(16)} ${tell(stats)} of ${stats.games} | discards ${(did.discards / rounds).toFixed(2)}, Tarots ${(did.tarots / rounds).toFixed(2)}, on others ${((did.attacks ?? 0) / rounds).toFixed(2)}, Rituals placed ${(did.rituals / rounds).toFixed(2)}, of them Sigils ${((did.sigils ?? 0) / rounds).toFixed(2)}, flushes and straights ${hands('flush', 'straight', 'straight-flush', 'royal-flush')}, groups of three and more ${hands('three-of-a-kind', 'full-house', 'four-of-a-kind')}, pairs ${hands('pair', 'two-pair')}, one card ${hands('high-card')}`)
+      console.log(`${group.padEnd(20)} ${name.padEnd(16)} ${tell(stats)} of ${stats.games} | discards ${(did.discards / rounds).toFixed(2)}, Tarots ${(did.tarots / rounds).toFixed(2)}, on others ${((did.attacks ?? 0) / rounds).toFixed(2)}, Rituals placed ${(did.rituals / rounds).toFixed(2)}, of them Sigils ${((did.sigils ?? 0) / rounds).toFixed(2)}, thrown away ${((did.swapped ?? 0) / rounds).toFixed(2)}, flushes and straights ${hands('flush', 'straight', 'straight-flush', 'royal-flush')}, groups of three and more ${hands('three-of-a-kind', 'full-house', 'four-of-a-kind')}, pairs ${hands('pair', 'two-pair')}, one card ${hands('high-card')}`)
     }
   }
 }

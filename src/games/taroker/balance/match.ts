@@ -64,7 +64,7 @@ export function playSet(who: Who[], luck: number): Record<string, Stats> {
       } else if (action.type === 'place') {
         tell(seat, 'rituals')
         if (typeOf(action.ritual) === 'sigil') tell(seat, 'sigils')
-      }
+      } else if (action.type === 'throwAway') tell(seat, 'swapped')
       else if (action.type === 'power') tell(seat, 'powers')
       if (state.pending) tell(seat, 'asked')
     })
