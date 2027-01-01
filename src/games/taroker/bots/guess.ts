@@ -30,6 +30,8 @@ export function guess(view: TarokerView, seed: Seed): TarokerState {
   const mine = (player: PublicPlayer): Player => {
     const next = new Set(view.nextCards.map(nameOf))
     const unseen = mix(unseenBy(view).filter((card) => !next.has(nameOf(card))))
+    const missing = player.cardsToDraw + view.blind.length - view.nextCards.length - unseen.length
+    if (missing > 0) unseen.push(...mix(deckOf(view, you)).slice(0, missing))
     const hand = [...view.hand]
     for (const { key, at } of view.blind) hand.splice(at, 0, mark(unseen.pop() ?? { joker: 1 }, { blind: Number(key.slice(key.lastIndexOf('-') + 1)) }))
     return {
@@ -42,15 +44,20 @@ export function guess(view: TarokerView, seed: Seed): TarokerState {
   const other = (player: PublicPlayer, seat: Seat): Player => {
     const gone = new Map<string, number>()
     for (const { cards } of player.played) for (const { card } of cards) if (card.from === undefined || card.from === seat) gone.set(nameOf(card), (gone.get(nameOf(card)) ?? 0) + 1)
-    const cards = mix(deckOf(view, seat).filter((card) => {
+    const deck = deckOf(view, seat)
+    const cards = mix(deck.filter((card) => {
       const times = gone.get(nameOf(card)) ?? 0
       if (times > 0) gone.set(nameOf(card), times - 1)
       return times === 0
     }))
+    // Some Rituals add cards. Nobody knows which, so they are any cards of the deck.
+    const missing = player.cardsInHand + player.cardsToDraw - cards.length
+    if (missing > 0) cards.push(...mix(deck).slice(0, missing))
     const tarots = mix(ordinaryTarots(settings))
     const rituals = mix(RITUAL_IDS.filter((id) => !player.active.some((each) => each.id === id)))
     return {
       ...open(player), hand: cards.slice(0, player.cardsInHand), draw: cards.slice(player.cardsInHand, player.cardsInHand + player.cardsToDraw), discards: [],
+      choosing: player.isChoosing && phase === 'rituals' ? { altar: [], isReady: false, before: { active: player.active, rituals: player.ritualsInHand } } : null,
       tarots: tarots.slice(0, player.tarotsInHand), themes: [], tarotDeck: tarots.slice(player.tarotsInHand),
       rituals: rituals.slice(0, player.ritualsInHand), ritualDeck: rituals.slice(player.ritualsInHand),
     }

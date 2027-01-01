@@ -6,8 +6,8 @@ import { tarotOf, type HeldTarot, type TableHand } from '../state'
 import { cannotAim, cannotJoin, noTarotsNow, type TarokerView } from '../view'
 import type { TarokerAction } from '../rules'
 import { costOfTarot } from './burdens'
-import { attached, isReal, rivalsOf, rulesOf, scoreAfter, without } from './judge'
-import { bent, type Mind } from './levels'
+import { attached, isReal, rulesOf, scoreAfter, without } from './judge'
+import type { Mind } from './levels'
 import { moreFrom } from './themed'
 
 /*
@@ -64,8 +64,9 @@ export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good:
   const spent: Spent[] = []
   const total = [...begin]
   let free = noTarotsNow(view) ? [] : view.tarots.filter((held) => ['on', 'on-or-with'].includes(rulesOf(held).play))
-  const pays = (held: HeldTarot) => price(held) + costOfTarot(view, held) * (1 + bent(mind, 'protect') * 0.5) * mind.point
+  const pays = (held: HeldTarot) => price(held) + costOfTarot(view, held) * mind.point
   while (free.length > 0 && spent.length < 8) {
+    const now = good(total)
     let best: (Spent & { gain: number; table: Lying[]; seat: Seat }) | null = null
     for (const held of free) {
       const { clears, burnsFaces, play } = rulesOf(held)
@@ -79,27 +80,30 @@ export function finishWith(view: TarokerView, hand: HandScore, mind: Mind, good:
           const changed = table[seat].map((each, i) => (i === index ? { ...each, tarots: [...(clears ? [] : each.tarots), attached(view, held, seat, cards)] } : each))
           const shift = scoreOf(seat, changed) - scores[seat]
           const more = moreFrom(view, held, { seat, hand: isWith ? hand : players[seat].played[index], left, ...(!isWith && { index }) })
-          const gain = (seat === you ? shift : -shift * (1 + bent(mind, 'attackOthers')) / Math.sqrt(rivalsOf(view).length)) + more
-          if (gain > 0.5 && gain * mind.point - cost * 0.5 > (best ? best.gain * mind.point - best.price * 0.5 : -Infinity)) {
-            const shifts = players.map((_, i) => (i === seat ? shift : 0) + (i === you ? more : 0))
-            best = { held, isWith, shifts, price: cost, gain, table: changed, seat, move: isWith ? null : { tarot: held, on: { seat, hand: index }, ...(burnsFaces && { cards: cards.map(keyOf) }) } }
-          }
+          const points = seat === you ? shift + more : more - shift
+          if (points <= 0.5) return
+          const shifts = players.map((_, i) => (i === seat ? shift : 0) + (i === you ? more : 0))
+          // What counts is the round. Points only decide between moves that change nothing about that.
+          const gain = good(total.map((sum, i) => sum + shifts[i])) - now + points * mind.point * 0.1 - cost
+          if (!best || gain > best.gain) best = { held, isWith, shifts, price: cost, gain, table: changed, seat, move: isWith ? null : { tarot: held, on: { seat, hand: index }, ...(burnsFaces && { cards: cards.map(keyOf) }) } }
         })
       }
     }
     if (!best) break
     const { table: hands, seat, ...one } = best as Spent & { gain: number; table: Lying[]; seat: Seat }
     table[seat] = hands
-    scores[seat] += one.shifts[seat]
+    scores[seat] = scoreOf(seat, hands)
     spent.push(one)
+    one.shifts.forEach((each, i) => (total[i] += each))
     free = free.filter((held) => held !== one.held)
   }
   // The first few of them, as many as are worth it together.
-  let [value, count, cost] = [good(total), 0, 0]
+  const sums = [...begin]
+  let [value, count, cost] = [good(sums), 0, 0]
   spent.forEach((each, i) => {
-    each.shifts.forEach((shift, seat) => (total[seat] += shift))
+    each.shifts.forEach((shift, seat) => (sums[seat] += shift))
     cost += each.price
-    const now = good(total) - cost
+    const now = good(sums) - cost
     if (now > value) [value, count] = [now, i + 1]
   })
   const chosen = spent.slice(0, count)

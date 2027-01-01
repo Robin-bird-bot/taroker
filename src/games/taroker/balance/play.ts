@@ -4,6 +4,7 @@ import type { Seat } from '../../../engine/turns'
 import { chooseMove, chooseThemes, tidyUp } from '../bots'
 import { mindOf, type Mind } from '../bots/levels'
 import { newMemory, thinkAs, watch, type Memory } from '../bots/mind'
+import { keyOf as idOf } from '../cards'
 import { createGame, taroker, type TarokerAction } from '../rules'
 import type { GameSettings } from '../settings'
 import type { TarokerState } from '../state'
@@ -79,8 +80,6 @@ function anything(state: TarokerState, seat: Seat, player: Player): TarokerActio
   const wild: TarokerAction = luck === 0 ? { type: 'discard', seat, cards: view.hand.slice(0, at + 1).map(idOf) } : { type: 'play', seat, cards: view.hand.slice(at, at + 1).map(idOf) }
   return !view.pending && view.phase === 'playing' && luck < 2 && taroker.applyAction(state, wild).ok ? wild : chooseMove(view)
 }
-import { keyOf as idOf } from '../cards'
-
 /** A whole game. `luck` decides the cards and the themes, each seat its own, so that two players can change places. */
 export function playGame(who: Who[], luck: Seed, settings?: GameSettings, clocks?: Clock[], saw?: (state: TarokerState, action: TarokerAction) => void): TarokerState {
   let state = createGame(who.map((_, i) => `Bot ${i + 1}`), luck, settings)
