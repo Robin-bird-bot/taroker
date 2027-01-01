@@ -1,3 +1,4 @@
+import { STAND_IN, type Brain } from '../../../engine/brains'
 import type { PlayingCard } from '../../../engine/cards'
 import { random, type Seed } from '../../../engine/random'
 import { spellText } from '../goods'
@@ -18,6 +19,8 @@ export const RECALL = 0.85
  */
 export interface Memory {
   seed: Seed
+  /** How well it thinks, and how it likes to play. */
+  brain?: Brain
   /** The other player's cards in play that it still remembers, by lane. */
   known: Record<Lane, PlayingCard>
   /** The top of their discard pile, which a Necromancer can bring back face down. */
@@ -34,7 +37,7 @@ export interface Memory {
   returned?: PlayingCard[]
 }
 
-export const newMemory = (seed: Seed): Memory => ({ seed, known: {}, top: null, read: 0, shown: [], immune: [], changed: {}, returned: [] })
+export const newMemory = (seed: Seed, brain: Brain = STAND_IN): Memory => ({ seed, brain, known: {}, top: null, read: 0, shown: [], immune: [], changed: {}, returned: [] })
 
 /** Perks that only do something to the card in a lane. After any other one, a different card is there. */
 const KEEPS_CARD: (string | undefined)[] = ['bodyguard', 'shield-pack', 'taunt', 'time-bomb']

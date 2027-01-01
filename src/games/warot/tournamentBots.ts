@@ -1,3 +1,4 @@
+import type { Brain } from '../../engine/brains'
 import { randomBelow, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import * as bots from './bots'
@@ -16,13 +17,13 @@ export interface Memory {
   seed: Seed
   duel: bots.Memory
 }
-export const newMemory = (seed: Seed): Memory => ({ round: 0, seed, duel: bots.newMemory(seed) })
+export const newMemory = (seed: Seed, brain?: Brain): Memory => ({ round: 0, seed, duel: bots.newMemory(seed, brain) })
 
 const ownRound = ({ duel, log }: TournamentView): WarotView | null => duel && { ...duel, log }
 
 export function watch(memory: Memory, view: TournamentView): Memory {
   const mine = ownRound(view)
-  const now = memory.round === view.round ? memory : { ...memory, round: view.round, duel: bots.newMemory(memory.seed + view.round * 7919) }
+  const now = memory.round === view.round ? memory : { ...memory, round: view.round, duel: bots.newMemory(memory.seed + view.round * 7919, memory.duel.brain) }
   return mine ? { ...now, duel: bots.watch(now.duel, mine) } : now
 }
 

@@ -1,112 +1,28 @@
 {
- "note": "First guesses to start training from. Training replaces them.",
- "warot": [
-  {
-   "id": "tactical",
-   "name": "Tactical",
-   "traits": {
-    "attack": 0.5,
-    "draw": 0.5,
-    "holdBack": 0.5,
-    "saveMana": 0.5,
-    "bluff": 0.5,
-    "protect": 0.5,
-    "risk": 0.5,
-    "goForLeader": 0.5,
-    "spendGems": 0.5
-   }
-  },
-  {
-   "id": "offensive",
-   "name": "Offensive",
-   "traits": {
-    "attack": 0.85,
-    "draw": 0.45,
-    "holdBack": 0.3,
-    "saveMana": 0.25,
-    "bluff": 0.45,
-    "protect": 0.25,
-    "risk": 0.65,
-    "goForLeader": 0.5,
-    "spendGems": 0.6
-   }
-  },
-  {
-   "id": "defensive",
-   "name": "Defensive",
-   "traits": {
-    "attack": 0.25,
-    "draw": 0.35,
-    "holdBack": 0.7,
-    "saveMana": 0.6,
-    "bluff": 0.45,
-    "protect": 0.85,
-    "risk": 0.25,
-    "goForLeader": 0.4,
-    "spendGems": 0.45
-   }
-  }
- ],
- "taroker": [
-  {
-   "id": "tactical",
-   "name": "Tactical",
-   "traits": {
-    "risk": 0.5,
-    "discard": 0.5,
-    "attackOthers": 0.5,
-    "ownHand": 0.5,
-    "rituals": 0.5,
-    "protect": 0.5
-   }
-  },
-  {
-   "id": "gambler",
-   "name": "Gambler",
-   "traits": {
-    "risk": 0.9,
-    "discard": 0.85,
-    "attackOthers": 0.3,
-    "ownHand": 0.6,
-    "rituals": 0.5,
-    "protect": 0.3
-   }
-  },
-  {
-   "id": "steady",
-   "name": "Steady",
-   "traits": {
-    "risk": 0.15,
-    "discard": 0.3,
-    "attackOthers": 0.35,
-    "ownHand": 0.6,
-    "rituals": 0.5,
-    "protect": 0.7
-   }
-  },
-  {
-   "id": "hostile",
-   "name": "Hostile",
-   "traits": {
-    "risk": 0.5,
-    "discard": 0.5,
-    "attackOthers": 0.9,
-    "ownHand": 0.35,
-    "rituals": 0.5,
-    "protect": 0.3
-   }
-  },
-  {
-   "id": "builder",
-   "name": "Builder",
-   "traits": {
-    "risk": 0.45,
-    "discard": 0.55,
-    "attackOthers": 0.15,
-    "ownHand": 0.9,
-    "rituals": 0.8,
-    "protect": 0.5
-   }
-  }
- ]
+ "taroker": {
+  "levels": [
+   {"id": "easy", "name": "Easy", "says": "Forgets cards, thinks one turn ahead and sticks to one plan."},
+   {"id": "normal", "name": "Normal", "says": "Remembers most things and expects your answer."},
+   {"id": "hard", "name": "Hard", "says": "Remembers everything, plans the whole round and bluffs."}
+  ],
+  "archetypes": [
+   {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.5, "ownHand": 0.5, "rituals": 0.5, "protect": 0.5}},
+   {"id": "gambler", "name": "Gambler", "says": "Goes for big hands, whatever the odds.", "traits": {"risk": 0.9, "discard": 0.85, "attackOthers": 0.3, "ownHand": 0.6, "rituals": 0.5, "protect": 0.3}},
+   {"id": "steady", "name": "Steady", "says": "Takes the points it is sure of.", "traits": {"risk": 0.15, "discard": 0.3, "attackOthers": 0.35, "ownHand": 0.6, "rituals": 0.5, "protect": 0.7}},
+   {"id": "hostile", "name": "Hostile", "says": "Spends its Tarots on ruining your hands.", "traits": {"risk": 0.5, "discard": 0.5, "attackOthers": 0.9, "ownHand": 0.35, "rituals": 0.5, "protect": 0.3}},
+   {"id": "builder", "name": "Builder", "says": "Cares about its own hands and little else.", "traits": {"risk": 0.45, "discard": 0.55, "attackOthers": 0.15, "ownHand": 0.9, "rituals": 0.8, "protect": 0.5}}
+  ]
+ },
+ "warot": {
+  "levels": [
+   {"id": "easy", "name": "Easy", "says": "Forgets cards, thinks one turn ahead and sticks to one plan."},
+   {"id": "normal", "name": "Normal", "says": "Remembers most things and expects your answer."},
+   {"id": "hard", "name": "Hard", "says": "Remembers everything, plans the whole round and bluffs."}
+  ],
+  "archetypes": [
+   {"id": "tactical", "name": "Tactical", "says": "Does whatever is best right now.", "traits": {"attack": 0.5, "draw": 0.5, "holdBack": 0.5, "saveMana": 0.5, "bluff": 0.5, "protect": 0.5, "risk": 0.5, "goForLeader": 0.5, "spendGems": 0.5}},
+   {"id": "offensive", "name": "Offensive", "says": "Hits hard and builds cards nothing can stop.", "traits": {"attack": 0.85, "draw": 0.45, "holdBack": 0.3, "saveMana": 0.25, "bluff": 0.45, "protect": 0.25, "risk": 0.65, "goForLeader": 0.5, "spendGems": 0.6}},
+   {"id": "defensive", "name": "Defensive", "says": "Protects its cards and lets you run into them.", "traits": {"attack": 0.25, "draw": 0.35, "holdBack": 0.7, "saveMana": 0.6, "bluff": 0.45, "protect": 0.85, "risk": 0.25, "goForLeader": 0.4, "spendGems": 0.45}}
+  ]
+ }
 }

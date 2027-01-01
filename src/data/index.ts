@@ -1,4 +1,6 @@
+import type { Kinds } from '../engine/brains'
 import type { Rank, Suit } from '../engine/cards'
+import botKinds from './bot-archetypes.json'
 import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerRituals from './taroker-rituals.json'
@@ -15,6 +17,9 @@ import warotWarItems from './warot-war-items.json'
 
 export const GAMES = ['taroker', 'warot'] as const
 export type Game = (typeof GAMES)[number]
+
+/** The computer players there are: how well they think, and how they like to play. The numbers behind the names are for the bots of each game. */
+export const BOT_KINDS: Record<Game, Kinds> = botKinds
 
 /** What a perk slot takes: perks of one suit, or any perk. */
 export type Slot = Suit | 'any'
