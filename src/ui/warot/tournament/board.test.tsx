@@ -161,7 +161,7 @@ describe('the board of a tournament', () => {
   })
   it('shows whose connection is gone, but not that somebody who is out has left', () => {
     const gone = people.map((person) => ({ ...person, away: 'played' as const }))
-    const view = seen(3, 1).at(-1)!
+    const view = findSeen(3, (each) => each.rows.some((_, seat) => boardOf(each).rows[seat].isOut) && boardOf(each).rows.some(({ isOut }) => !isOut))
     const html = renderToStaticMarkup(<Picture board={boardOf(view)} you={view.you} people={gone} screen={screenFor(1440, 900)} isArmed onGoOn={() => {}} onWatch={() => {}} onTarots={() => {}} onMenu={() => {}} />)
     expect(html.match(/The computer plays for them/g)?.length).toBe(boardOf(view).rows.filter(({ isOut }) => !isOut).length)
   })

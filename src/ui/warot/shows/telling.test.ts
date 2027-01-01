@@ -55,7 +55,9 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
           // A card that has just been put there had nothing on it.
           const isNew = t.news.some((each) => each.type === 'play' && each.seat === seat && each.lane === lane)
           if (now) expect(marksOf(now), entry.item).toEqual(isNew ? [0, false, false] : marksOf(old))
-          if (old && !isNew && entry.item === 'windy') expect(now?.card).toEqual(old.card)
+          // A 2 that was just used is another card before the wind comes.
+          const isChanged = t.news.some(({ type }) => ['ability', 'perk', 'swap'].includes(type))
+          if (old && !isNew && !isChanged && entry.item === 'windy') expect(now?.card).toEqual(old.card)
           seen.add(entry.item)
         }
       }
