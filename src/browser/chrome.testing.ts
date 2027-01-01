@@ -157,8 +157,15 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
     async scroll(selector: string) {
       const { x, y } = await run<{ x: number; y: number }>(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 } })()`)
       await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: 160 })
+      const look = () => run<{ room: number; moved: number }>(`(() => { const it = document.querySelector(${JSON.stringify(selector)}); return { room: it.scrollHeight - it.clientHeight, moved: it.scrollTop } })()`)
       await wait(250)
-      return run<{ room: number; moved: number }>(`(() => { const it = document.querySelector(${JSON.stringify(selector)}); return { room: it.scrollHeight - it.clientHeight, moved: it.scrollTop } })()`)
+      // A busy computer can need longer.
+      for (let i = 0; i < 30; i++) {
+        const { room, moved } = await look()
+        if (room <= 0 || moved > 0) break
+        await wait(100)
+      }
+      return look()
     },
   }
 }
