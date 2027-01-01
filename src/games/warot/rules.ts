@@ -22,7 +22,7 @@ import {
 } from './state'
 import { NORMAL, settingsOf, type WarotSettings } from './settings'
 import { cast, castsOf, type CastAt } from './spells'
-import { drawsOf } from './tarots'
+import { comesUp, drawsOf } from './tarots'
 import { answerChoice, goOn } from './tasks'
 import { resolveUse, sameAim, USES, useProblem, type Aim } from './uses'
 import { viewFor, type WarotView } from './view'
@@ -242,6 +242,7 @@ function between(state: WarotState, step: Step, action: Exclude<WarotAction, { t
   if (step.type === 'takeBack' && action.type === 'takeBack') {
     const back = player.lost.find(({ key }) => key === action.card)
     if (!back) return refused('That card is not in your discard pile.')
+    if (!comesUp(step, back)) return refused('Pick one of the cards you were shown.')
     const next = withPlayer(state, seat, { lost: player.lost.filter((held) => held !== back), deck: [...player.deck, plain(back)] })
     return allowed(stepDone(note(next, { type: 'tookBack', seat, card: namedOf(back) }), seat))
   }
@@ -476,7 +477,7 @@ function stepActions(state: WarotState, seat: Seat, step: Step): WarotAction[] {
   const player = state.players[seat]
   switch (step.type) {
     case 'takeBack':
-      return player.lost.map(({ key }) => ({ type: 'takeBack', seat, card: key }))
+      return player.lost.filter((held) => comesUp(step, held)).map(({ key }) => ({ type: 'takeBack', seat, card: key }))
     case 'judge':
       return [...state.players[other(seat)].deck.slice(0, JUDGED).map(({ key }) => key), null].map((card) => ({ type: 'judge', seat, card }))
     case 'auction':

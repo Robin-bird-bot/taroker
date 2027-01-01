@@ -171,8 +171,8 @@ export type Packed = Offer | { spell: string } | { card: PlayingCard; key?: stri
 
 /** Something a player has to do between rounds. Everyone does theirs in the order of `STEPS`. */
 export type Step =
-  /** Temperance: take a card back from your discard pile. */
-  | { type: 'takeBack' }
+  /** Temperance: take one of these cards back from your discard pile, by their keys. In a game saved before 1 January 2027 there are none: then it is any card. */
+  | { type: 'takeBack'; options?: string[] }
   /** Judgement: look at the top of the other deck, and discard one card or none. */
   | { type: 'judge' }
   /** Your first Tarot, before the first round. Or, with `free`, the free pick on the day of an auction. */
@@ -237,6 +237,8 @@ export interface Player {
   ground?: string
   /** A Tarot that Null has put to sleep, and its place in `tarots`. It is back after the round. */
   asleep?: { tarot: OwnedTarot; at: number }
+  /** The Tarot that slept in the round that is just over. Losing that round gives nothing for it. */
+  slept?: TarotId
   /** A Smoke Screen hangs over this side until the end of the turn. */
   smoke?: true
   /** The key of the rival card that Aroma has marked. */

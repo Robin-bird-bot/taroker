@@ -616,7 +616,7 @@ const heldCards = (cards: Held[]) => cards.map(({ key, card }) => ({ id: key, it
 export function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
   switch (step.type) {
     case 'pick':
-      return { type: 'arrange', title: step.free ? 'Choose one' : 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, onlyTake: true, left: step.left ?? null, news: step.free ? judgement(view) : null }
+      return { type: 'arrange', title: step.free ? 'Choose one' : 'Choose a Tarot', options: step.options.map(offerInfo), attaching: null, mustDelete: false, hasRoom: true, onlyTake: true, left: step.left ?? null, news: step.free ? newsOf(view) : null }
     case 'takeBack': {
       const strong = (held: Held) => ('rank' in held.card ? ORDER.indexOf(held.card.rank) : -1)
       return { type: 'cards', id: 'takeBack', title: 'Take a card back', button: 'Take', canSkip: false, cards: heldCards([...step.cards].sort((a, b) => strong(b) - strong(a))) }
@@ -632,7 +632,7 @@ export function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
         mustDelete: view.players[view.you].tarots.length > view.settings.most,
         hasRoom: view.players[view.you].tarots.length < view.settings.most,
         left: step.left,
-        news: judgement(view),
+        news: newsOf(view),
       }
       if (!attaching) return { ...shared, attaching: null }
       const perk = perkInfo(attaching.perk)
@@ -649,10 +649,13 @@ export function stepInfo(view: WarotView, step: SeenStep): StepInfo | null {
       return null
   }
 }
-/** The card that the other player's Judgement took out of your deck just now. */
-function judgement({ log, you, players }: WarotView): string | null {
-  const last = log.slice(log.findLastIndex(({ type }) => type === 'roundEnd')).find((entry) => entry.type === 'judged' && entry.seat !== you)
-  return last?.type === 'judged' && last.card ? `${ownerOf(players[last.seat].name)} Judgement discarded your ${cardName(asItem(last.card))}.` : null
+/** What the other player has done to you since the round ended: their Judgement took a card out of your deck, or their Null kept a Tarot asleep. */
+function newsOf({ log, you, players }: WarotView): string | null {
+  const news = log.slice(log.findLastIndex(({ type }) => type === 'roundEnd')).flatMap((entry) => {
+    if (entry.type === 'judged' && entry.seat !== you && entry.card) return [`${ownerOf(players[entry.seat].name)} Judgement discarded your ${cardName(asItem(entry.card))}.`]
+    return entry.type === 'slept' && entry.seat === you ? [`Null kept your ${tarotName(entry.tarot)} asleep.`] : []
+  })
+  return news.length > 0 ? news.join(' ') : null
 }
 const ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 

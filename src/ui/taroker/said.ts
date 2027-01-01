@@ -131,7 +131,7 @@ function skyDid(view: TarokerScene, { seat, sky, did, cards = 0, tarots = 0, poi
     case 'back':
       return `got ${plural(tarots, 'Tarot')} back from ${name}`
     case 'helped':
-      return 'had no hand to play, and got one more discard'
+      return 'had no hand to play, and may discard for a play turn'
     case 'stuck':
       return 'had no hand to play and no cards to draw, so their round is over'
     case 'won':

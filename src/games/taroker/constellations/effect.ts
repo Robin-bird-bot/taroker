@@ -79,8 +79,8 @@ export interface ConstellationEffect {
   turnsDeck?: (card: SuitedCard) => PlayingCard
   /** How many more cards someone sees who draws this many. As many have to go again. */
   sees?: (count: number) => number
-  /** Used Tarots come back to the hand: at the end of the round, or when their player's next turn starts, but no Fools. */
-  tarotsBack?: 'round' | 'turn'
+  /** Used Tarots come back to the hand: at the end of the round, or after every hand their player plays, but then no Fools. */
+  tarotsBack?: 'round' | 'hand'
 
   // ---- moments
   turnStarts?: (state: TarokerState, seat: Seat) => TarokerState

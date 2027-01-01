@@ -99,9 +99,7 @@ export function seeFirst(state: TarokerState): TarokerState {
 
 /** The Constellation's part in the start of a turn. */
 export function skyStarts(before: TarokerState, seat: Seat): TarokerState {
-  const { tarotsBack, turnStarts } = skyOf(before)
-  let state = tarotsBack === 'turn' ? giveBack(before, seat) : before
-  state = turnStarts?.(state, seat) ?? state
+  const state = skyOf(before).turnStarts?.(before, seat) ?? before
   return withSky(state, seat, () => ({ held: state.players[seat].hand.map(nameOf) }))
 }
 const isFool = (held: HeldTarot) => tarotOf(held).endsWith('fool')
@@ -109,7 +107,7 @@ const isFool = (held: HeldTarot) => tarotOf(held).endsWith('fool')
  * Used Tarots come back to the hand of whoever played them, but no Fools. One that lies on a hand goes on doing what it
  * does there, as a copy that belongs to no deck.
  */
-function giveBack(state: TarokerState, seat: Seat): TarokerState {
+export function giveBack(state: TarokerState, seat: Seat): TarokerState {
   const back: HeldTarot[] = []
   state.players[seat].sky.used.forEach((held, i) => {
     if (isFool(held)) return
@@ -166,9 +164,9 @@ export function skyDrew(state: TarokerState, seat: Seat): TarokerState {
 }
 
 /**
- * Nobody is ever stuck. Someone who sees no hand they may play, and can discard nothing, gets one discard turn. With
- * nothing left to draw, the round is over for them. Another hand in the same turn is let go. Cards they cannot see do
- * not count: nobody has to guess, and what is said here gives nothing away.
+ * Nobody is ever stuck. Someone who sees no hand they may play, and can discard nothing, may discard for a play turn
+ * instead (Wyatt, 1 January 2027). With nothing left to draw, the round is over for them. Another hand in the same turn is
+ * let go. Cards they cannot see do not count: nobody has to guess, and what is said here gives nothing away.
  */
 export function unstick(state: TarokerState): TarokerState {
   const { race } = skyOf(state)
@@ -183,6 +181,10 @@ export function unstick(state: TarokerState): TarokerState {
   if (legalHands(hand.filter((card) => !isBlind(card)), state.constellation, settingOf(state, seat)).length > 0) return state
   if (canPlayMore(state)) return letGo(state, seat)
   if (draw.length === 0) return isOver()
-  // What they throw away now is gone. If it could come back, this could go on for ever.
-  return noteSky(withPlayer({ ...state, soFar: { ...state.soFar, discards: 0 } }, seat, () => ({ discardsLeft: 1 })), seat, 'helped')
+  return noteSky(withPlayer({ ...state, soFar: { ...state.soFar, helped: true } }, seat, () => ({ discardsLeft: 1 })), seat, 'helped')
+}
+/** Takes back the discard that was lent, if the turn went on without it. */
+export function unlend(state: TarokerState, seat: Seat): TarokerState {
+  const { helped, ...soFar } = state.soFar
+  return helped ? withPlayer({ ...state, soFar }, seat, ({ discardsLeft }) => ({ discardsLeft: discardsLeft - 1 })) : state
 }

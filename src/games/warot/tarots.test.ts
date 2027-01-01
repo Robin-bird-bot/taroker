@@ -3,7 +3,7 @@ import { TAROTS as TEXTS } from '../../data'
 import { addMana, manaHeld } from './mana'
 import { createGame, legalActions, warot } from './rules'
 import { CARDS_ONLY, NORMAL } from './settings'
-import { TAROT_IDS, type TarotId, type WarotState } from './state'
+import { TAROT_IDS, withPlayer, type TarotId, type WarotState } from './state'
 import { TAROTS } from './tarots'
 import { act, attack, card, lanesOf, lastFight, names, pair, pass, refuse, seen, table, use, useTarot, type Side } from './testing'
 import { USES } from './uses'
@@ -306,7 +306,7 @@ describe('Hanged Man', () => {
 })
 
 describe('Temperance and Judgement', () => {
-  it('Temperance: after losing a round, any card of your discard goes under your deck', () => {
+  it('Temperance: after losing a round, one of the cards of your discard goes under your deck', () => {
     const state = lose({ tarots: ['temperance'], lost: ['QS'], hand: ['4S'] })
     // The winner does not wait for that.
     expect(warot.waitingFor(state)).toEqual([0, 1])
@@ -316,6 +316,34 @@ describe('Temperance and Judgement', () => {
     expect(names(back.players[0].deck).at(-1)).toBe('swords-Q')
     expect(names(back.players[0].lost)).toEqual(['swords-3', 'swords-4'])
     expect(back.players[0].todo[0].type).toBe('arrange')
+  })
+  it('Temperance: with more than five, a random five of them come up', () => {
+    const lost = ['2S', '3C', '4W', '5P', '6S', '7C', '8W', '9P', '10S', 'JC', 'QW', 'KP']
+    const pick = (seed: number) => {
+      const state = act(seen(act({ ...table({ lanes: ['3S'], tarots: ['temperance'], lost }, { lanes: ['KC'] }), seed }, attack(0, 0))), { type: 'nextRound' })
+      const step = warot.viewFor(state, 0).step
+      if (step?.type !== 'takeBack') throw new Error('There is nothing to take back')
+      expect(step.cards).toHaveLength(5)
+      expect(new Set(step.cards.map(({ key }) => key)).size).toBe(5)
+      const rest = state.players[0].lost.filter(({ key }) => !step.cards.some((held) => held.key === key))
+      expect(rest).toHaveLength(8)
+      expect(refuse(state, { type: 'takeBack', seat: 0, card: rest[0].key })).toBe('Pick one of the cards you were shown.')
+      expect(warot.viewFor(state, 0).actions.map((action) => action.type === 'takeBack' && action.card).sort()).toEqual(step.cards.map(({ key }) => key).sort())
+      // Only they see which ones came up.
+      expect(JSON.stringify(warot.viewFor(state, 1))).not.toContain('"takeBack"')
+      const after = act(state, { type: 'takeBack', seat: 0, card: step.cards[2].key })
+      expect([after.players[0].deck.at(-1)!.key, after.players[0].lost.length]).toEqual([step.cards[2].key, 12])
+      return names(step.cards).sort().join()
+    }
+    expect(pick(1)).toBe(pick(1))
+    expect(new Set(Array.from({ length: 12 }, (_, seed) => pick(seed + 1))).size).toBeGreaterThan(6)
+  })
+  it('Temperance: a game that was saved while any card could be taken goes on', () => {
+    const state = lose({ tarots: ['temperance'], lost: ['2S', '3C', '4W', '5P', '6S', '7C', 'QS'], hand: ['4S'] })
+    const old = withPlayer(state, 0, { todo: state.players[0].todo.map((step) => (step.type === 'takeBack' ? { type: 'takeBack' } : step)) })
+    const step = warot.viewFor(old, 0).step
+    expect(step?.type === 'takeBack' && step.cards).toHaveLength(9)
+    expect(act(old, { type: 'takeBack', seat: 0, card: old.players[0].lost[6].key }).players[0].todo[0].type).toBe('arrange')
   })
   it('Judgement: shows the top 3 of the winner’s deck. One may go, or none', () => {
     const state = lose({ tarots: ['judgement'] }, { deck: ['9W', '8W', '7W', '6W'] })

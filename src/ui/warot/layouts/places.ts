@@ -39,15 +39,15 @@ interface Sizes {
 const SIZES: Record<Shape, Sizes> = {
   computer: {
     top: 16, bottom: 20, side: 25, pitch: 18.6, across: 93, above: 3.6, below: 3.6, card: 14, between: 9.6, lift: 4.6, line: 80, portrait: 16.76, back: 8, pile: 8.4,
-    tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 }, tome: { you: [7.6, 8.2], them: [7, 7.5] }, openTome: 21,
+    tarot: { you: [8.4, 9], them: [7, 7.5] }, orb: { you: 2.8, them: 2.3 }, tome: { you: [10, 10.6], them: [7, 7.5] }, openTome: 21,
   },
   sideways: {
     top: 9.8, bottom: 9.6, side: 20, pitch: 11.6, across: 66, above: 2.1, below: 2.1, card: 9.4, between: 2.6, lift: 0, line: 58, portrait: 9.95, back: 5.4, pile: 5,
-    tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 }, tome: { you: [5, 5.5], them: [5, 5.5] }, openTome: 15,
+    tarot: { you: [5.2, 5.7], them: [5.2, 5.7] }, orb: { you: 2.1, them: 1.8 }, tome: { you: [6.2, 6.7], them: [5, 5.5] }, openTome: 15,
   },
   upright: {
     top: 16.4, bottom: 28, side: 0.4, pitch: 14.8, across: 50.4, above: 2.6, below: 2.4, card: 13, between: 4, lift: 0, line: 44, portrait: 11.9, back: 5, pile: 5,
-    tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 }, tome: { you: [4.6, 5], them: [4.6, 5] }, openTome: 17,
+    tarot: { you: [4.8, 5.2], them: [4.8, 5.2] }, orb: { you: 2.8, them: 2.1 }, tome: { you: [5.5, 5.85], them: [4.6, 5] }, openTome: 17,
   },
 }
 
@@ -180,19 +180,22 @@ export function placesFor({ shape, width: across, height }: Screen, lanes = 3, i
     },
     tomes: (side, slots) => {
       if (isWatched && shape === 'upright') return null
-      const [wide, step] = size.tome[side]
-      // With the Hierophant upright they are smaller, so that nothing beside them has to move.
-      const tome = shape === 'upright' && slots > 3 ? wide * 0.74 : wide
+      const isMine = side === 'you' && !isWatched
+      const [wide, step] = size.tome[isMine ? 'you' : 'them']
       const gap = step - wide
+      // Yours are as large as they can be beside your hand. With five lanes your banners stand there as well.
+      const room = { computer: open < 11 ? 24.6 : 36, sideways: 23, upright: 17.2 }[shape]
+      // With the Hierophant theirs are smaller upright, so that nothing beside them has to move.
+      const tome = isMine ? Math.min(wide, (room - (slots - 1) * gap) / slots) : shape === 'upright' && slots > 3 ? wide * 0.74 : wide
       const left = { computer: 2.6, sideways: 1.8, upright: 1.4 }[shape]
-      const own = { computer: height - 17, sideways: height - 8.2, upright: height - 20.6 }[shape]
+      const own = height - { computer: isWatched ? 6.8 : 4, sideways: isWatched ? 1.2 : 0.8, upright: 13.9 }[shape] - 1.4 * tome
       // What the button for the way out leaves free.
       const theirs = { computer: isWatched ? 8.4 : 1.6, sideways: isWatched ? 6.6 : 1, upright: 2 }[shape]
       return { left, top: side === 'you' ? own : theirs, width: slots * tome + (slots - 1) * gap, tome, gap }
     },
     reading: {
       left: { computer: 2.2, sideways: 1.8, upright: 1.4 }[shape],
-      top: Math.max(0.6, { computer: height - 25 - size.openTome * 1.4, sideways: height - 9.7 - size.openTome * 1.4, upright: height - 26.4 }[shape]),
+      top: Math.max(0.6, { computer: height - 26.6 - size.openTome * 1.4, sideways: height - 9.7 - size.openTome * 1.4, upright: height - 26.4 }[shape]),
       width: size.openTome,
     },
     planAt: (side, index, count) => {

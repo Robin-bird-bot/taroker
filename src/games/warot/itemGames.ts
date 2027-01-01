@@ -75,7 +75,7 @@ function checkState(state: WarotState, settings: WarotSettings) {
     const slots = player.slots ?? []
     if (!slots.every((key) => key === null || tomes.some((tome) => tome.key === key))) throw new Error('There is a slot with a tome nobody has')
     if (slots.length > settings.slots + 1 || banners.length > 3 || spoils.length > 5) throw new Error('Too much of something')
-    if (state.phase !== 'playing' && state.phase !== 'placing' && state.phase !== 'arming' && (player.plans || player.ground || player.asleep || player.smoke || player.slots)) throw new Error('Something of the last round is still there')
+    if (state.phase !== 'playing' && state.phase !== 'placing' && state.phase !== 'arming' && (player.plans || player.ground || player.asleep || player.smoke || player.slots || (player.slept && state.phase === 'between'))) throw new Error('Something of the last round is still there')
   })
   const all = new Set(state.players.flatMap((_, seat) => everyCard(state, seat).map(({ key }) => key)))
   if (all.size !== state.players.reduce((sum, _, seat) => sum + everyCard(state, seat).length, 0)) throw new Error('Two players have the same card')

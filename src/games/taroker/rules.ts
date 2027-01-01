@@ -6,7 +6,7 @@ import { thirsting } from './burdens'
 import { charge } from './burdens/stacks'
 import { isBlind, keyOf, lift, nameOf, open, type TableCard } from './cards'
 import { constellation, type ConstellationId } from './constellations'
-import { throwOut, worksFor } from './drawing'
+import { handsPerTurn, throwOut, worksFor } from './drawing'
 import { longest, type HandId } from './hands'
 import { canPlayMore, costOf, letGo } from './playing'
 import { having, RITUALS, worksOf } from './rituals'
@@ -19,7 +19,7 @@ import { TAROTS, type Answer } from './tarots'
 import type { Landed } from './tarots/effect'
 import { closeTurn, drawingUp, endTurn, goOn, later } from './tasks'
 import { stacksOf, themeOf, type Theme } from './themes'
-import { inDeck } from './underSky'
+import { inDeck, unlend } from './underSky'
 import { cannotJoin, noTarotsNow, roundScore, settingOf, tableHands, tarotRefusal, viewFor, type Aim, type TarokerView } from './view'
 
 export { canPlayMore } from './playing'
@@ -148,8 +148,11 @@ function discard(state: TarokerState, { seat, cards: keys }: Move<'discard'>): O
   const isEmpty = player.hand.length === 0
   if (cards.taken.length === 0 && !isEmpty) return refused('Pick at least one card.')
   if (player.discardsLeft === 0 && !isEmpty) return refused('You have no discards left.')
-  const cost = player.discardsLeft > 0 ? { discardsLeft: player.discardsLeft - 1 } : { handsLeft: player.handsLeft - 1 }
-  let next = withPlayer(state, seat, () => ({ ...cost, lastTurn: 'discard' }))
+  // A discard that was only lent costs a play turn, unless they have got a real one since.
+  const settled = unlend(state, seat)
+  const { discardsLeft } = settled.players[seat]
+  const cost = discardsLeft > 0 ? { discardsLeft: discardsLeft - 1 } : { discardsLeft, handsLeft: Math.max(0, player.handsLeft - (state.soFar.helped ? handsPerTurn(player) : 1)) }
+  let next = withPlayer(settled, seat, () => ({ ...cost, lastTurn: 'discard' }))
   const thrown = cards.taken.map(open)
   next = note(next, { type: 'discard', round: state.round, seat, cards: thrown, ...unseenIn(cards.taken) })
   // Drawing back up comes before anything a Ritual draws on top of that.

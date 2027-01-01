@@ -423,7 +423,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 
 **Constellations, in general**
 - What a Constellation allows or forbids counts for new hands only. Hands already on the table are never made illegal
-- Nobody can get stuck: with no legal hand and no discard left you get one more discard, and with no cards left to draw your round is over. Only cards you can see count for this. What you throw away with that extra discard cannot come back in the same turn
+- Nobody can get stuck: with no legal hand and no discard left you may discard for a play turn (since 1 January 2027; before, it was free), and with no cards left to draw your round is over. Only cards you can see count for this
 - Extra plays, discards and cards also count in a tiebreak
 - Relic of Stars swaps everything at once: hand size, plays, discards and changed cards. With a smaller hand size the last cards go back on the draw pile. The two Constellations you did not choose go to the bottom of their bag
 - Cards that a Constellation makes you discard (Aries Rising, Boötes) are not a discard turn, so Rituals about discarding do not see them
@@ -438,7 +438,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - Pisces Ascended: the free pair draws back up at once and your turn goes on. It does not work together with the turns of Hanged Man and Hermit
 - Sagittarius Rising takes off the plain value of the Sword, from a face-up hand. The Sword goes to your discards
 - Sagittarius Ascended: one hand each turn until somebody has 100 at the end of a turn, then everyone else gets one more turn. It also ends when the cards run out
-- Crux Rising gives back every Tarot of the round, Fools too. Crux Ascended gives them back at the start of your next turn, without Fools. A Tarot that still lies on a hand keeps working there
+- Crux Rising gives back every Tarot of the round, Fools too. Crux Ascended gives them back after every hand you play, without Fools (since 1 January 2027; before, at the start of your next turn). A Tarot that still lies on a hand keeps working there
 - Libra Rising: closest to 60. Libra Ascended counts the cards on the table, exactly as many as it says
 - Hydrus: a straight of 4 cards scores like any other straight
 
@@ -467,7 +467,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 - The eye button dims the Constellation's picture. The border of a rare one stays, and so do its reveal and what it does at the end of a round. "None" also leaves out the flash behind the table
 - On phones the Log button got smaller to make room for the eye button
 - What everyone picked is one show for everybody: player by player, starting left of the dealer. Your own Rituals come from beside you and go back. The others' rise out of the portal, because nobody has seen them yet, and then go to their owner. In the sketch they come out one by one first and are then all shown again
-- If you are the last to choose, the circle opens only for this. If nobody picked anything it opens and closes again. (One older sentence in `TABLES.md` still says it is skipped; the newer line below it was followed)
+- If you are the last to choose, the circle opens only for this. If nobody picked anything it opens and closes again.
 
 **The hand guide**
 - The examples are counted with the plain rules: without the Constellation, Tarots or Rituals. The stars and "Your hand" do count all of those, except Tarots you could still add
@@ -477,7 +477,7 @@ Small gaps in the rules, filled with the simplest option. Each is easy to change
 **Computer players**
 - Before they throw cards away, they imagine drawing new ones a few times, from the cards they have not seen yet, and only do it when that looks better than what they can play now. They never look at a hidden card. This works under every Constellation, because the rules themselves count the points. It brought them from about 131 to 145 points a round
 - Three Constellations have something extra: under Mars they count what throwing away costs, under Supernova they use up their discards before the last hand so that the ten cards come, and under Libra Rising they aim for 60
-- Crux Ascended has a hole in its rules: Death gives a discard, and if it comes back every turn you can discard forever. Plagued Tarots that give a hand back can do the same. Computer players stop after 12 extra turns. Whether people should be stopped is Wyatt's decision
+- Crux Ascended had a hole in its rules: Death gives a discard, and it came back every turn. Settled on 1 January 2027: Tarots only come back after a hand is played
 - Fixed: a card hidden by Celestial Fool under Pluto lost what it really was, and its deck had a wrong card afterwards
 - Fixed: in the published game (not on Wyatt's own computer) the glow and smoke of Rituals, the candle flames and small icons in Warot were missing. And with Burdens off, the first round began without its Constellation arriving
 - How strong each Constellation is, from 2,000 games: `docs/phases/phase-6c-results.md`
@@ -713,7 +713,22 @@ Easy to change. Say so if you want one of them different.
 | Hexed Magician with an empty deck | If Tome of Escape draws the last card after the discard, nothing is asked. Before, the game stopped with an error |
 | Saving gems | Computer players keep gems for the next auction more readily. Players who spent freely won clearly less |
 
+## 1 January 2027: answers after the night of training
+| What | Decision |
+|---|---|
+| Balance | W1 to W20 and T1 to T11 wait until Wyatt has tested how the games feel with people. Only Temperance changes now |
+| Temperance | After a lost round 5 random cards of your discard come up, and you pick one. Before, it was any card |
+| Null | Also stops Temperance and Judgement after its round |
+| Crux Ascended | Used Tarots come back after every hand you play, no longer at the start of your turn. So Death cannot be used for ever |
+| No hand to play, no discards left | You may discard, and it counts as a play turn. Holds for every Constellation that limits hands |
+| Last player with cards, and the Reaper | If the last cards of both go to the Reaper, the game is a draw, as it was |
+| A level below Easy | Not for now. Easy with an archetype may do, and a fourth level must not make Random easier |
+| Tactical not being ahead | Is fine |
+| Ritual circle | Always shows after Begin. The old sentence in `TABLES.md` is gone |
+| Spells on the Warot table | Bigger. While you choose War items the whole screen goes dark, only your hand stays lit |
+
+**Assumed:** Wheel of Fortune still gives its extra choice after a round in which Null had it asleep, because Wyatt named only Temperance and Judgement. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
+
 ## Open
 - Needed before star levels are added: Taroker question 7
 - Balance: W1 to W20 and T1 to T11 in `docs/balance/2027-01-01-report.md`. Nothing is changed before Wyatt says yes
-- Warot: should Null also stop Temperance and Judgement after its round? Now it is over by then

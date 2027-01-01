@@ -43,6 +43,9 @@ export const saves = (view: TarokerView, cards: readonly TableCard[]) =>
 /** How much of a card's worth is gone when it burns up in the hand. It can still help to make one. */
 const FIRE = 0.35
 
+/** Under both stronger forms of Crux a used Tarot comes back, so using one costs next to nothing. */
+export const comeBack = ({ constellation: sky }: Pick<TarokerView, 'constellation'>) => constellation(sky).tarotsBack !== undefined
+
 /** The part of a hand most likely to grow into something. Jokers are always kept. */
 export function worthKeeping(view: TarokerView): TableCard[] {
   const jokers = view.hand.filter(isJoker)

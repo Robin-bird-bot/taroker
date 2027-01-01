@@ -355,7 +355,7 @@ async function playOut(from: TarokerScene, to: TarokerScene, set: SetScene, { se
 
 /** Your cards spin over to the discard pile, one after another. Of another player's you only see how many. */
 async function tossOut(from: TarokerScene, to: TarokerScene, set: SetScene, { seat, count, unseen = {} }: Entry<'discard'>): Promise<TarokerScene> {
-  const spend = (scene: TarokerScene) => withPlayer(scene, seat, (player) => ({ discardsLeft: player.discardsLeft - 1 }))
+  const spend = (scene: TarokerScene) => withPlayer(scene, seat, (player) => ({ discardsLeft: Math.max(0, player.discardsLeft - 1) }))
   if (seat !== to.you) {
     const isSeen = await skippable(() => tossTheirs(seat, count, isComputerAt(seat)))
     const scene = { ...withPlayer(spend(from), seat, () => ({ cardsInHand: to.players[seat].cardsInHand })), note: undefined, log: to.log }

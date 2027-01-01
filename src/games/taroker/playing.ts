@@ -9,6 +9,7 @@ import { asPlayed } from './scoring'
 import { withPlayer, type HandRef, type Player, type SoFar, type TarokerState } from './state'
 import { TAROTS } from './tarots'
 import { endTurn, later } from './tasks'
+import { giveBack } from './underSky'
 
 /* Most turns have one hand. These say when there can be another, and what happens after each. */
 
@@ -67,7 +68,9 @@ export function afterHand(state: TarokerState, played: Played): TarokerState {
   const isExtra = goesOn(state, hand)
   let next = payBounties({ ...state, soFar: { ...state.soFar, hands: hands + (isExtra ? 0 : 1), ...(chain && { chain: [...chain, hand] }) } }, played)
   const lies = next.players[by].played.find((each) => each.id === id)
-  if (lies) next = constellation(state.constellation).handPlayed?.(next, by, hand, lies.cards.map(asPlayed)) ?? next
+  const { handPlayed, tarotsBack } = constellation(state.constellation)
+  if (lies) next = handPlayed?.(next, by, hand, lies.cards.map(asPlayed)) ?? next
+  if (tarotsBack === 'hand') next = giveBack(next, by)
   if (isExtra) return later(next, { do: 'drawUp', seat: by, isMidTurn: true }, ...(hands > 0 ? [{ do: 'playMore', seat: by } as const] : []))
   if (!canPlayMore(next)) return endTurn(next, by)
   if (next.soFar.double && next.soFar.hands === 1) next = drawCards(next, by, BETWEEN)

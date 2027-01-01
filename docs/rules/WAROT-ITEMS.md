@@ -166,7 +166,7 @@ Bought in the auction, used once, before a round. **Everybody starts the game wi
 
 | | |
 |---|---|
-| Null | Pick a rival Tarot. It and its perks do nothing |
+| Null | Pick a rival Tarot. It and its perks do nothing. This also stops what Temperance and Judgement do after a lost round (Wyatt, 1 January 2027) |
 | Rejuvenation | Pick a number from 2 to 10. All cards of it get +4 strength, for both |
 | Corruption | Pick a rank. All cards of it have 0 strength, for both |
 | Revelation | Pick a rank. All cards of it are open, for both, in the hand too |

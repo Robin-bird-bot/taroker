@@ -40,7 +40,7 @@ All 50 Rising and Ascended rules work in the prototype (`design/feel/constellati
 - **Lyra Ascended:** 9 cards on the first turn, then 2 more after every turn
 - **Boötes:** also for the first cards of the round. You choose which ones go
 - **Pegasus Ascended:** a hand is doubled once, however many Aces it has. Potions and Tarots come after the doubling
-- **Crux:** Rising gives the Tarots back at the end of the round. Ascended at the start of your next turn, without any Fool, themed ones too
+- **Crux:** Rising gives the Tarots back at the end of the round. Ascended after every hand you play, without any Fool, themed ones too. Discarding brings nothing back, so nobody can discard for ever (Wyatt, 1 January 2027; before: at the start of your next turn)
 - **Hydrus:** a four-card straight loses nothing. A straight flush may be just as long
 - **Monoceros Ascended:** rank and suit add up. It works on hands played before and after the High Card
 - **Pisces Ascended:** a pair is only barred if its rank is in one of your own hands. Two Pair is an ordinary hand
@@ -51,7 +51,7 @@ All 50 Rising and Ascended rules work in the prototype (`design/feel/constellati
 - **Virgo Rising:** the card is extra, on top of drawing back up. If that rank is gone from the draw pile, a new card is made. **Ascended:** King and Ace are neighbors, and so are Ace and 2
 - **Libra Ascended:** counted at the end of the round, Jokers left out. It has to be exactly as many
 - **Taurus Ascended:** "after every round" on the card means after every turn (Wyatt, 29 December)
-- **Never stuck:** if nothing in the hand can be played and there is no discard left, one discard is given
+- **Never stuck:** if nothing in the hand can be played and there is no discard left, you may discard once, and that costs a play turn (Wyatt, 1 January 2027; before, it was free)
 - **How often each kind comes** is the player's choice, in a plain settings window (29 December). It is one of the pages of the game setup, see SETUP.md. Code to copy: `design/feel/setup-constellation-odds.js`
   - Row 1, how the chances move. **Set:** the same every round. **Increasing** (the standard; called "Decreasing" in the source document): Basic only in round 1, the others likelier each round. **Ascending:** every round starts as Basic and may climb: 25% to Rising, then 35% to Ascended, then 25% to Planet, then 30% to Anomaly. **Mixed** (called "Ascending + Decreasing" in the source): like Ascending, but the chance to climb grows every round, up to round 8
   - Row 2, how wild. **Calm:** rare ones hardly ever come, whatever row 1 says, and Cloudy Sky is nearly half of all rounds. **Normal** (the standard). **Wild. Chaos:** Basic ones almost never come; Rising is the usual least, from round 1 on

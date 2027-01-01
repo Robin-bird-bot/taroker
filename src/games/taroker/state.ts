@@ -350,7 +350,7 @@ export interface SkyNote {
    * - `changed`: cards in their hand became others
    * - `threw`: cards left their hand
    * - `back`: Tarots came back to their hand
-   * - `helped`: they could not play anything, so they got a discard turn
+   * - `helped`: they could not play anything and had no discards left, so they may discard for a play turn
    * - `stuck`: they could not play anything and had nothing left to draw, so the round is over for them
    * - `won`: they were the first to have enough points
    */
@@ -448,6 +448,8 @@ export interface SoFar {
   trance?: true
   /** Celestial Empress: a flush can be any size. */
   empress?: true
+  /** They see no hand they may play and have no discards left. One discard was lent to them, and using it costs a play turn. */
+  helped?: true
 }
 export const NEW_TURN: SoFar = { hands: 0, kings: 0, tarots: 0, discards: 0 }
 

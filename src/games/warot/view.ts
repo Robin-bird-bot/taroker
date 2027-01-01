@@ -13,6 +13,7 @@ import { numbers, perksOf, type Numbers } from './numbers'
 import { PERKS } from './perks'
 import { findPerk, isDecided, JUDGED, loosePerk, ranksKept, replaced } from './picks'
 import { awake } from './rounds'
+import { comesUp } from './tarots'
 import { forced, type WarotAction } from './rules'
 import { settingsOf, type WarotSettings } from './settings'
 import { castProblem, castsOf, chargesOf, type CastAt, takesMany } from './spells'
@@ -271,7 +272,7 @@ const ranksLeft = ({ deck, hand }: Player) => {
 function seenStep(state: WarotState, seat: Seat): SeenStep {
   const player = state.players[seat]
   const step = player.todo[0]
-  if (step.type === 'takeBack') return { type: 'takeBack', cards: player.lost }
+  if (step.type === 'takeBack') return { type: 'takeBack', cards: player.lost.filter((held) => comesUp(step, held)) }
   if (step.type === 'judge') return { type: 'judge', cards: state.players[other(seat)].deck.slice(0, JUDGED) }
   if ((step.type === 'pick' && step.free) || step.type === 'auction' || step.type === 'pack') return { ...step, left: ranksLeft(player) }
   if (step.type !== 'arrange') return step

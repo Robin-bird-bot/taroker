@@ -324,8 +324,8 @@
   },
   {
     "id": "temperance",
-    "short": "Lose a round: put any card from your discard under your deck.",
-    "full": "When you lose a round, take any card from your discard and put it at the bottom of your draw pile.",
+    "short": "Lose a round: pick 1 of 5 random discards to put under your deck.",
+    "full": "When you lose a round, draw 5 random cards from your discard. Pick 1 of them and put it at the bottom of your draw pile.",
     "perkSlots": [
       "wands",
       "cups"

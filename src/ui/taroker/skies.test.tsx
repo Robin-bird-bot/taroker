@@ -91,7 +91,7 @@ describe('what a Constellation did, above a portrait', () => {
     expect(did({ did: 'took', wins: 1 })).toBe('-1 victory')
     expect(did({ did: 'took', tarots: 3 })).toBe('-3 Tarots')
     expect(did({ did: 'back', tarots: 1 })).toBe('+1 Tarot')
-    expect(did({ did: 'helped' })).toBe('+1 discard')
+    expect(did({ did: 'helped' })).toBe('No hand')
     expect(did({ did: 'stuck' })).toBe('Out')
     expect(did({ did: 'won', points: 100 })).toBe('100!')
     expect(did({ did: 'changed', cards: 4 })).toBe('')

@@ -1,7 +1,7 @@
 import { isJoker } from '../../engine/cards'
-import { randomBelow } from '../../engine/random'
+import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { isNumber, mark, type Marks } from './cards'
+import { isNumber, mark, type Held, type Marks } from './cards'
 import { gain } from './mana'
 import type { Delta, Subject } from './numbers'
 import { inPlay, note, other, withPlayer, type Color, type Player, type Step, type TarotId, type WarotState } from './state'
@@ -35,8 +35,13 @@ export interface TarotEffect {
   /** How many more cards there are to choose from at every free pick. */
   choices?: number
   /** What you may do after losing a round, if there is anything to do. */
-  lostRound?: (state: WarotState, seat: Seat) => Step | null
+  lostRound?: (state: WarotState, seat: Seat) => [step: Step, seed: Seed] | null
 }
+
+/** So many cards of the discard pile come up for Temperance. */
+const TEMPERED = 5
+/** Whether this card may be taken back in this step. */
+export const comesUp = ({ options }: Extract<Step, { type: 'takeBack' }>, { key }: Held) => options?.includes(key) ?? true
 
 /** Picks a random card in the hand and marks it for the round. Never a Joker, and never one that is marked already. */
 const marksOne = (tarot: 'sun' | 'moon', change: Marks) => (state: WarotState, seat: Seat): WarotState => {
@@ -83,7 +88,12 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
   justice: {},
   'hanged-man': { deathMana: true },
   death: {},
-  temperance: { lostRound: (state, seat) => (state.players[seat].lost.length > 0 ? { type: 'takeBack' } : null) },
+  temperance: {
+    lostRound(state, seat) {
+      const [cards, seed] = shuffle(state.players[seat].lost, state.seed)
+      return cards.length > 0 ? [{ type: 'takeBack', options: cards.slice(0, TEMPERED).map(({ key }) => key) }, seed] : null
+    },
+  },
   devil: {},
   tower: {
     order: 2,
@@ -97,7 +107,7 @@ export const TAROTS: Record<TarotId, TarotEffect> = {
   moon: { roundStarts: marksOne('moon', { hidden: true }) },
   sun: { numbers: ({ held }) => (held.marks?.glowing ? [3, 3] : null), roundStarts: marksOne('sun', { glowing: true }) },
   // Never the last card of a deck, or losing a round could win the game.
-  judgement: { lostRound: (state, seat) => (state.players[other(seat)].deck.length > 1 ? { type: 'judge' } : null) },
+  judgement: { lostRound: (state, seat) => (state.players[other(seat)].deck.length > 1 ? [{ type: 'judge' }, state.seed] : null) },
   world: { lanes: 1 },
 }
 

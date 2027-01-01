@@ -19,7 +19,7 @@ import { moreFrom } from './themed'
 /** Tarots that only change what a hand is worth. Everything else about them can wait. */
 export const canWait = (view: TarokerView, held: HeldTarot) => {
   const { play, lands, late, options, reaches } = rulesOf(held)
-  return (play === 'on' || play === 'on-or-with') && !lands && !late && !options && !reaches && constellation(view.constellation).tarotsBack !== 'turn'
+  return (play === 'on' || play === 'on-or-with') && !lands && !late && !options && !reaches && constellation(view.constellation).tarotsBack !== 'hand'
 }
 
 type Move = Omit<Extract<TarokerAction, { type: 'tarot' }>, 'type' | 'seat'>

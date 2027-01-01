@@ -267,6 +267,8 @@ function lineOf(view: WarotView, entry: Exclude<Told, { type: 'fight' } | ItemEn
         tarot: tarot('judgement'),
         ...(entry.card && { cards: [entry.card] }),
       })
+    case 'slept':
+      return line(`Null kept ${yours} ${tarotName(entry.tarot)} asleep`, { tarot: tarot(entry.tarot) })
     case 'attached':
       return line(`${who} put ${perkTitle(perkInfo(entry.perk))} on ${tarotName(entry.tarot)}`, { perk: perkInfo(entry.perk) })
     case 'deleted':

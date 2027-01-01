@@ -162,6 +162,26 @@ describe('orbs', () => {
     const fight = withPlayer(table({ lanes: ['KS'] }, { lanes: ['3C'] }), 1, { tarots: [], asleep: state.players[1].asleep })
     expect(seen(act(fight, attack(0, 0))).players[1].tarots.map(({ id }) => id)).toEqual(['world'])
   })
+  it('Null: Temperance and Judgement do nothing after that round either, but the next time again', () => {
+    for (const [id, step] of [['temperance', 'takeBack'], ['judgement', 'judge']] as const) {
+      const lose = (isNulled: boolean) => {
+        const state = table({ lanes: ['KS'] }, { lanes: ['3C'], tarots: [id, 'sun'], lost: ['QC', '9C'] })
+        const [tarot, ...others] = state.players[1].tarots
+        return act(seen(act(isNulled ? withPlayer(state, 1, { tarots: others, asleep: { tarot, at: 0 } }) : state, attack(0, 0))), { type: 'nextRound' })
+      }
+      expect(lose(false).players[1].todo.map(({ type }) => type)).toContain(step)
+      const nulled = lose(true)
+      expect(nulled.players[1].todo.map(({ type }) => type)).not.toContain(step)
+      expect(nulled.players[1].tarots.map((tarot) => tarot.id)).toEqual([id, 'sun'])
+      // It has woken up, so it works after the round that comes.
+      expect([nulled.players[1].slept, nulled.log.at(-1)]).toEqual([undefined, { type: 'slept', seat: 1, tarot: id }])
+    }
+  })
+  it('Null: says nothing more about a Tarot that would have done nothing for the loser', () => {
+    const state = table({ lanes: ['KS'] }, { lanes: ['3C'], tarots: ['sun'] })
+    const nulled = act(seen(act(withPlayer(state, 1, { tarots: [], asleep: { tarot: state.players[1].tarots[0], at: 0 } }), attack(0, 0))), { type: 'nextRound' })
+    expect([nulled.players[1].slept, nulled.log.some(({ type }) => type === 'slept')]).toEqual([undefined, false])
+  })
   it('Null on the Hierophant takes the fourth slot, and every tome works once', () => {
     const list = ['arrow', 'ward', 'gale', 'warp'].map((id) => ({ key: id, id }))
     const state = round({ items: ['null'] }, { tomes: list }, { settings: { sblank: 0 }, more: [{}, { tarots: [{ id: 'hierophant', perks: [null, null] }] }] })

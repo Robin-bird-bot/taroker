@@ -13,7 +13,7 @@ import { altarMove, STAYS, worthNow } from './altar'
 import { isPlain, worthAhead } from './altarAhead'
 import { weigh } from './hands'
 import { quickAnswer } from './picking'
-import { GOOD_ENOUGH, handsNow, myWorks, rulesOf, valueOf } from './judge'
+import { comeBack, GOOD_ENOUGH, handsNow, myWorks, rulesOf, valueOf } from './judge'
 import { bent, keeps, mindOf, type Mind } from './levels'
 import { powerMove } from './powers'
 import { worthsFor, type Worths } from './terms'
@@ -76,7 +76,7 @@ function decide(view: TarokerView, mind: Mind, seed: Seed): TarokerAction {
     return chance ? mind.rivals * chance(me.score + points, shifts && shifts.map((shift, other) => (other === seat ? shift : shift * hits))) + (1 - mind.rivals) * plain : plain
   }
   const good = goodWith(rivals && roundChance(view, rivals))
-  const price = mind.thrift * mind.point * laterCounts(view)
+  const price = comeBack(view) ? 0.5 * mind.point : mind.thrift * mind.point * laterCounts(view)
   // Tarots that can wait are not even looked at before the last turn.
   const now = mind.waits ? { ...view, tarots: tarots.filter((held) => !canWait(view, held)) } : view
   if (!isLate && mind.tries > 0) {

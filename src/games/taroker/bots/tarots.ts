@@ -7,7 +7,7 @@ import type { TarokerAction } from '../rules'
 import { tarotOf, type HeldTarot, type RitualId, type TarotId } from '../state'
 import { themeOf } from '../themes'
 import { cannotAim, cannotJoin, noTarotsNow, tarotRefusal, type TarokerView } from '../view'
-import { attached, bestTotal, changeOn, countOf, handsNow, highest, isReal, myWorks, playsTwo, rivalsOf, rulesOf, saves, scoreAfter, threat, valueOf, weightOf, without, worthKeeping } from './judge'
+import { attached, bestTotal, changeOn, comeBack, countOf, handsNow, highest, isReal, myWorks, playsTwo, rivalsOf, rulesOf, saves, scoreAfter, threat, valueOf, weightOf, without, worthKeeping } from './judge'
 import { costOfTarot } from './burdens'
 import { spareRank } from './picks'
 import { ALONE, moreFrom } from './themed'
@@ -22,7 +22,7 @@ function price(view: TarokerView): number {
   return Math.max(1, (view.players[view.you].handsLeft <= 1 ? 3 : 5) - paid)
 }
 /** Themed ones have their Burden for a price already. Whatever is left after that is a gain. */
-const priceOf = (view: TarokerView, held: HeldTarot) => (themeOf(tarotOf(held)) ? 1 : price(view))
+const priceOf = (view: TarokerView, held: HeldTarot) => (themeOf(tarotOf(held)) ? 1 : comeBack(view) && !tarotOf(held).endsWith('fool') ? 0.5 : price(view))
 
 type TarotMove = Omit<Extract<TarokerAction, { type: 'tarot' }>, 'type' | 'seat'>
 export interface Plan {

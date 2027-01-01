@@ -11,7 +11,7 @@ import { NEW_TURN, tarotOf, withPlayer, type RitualId, type TarokerState, type T
 import { TAROTS } from './tarots'
 import type { Landed } from './tarots/effect'
 import { find } from './tarots/onHand'
-import { seeFirst, seesMore, sift, skyDrew, skyEnds, skyStarts, unstick } from './underSky'
+import { seeFirst, seesMore, sift, skyDrew, skyEnds, skyStarts, unlend, unstick } from './underSky'
 
 /*
  * What still has to happen before anyone can act again. Each step may ask a player something, and the rest waits in
@@ -135,7 +135,7 @@ function startTurn(state: TarokerState, seat: Seat): TarokerState {
 }
 
 /** Gets everything ready that comes after a turn: drawing back up, and then the next player. */
-export const endTurn = (state: TarokerState, seat: Seat) => closeTurn(later(wake(state, seat), ...drawingUp(seat)), seat, null)
+export const endTurn = (state: TarokerState, seat: Seat) => closeTurn(later(wake(unlend(state, seat), seat), ...drawingUp(seat)), seat, null)
 export const drawingUp = (seat: Seat): Task[] => [{ do: 'skyEnds', seat }, { do: 'drawUp', seat }, { do: 'skyDrew', seat }]
 /** Celestial Hermit: the hand that was set aside comes back, and what is left of the other one is discarded. */
 function wake(state: TarokerState, seat: Seat): TarokerState {

@@ -144,8 +144,19 @@
   align-items: center;
   justify-content: center;
   gap: calc(3 * var(--u));
-  background: #05030ad0;
   touch-action: manipulation;
+}
+/* Everything but your hand goes dark, down to the lower edge of the screen. What is below the table can still be looked at */
+.arming::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  background: #05030ad0;
+  pointer-events: none;
 }
 .sideways .arming { flex-direction: row; gap: calc(2.4 * var(--u)); }
 .upright .arming { gap: calc(2 * var(--u)); }

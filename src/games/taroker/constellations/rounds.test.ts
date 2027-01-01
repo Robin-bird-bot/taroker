@@ -276,13 +276,38 @@ describe('extra hands', () => {
 })
 
 describe('nobody is ever stuck', () => {
-  it('gives one discard to someone who can play nothing and has none left', () => {
+  it('lets someone discard who can play nothing and has no discards left', () => {
     const state = begin('canis-major-ascended', 'Kp Kc 2s 3w 4p 6c 7s')
     expect([turns(state)[ME], notes(state)]).toEqual([[3, 2], []])
     const empty = hold(withPlayer(state, ME, () => ({ discardsLeft: 0 })), ME, 'Kp Kc 2s 3w 4p 6c 7s 9s')
     // It is given as soon as it is their turn, so here it takes a round of turns.
     const round = act({ ...empty, turn: 1, soFar: empty.soFar }, discardAction(1, empty.players[1].hand.slice(0, 1)))
     expect([round.turn, turns(round)[ME], notes(round).at(-1)?.did]).toEqual([ME, [3, 1], 'helped'])
+    // That costs them a play turn. The next time it is the same again, so it comes to an end.
+    const first = toss(round, 'Kp Kc 2s')
+    expect([first.turn, turns(first)[ME], sizes(first)[ME]]).toEqual([1, [2, 0], 11])
+    sound(first)
+  })
+  const stuck = (text: string, tarots: Parameters<typeof hold>[3] = [], handsLeft = 3) => {
+    const state = begin('gemini-rising', text, 2, tarots)
+    const ready = withPlayer(state, ME, ({ sky }) => ({ handsLeft, discardsLeft: 0, sky: { ...sky, kind: 'flush' as const } }))
+    return act({ ...ready, turn: 1 }, discardAction(1, ready.players[1].hand.slice(0, 1)))
+  }
+  it('is over after the last play turn, also when every one of them goes into discarding', () => {
+    let state = stuck('Kp Kc 2s 3w 4p 6c 7s', [], 1)
+    expect([state.turn, turns(state)[ME]]).toEqual([ME, [1, 1]])
+    state = toss(state, 'Kp')
+    expect(turns(state)[ME]).toEqual([0, 0])
+    sound(state)
+  })
+  it('a discard from Death is a real one, and costs no play turn', () => {
+    const state = act(stuck('Kp Kc 2s 3w 4p 6c 7s', ['death']), { type: 'tarot', seat: ME, tarot: 'death' })
+    expect(turns(toss(state, 'Kp'))[ME]).toEqual([3, 0])
+  })
+  it('the discard is gone again if a Tarot finds them a hand after all', () => {
+    const state = hold(stuck('Kp Kc 2s 3w 4p 6c 7s'), ME, '2c 4c 6c 8c 10c')
+    const done = play(state, '2c 4c 6c 8c 10c')
+    expect([done.turn, turns(done)[ME]]).toEqual([1, [2, 0]])
   })
   it('ends the round for someone with nothing left to draw', () => {
     const state = begin('canis-major-ascended', 'Kp Kc 2s 3w')
@@ -321,14 +346,24 @@ describe('Tarots', () => {
     expect(JSON.stringify(over)).toBe(before)
     expect(act(over, { type: 'nextRound' })).toEqual(first)
   })
-  it('Crux Ascended: they come back at the start of your next turn, but no Fools', () => {
+  it('Crux Ascended: they come back after every hand you play, but no Fools', () => {
     const state = act(begin('crux-ascended', 'Kp Kc', 2, ['fool', 'star']), { type: 'tarot', seat: ME, tarot: 'fool' })
-    const done = back(play(state, 'Kp Kc', ['star']))
-    expect([done.turn, mine(done).tarots]).toEqual([ME, ['star']])
+    const done = play(state, 'Kp Kc', ['star'])
+    expect([done.turn, mine(done).tarots]).toEqual([1, ['star']])
     // The one on the hand goes on doing what it does there.
     expect(mine(done).played[0].tarots).toHaveLength(1)
     expect(totals(done, ME)).toEqual(totals(play(begin('cloudy-sky', 'Kp Kc', 2, ['star']), 'Kp Kc', ['star']), ME))
     sound(done)
+  })
+  it('Crux Ascended: a discard brings nothing back, so nobody can go on discarding for ever', () => {
+    const state = act(begin('crux-ascended', 'Kp Kc 2s 3w', 2, ['death']), { type: 'tarot', seat: ME, tarot: 'death' })
+    const thrown = back(toss(state, '2s'))
+    expect([thrown.turn, mine(thrown).tarots, turns(thrown)[ME]]).toEqual([ME, [], [3, 2]])
+    expect(mine(play(thrown, 'Kp Kc')).tarots).toEqual(['death'])
+  })
+  it('Crux Ascended: also after the last hand of the round', () => {
+    const state = only(begin('crux-ascended', 'Kp Kc', 2, ['star']), 1)
+    expect(mine(play(state, 'Kp Kc', ['star'])).tarots).toEqual(['star'])
   })
   it('Saturn: everyone draws one more at the start', () => {
     const counts = (sky: ConstellationId) => altarStart(2, 5, sky).players.map(({ tarots }) => tarots.length)

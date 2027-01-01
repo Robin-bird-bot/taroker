@@ -70,7 +70,7 @@
   "name": "Null",
   "kind": "orb",
   "choose": "a rival Tarot",
-  "text": "Pick a rival Tarot. It and its perks do nothing this round.",
+  "text": "Pick a rival Tarot. It and its perks do nothing this round or when it ends.",
   "minimumBid": 75,
   "weight": 2,
   "botValue": 95,

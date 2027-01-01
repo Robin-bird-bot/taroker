@@ -611,6 +611,7 @@ function prompt(view: TarokerScene, plan: Plan, cards: number, isUnseen: boolean
   const whose = (hint = '') => ({ ...say(yourTurn ? 'Your turn' : `${ownerOf(view.players[view.turn].name)} turn`, hint, false), color: colorOf(view.turn) })
   if (!yourTurn || busy || view.pending) return whose()
   if (view.hand.length === 0) return whose('No cards left. Discard to pass')
+  if (view.soFar.helped) return whose('No hand to play. Discard for a play turn')
   if (canPlayMore(view)) return whose(view.soFar.chain ? 'Another kind of hand' : 'Second hand')
   return whose()
 }

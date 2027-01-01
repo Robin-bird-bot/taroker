@@ -145,7 +145,7 @@ export function checkRound(state: WarotState): WarotState | null {
 export function endRound(before: WarotState, winner: Seat | null, draw?: 'asked' | 'quiet'): WarotState {
   const state = owe(draw === 'asked' ? before : handsGo(before, winner), winner)
   const players = state.players.map((player, seat): Player => {
-    const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null, asksDraw: false, sore: winner !== null && seat !== winner, ...awake(player), ...OVER }
+    const after = { ...player, hand: [], lanes: player.lanes.map(() => null), mana: NO_MANA, tower: null, used: [], rally: null, asksDraw: false, sore: winner !== null && seat !== winner, ...awake(player), ...OVER, slept: player.asleep?.tarot.id }
     if (seat === winner) return { ...after, deck: [...player.deck, ...[...inPlay(player), ...player.hand].map(itself)] }
     if (draw === 'asked') return { ...after, hand: player.hand.map(itself), lost: [...player.lost, ...inPlay(player)] }
     return { ...after, lost: [...player.lost, ...inPlay(player), ...player.hand] }
@@ -222,9 +222,16 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
     const hasLost = seat !== state.winner
     if (isAuction) next = payDay(next, seat, crowd)
     const count = hasLost ? lose : pick
+    const { spare, tarots, slept } = state.players[seat]
+    const gifts: Step[] = []
+    for (const { id } of hasLost ? tarots : []) {
+      const gift = TAROTS[id].lostRound?.(next, seat)
+      if (gift && id !== slept) {
+        gifts.push(gift[0])
+        next = { ...next, seed: gift[1] }
+      } else if (gift) next = note(next, { type: 'slept', seat, tarot: id })
+    }
     const [options, after] = offers(next, seat, count > 0 ? count + choicesOf(state.players[seat]) : 0)
-    const gifts = hasLost ? state.players[seat].tarots.flatMap(({ id }) => TAROTS[id].lostRound?.(state, seat) ?? []) : []
-    const { spare, tarots } = state.players[seat]
     // With nothing to take and nothing to decide there is no such step.
     const hasToArrange = options.length > 0 || spare.length > 0 || tarots.length > most
     const arrange = (now: typeof options): Step => ({ type: 'arrange', options: now.length > 0 ? now : null, attaching: null })
@@ -235,7 +242,7 @@ export function betweenRounds(state: WarotState, crowd = state.players.length, s
       if (!state.inTournament) todo.push(...AUCTION_STEPS, arrange([]))
     } else if (hasToArrange) todo.push(arrange(options))
     if (hasLost && state.winner !== null && !state.inTournament) todo.push({ type: 'first' })
-    next = withPlayer(after, seat, { todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
+    next = withPlayer(after, seat, { slept: undefined, todo: todo.sort((a, b) => STEPS.indexOf(a.type) - STEPS.indexOf(b.type)) })
   }
   if (state.inTournament) return next
   if (state.winner === null) {

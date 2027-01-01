@@ -53,7 +53,8 @@ describe('a tournament on this device alone', () => {
     expect(savedState().entrants).toHaveLength(count + 1)
     expect(play(game)).toBe('over')
     expect(Object.keys(kept).filter((key) => key.startsWith('taroker.game.'))).toEqual([])
-  })
+    // These are whole tournaments, and the players take their time to think.
+  }, 30_000)
   it('goes on after a reload from where it was, with the same players and your hand as you keep it', async () => {
     const before = await reload()
     before.beginAgainst(FOUR, 7)

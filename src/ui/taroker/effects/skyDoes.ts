@@ -27,7 +27,7 @@ export function inShort({ did, cards = 0, tarots = 0, points = 0, plays = 0, pla
     case 'back':
       return counted(tarots, 'Tarot')
     case 'helped':
-      return '+1 discard'
+      return 'No hand'
     case 'stuck':
       return 'Out'
     case 'won':
