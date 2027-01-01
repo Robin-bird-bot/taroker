@@ -92,19 +92,23 @@ export interface Judged {
   worth: number
   /** Whether it takes the turn. */
   ends: boolean
+  /** What comes of it in each guess. */
+  afters: Guess[]
 }
-const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+export const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 /** Judges each of these in every guess. */
 export function judge(guesses: Guess[], seat: Seat, actions: WarotAction[], look = (after: Guess) => worthOf(after.state, seat, after.known)): Judged[] {
   return actions.flatMap((action): Judged[] => {
     const ends: boolean[] = []
+    const afters: Guess[] = []
     const worths = guesses.flatMap((guess) => {
       const after = tried(guess, action)
       if (!after) return []
       ends.push(after.state.phase !== 'playing' || after.state.turn !== seat)
+      afters.push(after)
       return [look(after)]
     })
-    return worths.length > 0 ? [{ action, worth: mean(worths), ends: ends.filter(Boolean).length * 2 > ends.length }] : []
+    return worths.length > 0 ? [{ action, worth: mean(worths), ends: ends.filter(Boolean).length * 2 > ends.length, afters }] : []
   })
 }
 /** What the position is worth as it is. */

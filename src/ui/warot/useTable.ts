@@ -6,7 +6,7 @@ import { askFor, openTome, type Casting } from './casting'
 import { thumb } from '../table/thumb'
 import type { WarotSource } from './source'
 import {
-  aimAction, asking, chooseAction, fitsSpell, handAction, keyInLane, nextLane, NOTHING, tableData, total, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
+  aimAction, asking, attackAction, chooseAction, fitsSpell, handAction, keyInLane, nextLane, NOTHING, tableData, total, type Selection, type Side, type Spot, type TableActions, type TableData, type WarotScene,
 } from './tableData'
 
 /** Remembers what you have picked and turns taps into moves. Every layout uses this the same way. */
@@ -123,6 +123,12 @@ export function useTable(
     }
   }
 
+  const hit = (from: number, side: Side, lane: number) => {
+    // The game itself says why an attack is not allowed. Your own cards are only for the ice around them.
+    const action = side === 'them' ? ({ type: 'attack', seat: you, lane: from, target: lane } as const) : attackAction(view, from, side, lane)
+    return action !== null && (move(action), true)
+  }
+
   return {
     data: tableData(view, selection, order, busy),
     actions: {
@@ -162,14 +168,15 @@ export function useTable(
         const card = selection.hand ?? focus ?? wait?.card
         if (card && place(card, side, lane)) return
         if (side === 'them') {
-          if (selection.lane !== null) move({ type: 'attack', seat: you, lane: selection.lane, target: lane })
+          if (selection.lane !== null) hit(selection.lane, side, lane)
         } else if (view.players[you].lanes[lane] === null) {
           if (view.phase === 'placing' && nextLane(view, selection) !== null) pickOnly({ next: lane })
-        } else if (view.phase === 'playing' && view.turn === you && !view.pending) pickOnly({ lane: selection.lane === lane ? null : lane })
+        } else if (selection.lane !== null && hit(selection.lane, side, lane)) return
+        else if (view.phase === 'playing' && view.turn === you && !view.pending) pickOnly({ lane: selection.lane === lane ? null : lane })
       },
       place,
       confirm: () => selection.wait && move(handAction(view, selection.wait.card, selection.wait.side, selection.wait.lane)),
-      attack: (lane, target) => move({ type: 'attack', seat: you, lane, target }),
+      attack: hit,
       use: (ability) => selection.lane !== null && move({ type: 'useAbility', seat: you, lane: selection.lane, ability }),
       useTarot: (id) => {
         sound.pick(2)

@@ -150,11 +150,14 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
     const from = press.current
     if (!from || !event.isPrimary) return
     const isOver = event.type === 'pointerup' && !covered
-    const end = letGoOf(from, isOver ? under(event) : null, isOver && from.isDrag ? (targetAt(event)?.dataset.lane ?? null) : null)
+    const end = letGoOf(from, isOver ? under(event) : null, isOver && from.isDrag ? (targetAt(event)?.dataset.key ?? null) : null)
     letGo()
     if (end.do === 'use') actions.use(end.use)
     else if (end.do === 'tap') tap(end.place)
-    else if (end.do === 'hit') actions.attack(from.lane!, Number(end.target))
+    else if (end.do === 'hit') {
+      const [side, target] = end.target.split('-')
+      actions.attack(from.lane!, side as Side, Number(target))
+    }
     else if (end.do === 'putBack') actions.lift(null)
     // `pick`: it already was, when the drag began.
   })

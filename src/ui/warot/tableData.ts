@@ -272,7 +272,8 @@ export interface TableActions {
   /** A card from the hand goes in a lane, or its perk is used on the card there. With a finger it first waits for `confirm`. */
   place: (id: string, side: Side, lane: Lane) => void
   confirm: () => void
-  attack: (lane: Lane, target: Lane) => void
+  /** One of their cards, or the ice around one of yours. */
+  attack: (lane: Lane, side: Side, target: Lane) => void
   use: (ability: string) => void
   /** Opens a tome, or holds it over the table. */
   openTome: (key: string, isHeld?: boolean) => void
@@ -396,8 +397,11 @@ function isTarget(view: WarotView, selection: Selection, side: Side, lane: Lane)
   if (wait?.side === side && wait.lane === lane) return false
   const card = held ?? hand ?? wait?.card ?? null
   if (card !== null) return !!handAction(view, card, side, lane)
-  return side === 'them' && view.actions.some((action) => action.type === 'attack' && action.lane === from && action.target === lane)
+  return from !== null && attackAction(view, from, side, lane) !== null
 }
+/** An attack on one of their cards, or on the ice around one of yours. */
+export const attackAction = (view: WarotView, from: Lane, side: Side, target: Lane) =>
+  view.actions.find((action) => action.type === (side === 'them' ? 'attack' : 'crack') && action.lane === from && action.target === target) ?? null
 
 /** The Tarots that work in this round. */
 const awakeIn = ({ tarots, asleep }: Pick<SeenPlayer, 'tarots' | 'asleep'>) => ({ tarots: tarots.filter(({ id }) => id !== asleep) })

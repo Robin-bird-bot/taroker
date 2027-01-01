@@ -5,7 +5,7 @@ import { biddersOf, halls, sitTogether } from './halls'
 import { STANDARD, type WarotSettings } from './settings'
 import type { Lot, WarotState } from './state'
 import { createTournament, hallOf, tournament, type TournamentAction, type TournamentState } from './tournament'
-import { chooseMove, newMemory, watch } from './tournamentBots'
+import { chooseMove, newMemory, quickly, watch } from './tournamentBots'
 
 /** Lets computer players play until this is so. */
 function until(state: TournamentState, test: (state: TournamentState) => boolean, seed = 5): TournamentState {
@@ -14,7 +14,7 @@ function until(state: TournamentState, test: (state: TournamentState) => boolean
     const waiting = tournament.waitingFor(state)
     const seat = waiting[step % waiting.length]
     const view = tournament.viewFor(state, seat)
-    const { action, memory } = chooseMove(view, watch(memories[seat], view), 1)
+    const { action, memory } = chooseMove(view, watch(memories[seat], view), quickly(1))
     memories[seat] = memory
     const result = tournament.applyAction(state, action)
     if (!result.ok) throw new Error(result.reason)
@@ -82,7 +82,7 @@ describe('the auction of a tournament', () => {
     while (now.phase === 'auction' && !isDone(now, first)) {
       const seat = tournament.waitingFor(now).find((one) => first.includes(one))!
       const view = tournament.viewFor(now, seat)
-      const { action, memory } = chooseMove(view, memories[seat], 1)
+      const { action, memory } = chooseMove(view, memories[seat], quickly(1))
       memories[seat] = memory
       now = play(now, action)
     }

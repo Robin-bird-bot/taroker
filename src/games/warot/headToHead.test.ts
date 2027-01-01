@@ -21,7 +21,7 @@ it('the cards each had when a round began, what they have left after it, and the
       else {
         const [seat] = warot.waitingFor(state)
         const view = warot.viewFor(state, seat)
-        const { action, memory } = chooseMove(view, watch(memories[seat], view), WILD.care)
+        const { action, memory } = chooseMove(view, watch(memories[seat], view), WILD.mind)
         memories[seat] = memory
         state = act(state, onAWhim(view.actions, WILD.whim!, memory.seed) ?? action)
       }

@@ -5,12 +5,7 @@ import { spellText } from '../goods'
 import type { LogEntry } from '../log'
 import { other, type Lane } from '../state'
 import type { WarotView } from '../view'
-
-/**
- * How well a bot remembers a card it has seen: the chance that it still knows it after each of its own turns.
- * 1 never forgets, 0 forgets at once.
- */
-export const RECALL = 0.85
+import { mindOf } from './mind'
 
 /**
  * What a bot keeps in its head. It is not part of the game state, because that is what other players' views
@@ -43,7 +38,7 @@ export const newMemory = (seed: Seed, brain: Brain = STAND_IN): Memory => ({ see
 const KEEPS_CARD: (string | undefined)[] = ['bodyguard', 'shield-pack', 'taunt', 'time-bomb']
 
 /** Takes in what just happened. Call it for every new view, so the bot sees each card that is shown. */
-export function watch(memory: Memory, view: WarotView, recall = RECALL): Memory {
+export function watch(memory: Memory, view: WarotView, recall = mindOf(memory).recall): Memory {
   const { you } = view
   const them = other(you)
   let known = { ...memory.known }
@@ -143,5 +138,5 @@ export function watch(memory: Memory, view: WarotView, recall = RECALL): Memory 
     else if (held.card) known[lane] = held.card
   })
   shown = shown.filter((key) => view.laneKeys.includes(key))
-  return { seed, known, top: view.players[them]?.lost.at(-1) ?? null, read: view.log.length, shown, immune, changed, returned }
+  return { ...memory, seed, known, top: view.players[them]?.lost.at(-1) ?? null, read: view.log.length, shown, immune, changed, returned }
 }

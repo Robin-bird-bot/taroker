@@ -1,4 +1,4 @@
-import { playBotGame } from '../bots'
+import { playBotGame, quickly } from '../bots'
 import { goodsOf, itemText } from '../goods'
 import { createGame } from '../rules'
 import { cardsLeft } from '../rounds'
@@ -101,7 +101,7 @@ function counter(counts: Counts) {
 export function playEconomy(players: number, seed: number, care: number, settings: WarotSettings = STANDARD): Counts {
   const counts: Counts = { games: 1 }
   const look = counter(counts)
-  const style = { care }
+  const style = { mind: quickly(care) }
   if (players === 2) {
     const firsts: (Seat | null)[] = []
     /** The chance somebody had to win by the cards they had, and whether they did, is what `ahead` is for. */

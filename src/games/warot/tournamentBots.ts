@@ -11,6 +11,8 @@ import type { WarotView } from './view'
  * the cards of that player afterwards.
  */
 
+export { quickly } from './bots'
+
 export interface Memory {
   /** The round it remembers something of. */
   round: number
@@ -28,7 +30,7 @@ export function watch(memory: Memory, view: TournamentView): Memory {
 }
 
 /** Only for somebody the tournament waits for. */
-export function chooseMove(view: TournamentView, memory: Memory, care = bots.CARE): { action: TournamentAction; memory: Memory } {
+export function chooseMove(view: TournamentView, memory: Memory, mind?: bots.Mind): { action: TournamentAction; memory: Memory } {
   const { you: seat, stage, options, hall, log } = view
   const mine = ownRound(view)
   if (stage === 'tarot' && options) {
@@ -37,16 +39,16 @@ export function chooseMove(view: TournamentView, memory: Memory, care = bots.CAR
   }
   if (stage === 'meeting') return { action: { type: 'meet', seat }, memory }
   if (hall) {
-    const { action, memory: duel } = bots.chooseMove({ ...hall.game, log }, memory.duel, care)
+    const { action, memory: duel } = bots.chooseMove({ ...hall.game, log }, memory.duel, mind)
     return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
   }
   if (!mine || mine.phase === 'roundEnd') return { action: { type: 'nextRound', seat }, memory }
-  const { action, memory: duel } = bots.chooseMove(mine, memory.duel, care)
+  const { action, memory: duel } = bots.chooseMove(mine, memory.duel, mind)
   return { action: { ...action, seat } as TournamentAction, memory: { ...memory, duel } }
 }
 
 /** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { care = bots.CARE, whim = 0 }: bots.Style = bots.WILD): TournamentState {
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0 }: bots.Style = bots.WILD): TournamentState {
   let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
   // One more for the Reaper.
   let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1))
@@ -58,7 +60,7 @@ export function playBotTournament(players: number, seed: Seed, onState?: (state:
     // Not always the same one first, so that the rounds that go on side by side get mixed up.
     const seat: Seat = waiting[step % waiting.length]
     const view = tournament.viewFor(state, seat)
-    const chosen = chooseMove(view, watch(memories[seat], view), care)
+    const chosen = chooseMove(view, watch(memories[seat], view), mind)
     memories = memories.with(seat, chosen.memory)
     // Saying that they are ready is not a move of the round.
     const isMove = whim > 0 && chosen.action.type !== 'meet' && chosen.action.type !== 'nextRound'

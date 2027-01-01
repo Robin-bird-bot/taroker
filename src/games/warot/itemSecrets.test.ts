@@ -7,7 +7,7 @@ import { createGame, warot } from './rules'
 import { STANDARD } from './settings'
 import { withPlayer, type Lot, type Player, type WarotState } from './state'
 import { createTournament, tournament, type TournamentState } from './tournament'
-import { chooseMove, newMemory, watch } from './tournamentBots'
+import { chooseMove, newMemory, quickly, watch } from './tournamentBots'
 import * as cards from './wholeGames'
 
 /*
@@ -97,7 +97,7 @@ it('the same at the auctions of a tournament, and for those who are at the other
       const waiting = tournament.waitingFor(state)
       const seat = waiting[step % waiting.length]
       const view = tournament.viewFor(state, seat)
-      const { action, memory } = chooseMove(view, watch(memories[seat], view), 1)
+      const { action, memory } = chooseMove(view, watch(memories[seat], view), quickly(1))
       memories[seat] = memory
       const result = tournament.applyAction(state, action)
       if (!result.ok) throw new Error(result.reason)

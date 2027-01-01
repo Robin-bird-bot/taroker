@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PlayingCard } from '../../engine/cards'
-import { chooseMove, newMemory, playBotGame, watch } from '../../games/warot/bots'
+import { chooseMove, newMemory, playBotGame, quickly, watch } from '../../games/warot/bots'
 import { newTarot } from '../../games/warot/picks'
 import { deal } from '../../games/warot/rounds'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
@@ -17,7 +17,7 @@ import { WarotTable } from './layouts/WarotTable'
 import { placesFor } from './layouts/places'
 import { warLog, type LogFight, type LogLine } from './logData'
 import { askFor, openTome } from './casting'
-import { aimAction, LOOK_TIME, nextLane, NOTHING, tableData, type Selection, type TableActions, type TableData } from './tableData'
+import { aimAction, attackAction, LOOK_TIME, nextLane, NOTHING, tableData, type Selection, type TableActions, type TableData } from './tableData'
 
 const SCREENS = { computer: screenFor(1440, 900), sideways: screenFor(667, 331), upright: screenFor(375, 640) }
 const EVERY_SHAPE = Object.keys(SHAPES) as Shape[]
@@ -384,6 +384,18 @@ describe('what stays hidden on the Warot table', () => {
   })
 })
 
+describe('the ice around one of your own cards', () => {
+  const state = table({ lanes: ['9C', 'KS', '5C'], marks: [{}, { frozen: 2 }, {}] }, { lanes: ['4C', null, '8S'] })
+  it('can be broken by another card of yours, which is lit beside what it can attack', () => {
+    expect(targets(dataOf(state, { lane: 0 }))).toEqual(['them 0', 'them 2', 'you 1'])
+    expect(attackAction(warot.viewFor(state, 0), 0, 'you', 1)).toEqual({ type: 'crack', seat: 0, lane: 0, target: 1 })
+  })
+  it('is all there is to break: not a card without ice, and not by the frozen one itself', () => {
+    expect(attackAction(warot.viewFor(state, 0), 0, 'you', 2)).toBeNull()
+    expect(targets(dataOf(state, { lane: 1 }))).toEqual([])
+  })
+})
+
 describe('playing Warot only with what the table offers', () => {
   it.each([11, 12, 13])('never leaves you without anything to do, in game %i', (seed) => {
     const last = playOn(createGame(['You', 'Ash'], seed), (state, action) => {
@@ -406,7 +418,7 @@ function playOn(start: WarotState, onState: (state: WarotState, action: WarotAct
     }
     const [seat] = warot.waitingFor(state)
     const view = warot.viewFor(state, seat)
-    const { action, memory } = chooseMove(view, watch(memories[seat], view), 1)
+    const { action, memory } = chooseMove(view, watch(memories[seat], view), quickly(1))
     if (onState(state, action) === false) return state
     memories[seat] = memory
     state = act(state, action)
@@ -463,6 +475,8 @@ function offers(state: WarotState, action: WarotAction): boolean {
       return targets(dataOf(state, { held: action.card })).includes(`you ${action.lane}`)
     case 'attack':
       return targets(dataOf(state, { lane: action.lane })).includes(`them ${action.target}`)
+    case 'crack':
+      return targets(dataOf(state, { lane: action.lane })).includes(`you ${action.target}`)
     case 'draw':
       return data.canDraw
     case 'useAbility':

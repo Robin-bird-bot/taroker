@@ -56,7 +56,7 @@ export function warotBrain(seed: Seed): Brain {
         if (!isAsked({ ...duel!, log })) return null
         if (duel!.pending?.type === 'look') return { type: 'seen' }
       }
-      const thought = tournamentBots.chooseMove(view, tournamentBots.watch(inTournament, view), 1)
+      const thought = tournamentBots.chooseMove(view, tournamentBots.watch(inTournament, view), warotBots.quickly(1))
       inTournament = thought.memory
       return thought.action
     }
@@ -64,7 +64,7 @@ export function warotBrain(seed: Seed): Brain {
     if (view.watching || !isAsked(view)) return null
     if (view.pending?.type === 'look') return { type: 'seen' }
     memory = warotBots.watch(memory, view)
-    const thought = warotBots.chooseMove(view, memory, 1)
+    const thought = warotBots.chooseMove(view, memory, warotBots.quickly(1))
     memory = thought.memory
     return thought.action
   }

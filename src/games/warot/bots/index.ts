@@ -13,11 +13,14 @@ import type { Aim } from '../uses'
 import type { SeenPlayer, WarotView } from '../view'
 import { newMemory, watch, type Memory } from './memory'
 import { chosenItems, openingCard } from './before'
+import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
-import { guessesOf, judge, worthNow } from './trying'
+import { worthAfter } from './rollout'
+import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
 import { needsOf, packedValue } from './value'
 
-export { newMemory, RECALL, watch, type Memory } from './memory'
+export { newMemory, watch, type Memory } from './memory'
+export { MINDS, mindOf, quickly, type Mind } from './mind'
 
 /** What a card is worth keeping for. A Joker is weak in a fight but useful, and an Ace beats every face card. */
 const worth = (card: PlayingCard, now = { attack: 0, defense: 0 }) => {
@@ -67,14 +70,12 @@ const [IDLE, TOO_IDLE] = [4, 24]
 const spendsRed = ({ tarots }: Pick<SeenPlayer, 'tarots'>) =>
   tarots.some(({ id, perks }) => id === 'justice' || id === 'death' || perks.some((perk) => perk && costOf(perk.id).red))
 
-/** In how many guesses of the hidden cards a move is tried. With more it plays a little better, and takes longer. */
-export const CARE = 6
-
 /**
  * What a bot does. In a round it tries every move in the rules and takes the one with the best position after it. What a perk
  * asks and what there is to do between rounds it weighs up by rules of thumb. It only gets its own view and its own memory.
  */
-export function chooseMove(view: WarotView, memory: Memory, care = CARE): { action: WarotAction; memory: Memory } {
+export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(memory)): { action: WarotAction; memory: Memory } {
+  const { care } = mind
   const { actions, pending, step, you } = view
   if (actions.length === 0) throw new Error('This bot has nothing to do.')
   const me = view.players[you]
@@ -362,7 +363,7 @@ export function chooseMove(view: WarotView, memory: Memory, care = CARE): { acti
 
   if (view.phase === 'playing' && !pending && view.turn === you) {
     const draw = actions.find((action) => action.type === 'askDraw' && action.on === wantsDraw())
-    return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), idle, care)
+    return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), idle, mind)
   }
   if (step?.type === 'auction') return auctionMove(view, memory)
   if (step?.type === 'pack') return packMove(view, memory)
@@ -385,16 +386,27 @@ const PRICE = 0.006
 /** So much chance is in every choice, so that nobody can tell for sure what comes. */
 const MOOD = 0.001
 
+/** Plays on for a while after the moves that look best, and sees what comes of them. */
+function lookedCloser(judged: Judged[], seat: Seat, { closer, ahead, trust }: Mind): Judged[] {
+  if (closer < 2) return judged
+  const best = new Set(judged.filter(({ ends }) => ends).sort((a, b) => b.worth - a.worth).slice(0, closer))
+  if (best.size < 2) return judged
+  const later = new Map([...best].map((one) => [one, mean(one.afters.map((after) => worthAfter(after, seat, ahead)))]))
+  // The others are as much better or worse than they seem as the best ones are.
+  const shift = mean([...later].map(([one, worth]) => worth - one.worth))
+  return judged.map((one) => ({ ...one, worth: one.ends ? (1 - trust) * (one.worth + shift) + trust * (later.get(one) ?? one.worth + shift) : one.worth }))
+}
 /** Does whatever takes no turn first, if it makes things better, and then the best of what takes the turn. */
-function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle: number, care: number): { action: WarotAction; memory: Memory } {
+function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle: number, mind: Mind): { action: WarotAction; memory: Memory } {
   let { seed } = memory
   if (actions.length === 1) return { action: actions[0], memory: { ...memory, seed: seed + 1 } }
-  const guesses = guessesOf(view, memory, care)
+  const guesses = guessesOf(view, memory, mind.care)
   const now = worthNow(guesses, view.you)
+  const judged = lookedCloser(judge(guesses, view.you, actions), view.you, mind)
   let free: WarotAction | null = null
   let ending = actions[0]
   let [most, best] = [now + PRICE, -Infinity]
-  for (const { action, worth, ends } of judge(guesses, view.you, actions)) {
+  for (const { action, worth, ends } of judged) {
     if (!ends) {
       if (worth > most) [free, most] = [action, worth]
       continue
@@ -410,11 +422,11 @@ function playTurn(view: WarotView, memory: Memory, actions: WarotAction[], idle:
 
 /** How computer players play against each other. With less care it goes faster. `whim`: how often they do anything at all instead. */
 export interface Style {
-  care?: number
+  mind?: Mind
   whim?: number
 }
 /** For checking the rules: quick, and with strange moves in between that nobody would think of. */
-export const WILD: Style = { care: 1, whim: 0.1 }
+export const WILD: Style = { mind: quickly(1), whim: 0.1 }
 /** Anything that is allowed, now and then. Each kind of move is as likely as any other, however many ways there are to make it. */
 export function onAWhim(actions: WarotAction[], whim: number, seed: Seed): WarotAction | null {
   const [luck, next] = random(seed * 31 + 17)
@@ -427,7 +439,7 @@ export function onAWhim(actions: WarotAction[], whim: number, seed: Seed): Warot
 }
 
 /** Plays a whole game with a bot in both seats, quickly and not always well. Used to check the rules, and that games always finish. */
-export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { care = CARE, whim = 0 }: Style = WILD): WarotState {
+export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, start = createGame(['Bot 1', 'Bot 2'], seed), { mind, whim = 0 }: Style = WILD): WarotState {
   let state = start
   let memories: Memory[] = [newMemory(seed + 1), newMemory(seed + 2)]
   for (let step = 0; step < 20_000; step++) {
@@ -438,7 +450,7 @@ export function playBotGame(seed: Seed, onState?: (state: WarotState) => void, s
     const [seat] = warot.waitingFor(state) as (Seat | undefined)[]
     let action: WarotAction = { type: 'nextRound' }
     if (seat !== undefined) {
-      const chosen = chooseMove(views[seat], memories[seat], care)
+      const chosen = chooseMove(views[seat], memories[seat], mind)
       memories[seat] = chosen.memory
       action = (whim > 0 && onAWhim(views[seat].actions, whim, memories[seat].seed)) || chosen.action
     }

@@ -1,5 +1,5 @@
 import type { Seat } from '../../../engine/turns'
-import { chooseMove, newMemory, watch, type Memory } from '../bots'
+import { chooseMove, newMemory, quickly, watch, type Memory } from '../bots'
 import { chosenItems } from '../bots/before'
 import { gameChance } from '../bots/position'
 import type { LogEntry } from '../log'
@@ -33,7 +33,7 @@ export function playing(from: WarotState, seed: number, care: number, isOver: (s
       const view = views[seat]
       const chosen = seat === force?.seat && view.arming
         ? chosenItems({ ...view, arming: { ...view.arming, choices: view.arming.choices.filter(force.may) } }, memories[seat], Math.ceil(care / 2), true)
-        : chooseMove(view, memories[seat], care)
+        : chooseMove(view, memories[seat], quickly(care))
       // Choosing War items does not change what they guess later, so that two rounds stay as alike as they can be.
       memories[seat] = state.phase === 'arming' ? { ...chosen.memory, seed: memories[seat].seed } : chosen.memory
       action = chosen.action
