@@ -28,48 +28,64 @@
 }
 .your-name input:focus-visible { outline: calc(0.3 * var(--u)) solid var(--paper); }
 .your-name input::placeholder { color: #6d7196; }
-.who-picker {
+/* The window stays as it is from page to page, and only what is chosen from scrolls */
+.setup .setup-box:has(.who-picker) { height: 94%; }
+.setup-page:has(> .who-picker) { flex: 1; overflow: hidden; }
+.setup-page > .who-picker {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: flex-start;
   gap: calc(2.4 * var(--u));
 }
 .who-now {
-  position: sticky;
-  top: 0;
-  flex: 0 0 calc(27 * var(--u));
+  flex: 0 0 calc(31 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(1.6 * var(--u));
+  gap: calc(1.5 * var(--u));
 }
 .who-now > b {
   color: var(--c);
   font: calc(2.6 * var(--f)) / 1 Alagard, DotGothic, serif;
 }
-.seat-edge { border-bottom: calc(0.6 * var(--u)) solid var(--c); }
-.who-colors { display: flex; gap: var(--u); }
+.seat-edge { margin-top: calc(1.4 * var(--u)); border-bottom: calc(0.6 * var(--u)) solid var(--c); }
+.who-colors { display: grid; grid-template-columns: repeat(8, auto); gap: calc(1.1 * var(--u)) var(--u); }
 .setup .who-colors button {
-  width: calc(3.4 * var(--u));
-  height: calc(3.4 * var(--u));
+  width: calc(2.9 * var(--u));
+  height: calc(2.9 * var(--u));
   background: var(--k);
   box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
 }
 .setup .who-colors button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 calc(0.9 * var(--u)) var(--paper); }
 .setup .who-now .setup-choices button { padding: calc(0.9 * var(--f)) calc(1 * var(--f)); font-size: calc(1.3 * var(--f)); }
+/* Your picture in its frame */
+.who-frame { padding: calc(0.6 * var(--u)); background: var(--c); }
+.who-frame .portrait { width: calc(12.5 * var(--u)); height: calc(12.5 * var(--u)); box-shadow: 0 0 0 calc(0.3 * var(--u)) #07050f; }
+
 .who-page {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(1.4 * var(--u));
+  gap: calc(1.2 * var(--u));
 }
-.computer .who-page { min-height: calc(61 * var(--u)); } /* the window stays as it is from page to page */
+.who-page > :not(.who-scroll) { flex: none; }
+.who-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
 .who-tabs { padding: 0 calc(0.6 * var(--u)); }
+.who-page > .setup-choices > button { flex: 1; }
 .who-all {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
+  align-content: start;
   gap: calc(1.1 * var(--u));
-  padding: calc(0.6 * var(--u));
+  padding: calc(0.8 * var(--u));
 }
 .setup .who-all button { background: none; box-shadow: none; }
 .who-all .portrait { --own: #33304a !important; width: 100%; height: auto; aspect-ratio: 1; }
@@ -94,54 +110,143 @@
 }
 .who-schemes button[aria-pressed='true'] b { color: var(--paper); }
 
-/* The five parts, and all the colours there are as one field */
+/* The five parts */
 .who-parts {
   display: flex;
   align-items: center;
-  gap: calc(1.5 * var(--u));
-  padding: calc(0.6 * var(--u));
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.9 * var(--u)) calc(0.8 * var(--u)) calc(0.4 * var(--u));
 }
 .setup .who-parts button:not(.who-reset) {
   flex: 1;
   min-width: 0;
-  height: calc(7 * var(--u));
+  max-width: calc(9 * var(--u));
+  height: calc(4.8 * var(--u));
   padding: 0;
   background: var(--k);
   box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
 }
-.setup .who-parts button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 var(--u) var(--paper); }
+.setup .who-parts button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 calc(0.95 * var(--u)) var(--paper); }
 .setup .who-parts .who-reset {
   flex: none;
-  margin-left: calc(0.6 * var(--u));
+  margin-left: auto;
   padding: var(--f) calc(1.2 * var(--f));
   font-size: calc(1.35 * var(--f));
 }
-.who-palette {
-  --tall: calc(4.6 * var(--u));
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(9, var(--tall));
-  grid-auto-columns: 1fr;
-  margin: 0 calc(0.6 * var(--u)) calc(0.6 * var(--u));
-  background: #07070f;
-  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f;
+.setup .who-parts .who-reset:disabled { opacity: 0.45; }
+/* The colour there is now: its name, and its code */
+.color-now {
+  display: flex;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  min-height: calc(4.4 * var(--u));
+  padding: 0 calc(0.8 * var(--u));
 }
-.setup .who-palette button {
-  position: relative;
-  min-width: 0;
-  padding: 0;
+.color-now > i {
+  flex: none;
+  width: calc(4.2 * var(--u));
+  height: calc(4.2 * var(--u));
   background: var(--k);
-  box-shadow: none;
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #07070f;
 }
-.setup .who-palette button:is(:hover, :focus-visible, [aria-pressed='true']) {
-  z-index: 2;
-  outline: calc(0.45 * var(--u)) solid var(--paper);
-  outline-offset: 0;
-  filter: none;
+.color-now > b {
+  flex: 1;
+  overflow: hidden;
+  color: var(--paper);
+  font: calc(2.4 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
 }
-.setup .who-palette button[aria-pressed='true'] {
-  outline-width: calc(0.7 * var(--u));
-  box-shadow: 0 0 0 calc(1.1 * var(--u)) #07070f;
+.color-now small { color: var(--dim); font: calc(1.5 * var(--f)) / 1 DotGothic, monospace; }
+.color-now input {
+  flex: none;
+  width: 7.2em;
+  padding: calc(0.8 * var(--f));
+  border: 0;
+  background: #07070f;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+  color: var(--paper);
+  font: calc(1.7 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-align: center;
+  text-transform: uppercase;
+}
+.color-now input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--paper); }
+.color-now input[aria-invalid='true'] { box-shadow: inset 0 0 0 2px #ff5648; }
+/* All the colours there are, a row for each hue, light to dark */
+.who-palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u);
+  padding: calc(0.8 * var(--u));
+}
+.color-row { display: grid; grid-template-columns: repeat(9, 1fr); gap: var(--u); }
+.setup .color-row button {
+  min-width: 0;
+  aspect-ratio: 1;
+  background: var(--k);
+  box-shadow: 0 0 0 calc(0.25 * var(--u)) #07070f;
+}
+.setup .color-row button:is(:hover, :focus-visible) { outline: 0; filter: none; box-shadow: 0 0 0 calc(0.25 * var(--u)) #07070f, 0 0 0 calc(0.6 * var(--u)) #fbf1deaa; }
+.setup .color-row button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.25 * var(--u)) #07070f, 0 0 0 calc(0.75 * var(--u)) var(--paper); }
+/* The wheel, and how bright it is. Nothing scrolls under a finger on the wheel, so all of it is always there */
+.who-scroll:has(.wheel-page) { container-type: size; }
+.wheel-page {
+  --most: calc(36 * var(--u));
+  --wheel: min(var(--most), 100cqh - 3 * var(--u), 100cqw - 14 * var(--u));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  padding: calc(1.5 * var(--u));
+}
+.color-wheel {
+  position: relative;
+  flex: none;
+  width: var(--wheel);
+  aspect-ratio: 1;
+  cursor: crosshair;
+  outline: 0;
+  touch-action: none;
+}
+.color-wheel canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.color-wheel:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+.color-wheel i {
+  position: absolute;
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  translate: -50% -50%;
+  background: var(--k);
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #fff, 0 0 0 calc(0.7 * var(--u)) #07070f;
+  pointer-events: none;
+}
+.setup .color-light {
+  appearance: none;
+  flex: none;
+  width: calc(3.4 * var(--u));
+  height: calc(0.945 * var(--wheel));
+  margin: 0;
+  background: linear-gradient(0deg, #000, var(--hi));
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #07070f;
+  cursor: pointer;
+  direction: rtl;
+  touch-action: none;
+  writing-mode: vertical-lr;
+}
+.setup .color-light::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(4.8 * var(--u));
+  height: calc(1.5 * var(--u));
+  background: #fff6e6;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #07070f;
+}
+.setup .color-light::-moz-range-thumb {
+  width: calc(4.8 * var(--u));
+  height: calc(1.5 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: #fff6e6;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #07070f;
 }
 .folk.flash {
   --last: 3;
@@ -152,45 +257,54 @@
   pointer-events: none;
 }
 
-.sideways .who-now { flex-basis: calc(21 * var(--u)); gap: var(--u); }
-.setup.sideways .who-colors button { width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); }
-.sideways .who-page { gap: calc(1.1 * var(--u)); }
+.sideways .who-now {
+  flex-basis: calc(25 * var(--u));
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  place-items: center;
+  align-content: start;
+  gap: calc(0.8 * var(--u)) calc(1.6 * var(--u));
+}
+.sideways .who-now > :is(.seat-edge, b, .who-colors) { grid-column: 1 / -1; }
+.sideways .who-now > b { font-size: calc(1.9 * var(--f)); }
+.sideways .who-now .setup-choices { grid-area: 4 / 2; flex-direction: column; }
+.sideways .who-frame { grid-area: 4 / 1; }
+.sideways .who-frame .portrait { width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
+.setup.sideways .who-colors button { width: calc(2.1 * var(--u)); height: calc(2.1 * var(--u)); }
+.sideways .who-page { gap: calc(0.7 * var(--u)); }
 .sideways .who-all { grid-template-columns: repeat(8, 1fr); gap: calc(0.8 * var(--u)); }
-.sideways .who-schemes { grid-template-columns: repeat(9, 1fr); row-gap: calc(1.4 * var(--u)); }
-.sideways .who-schemes b { font-size: calc(1.3 * var(--f)); }
-.setup.sideways .who-parts button:not(.who-reset) { height: calc(4.6 * var(--u)); }
-.sideways .who-palette { --tall: calc(3.05 * var(--u)); }
+.sideways .who-schemes { grid-template-columns: repeat(6, 1fr); row-gap: calc(1.4 * var(--u)); }
+.sideways .who-schemes b { font-size: calc(1.5 * var(--f)); }
+.setup.sideways .who-parts button:not(.who-reset) { height: calc(3.4 * var(--u)); }
+.sideways .color-now { min-height: 0; }
+.sideways .color-now > i { width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); }
+.sideways .who-palette { gap: calc(0.8 * var(--u)); width: min(100%, calc(44 * var(--u))); margin: 0 auto; }
+.sideways .color-row { gap: calc(0.8 * var(--u)); }
+.sideways .wheel-page { --most: calc(19 * var(--u)); padding: calc(0.9 * var(--u)); }
 
-.upright .who-picker { flex-direction: column; align-items: center; }
-.upright .who-page { width: 100%; }
-.upright .who-now { position: static; flex-basis: auto; }
+/* On an upright phone they stay on top while everything else scrolls below them */
+.upright .setup-page > .who-picker { flex-direction: column; gap: calc(1.4 * var(--u)); }
+.upright .who-page { min-height: 0; }
+.upright .who-now {
+  flex: none;
+  display: grid;
+  grid-template: auto auto 1fr auto / calc(21 * var(--u)) minmax(0, 1fr);
+  gap: calc(1.1 * var(--u)) calc(1.6 * var(--u));
+  place-items: center;
+}
+.upright .seat-edge { grid-area: 1 / 1 / 4; }
+.upright .who-now > b { grid-area: 1 / 2; }
+.upright .who-colors { grid-area: 2 / 2 / 4; grid-template-columns: repeat(4, auto); gap: calc(1.3 * var(--u)) calc(1.7 * var(--u)); }
+.upright .who-now .setup-choices { grid-area: 4 / 2; }
+.upright .who-frame { grid-area: 4 / 1; }
+.upright .who-frame .portrait { width: calc(8 * var(--u)); height: calc(8 * var(--u)); }
+.setup.upright .who-now .setup-choices button { padding: calc(0.8 * var(--f)) calc(0.7 * var(--f)); font-size: calc(1.15 * var(--f)); }
 .upright .who-all { grid-template-columns: repeat(5, 1fr); }
 .upright .who-schemes { grid-template-columns: repeat(4, 1fr); gap: calc(1.1 * var(--u)) calc(1.5 * var(--u)); }
 .upright .who-schemes b { font-size: calc(1.7 * var(--f)); }
-/* The portrait stays on top while the colours scroll, and the palette is turned: a row for each hue, light on the left */
-.upright .who-picker:not(.characters) .who-now {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: calc(1.1 * var(--u)) calc(2.4 * var(--u));
-  align-items: center;
-  justify-items: center;
-  padding-bottom: var(--u);
-  background: var(--bg);
-}
-.upright .who-picker:not(.characters) .seat-edge { grid-row: 1 / 4; }
-.setup.upright .who-picker:not(.characters) .who-colors button { width: calc(2.9 * var(--u)); height: calc(2.9 * var(--u)); }
-.setup.upright .who-picker:not(.characters) .who-now .setup-choices button { padding: calc(0.8 * var(--f)) calc(0.7 * var(--f)); font-size: calc(1.15 * var(--f)); }
-.setup.upright .who-parts button:not(.who-reset) { height: calc(6 * var(--u)); }
-.upright .who-palette {
-  --tall: calc(3.05 * var(--u));
-  grid-auto-flow: row;
-  grid-template: none / repeat(9, 1fr);
-  grid-auto-rows: var(--tall);
-}
+.setup.upright .who-parts button:not(.who-reset) { height: calc(4.6 * var(--u)); }
+.upright .wheel-page { --most: calc(32 * var(--u)); }
 
 /* ---------- The open tables ---------- */
 .setup .setup-box.open-tables { width: min(95vw, calc(104 * var(--u))); }

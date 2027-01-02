@@ -1,6 +1,6 @@
-import { BOT_KINDS, BOT_LINES, GAMES, type Game } from '../data'
+import { BOT_KINDS, CHARACTER_LINES, GAMES, type Game } from '../data'
 import { MASTER, readChosen, settleBrain, STAND_IN, USUAL, type Brain, type Chosen } from '../engine/brains'
-import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, type Person } from '../engine/people'
+import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, REAPER, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
 import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
@@ -351,10 +351,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   /** Now and then a computer player says something about what has just happened. Everybody who can see it gets the same. */
   function react(play: Play, before: unknown, after: unknown) {
     if (now - (play.saidAt ?? 0) < REACTIONS_APART) return
-    for (const [i, { kind }] of room!.seats.entries()) {
-      const brain = play.brains?.[i]
-      if (kind !== 'computer' || !brain) continue
-      const said = reactionTo(rules.feels(before, after, i), BOT_LINES, brain, Math.floor(luckFrom(play) * 2 ** 31))
+    for (const i of everyone(play)) {
+      const seat = room!.seats[i]
+      // The Reaper has no seat of his own.
+      const brain = seat ? play.brains?.[i] : MASTER
+      if ((seat && seat.kind !== 'computer') || !brain) continue
+      const said = reactionTo(rules.feels(before, after, i), CHARACTER_LINES[(seat?.person ?? REAPER).character], brain, Math.floor(luckFrom(play) * 2 ** 31))
       if (!said) continue
       const sees = (seat: number, watches: number | null = null) => [...rules.watches(after, seat, watches), ...(seat >= 0 ? rules.together(after, seat) : [])].includes(i)
       const eyes = [...room!.seats.filter(({ watches }, seat) => sees(seat, watches)), ...room!.watchers.filter(({ watches }) => sees(WATCHER, watches))]

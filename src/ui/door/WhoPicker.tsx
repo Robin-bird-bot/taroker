@@ -2,18 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { TAROTS } from '../../data'
 import { CHARACTERS, COLOR_NAMES, type Person } from '../../engine/people'
 import { sound } from '../feel/sound'
-import { colorsOf, mainColorOf, nearestColor, PALETTE, placesOf, SCHEME_NAMES, slotsOf } from '../table/looks'
+import { colorName, colorsOf, mainColorOf, nearestColor, SCHEME_NAMES, slotsOf, wornBy } from '../table/looks'
 import { paintedPart } from '../table/painted'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
 import { Portrait, Sitter } from '../table/Portrait'
 import type { Screen } from '../table/screen'
 import { settings } from '../settings'
 import { Choices } from '../setup/controls'
+import { ColorPicker } from './ColorPicker'
 
 /** How high the one you are choosing is, in u. */
-const TALL = { computer: 22.43, sideways: 17.25, upright: 22.43 }
-/** On an upright phone they stay on top while the colours scroll below them. */
-const TALL_ON_TOP = 17.25
+const TALL = { computer: 22.43, sideways: 13.3, upright: 17.25 }
 
 const PAGES = [['characters', 'Character'], ['schemes', 'Schemes'], ['colors', 'Colors']] as const
 type Page = (typeof PAGES)[number][0]
@@ -30,8 +29,10 @@ interface Props {
 }
 /** Which character someone is, the colour of their name, and what they wear. */
 export function WhoPicker({ index, screen, children }: Props) {
-  const person = useMyPeople()[index]
-  const { character, wears } = person
+  const chosen = useMyPeople()[index]
+  const { character, wears } = chosen
+  /** A colour that is being tried on the wheel. */
+  const [tried, setTried] = useState<string | null>(null)
   const [page, setPage] = useState<Page>('characters')
   const [chosenSlot, setSlot] = useState(0)
   const slot = Math.min(chosenSlot, slotsOf(character) - 1)
@@ -41,13 +42,13 @@ export function WhoPicker({ index, screen, children }: Props) {
   const wear = (what: Person['wears'], main?: string) => change({ wears: what, ...(main && { color: nearestColor(main, PLAYERS) }) })
   const flash = (which: number) => flashPart(box.current?.querySelector('.who-now .folk'), character, which)
 
-  useLayoutEffect(() => void (box.current!.closest('.setup-page')!.scrollTop = 0), [page])
+  useLayoutEffect(() => void (box.current!.querySelector('.who-scroll')!.scrollTop = 0), [page])
   // Which part it is that a colour changes.
   useEffect(() => {
     if (page === 'colors') flash(slot)
   }, [page])
 
-  const isOnTop = screen.shape === 'upright' && page !== 'characters'
+  const person = tried ? { ...chosen, wears: wornBy(chosen).with(slot, tried) } : chosen
   const colors = colorsOf(person)
   return (
     <>
@@ -55,7 +56,7 @@ export function WhoPicker({ index, screen, children }: Props) {
       <div ref={box} className={`who-picker ${page}`} style={{ '--c': COLORS[person.color] } as CSSProperties}>
         <div className="who-now">
           <span className="seat-edge">
-            <Sitter key={character} person={person} tall={isOnTop ? TALL_ON_TOP : TALL[screen.shape]} u={screen.u} />
+            <Sitter key={character} person={person} tall={TALL[screen.shape]} u={screen.u} />
           </span>
           <b>{TAROTS.taroker[character].name.replace(/^The /, '')}</b>
           <div className="who-colors" role="group" aria-label="Color">
@@ -69,6 +70,9 @@ export function WhoPicker({ index, screen, children }: Props) {
             chosen={wears === undefined ? person.inCardColors : null}
             onPick={(inCardColors) => change({ inCardColors, wears: undefined })}
           />
+          <span className="who-frame">
+            <Portrait person={person} />
+          </span>
         </div>
         <div className="who-page">
           <div className="setup-choices who-tabs" role="group" aria-label="What to change">
@@ -79,7 +83,7 @@ export function WhoPicker({ index, screen, children }: Props) {
             ))}
           </div>
           {page === 'characters' && (
-            <div className="who-all" role="group" aria-label="Character">
+            <div className="who-all who-scroll" role="group" aria-label="Character">
               {Array.from({ length: CHARACTERS }, (_, each) => (
                 <button key={each} aria-label={TAROTS.taroker[each].name} aria-pressed={each === character} onClick={() => (sound.pick(3), change({ character: each }))}>
                   <Portrait person={{ character: each, color: person.color, wears }} />
@@ -88,7 +92,7 @@ export function WhoPicker({ index, screen, children }: Props) {
             </div>
           )}
           {page === 'schemes' && (
-            <div className="who-all who-schemes" role="group" aria-label="Schemes">
+            <div className="who-all who-schemes who-scroll" role="group" aria-label="Schemes">
               {SCHEME_NAMES.map((name, scheme) => (
                 <button key={name} aria-pressed={wears === scheme} onClick={() => (sound.magic(), wear(scheme, mainColorOf(scheme)))}>
                   <span>
@@ -106,7 +110,7 @@ export function WhoPicker({ index, screen, children }: Props) {
                   <button
                     key={i}
                     style={{ '--k': color } as CSSProperties}
-                    aria-label={`${PARTS[i]} color`}
+                    aria-label={`${PARTS[i]} color, ${colorName(color).name}`}
                     aria-pressed={i === slot}
                     onClick={() => {
                       sound.pick(2)
@@ -119,22 +123,15 @@ export function WhoPicker({ index, screen, children }: Props) {
                   Reset
                 </button>
               </div>
-              <div className="who-palette" role="group" aria-label="Palette">
-                {PALETTE.flatMap(([name, shades], hue) =>
-                  shades.map((color, shade) => (
-                    <button
-                      key={color}
-                      style={{ '--k': color } as CSSProperties}
-                      aria-label={`${name} ${shade + 1}`}
-                      aria-pressed={color === colors[slot]}
-                      onClick={() => {
-                        sound.pick(4)
-                        wear(placesOf(person).with(slot, hue * shades.length + shade), slot === 0 ? color : undefined)
-                      }}
-                    />
-                  )),
-                )}
-              </div>
+              <ColorPicker
+                key={slot}
+                color={colors[slot]}
+                onTry={setTried}
+                onTake={(color, place) => {
+                  setTried(null)
+                  wear(wornBy(chosen).with(slot, place ?? color), slot === 0 ? color : undefined)
+                }}
+              />
             </>
           )}
         </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { CHARACTER_LINES } from '../data'
 import { REACTIONS_APART, type Reaction } from '../engine/reactions'
-import type { Brain } from '../engine/brains'
 import { Hub, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import type { FromRoom } from './messages'
 
@@ -36,8 +36,11 @@ describe('what computer players say in a room', () => {
         // Only computer players talk.
         expect(hub.room!.seats[(message as unknown as Reaction).at].kind).toBe('computer')
       }
-      const brains = hub.room!.play!.brains!.filter((brain): brain is Brain => brain !== null)
-      for (const { archetype } of brains) for (const { text } of heard) expect(text.toLowerCase()).not.toContain(archetype)
+      // The words are those of the character, and say nothing about how it plays.
+      for (const { message } of heard) {
+        const { at, mood, text } = message as unknown as Reaction
+        expect(CHARACTER_LINES[hub.room!.seats[at].person.character][mood]).toContain(text)
+      }
     }
     expect(all).toBeGreaterThan(0)
   })

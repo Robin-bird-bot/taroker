@@ -1,0 +1,23 @@
+{
+ "note": "A name for each color of the palette, a row for each hue, from light to dark. The special colors have theirs in name-colors.json",
+ "Red": ["Blush", "Rosewater", "Coral Red", "Hot Rose", "Scarlet", "Crimson", "Mulberry", "Oxblood", "Garnet"],
+ "Vermilion": ["Shell", "Peach Skin", "Salmon", "Ember", "Vermilion", "Terracotta", "Brick", "Rust", "Burnt Clay"],
+ "Orange": ["Apricot Milk", "Peach", "Tangerine", "Orange", "Marigold", "Burnt Orange", "Cinnamon", "Chestnut", "Bark"],
+ "Amber": ["Cream", "Honey Milk", "Amber", "Saffron", "Goldenrod", "Old Brass", "Bronze", "Umber", "Peat"],
+ "Yellow": ["Candlelight", "Lemon", "Sun", "Mustard", "Old Gold", "Dark Gold", "Olive Gold", "Moss Gold", "Dark Olive"],
+ "Lime": ["Lime Milk", "Pistachio", "Lime", "Chartreuse", "Fern", "Leaf", "Moss", "Ivy", "Deep Moss"],
+ "Green": ["Mint Cream", "Spring", "Shamrock", "Emerald", "Grass", "Clover", "Forest", "Pine", "Deep Forest"],
+ "Mint": ["Frost", "Seafoam", "Mint", "Jade", "Malachite", "Verdigris", "Spruce", "Bottle Green", "Night Pine"],
+ "Teal": ["Ice", "Aqua", "Turquoise", "Lagoon", "Teal", "Deep Teal", "Petrol", "Deep Sea", "Abyss"],
+ "Sky": ["Mist", "Sky", "Azure", "Cornflower", "Cerulean", "Steel Blue", "Harbor", "Storm Sea", "Night Sea"],
+ "Blue": ["Cloud", "Powder Blue", "Bluebell", "Clear Sky", "Royal Blue", "Cobalt", "Sapphire", "Navy", "Deep Navy"],
+ "Indigo": ["Moonlight", "Periwinkle", "Hyacinth", "Iris", "Bellflower", "Twilight", "Indigo", "Deep Indigo", "Midnight"],
+ "Purple": ["Lilac Mist", "Lilac", "Wisteria", "Amethyst", "Violet", "Royal Purple", "Grape", "Plum", "Nightshade"],
+ "Magenta": ["Orchid Mist", "Orchid", "Candy", "Fuchsia", "Magenta", "Deep Magenta", "Byzantine", "Mulled Wine", "Black Plum"],
+ "Pink": ["Petal", "Pink", "Dusty Rose", "Bright Pink", "Raspberry", "Cerise", "Mauve", "Burgundy", "Black Cherry"],
+ "Sand": ["Ivory", "Linen", "Sand", "Dune", "Wheat", "Driftwood", "Ochre", "Dark Khaki", "Earth"],
+ "Brown": ["Porcelain", "Almond", "Tan", "Caramel", "Copper", "Hazel", "Cocoa", "Coffee", "Espresso"],
+ "Sage": ["Chalk", "Lichen", "Sage", "Gray Sage", "Dry Herb", "Olive", "Field", "Dark Sage", "Black Olive"],
+ "Slate": ["Snow", "Silver Blue", "Haze", "Thistle", "Slate", "Heather", "Gray Blue", "Gunmetal", "Night Slate"],
+ "Gray": ["White", "Pearl", "Silver", "Ash", "Stone", "Iron", "Graphite", "Charcoal", "Black"]
+}

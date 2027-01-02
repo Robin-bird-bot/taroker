@@ -1,5 +1,6 @@
+import COLOR_WORDS from '../../data/color-names.json'
 import SKINS from '../../data/skins.json'
-import { PLACES, SLOTS, type Person } from '../../engine/people'
+import { PLACES, SLOTS, type Person, type Worn } from '../../engine/people'
 
 /*
  * The colours a portrait is painted in. Each of the 22 characters has five colours, the largest part first. There are nine
@@ -26,6 +27,12 @@ const WHO = SKINS.who as unknown as Skin[]
 export const PALETTE = SKINS.pal as unknown as [name: string, shades: string[]][]
 /** All of them in one row, by their place. */
 const COLORS = PALETTE.flatMap(([, shades]) => shades)
+export interface Shade {
+  /** Its place in the palette. */
+  place: number
+  color: string
+  name: string
+}
 /** A main colour, a second one, an accent, a pale and a dark one. */
 const SCHEMES = SKINS.sets as unknown as [name: string, colors: [string, string, string, string, string]][]
 export const SCHEME_NAMES = SCHEMES.map(([name]) => name)
@@ -45,6 +52,39 @@ function toRgb(lab: Lab): Rgb {
     Math.round(255 * Math.max(0, Math.min(1, value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055))),
   ) as unknown as Rgb
 }
+
+/** The palette as it is shown: a row for each hue, from light to dark, and every colour with a name of its own. */
+export const SHADES: [hue: string, shades: Shade[]][] = PALETTE.map(([hue, shades], row) => {
+  const names = (COLOR_WORDS as unknown as Record<string, string[]>)[hue]
+  const byLight = shades.map((color, i) => ({ color, place: row * shades.length + i })).sort((one, other) => toLab(other.color)[0] - toLab(one.color)[0])
+  return [hue, byLight.map((shade, i) => ({ ...shade, name: names[i] }))]
+})
+const NAMED = SHADES.flatMap(([, shades]) => shades).map((shade) => ({ ...shade, lab: toLab(shade.color) }))
+/** What a colour is called. One that is not in the palette goes by the one that is most like it. */
+export function colorName(hex: string): { name: string; isNear: boolean } {
+  const exact = NAMED.find(({ color }) => color === hex)
+  if (exact) return { name: exact.name, isNear: false }
+  const [light, a, b] = toLab(hex)
+  // A difference in hue is seen more than one in lightness.
+  const far = ({ lab }: (typeof NAMED)[number]) => (light - lab[0]) ** 2 + 3 * (a - lab[1]) ** 2 + 3 * (b - lab[2]) ** 2
+  return { name: NAMED.reduce((best, each) => (far(each) < far(best) ? each : best)).name, isNear: true }
+}
+
+/** Hue, strength and brightness, each from 0 to 1, as on the colour wheel. */
+export type Hsv = readonly [hue: number, strength: number, brightness: number]
+export function toHsv(hex: string): Hsv {
+  const [r, g, b] = rgbOf(hex).map((value) => value / 255)
+  const top = Math.max(r, g, b)
+  const range = top - Math.min(r, g, b)
+  const turn = range === 0 ? 0 : top === r ? (g - b) / range + 6 : top === g ? (b - r) / range + 2 : (r - g) / range + 4
+  return [(turn % 6) / 6, top ? range / top : 0, top]
+}
+export const hsvToRgb = ([hue, strength, brightness]: Hsv): Rgb =>
+  [5, 3, 1].map((n) => {
+    const turn = (n + hue * 6) % 6
+    return Math.round(255 * (brightness - brightness * strength * Math.max(0, Math.min(turn, 4 - turn, 1))))
+  }) as unknown as Rgb
+export const fromHsv = (hsv: Hsv) => hexOf(hsvToRgb(hsv))
 
 /** A shadow keeps its distance in lightness from the colour it belongs to. At the very top or bottom it goes the other way, so that it never disappears. */
 export function shadeOf(now: string, was: string, shadow: string): Rgb {
@@ -102,7 +142,7 @@ export function ownColors({ character, color, inCardColors, wears, isBot }: Look
   // The Reaper is always himself.
   if (!WHO[character]) return null
   if (typeof wears === 'number') return tailor(wears, character)
-  if (wears) return wears.map((place, slot) => COLORS[place] ?? lookOf(character, place - COLORS.length)[slot])
+  if (wears) return wears.map((each, slot) => (typeof each === 'string' ? each : (COLORS[each] ?? lookOf(character, each - COLORS.length)[slot])))
   if (inCardColors) return null
   return (isBot ? twoColors(character, color) : null) ?? (color + 1 < DRAWN ? null : lookOf(character, color + 1))
 }
@@ -111,8 +151,8 @@ export const squareColors = (person: Looks) => ownColors(person.inCardColors && 
 /** The five colours of whatever they wear. */
 export const colorsOf = (person: Looks) => ownColors(person) ?? lookOf(person.character, person.inCardColors ? 0 : person.color + 1)
 
-/** The same, as places in the palette. The colours of the looks come behind it, so that changing one part leaves the others exactly as they were. */
-export function placesOf(person: Looks): number[] {
+/** The same as it is kept, so that changing one part leaves the others exactly as they were: places in the palette, and behind it the colours of the looks. */
+export function wornBy(person: Looks): Worn[] {
   const { character, color, inCardColors, wears } = person
   if (wears !== undefined && typeof wears !== 'number') return [...wears]
   const own = inCardColors ? 0 : color + 1
@@ -121,14 +161,8 @@ export function placesOf(person: Looks): number[] {
     const place = COLORS.indexOf(hex)
     if (place >= 0) return place
     const look = looks.find((each) => lookOf(character, each)[slot] === hex)
-    return look === undefined ? nearestPlace(hex) : COLORS.length + look
+    return look === undefined ? hex : COLORS.length + look
   })
-}
-const apart = (one: Lab, two: Lab) => Math.hypot(...one.map((value, i) => value - two[i]))
-function nearestPlace(hex: string): number {
-  const lab = toLab(hex)
-  const far = COLORS.map((each) => apart(toLab(each), lab))
-  return far.indexOf(Math.min(...far))
 }
 
 /** The player colour that is most like this one. Something without a colour of its own is gray. */

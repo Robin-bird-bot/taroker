@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import SKINS from '../../data/skins.json'
 import { CHARACTERS, COLOR_NAMES, computerPlayer, NEWCOMER, PLACES, readPerson, REAPER, SCHEMES, SLOTS, type Person } from '../../engine/people'
-import { colorsOf, mainColorOf, nearestColor, ownColors, PALETTE, paints, placesOf, SCHEME_NAMES, shadeOf, slotsOf, squareColors, tailor } from './looks'
+import { colorName, colorsOf, fromHsv, mainColorOf, nearestColor, ownColors, PALETTE, paints, wornBy, SCHEME_NAMES, SHADES, shadeOf, slotsOf, squareColors, tailor, toHsv } from './looks'
 import { fill, SQUARE, STRIP } from './painted'
 import { COLORS } from './people'
 import { cut, readPng } from './png.testing'
@@ -94,11 +94,10 @@ describe('what somebody wears', () => {
         const person = someone({ character, ...before })
         const colors = colorsOf(person)
         for (let slot = 0; slot < slotsOf(character); slot++) {
-          const now = ownColors({ ...person, wears: placesOf(person).with(slot, 95) })!
+          const now = ownColors({ ...person, wears: wornBy(person).with(slot, 95) })!
           expect(now[slot]).toBe('#1d74ba')
-          // Only the second dark part of a scheme is between two colours of the palette, and moves to the next one.
-          now.forEach((color, i) => i !== slot && (typeof before.wears !== 'number' || SKINS.who[character].r[i] !== 'B') && expect(color).toBe(colors[i]))
-          expect(readPerson({ ...person, wears: placesOf(person) }).wears).toEqual(placesOf(person))
+          now.forEach((color, i) => i !== slot && expect(color).toBe(colors[i]))
+          expect(readPerson({ ...person, wears: wornBy(person) }).wears).toEqual(wornBy(person))
         }
       }
     }
@@ -108,6 +107,33 @@ describe('what somebody wears', () => {
     expect(['#010101', '#ffffff', '#686868'].map((color) => nearestColor(color, PLAYERS))).toEqual([5, 5, 5])
     const names = Object.fromEntries(SCHEME_NAMES.map((name, scheme) => [name, COLOR_NAMES[nearestColor(mainColorOf(scheme), PLAYERS)]]))
     expect(names).toMatchObject({ Ocean: 'Blue', Forest: 'Green', Ember: 'Red', Gold: 'Yellow', Galaxy: 'Purple', Blood: 'Red' })
+  })
+})
+
+describe('choosing a colour', () => {
+  it('every colour of the palette has a name of its own, in rows from light to dark', () => {
+    const shades = SHADES.flatMap(([, row]) => row)
+    expect(SHADES.map(([hue, row]) => [hue, row.length])).toEqual(PALETTE.map(([hue]) => [hue, 9]))
+    expect(new Set(shades.map(({ name }) => name)).size).toBe(180)
+    // Places stay what they were, so that colours chosen before are still the same.
+    for (const { place, color, name } of shades) {
+      expect(PALETTE.flatMap(([, row]) => row)[place]).toBe(color)
+      expect(colorName(color)).toEqual({ name, isNear: false })
+    }
+    expect(SHADES[19][1].map(({ name }) => name)).toEqual(['White', 'Pearl', 'Silver', 'Ash', 'Stone', 'Iron', 'Graphite', 'Charcoal', 'Black'])
+  })
+  it('one from the wheel goes by the name that is nearest', () => {
+    expect(colorName('#ee2337')).toEqual({ name: 'Scarlet', isNear: true })
+    expect(colorName('#000000')).toEqual({ name: 'Black', isNear: true })
+  })
+  it('the wheel gives back the colour it was set to', () => {
+    for (const color of [...PALETTE.flatMap(([, row]) => row), '#000000', '#ffffff', '#808080', '#00ff00', '#123456']) expect(fromHsv(toHsv(color))).toBe(color)
+  })
+  it('any colour can be worn on one part, and the others stay as they were', () => {
+    const person = someone({ character: 7, wears: 12 })
+    const before = colorsOf(person)
+    const worn = readPerson({ ...person, wears: wornBy(person).with(2, '#123456') })
+    expect(ownColors(worn)).toEqual(before.with(2, '#123456'))
   })
 })
 

@@ -2,7 +2,7 @@ import type { Kinds } from '../engine/brains'
 import type { Rank, Suit } from '../engine/cards'
 import type { Lines } from '../engine/reactions'
 import botKinds from './bot-archetypes.json'
-import botLines from './bot-reactions.json'
+import characterLines from './character-lines.json'
 import lettering from './lettering.json'
 import majors from './majors.json'
 import tarokerRituals from './taroker-rituals.json'
@@ -22,8 +22,8 @@ export type Game = (typeof GAMES)[number]
 
 /** The computer players there are: how well they think, and how they like to play. The numbers behind the names are for the bots of each game. */
 export const BOT_KINDS: Record<Game, Kinds> = botKinds
-/** What they say about what happens, by archetype. */
-export const BOT_LINES: Lines = botLines
+/** What each of the 22 characters says about what happens, in both games, and behind them the Reaper. Wyatt's words. */
+export const CHARACTER_LINES = Object.entries(characterLines).flatMap(([id, lines]) => (typeof lines === 'string' ? [] : [[Number(id), lines] as const])).sort(([one], [other]) => one - other).map(([, { name, ...lines }]): Lines => lines)
 
 /** What a perk slot takes: perks of one suit, or any perk. */
 export type Slot = Suit | 'any'

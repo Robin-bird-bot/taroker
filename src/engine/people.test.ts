@@ -29,9 +29,9 @@ describe('what a device sends about a person', () => {
     expect(readPerson(from)).toEqual(NEWCOMER),
   )
   it('may have colours of their own: a scheme, or five places in the palette', () => {
-    for (const wears of [0, SCHEMES - 1, [0, 0, 0, 0, 0], [179, 180, PLACES - 1, 3, 95]]) expect(readPerson({ ...NEWCOMER, wears })).toEqual({ ...NEWCOMER, wears })
+    for (const wears of [0, SCHEMES - 1, [0, 0, 0, 0, 0], [179, 180, PLACES - 1, 3, 95], ['#1d74ba', 4, '#000000', 5, '#ffffff']]) expect(readPerson({ ...NEWCOMER, wears })).toEqual({ ...NEWCOMER, wears })
   })
-  it.each([-1, SCHEMES, 1.5, '3', '#ff0000', null, true, {}, [], [1, 2, 3, 4], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, PLACES], [1, 2, 3, 4, -1], [1, 2, 3, 4, '#fff'], ['url(x)', 1, 2, 3, 4]])('has none when they are not: %j', (wears) => {
+  it.each([-1, SCHEMES, 1.5, '3', '#ff0000', null, true, {}, [], [1, 2, 3, 4], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, PLACES], [1, 2, 3, 4, -1], [1, 2, 3, 4, '#fff'], [1, 2, 3, 4, '#FFFFFF'], [1, 2, 3, 4, '#12345g'], [1, 2, 3, 4, '#ffffff;'], ['url(x)', 1, 2, 3, 4]])('has none when they are not: %j', (wears) => {
     expect(readPerson({ ...NEWCOMER, wears }, { ...NEWCOMER, wears: 4 })).toEqual(NEWCOMER)
     expect('wears' in readPerson({ ...NEWCOMER, wears })).toBe(false)
   })

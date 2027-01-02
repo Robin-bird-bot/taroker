@@ -72,7 +72,7 @@ async function you(tab: Tab, game: Game) {
     await tab.press(choice)
     await isPicked(tab, choice)
   }
-  await scrolls(tab, '.you .setup-page')
+  await scrolls(tab, '.you .who-scroll')
   await wears(tab)
   await goBack(tab, game)
 }
@@ -92,11 +92,17 @@ async function wears(tab: Tab) {
   await tab.press('.who-tabs button:nth-child(3)')
   await tab.press('.who-parts button:nth-child(2)')
   await isPicked(tab, '.who-parts button:nth-child(2)')
-  await tab.press('[aria-label="Teal 3"]')
-  await isPicked(tab, '[aria-label="Teal 3"]')
+  await tab.press('[aria-label="Turquoise"]')
+  await isPicked(tab, '[aria-label="Turquoise"]')
   const own = await look()
   expect(own).toContain('data:image/png')
   expect(own).not.toBe(galaxy)
+  // Any other colour comes from the wheel, and is kept when the finger lets go.
+  await tab.press('.who-page > .setup-choices:not(.who-tabs) button:nth-child(2)')
+  await tab.press('.color-wheel')
+  await tab.until(`document.querySelector('.color-now small')`, 'a mixed color goes by the nearest name')
+  expect(await look()).not.toBe(own)
+  await tab.press('.who-page > .setup-choices:not(.who-tabs) button:nth-child(1)')
   await tab.press('.who-parts .who-reset')
   await tab.until(`${others} === 1`, 'the look of the player colour is back')
   expect(await look()).toBe(old)

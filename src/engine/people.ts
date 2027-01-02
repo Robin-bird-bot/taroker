@@ -12,12 +12,14 @@ export interface Person {
   color: number
   /** They sit at the table in the colours of their card and not in their own colour. */
   inCardColors: boolean
-  /** Colours of their own: the number of a scheme, or a place in the palette for each of their five parts. Without it they look as their player colour does. */
+  /** Colours of their own: the number of a scheme, or a colour for each of their five parts. Without it they look as their player colour does. */
   wears?: Wears
   /** One of the game's computer players, and not somebody the computer plays on for. Some of them wear a second colour. */
   isBot?: true
 }
-export type Wears = number | readonly number[]
+/** A place in the palette, or any colour there is, such as `#1d74ba`. */
+export type Worn = number | string
+export type Wears = number | readonly Worn[]
 
 export const CHARACTERS = 22
 /** The colours of a character that can be changed. */
@@ -67,8 +69,9 @@ const isBelow = (value: unknown, limit: number): value is number => Number.isInt
 /** "Sam's", and "Lovers'" without another s. */
 export const ownerOf = (name: string): string => (name === 'Lovers' ? "Lovers'" : `${name}'s`)
 
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value)
 const isWorn = (value: unknown): value is Wears =>
-  isBelow(value, SCHEMES) || (Array.isArray(value) && value.length === SLOTS && value.every((place) => isBelow(place, PLACES)))
+  isBelow(value, SCHEMES) || (Array.isArray(value) && value.length === SLOTS && value.every((each) => isBelow(each, PLACES) || isColor(each)))
 
 /** Takes what a device saved or sent and leaves nothing in it that could not have been chosen. */
 export function readPerson(from: unknown, otherwise: Person = NEWCOMER): Person {

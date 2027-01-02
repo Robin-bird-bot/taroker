@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { BOT_LINES, type Game } from '../../data'
+import { CHARACTER_LINES, type Game } from '../../data'
 import type { Brain } from '../../engine/brains'
 import { REACTIONS_APART, reactionTo, type Reaction } from '../../engine/reactions'
 import { ONLINE } from '../../online/games'
+import { personAt } from './people'
 
 /*
  * What a computer player just said, until somebody has seen it. In a room the server decides, so that everybody sees the
@@ -36,7 +37,7 @@ export function feel(game: Game, before: unknown, after: unknown, brains: (Brain
   if (now - lastAt < REACTIONS_APART) return
   for (const [seat, brain] of brains.entries()) {
     if (!brain) continue
-    const one = reactionTo(ONLINE[game].feels(before as never, after as never, seat), BOT_LINES, brain, Math.floor(Math.random() * 2 ** 31))
+    const one = reactionTo(ONLINE[game].feels(before as never, after as never, seat), CHARACTER_LINES[personAt(seat).character], brain, Math.floor(Math.random() * 2 ** 31))
     if (!one) continue
     lastAt = now
     return hear(one)
