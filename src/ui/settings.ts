@@ -8,6 +8,7 @@ export const CHOICES = {
   logView: ['all', 'fights'],
   planets: ['turning', 'still'],
   botTalk: ['off', 'pictures', 'both'],
+  friendsOnline: ['off', 'game'],
   skyShows: ['normal', 'low', 'super low', 'none'],
 } as const
 
@@ -23,6 +24,8 @@ export interface Settings {
   speed: (typeof CHOICES.speed)[number]
   /** Whether computer players say something now and then, in pictures or with a few words. */
   botTalk: (typeof CHOICES.botTalk)[number]
+  /** What happens when a friend comes online. */
+  friendsOnline: (typeof CHOICES.friendsOnline)[number]
   /** How big the raised fan is. 1 is normal. Each screen shape has its own limit. */
   fanSize: number
   /** The raised hand lies in straight rows, where no card covers another, and not in a fan. */
@@ -41,7 +44,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  showCardText: true, music: 50, sound: 60, privateSounds: false, effects: 'full', speed: 'normal', botTalk: 'both', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
+  showCardText: true, music: 50, sound: 60, privateSounds: false, effects: 'full', speed: 'normal', botTalk: 'both', friendsOnline: 'game', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
 const KEY = own('taroker.settings')
 

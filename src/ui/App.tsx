@@ -13,6 +13,8 @@ import { You } from './door/You'
 import { enter, leaveRoom } from './online'
 import { Bounties } from './profile/Bounties'
 import { Decks } from './profile/Decks'
+import { Friends } from './profile/Friends'
+import { RibbonHere } from './profile/RibbonHere'
 import { ProfilePage } from './profile/ProfilePage'
 import { Stats } from './profile/Stats'
 import { Gate, useGate, Who } from './profile/Who'
@@ -54,6 +56,8 @@ function Screen() {
       return <Who />
     case 'profile':
       return <ProfilePage key={route.username} game={route.game} username={route.username} />
+    case 'friends':
+      return <Friends game={route.game} door={route.door} onBack={() => goBack({ screen: 'game', game: route.game })} />
     case 'you':
       return <You game={route.game} />
     case 'tables':
@@ -89,6 +93,7 @@ export function App() {
       <Backdrop />
       <Screen />
       <ReportFlag />
+      <RibbonHere />
       <ReportWindow />
     </div>
   )

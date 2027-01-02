@@ -34,9 +34,13 @@ export function put(lobby: Lobby, id: string, listing: Listing | null, now: numb
 export const tablesOf = (lobby: Lobby, game: Game): OpenTable[] =>
   lobby.filter(({ listing }) => listing.game === game).sort((a, b) => Number(a.listing.isPlayed ?? false) - Number(b.listing.isPlayed ?? false)).map(({ door, listing: { password, ...listing } }) => ({ ...listing, door, isLocked: password !== '' }))
 
+/** A friend of somebody at this table wants in. */
+export function visit(lobby: Lobby, id: string, password: unknown): FromLobby {
+  return knock(lobby, lobby.find((each) => each.id === id)?.door, password)
+}
 /** Somebody wants in. */
 export function knock(lobby: Lobby, door: unknown, password: unknown): FromLobby {
-  const entry = lobby.find((each) => each.door === door)
+  const entry = lobby.find((each) => each.door === door && door !== undefined)
   if (!entry) return { type: 'closed', why: 'gone' }
   const { listing, id } = entry
   if (listing.password && !(typeof password === 'string' && isSamePassword(password, listing.password))) return { type: 'closed', why: 'password' }

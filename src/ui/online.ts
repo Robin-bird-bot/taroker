@@ -348,11 +348,12 @@ export async function gameToReturnTo(): Promise<string | null> {
   }
 }
 
-const subscribe = (listener: () => void) => {
+export const onlineNow = () => current
+export const onOnline = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
-export const useOnline = () => useSyncExternalStore(subscribe, () => current, () => current)
+export const useOnline = () => useSyncExternalStore(onOnline, () => current, () => current)
 
 /** Phones cut the line when the screen goes dark. Once it is lit again there is no time to lose. */
 export function listenForReturn() {

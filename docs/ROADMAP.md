@@ -190,7 +190,8 @@ See `docs/phases/update-a1-0.md`.
 - [x] Daily page, name colors harder, weekly bounties, shop music
 - [x] Reports with the red flag
 - [x] Profiles with username and passcode, three on a device
-- [ ] Friends, notifications
+- [x] Friends: requests, who is online and what they do, Join, Watch and Invite, the ribbon
+- [ ] Notifications
 
 ## Next: cosmetics
 Being designed with Wyatt. Card fronts, card backs, suits and kill effects, chosen under You, Cards. Fronts only for one game or the other; prices and odds; the Mystery Pack anew; new ones every Wednesday; a setting not to see those of others.

@@ -1,7 +1,9 @@
 import type { Base } from '../online/base'
 import { readPerson, type Person } from '../engine/people'
+import type { FromLobby } from '../online/messages'
 import { isKey, LONGEST_LETTER, readLetter, type Reply } from './account'
 import type { Pages } from './page'
+import { friendsAt, type Near } from './friends'
 import { newRecovery, readRecovery } from './recovery'
 import { anyKey, isSame, lockOf, safeWith, type Safe } from './safe'
 import { cleared, counted, FOR_A_NAME, FOR_AN_ADDRESS, uncounted } from './tries'
@@ -13,7 +15,7 @@ import { isReserved, isUsername } from './usernames'
  */
 
 /** Where a profile's own things are. */
-export interface Home {
+export interface Home extends Near {
   /** Nobody has ever used it. */
   isNew(): Promise<boolean>
   /** With the secret from before A 1.0. Somebody new becomes its owner. */
@@ -23,12 +25,16 @@ export interface Home {
   page(): Promise<Pages | null>
   /** Somebody with the special colours that this profile owns. */
   dressed(person: Person): Promise<Person>
+  /** Another passcode: only this device stays. */
+  signedOut(device: string): Promise<void>
 }
 export interface Tools {
   db: Base
   /** The server's secret. Without it nobody can choose a passcode or use one. Everything else goes on. */
   secret: string | undefined
   home(id: string): Home
+  /** Knocks at a table, wherever it is on the list. */
+  visit(room: string, password: unknown): Promise<FromLobby>
   now?: number
 }
 
@@ -107,6 +113,19 @@ export async function usernameOf(request: Request, db: Base, profile: string): P
   return (await db.prepare('SELECT username FROM devices JOIN people USING (profile) WHERE key = ?1 AND profile = ?2').bind(await lockOf(key), profile).first<{ username: string | null }>())?.username ?? null
 }
 
+/**
+ * A device wants to hear from its profile. Which one it is stands where a connection names its kind, and not in the address,
+ * because addresses are written down in many places.
+ */
+export async function lineOf(request: Request, tools: Tools): Promise<{ id: string; username: string; device: string } | null> {
+  const key = keyIn(request)
+  const [kind, id = '', pass = ''] = (request.headers.get('Sec-WebSocket-Protocol') ?? '').split(/,\s*/)
+  if (!key || kind !== LINE) return null
+  return new Desk(tools, key, true, '').line(id, pass)
+}
+/** What a line to a profile is called. */
+export const LINE = 'profile'
+
 /** One question of one device. */
 class Desk {
   private readonly db: Base
@@ -134,6 +153,7 @@ class Desk {
     if (path === '/free') return isUsername(from.username) ? this.isFree(from.username) : { no: 'name' }
     if (path === '/face') return this.face(from)
     if (path === '/page') return this.page(from)
+    if (path.startsWith('/friends/')) return this.friends(path.slice('/friends'.length), from)
     if (!this.tools.secret) return says(503, 'There are no passcodes here yet')
     if (path === '/username') return this.username(from)
     if (path === '/sign-in') return this.signIn(from)
@@ -216,6 +236,20 @@ class Desk {
     const home = this.tools.home(row.profile)
     const { face } = mineOf(row)
     return { username: row.username, face: face && (await home.dressed(readPerson(face))), pages: await home.page() } satisfies OtherPage
+  }
+
+  private async friends(path: string, from: Record<string, unknown>) {
+    const row = await this.opened(from)
+    // Only somebody with a username can be found.
+    if (!row?.username) return says(403, 'Not yours')
+    const { db, home, visit } = this.tools
+    return (await friendsAt(path, from, { ...row, username: row.username }, { db, home, visit, now: this.now })) ?? says(404, 'Not found')
+  }
+  /** Whoever opens a line to their profile, if this device may. */
+  async line(id: string, pass: string): Promise<{ id: string; username: string; device: string } | null> {
+    this.device = await lockOf(this.key)
+    const row = await this.opened({ id, pass })
+    return row?.username ? { id: row.profile, username: row.username, device: this.device } : null
   }
 
   // ---------- Usernames and passcodes ----------
@@ -308,6 +342,7 @@ class Desk {
       this.db.prepare('DELETE FROM resets WHERE username = ?1').bind(row.username),
       cleared(this.db, `passcode ${row.username}`),
     ])
+    await this.tools.home(row.profile).signedOut(this.device)
     return { ...row, salt, passcode: mark }
   }
   private async newPasscode(from: Record<string, unknown>) {

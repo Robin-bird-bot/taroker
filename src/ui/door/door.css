@@ -462,6 +462,8 @@
   height: calc(17 * var(--u));
 }
 .ways-in { display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); }
+.ways-both { display: flex; gap: var(--u); }
+.setup .ways-both .copy-link { flex: 1 1 0; min-width: 0; padding-inline: var(--f); white-space: nowrap; }
 .ways-in > span.word { align-self: flex-start; }
 .setup .copy-link {
   display: flex;
@@ -620,7 +622,7 @@
 .setup.look .setup-reset { visibility: hidden; }
 .setup.look .setup-page :is(button, input) { pointer-events: none; }
 
-.setup.sideways .setup-box.room { gap: var(--u); }
+.setup.sideways .setup-box.room { gap: calc(0.7 * var(--u)); padding-block: calc(1.2 * var(--u)); }
 .sideways .invite { gap: calc(2 * var(--u)); }
 .sideways .ways-in { gap: calc(0.8 * var(--u)); }
 .sideways .qr { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }

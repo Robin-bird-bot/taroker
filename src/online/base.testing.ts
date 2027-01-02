@@ -7,6 +7,7 @@ export function newBase() {
   const base = new DatabaseSync(':memory:')
   for (const file of readdirSync('server/migrations').sort()) base.exec(readFileSync(`server/migrations/${file}`, 'utf8'))
   let size = 1000
+  let turn: Promise<void> = Promise.resolve()
   const statement = (text: string, values: Value[] = []): Statement => ({
     bind: (...these) => statement(text, these),
     run: async <Row>() => {
@@ -18,6 +19,11 @@ export function newBase() {
   const db: Base = {
     prepare: (text) => statement(text),
     async batch<Row>(all: Statement[]) {
+      // One after the other, as the real one does.
+      const before = turn
+      let isDone = () => {}
+      turn = new Promise((done) => (isDone = done))
+      await before
       base.exec('BEGIN')
       try {
         const done = []
@@ -27,6 +33,8 @@ export function newBase() {
       } catch (error) {
         base.exec('ROLLBACK')
         throw error
+      } finally {
+        isDone()
       }
     },
   }

@@ -30,6 +30,8 @@ export type Route =
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
   | { screen: 'settings' | 'shop' | 'stats' | 'bounties' | 'leaders' | 'decks'; game: Game }
+  /** Your friends. With `door`, the password of the table that this one is at is asked for. */
+  | { screen: 'friends'; game: Game; door?: string }
   /** What is new in every version. From a main menu it has the colours of its game. */
   | { screen: 'news'; game?: Game }
   /** What to play, before a game alone or with friends. */
@@ -40,8 +42,8 @@ export type Route =
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
   /** A table with others has an address of its own, `/t/m4kq7wd2xv`, which is what its link and its QR code lead to. `page` is what is open in it. */
   | { screen: 'room'; id: string; page?: RoomPage; username?: string }
-/** Your name and character, your decks, the profile of somebody with this username, or the settings of its game. */
-export type RoomPage = 'you' | 'decks' | 'profile' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
+/** Your name and character, your decks, your friends, the profile of somebody with this username, or the settings of its game. */
+export type RoomPage = 'you' | 'decks' | 'friends' | 'profile' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
 
 const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 
@@ -53,6 +55,7 @@ export function parseRoute(hash: string): Screen {
   if (isGame(game)) for (const each of PLAIN) if (screen === each) return { screen: each, game }
   if (screen === 'who') return { screen }
   if (screen === 'profile' && isGame(game)) return { screen, game, ...(isUsername(set) && { username: set }) }
+  if (screen === 'friends' && isGame(game)) return { screen, game, ...(isUsername(set) && { door: set }) }
   if (screen === 'news') return { screen, ...(isGame(game) && { game }) }
   if (screen === 'modes' && isGame(game)) return { screen, game, who: set === 'friends' ? set : 'alone' }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
@@ -69,7 +72,7 @@ export function roomIn(path: string): string | null {
 }
 const roomRoute = (id: string, hash: string): Route => {
   const [screen, page] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'you' || screen === 'decks') return { screen: 'room', id, page: screen }
+  if (screen === 'you' || screen === 'decks' || screen === 'friends') return { screen: 'room', id, page: screen }
   if (screen === 'profile' && isUsername(page)) return { screen: 'room', id, page: screen, username: page }
   if (screen === 'settings') return { screen: 'room', id, page: (isPageOf('taroker', page) && page !== 'players') || isPageOf('warot', page) ? page : 'all' }
   return { screen: 'room', id }
@@ -82,12 +85,13 @@ export function routeAt({ pathname, hash }: { pathname: string; hash: string }):
 /** From the folder the app is in: see `<base>` in index.html. The part before the # is only different for a table. */
 export const addressOf = (route: Route) =>
   route.screen !== 'room' ? `./${routePath(route)}` : `./t/${route.id}${route.page ? `#/${inRoom(route.page, route.username)}` : ''}`
-const inRoom = (page: RoomPage, username?: string) => (page === 'you' || page === 'decks' ? page : page === 'profile' ? `profile/${username}` : page === 'all' ? 'settings' : `settings/${page}`)
+const inRoom = (page: RoomPage, username?: string) => (page === 'you' || page === 'decks' || page === 'friends' ? page : page === 'profile' ? `profile/${username}` : page === 'all' ? 'settings' : `settings/${page}`)
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'
   if (route.screen === 'who') return '#/who'
   if (route.screen === 'profile') return ['#/profile', route.game, route.username].filter(Boolean).join('/')
+  if (route.screen === 'friends') return ['#/friends', route.game, route.door].filter(Boolean).join('/')
   if (route.screen === 'news') return ['#/news', route.game].filter(Boolean).join('/')
   if (route.screen === 'modes') return `#/modes/${route.game}/${route.who}`
   if (route.screen === 'tables') return ['#/tables', route.game, route.door].filter(Boolean).join('/')
@@ -138,7 +142,8 @@ function onPop() {
   listeners.forEach((listener) => listener())
 }
 
-const subscribe = (listener: () => void) => {
+export const routeNow = () => routeAt(location)
+export const onRoute = (listener: () => void) => {
   if (listeners.size === 0) window.addEventListener('popstate', onPop)
   listeners.add(listener)
   return () => {
@@ -148,6 +153,6 @@ const subscribe = (listener: () => void) => {
 }
 
 export function useRoute(): Route {
-  const [pathname, hash] = useSyncExternalStore(subscribe, () => `${location.pathname} ${location.hash}`).split(' ')
+  const [pathname, hash] = useSyncExternalStore(onRoute, () => `${location.pathname} ${location.hash}`).split(' ')
   return routeAt({ pathname, hash })
 }

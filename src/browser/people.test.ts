@@ -291,7 +291,9 @@ describe.concurrent('profiles', () => {
       await go(other, `profile/taroker/${username}`)
       await other.until(`document.querySelector('.sheet-username')?.textContent === '@${username}'`, 'their page')
       expect(await other.run(`document.querySelector('.of-bots').textContent`)).toBe('Against botsHidden')
-      expect(await other.run(`document.querySelectorAll('.profile-page h3 button, .sheet-ways').length`)).toBe(0)
+      expect(await other.run(`document.querySelectorAll('.profile-page h3 button').length`)).toBe(0)
+      // What is there instead of your own buttons.
+      expect(await other.run(`document.querySelector('.sheet-ways').textContent`)).toBe('Add Friend')
       expect(other.errors).toEqual([])
       await other.close()
     })

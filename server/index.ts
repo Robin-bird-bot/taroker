@@ -1,15 +1,16 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Game } from '../src/data'
-import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
-import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
+import { EMPTY, knock, put, tablesOf, visit, type Lobby as LobbyState } from '../src/online/lobby'
+import { ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, QUIET } from '../src/online/messages'
 import type { Moment } from '../src/online/reports'
 import { takeReport } from '../src/online/takeReport'
 import { isGame, isInGame, lettersFrom, momentOf, newRoom, step, type Debt, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 import { upToDate } from '../src/online/upToDate'
 import { lockOf } from '../src/profile/safe'
-import { profilesAt, usernameOf } from '../src/profile/signing'
+import { lineOf, profilesAt, usernameOf, type Tools } from '../src/profile/signing'
 import { moving, newHome } from './moved'
-import type { ProfileEnv } from './profiles'
+import { WHO, type ProfileEnv } from './profiles'
+import { Pace, shut, tell } from './sockets'
 
 export { Code, Profile } from './profiles'
 
@@ -50,14 +51,25 @@ export default {
     if (pathname === '/api/rooms' && request.method === 'POST') return makeRoom(request, env)
     if (pathname === '/api/reports' && request.method === 'POST')
       return takeReport(request, env.DB, async (profile) => ({ sender: profile ? (await lockOf(profile)).slice(0, 16) : '', username: profile && (await usernameOf(request, env.DB, profile)) }), ({ room, key, move }) => env.ROOM.getByName(room).moment(key, move))
-    if (/^\/api\/profile(\/|$)/.test(pathname) && request.method === 'POST') return profilesAt(pathname.slice('/api/profile'.length), request, { db: env.DB, secret: env.SAFE, home: (id) => env.PROFILE.getByName(id) })
+    if (/^\/api\/profile(\/|$)/.test(pathname) && request.method === 'POST') return profilesAt(pathname.slice('/api/profile'.length), request, toolsOf(env))
     const isLine = request.headers.get('Upgrade') === 'websocket'
+    if (pathname === '/api/line' && isLine) return openLine(request, env)
     const id = pathname.replace('/api/rooms/', '')
     if (isRoomId(id) && isLine) return env.ROOM.getByName(id).fetch(request)
     if (isRoomId(id) && request.method === 'POST') return Response.json({ isYours: await env.ROOM.getByName(id).isPlayedBy(await request.text()) })
     if (isGame(pathname.replace('/api/tables/', '')) && isLine) return lobbyOf(env).fetch(request)
     return says(404, 'Not found')
   },
+}
+
+const toolsOf = (env: Env): Tools => ({ db: env.DB, secret: env.SAFE, home: (id) => env.PROFILE.getByName(id), visit: (room, password) => lobbyOf(env).visit(room, password) })
+/** An app wants to hear from the profile that it is signed in to. */
+async function openLine(request: Request, env: Env): Promise<Response> {
+  const who = await lineOf(request, toolsOf(env))
+  if (!who) return says(403, 'Not yours')
+  const headers = new Headers(request.headers)
+  headers.set(WHO, JSON.stringify(who))
+  return env.PROFILE.getByName(who.id).fetch(new Request(request, { headers }))
 }
 
 /** There is only one, for both games. */
@@ -287,6 +299,11 @@ export class Lobby extends DurableObject<Env> {
     }
   }
 
+  /** A friend of somebody at this table. */
+  async visit(id: string, password: unknown) {
+    return visit(this.tables, id, password)
+  }
+
   async fetch(request: Request): Promise<Response> {
     const game = new URL(request.url).pathname.split('/').at(-1) as Game
     if (this.ctx.getWebSockets().length >= MOST_LOOKERS) return says(503, 'Too many connections')
@@ -320,34 +337,3 @@ interface Looker {
 const MOST_LOOKERS = 500
 /** Nobody finds out a password by trying them all. */
 const MOST_KNOCKS = 3
-
-/** How many messages came from each connection in this second. */
-class Pace {
-  private counts = new Map<string, { second: number; count: number }>()
-  constructor(private readonly most = MOST_A_SECOND) {}
-  isTooFast(link: string, now: number): boolean {
-    const second = Math.floor(now / 1000)
-    const before = this.counts.get(link)
-    const count = before?.second === second ? before.count + 1 : 1
-    this.counts.set(link, { second, count })
-    return count > this.most
-  }
-  forget(link: string) {
-    this.counts.delete(link)
-  }
-}
-
-function tell(socket: ServerSocket | undefined, message: FromRoom | FromLobby) {
-  try {
-    socket?.send(JSON.stringify(message))
-  } catch {
-    // It has just gone. The room hears of that by itself.
-  }
-}
-function shut(socket: ServerSocket | undefined, code: number = CLOSED_FOR_NOW) {
-  try {
-    socket?.close(code)
-  } catch {
-    // Closed already.
-  }
-}

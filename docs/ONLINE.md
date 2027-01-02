@@ -67,7 +67,11 @@ A report is one row and two more for its indexes, with a picture of up to 210 KB
 
 A profile is a Durable Object of its own, small and asleep nearly all the time. It is written once after a game, once after a purchase, and once on the first visit of a day; a visit that changes nothing writes nothing. At a table the room writes twice more: what it still owes each profile, and that it is paid.
 
-**How far that goes** (1 January 2027, counted in whole games between imitated devices; not read from Cloudflare): a game at a table with others writes about 600 to 1,100 rows and needs about 50 requests, so the rows run out first, after roughly 90 to 160 such games in one day. A game alone only writes a row or two at its end. The real numbers are in Cloudflare's dashboard under Workers & Pages.
+**How far that goes** (1 January 2027, counted in whole games between imitated devices; not read from Cloudflare): a game at a table with others writes about 600 to 1,100 rows and needs about 50 requests, so the rows run out first, after roughly 90 to 160 such games in one day. A game alone only writes a row or two at its end.
+
+**Friends** (2 January 2027, counted the same way): somebody with ten friends who opens the game, looks at the list once and goes again needs about 33 requests and writes 4 rows. **Fifty people with ten friends each, three times a day: about 5,000 of the 100,000 requests and 600 of the 100,000 rows.** An open app costs nothing while nothing happens, because its line sleeps and the sign of life every 45 seconds is answered without waking it. All of this comes twice for every friend, so it grows with the number of friends: with fifty friends each it would be about a quarter of the requests.
+
+The real numbers are in Cloudflare's dashboard under Workers & Pages.
 
 They start again at midnight UTC, which is 4 in the afternoon in California in winter. Over a limit, rooms stop working until then; nothing is charged. Files: at most 20,000, each up to 25 MB.
 
@@ -76,6 +80,7 @@ So: let a room sleep whenever nobody is acting (WebSocket hibernation), never po
 ## What was learned
 - `npm run deploy` puts a new version online, whenever a step is done and everything passes (`CLAUDE.md`). It cuts connections for a moment; everybody comes back into the same game by themselves
 - **Back to the last working version:** `npx wrangler deployments list --name multiplayer` shows the versions of the app, the newest last, and `--name taroker` those of the rooms. `npx wrangler rollback <version id> --name multiplayer` puts an older one back within seconds, and the same with `--name taroker`. Always put back both, or a device is told again and again that its version is not the right one. Rooms keep what they have stored, so a version that cannot read what a newer one wrote needs care
+- **Not to a version from before the profiles** (2 January 2027, commit `9dde142`), or only in an emergency. Devices that have been here since then no longer have their old secret, and the older version knows nothing of the cookie: nothing is lost on the server, but nobody could open their profile until a newer version is online again. Put what is broken right in a new version instead
 - **Not across a new kind of Durable Object.** Cloudflare refuses to go back to a version of `taroker` from before a class was added, as `Profile` and `Code` were on 1 January 2027. Then go back in git instead: take the older commit, keep `exports`, the bindings and both classes as they are now, and put that online with `npm run release`. Never delete a class to get around it: everything stored in it would be gone for good
 - A game can still be stored from before. If what a room or a game writes down changes, `src/online/upToDate.ts` has to bring the old form into the new one, or those games are stuck. Try it with games made by the version that is online
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing

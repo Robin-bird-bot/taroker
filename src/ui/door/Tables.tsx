@@ -155,7 +155,7 @@ function Row({ table: { game, mode, host, people, size, isLocked, isPlayed }, on
 }
 
 /** One box and Join. A wrong one shakes and empties it. */
-function Password({ onEnter, note }: { onEnter: (password: string) => Promise<boolean>; note: string }) {
+export function Password({ onEnter, note }: { onEnter: (password: string) => Promise<boolean>; note: string }) {
   const [typed, setTyped] = useState('')
   const [isWrong, setWrong] = useState(false)
   const box = useRef<HTMLLabelElement>(null)

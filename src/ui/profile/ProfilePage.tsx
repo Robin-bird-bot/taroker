@@ -14,6 +14,7 @@ import { Fitting } from '../table/Fitting'
 import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import { Portrait } from '../table/Portrait'
+import { FriendWays } from './Friends'
 import { me, usePlaces } from './here'
 import { CodeBox, NewCode, RecoveryBox, TakeUsername } from './Passcode'
 import { askAlways, changePasscode, inWords, isTrouble, pageOf, recoveryOf } from './signIn'
@@ -283,7 +284,7 @@ export function ProfilePage({ game, username, parent = { screen: 'game', game } 
   if (!isOther) return <Mine game={shown} onGame={setShown} />
   return (
     <Night title="Profile" game={game} onBack={back}>
-      {() => <OtherBox username={username} first={game} onBack={back} />}
+      {() => <OtherBox username={username} first={game} onBack={back}><FriendWays username={username} game={game} /></OtherBox>}
     </Night>
   )
 }

@@ -1,13 +1,16 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Game } from '../src/data'
+import type { Somebody, Stand } from '../src/profile/friends'
 import type { Person } from '../src/engine/people'
 import { answered, newAccount, reported, upToDate, type Account, type Reply } from '../src/profile/account'
 import { bringsOf, type Brings } from '../src/profile/brings'
 import { dressed } from '../src/profile/colors'
 import { pagesOf } from '../src/profile/page'
 import type { Answer, Ask } from '../src/profile/profile'
+import { Lines, MOST_LINES, SIGNED_OUT, type Presence, type Socket, type Tag } from '../src/profile/line'
 import { lockOf } from '../src/profile/safe'
-import type { Home } from '../src/profile/signing'
+import { LINE, type Home } from '../src/profile/signing'
+import { Pace, shut, tell } from './sockets'
 import type { Base } from '../src/online/base'
 
 /*
@@ -24,15 +27,36 @@ export interface ProfileEnv {
   SAFE?: string
 }
 
+/** Who opens a line, from the Worker to the profile. */
+export const WHO = 'X-Who'
+/** What an app says about itself is short, and it does not say much. */
+const LONGEST_WORD = 500
+const MOST_WORDS = 10
+const OPEN = 1
+
 /** From 0 up to, but not including, 1, from real luck. */
 const chance = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const today = (now: number) => Math.floor(now / 864e5)
 
 export class Profile extends DurableObject<ProfileEnv> implements Home {
   private account: Account | null = null
+  /** The open apps of this profile, and what its friends hear. */
+  private readonly lines = new Lines({
+    db: this.env.DB,
+    sockets: () => this.ctx.getWebSockets().filter((socket) => socket.readyState === OPEN && !this.closing.has(socket)).map((socket) => this.lineOn(socket)),
+    other: (id) => this.env.PROFILE.getByName(id),
+    load: () => this.ctx.storage.get<Presence>('presence'),
+    save: (presence) => void this.ctx.storage.put('presence', presence),
+    wakeAt: (time) => void this.ctx.storage.setAlarm(time),
+    now: () => Date.now(),
+  })
+  private readonly closing = new WeakSet<WebSocket>()
+  private readonly pace = new Pace(MOST_WORDS)
 
   constructor(ctx: DurableObjectState, env: ProfileEnv) {
     super(ctx, env)
+    // An app can ask whether the line is alive without waking anybody.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.get<Account>('account')
       this.account = stored ? upToDate(stored) : null
@@ -66,6 +90,81 @@ export class Profile extends DurableObject<ProfileEnv> implements Home {
   }
   async dressed(person: Person): Promise<Person> {
     return dressed(person, this.account?.profile ?? { colors: [], color: null })
+  }
+
+  // ---------- Who is online ----------
+
+  private lineOn(socket: ServerSocket): Socket {
+    const { ctx } = this
+    return {
+      get tag() {
+        return socket.deserializeAttachment() as Tag
+      },
+      keep: (tag) => socket.serializeAttachment(tag),
+      say: (message) => tell(socket, message),
+      heardAt: () => Math.max((socket.deserializeAttachment() as Tag).at, ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? 0),
+      close: (code) => {
+        this.closing.add(socket)
+        shut(socket, code)
+      },
+    }
+  }
+  /** One more app is open. Who it is has been found out before it gets here: `server/index.ts`. */
+  async fetch(request: Request): Promise<Response> {
+    const who = JSON.parse(request.headers.get(WHO)!) as Pick<Tag, 'id' | 'username' | 'device'>
+    const now = Date.now()
+    const open = this.ctx.getWebSockets().map((socket) => ({ socket, at: (socket.deserializeAttachment() as Tag).at })).sort((a, b) => a.at - b.at)
+    for (const { socket } of open.slice(0, Math.max(0, open.length + 1 - MOST_LINES))) this.lineOn(socket).close(SIGNED_OUT)
+    const { 0: theirs, 1: ours } = new WebSocketPair()
+    this.ctx.acceptWebSocket(ours)
+    ours.serializeAttachment({ ...who, doing: null, isLooking: false, at: now, lookers: [] } satisfies Tag)
+    return new Response(null, { status: 101, webSocket: theirs, headers: { 'Sec-WebSocket-Protocol': LINE } })
+  }
+  async webSocketMessage(socket: ServerSocket, data: string | ArrayBuffer) {
+    if (typeof data !== 'string' || data.length > LONGEST_WORD || this.pace.isTooFast((socket.deserializeAttachment() as Tag).device, Date.now())) return
+    let message: unknown = null
+    try {
+      message = JSON.parse(data)
+    } catch {
+      return
+    }
+    await this.lines.message(this.lineOn(socket), message)
+  }
+  async webSocketClose(socket: ServerSocket) {
+    this.closing.add(socket)
+    const line = this.lineOn(socket)
+    shut(socket)
+    await this.lines.closed(line)
+  }
+  webSocketError = (socket: ServerSocket) => this.webSocketClose(socket)
+  async alarm() {
+    await this.lines.alarm()
+  }
+
+  // Other profiles can only call what is written as a method.
+  async greeted(by: Somebody & Stand) {
+    return this.lines.greeted(by)
+  }
+  async left(by: Somebody & Stand) {
+    return this.lines.left(by)
+  }
+  async looked(by: string | null) {
+    return this.lines.looked(by)
+  }
+  async told(about: Somebody & Stand) {
+    return this.lines.told(about)
+  }
+  async refreshed() {
+    return this.lines.refreshed()
+  }
+  async invited(from: Somebody, game: Game, room: string) {
+    return this.lines.invited(from, game, room)
+  }
+  async roomNow() {
+    return this.lines.roomNow()
+  }
+  async signedOut(device: string) {
+    this.lines.signedOut(device)
   }
 
   /** From a room: a game somebody has played there. Null if there is no such profile, so that the room can forget it. */

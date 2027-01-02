@@ -30,6 +30,7 @@ import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
 import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
 import { Decks } from '../profile/Decks'
+import { Friends } from '../profile/Friends'
 import { ProfilePage } from '../profile/ProfilePage'
 import { EarnedHere } from '../profile/Earned'
 import { hasServer, sendNow } from '../profile/store'
@@ -134,6 +135,7 @@ function InRoom({ online, news, page, username, onBack }: { online: Online; news
 
   if (page === 'decks') return <Decks game={game} onBack={() => goBack({ screen: 'room', id: news.id })} />
   if (page === 'you') return <You game={game} parent={{ screen: 'room', id: news.id }} />
+  if (page === 'friends') return <Friends game={game} room={news.id} onBack={() => goBack({ screen: 'room', id: news.id })} />
   if (page === 'profile') return <ProfilePage game={game} username={username} parent={{ screen: 'room', id: news.id }} />
   const room = { id: news.id, isHost }
   if (page && game === 'taroker') return <Setup page={isPageOf('taroker', page) ? page : null} room={room} />
@@ -199,7 +201,7 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
         </button>
       }
     >
-      <Invite id={id} password={isHost ? password : null} isLocked={news.isLocked} />
+      <Invite id={id} password={isHost ? password : null} isLocked={news.isLocked} onFriends={hasServer ? () => open('friends') : undefined} />
       <ul className="room-seats">
         {seats.map((seat, i) => (
           <Seat
@@ -207,7 +209,8 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
             seat={seat}
             place={i}
             u={screen.u}
-            tall={tallIn(screen, seats.length + Number(hasAdd), isInFours)}
+            // Held sideways the ways in need some of their height.
+            tall={Math.min(tallIn(screen, seats.length + Number(hasAdd), isInFours), screen.shape === 'sideways' ? 12.4 : Infinity)}
             isHost={i === host}
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
@@ -287,7 +290,7 @@ const copy = async (text: string) => {
   }
 }
 /** Both the QR code and the link lead straight to this table, without the password. */
-function Invite({ id, password, isLocked }: { id: string; password: string | null; isLocked: boolean }) {
+function Invite({ id, password, isLocked, onFriends }: { id: string; password: string | null; isLocked: boolean; onFriends?: () => void }) {
   const link = new URL(`./t/${id}`, document.baseURI).href
   const rows = useMemo(() => qrCode(link), [link])
   const [copied, setCopied] = useState(0)
@@ -304,6 +307,7 @@ function Invite({ id, password, isLocked }: { id: string; password: string | nul
         <path fill="#0b0c16" d={rows.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('')} />
       </svg>
       <div className="ways-in">
+        <div className="ways-both">
         <button
           className="copy-link"
           onClick={() => {
@@ -315,6 +319,13 @@ function Invite({ id, password, isLocked }: { id: string; password: string | nul
           <PixelPicture name="link" />
           <span aria-live="polite">{copied ? 'Copied' : 'Copy Link'}</span>
         </button>
+        {onFriends && (
+          <button className="copy-link" onClick={onFriends}>
+            <PixelPicture name="pals" />
+            Friends
+          </button>
+        )}
+        </div>
         {password !== null ? (
           <HostPassword password={password} />
         ) : (

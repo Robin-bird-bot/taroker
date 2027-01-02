@@ -859,6 +859,10 @@ Small, easy to change. Wyatt has not been asked about them one by one.
 - **Profiles are not shared with the page at GitHub:** there is no server there, so it goes on with one profile in the browser
 - **"Best win rates"** on the profile page: from ten rounds on. Four of each, over all kinds of cards together
 - **What belongs to a profile on a device:** name, character, settings, chosen decks, seats, games that are running alone. Settings come along to another device once, when the profile is opened there for the first time
+- **Friends, requests:** if both ask each other they are friends at once. Whoever was declined goes on seeing "Asked" and can ask once more after 30 days. A request can be taken back. Blocking ends a friendship; whoever is blocked only sees that somebody is no friend any more
+- **Friends, online:** everybody with a username who has the game open, also in a second window. What somebody does is only shown, never at which table
+- **Invite** from the menu opens a new table for Basic in the game you are in, because everybody can play that. At a table, Friends beside Copy Link invites to this one. An invitation stays for ten seconds; during a game with others a tap only closes it
+- **The ribbon** looks for a place at the top edge where no card lies, as near to the middle as it can. A tap closes it. Nobody is announced because a new version went online, or because they loaded the page again
 - **Names that are not available:** everything with "taroker", "warot", "wyatt", "admin" or "official" in it, single words such as mod or support, and the names of the shopkeepers (`src/profile/usernames.ts`)
 
 ## Open

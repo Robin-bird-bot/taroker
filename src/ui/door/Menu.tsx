@@ -9,6 +9,7 @@ import { go, type Route } from '../router'
 import { forgetDropped, useDroppedSaves } from '../saves'
 import { toCollect } from '../../profile/bounties'
 import { AskForName } from '../profile/AskForName'
+import { useFriends } from '../profile/befriend'
 import { hasServer, useProfile } from '../profile/store'
 import { Tickets } from '../profile/Tickets'
 import { Panel } from '../table/Panel'
@@ -77,6 +78,9 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
   const canContinue = areGoing[game]
   const { edge, hero, card, title, isBeside, plate, cardTop, cardLeft, pixel, tab } = placesIn(screen)
   const { tickets, board, weekly, looked } = useProfile()
+  const friends = useFriends()
+  const online = friends?.friends.filter(({ isOnline }) => isOnline).length ?? 0
+  const isUpright = screen.shape === 'upright'
   const ready = [board, weekly].flatMap(toCollect).length
   useEffect(() => {
     // The message has been read once this screen is left.
@@ -136,12 +140,21 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
         </button>
       ))}
       <div className="menu-purse">
+        {hasServer && (
+          <button aria-label={isUpright ? 'Friends' : undefined} onClick={() => (sound.pick(3), go({ screen: 'friends', game }))}>
+            {isUpright ? <PixelPicture name="pals" /> : 'Friends'}
+            {online > 0 && <em aria-label={`${online} online`}>{online}</em>}
+            {(friends?.asks.length ?? 0) > 0 && <NewMark />}
+          </button>
+        )}
         <button onClick={() => (sound.pick(3), go({ screen: 'bounties', game }))}>
           Bounties
           {ready > 0 && <em aria-label={`${ready} to collect`}>{ready}</em>}
           {looked.bounties < board.day && <NewMark />}
         </button>
-        <button onClick={() => (sound.pick(3), go({ screen: 'leaders', game }))}>{screen.shape === 'computer' ? 'Leaderboard' : 'Leaders'}</button>
+        <button aria-label="Leaderboard" onClick={() => (sound.pick(3), go({ screen: 'leaders', game }))}>
+          {isUpright ? <PixelPicture name="crown" /> : screen.shape === 'computer' ? 'Leaderboard' : 'Leaders'}
+        </button>
         <Tickets count={tickets} isMine />
       </div>
       <nav className="menu-more" style={{ '--tab': `${tab}px`, '--tabs': `url("${asset('art/shop/tabs.png')}")` } as CSSProperties}>

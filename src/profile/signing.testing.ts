@@ -4,11 +4,17 @@ import { answered, newAccount, type Account } from './account'
 import { dressed } from './colors'
 import { pagesOf } from './page'
 import { lockOf } from './safe'
-import { profilesAt, type Home } from './signing'
+import { newStreet } from './line.testing'
+import { lineOf, profilesAt, type Home, type Tools } from './signing'
+import type { FromLobby } from '../online/messages'
 
 /** The server's side of profiles with the same rules, kept only as long as a test runs. */
 export function newOffice(now = () => Date.now(), chance: () => number = Math.random) {
   const base = newBase()
+  const street = newStreet(base.db, now)
+  /** The list of open tables: the password of each. */
+  const tables = new Map<string, string>()
+  const visit = async (room: string, password: unknown): Promise<FromLobby> => (!tables.has(room) ? { type: 'closed', why: 'gone' } : tables.get(room) && tables.get(room) !== password ? { type: 'closed', why: 'password' } : { type: 'enter', id: room })
   const accounts = new Map<string, Account>()
   const day = () => Math.floor(now() / 864e5)
   const home = (id: string): Home => ({
@@ -26,10 +32,20 @@ export function newOffice(now = () => Date.now(), chance: () => number = Math.ra
     },
     page: async () => (accounts.has(id) ? pagesOf(accounts.get(id)!.profile, true) : null),
     dressed: async (person: Person) => dressed(person, accounts.get(id)?.profile ?? { colors: [], color: null }),
+    refreshed: () => street.at(id).lines.refreshed(),
+    invited: (...what) => street.at(id).lines.invited(...what),
+    roomNow: () => street.at(id).lines.roomNow(),
+    signedOut: async (device) => street.at(id).lines.signedOut(device),
   })
   const secret: { now: string | undefined } = { now: 'a secret that only this test has' }
-  const handle = (path: string, request: Request) => profilesAt(path, request, { db: base.db, secret: secret.now, home, now: now() })
-  return { base, accounts, secret, handle }
+  const tools = (): Tools => ({ db: base.db, secret: secret.now, home, visit, now: now() })
+  const handle = (path: string, request: Request) => profilesAt(path, request, tools())
+  /** An app opens its line. Null: this profile is not theirs. */
+  const connect = async (request: Request) => {
+    const who = await lineOf(request, tools())
+    return who && street.connect(who.id, who.username, who.device)
+  }
+  return { base, accounts, secret, street, tables, handle, connect }
 }
 
 /** A browser: it keeps its cookie, and nobody in it can read that. */

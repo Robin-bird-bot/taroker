@@ -4,6 +4,7 @@ import { App } from './ui/App'
 import { listenForSound } from './ui/feel/sound'
 import { listenForReturn } from './ui/online'
 import { beginFace } from './ui/profile/face'
+import { beginFriends } from './ui/profile/befriend'
 import { beginProfile } from './ui/profile/store'
 import { listenForReports } from './ui/report/keys'
 import { beginOutbox } from './ui/report/outbox'
@@ -15,6 +16,7 @@ listenForReports()
 listenForReturn()
 beginProfile()
 beginFace()
+beginFriends()
 beginOutbox()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

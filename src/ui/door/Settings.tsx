@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Game } from '../../data'
 import { sound } from '../feel/sound'
+import { hasServer } from '../profile/server'
 import { goBack } from '../router'
 import { DEFAULTS, updateSettings, useSettings, type Settings as All } from '../settings'
 import { SMALLEST } from '../table/fanLayout'
@@ -13,7 +14,7 @@ import './settings.css'
 
 /* How the game looks and sounds, for this player on this device only. The rules of a game are on its setup screen. */
 
-const SHARED = ['music', 'sound', 'privateSounds', 'effects', 'speed', 'botTalk', 'straight', 'fanSize', 'showCardText'] as const
+const SHARED = ['music', 'sound', 'privateSounds', 'effects', 'speed', 'botTalk', 'friendsOnline', 'straight', 'fanSize', 'showCardText'] as const
 /** Only Taroker's table has these. */
 const TAROKERS = ['solidHands', 'skyShows', 'planets'] as const
 const shownIn = (game: Game): readonly (keyof All)[] => (game === 'taroker' ? [...SHARED, ...TAROKERS] : SHARED)
@@ -81,6 +82,7 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
         <Pick label="Effects" choices={[['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']]} chosen={now.effects} onPick={pick('effects')} />
         <Pick label="Speed" choices={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]} chosen={now.speed} onPick={pick('speed')} />
         <Pick label="Bot reactions" choices={[['off', 'Off'], ['pictures', 'Pictures'], ['both', 'Both']]} chosen={now.botTalk} onPick={pick('botTalk')} />
+        {hasServer && <Pick label="Friends online" choices={[['off', 'Off'], ['game', 'In the Game']]} chosen={now.friendsOnline} onPick={pick('friendsOnline')} />}
         <Pick label="Your cards" choices={[[false, 'Fan'], [true, 'Row']]} chosen={now.straight} onPick={pick('straight')} />
         <Slide label="Card size" value={now.fanSize} ends={[SMALLEST, LARGEST]} onSlide={slide('fanSize')} />
         <Pick label="Text on Tarots" choices={[[true, 'On'], [false, 'Off']]} chosen={now.showCardText} onPick={pick('showCardText')} />

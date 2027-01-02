@@ -72,7 +72,7 @@ function begin(): Here {
 
 let here = begin()
 const listeners = new Set<() => void>()
-const subscribe = (listener: () => void) => {
+export const onPlaces = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
@@ -101,7 +101,7 @@ const nameFor = (id: string, key: string) => (id === here.home ? key : key.repla
 export const own = (key: string) => nameFor(here.at, key)
 
 export const places = () => here.list
-export const usePlaces = () => useSyncExternalStore(subscribe, places, places)
+export const usePlaces = () => useSyncExternalStore(onPlaces, places, places)
 export const myPlace = () => here.list.find(({ id }) => id === here.at) ?? null
 /** What the server says about this device. Those it does not name any more are signed out, and everything of theirs stays here. */
 export const setPlaces = (profiles: readonly Mine[]) =>

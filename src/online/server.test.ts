@@ -89,6 +89,8 @@ class Vault {
         },
         blockConcurrencyWhile: (todo: () => Promise<void>) => (work = todo()),
         waitUntil: () => {},
+        getWebSockets: () => [],
+        setWebSocketAutoResponse: () => {},
       }
       this.made.set(key, new (await objects())[kind](ctx, this.env))
       await work
@@ -229,7 +231,7 @@ describe('profiles at Cloudflare', () => {
   /** Somebody with a browser, at the same desk and the same vault as the others. */
   function desk(vault: Vault) {
     const { db } = newBase()
-    const handle = (path: string, request: Request) => profilesAt(path, request, { db, secret: 'only here', home: (id) => vault.env.PROFILE.getByName(id) as Home, now: Date.now() })
+    const handle = (path: string, request: Request) => profilesAt(path, request, { db, secret: 'only here', home: (id) => vault.env.PROFILE.getByName(id) as Home, visit: async () => ({ type: 'closed', why: 'gone' }), now: Date.now() })
     return (address?: string) => newDevice({ handle } as Parameters<typeof newDevice>[0], address)
   }
 
