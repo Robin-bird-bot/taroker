@@ -56,7 +56,7 @@ describe('a game that is counted while it goes on', () => {
     if (seats === 2) for (const [i, round] of tallies[0].rounds.entries()) expect(round.won && tallies[1].rounds[i].won).toBe(false)
     const report = toReport(tallies[0], game, 20_000)!
     const [profile, answer] = asked(newProfile(20_000 * 864e5, 20_000), { do: 'played', played: report }, { now: 20_000 * 864e5, chance: () => 0, from: 'device' })
-    expect(answer.tickets!.finish).toBe(10)
+    expect(answer.tickets!.finish).toBe(game === 'warot' && seats === 2 ? 15 : 10)
     const { bots } = profile.stats[game]
     expect(bots.rounds[0]).toBe(report.rounds.filter(({ won }) => won !== null).length)
     expect(bots.games[0] + bots.games[1]).toBe(1)

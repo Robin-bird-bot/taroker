@@ -34,6 +34,20 @@ describe('what a game brings', () => {
     expect(pays(ended(true, 'hard'))).toEqual({ finish: 10, win: 20, rival: 15 })
     expect(pays(ended(true, 'people'))).toEqual({ finish: 10, win: 20, rival: 15 })
   })
+  it('Warot for two brings one and a half times as much, and a tournament of Warot does not', () => {
+    const warot = (end: Played['end']) => asked(newProfile(NOW, DAY), game({ game: 'warot', end }), around())
+    expect(warot(ended(false, 'easy'))[1].tickets).toEqual({ finish: 15 })
+    expect(warot(ended(false, 'normal'))[1].tickets).toEqual({ finish: 15, rival: 8 })
+    expect(warot(ended(true, 'people'))[1].tickets).toEqual({ finish: 15, win: 30, rival: 23 })
+    expect(warot(ended(true, 'people'))[0].tickets).toBe(168)
+    expect(warot(ended(true, 'hard', { isTournament: true }))[1].tickets).toEqual({ finish: 10, win: 20, rival: 15 })
+  })
+  it('a game without a Ritual is only one where there were Rituals to use', () => {
+    const without = (...was: string[][]) => endAgainst(true, [1], () => 'person', was.map((each) => round({ was: each }))).was
+    expect(without(['first', 'noRitual'], ['noRitual'])).toEqual(['noRitual'])
+    expect(without(['noRitual'], ['ritual'])).toEqual([])
+    expect(without(['noRitual', 'ritualsOff'], ['noRitual', 'ritualsOff'])).toEqual([])
+  })
   it('nothing for a game that somebody left early, but its rounds are counted', () => {
     const [profile, answer] = asked(newProfile(NOW, DAY), game({ end: undefined, rounds: [round({ won: true })] }), around())
     expect([profile.tickets, profile.earned, answer.tickets]).toEqual([100, 0, undefined])

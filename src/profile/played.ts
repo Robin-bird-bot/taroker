@@ -27,7 +27,7 @@ export interface Played {
     /** All computer players there. */
     bots: Brain[]
     isTournament?: true
-    /** What was true from the first round to the last: `noRitual`. */
+    /** What was true from the first round to the last: `noRitual`, if there were Rituals to use. */
     was: string[]
     /** Taroker: all points of the game. */
     points?: number
@@ -55,7 +55,7 @@ export function endAgainst(won: boolean, others: readonly Seat[], who: Who, roun
   const points = rounds.reduce((sum, { did }) => sum + (did.points ?? 0), 0)
   const last = rounds.at(-1)
   return {
-    was: rounds.length > 0 && rounds.every(({ was }) => was.includes('noRitual')) ? ['noRitual'] : [],
+    was: rounds.length > 0 && rounds.every(({ was }) => was.includes('noRitual') && !was.includes('ritualsOff')) ? ['noRitual'] : [],
     ...(points > 0 && { points }),
     ...(last?.lanes && { left: last.did.left ?? 0 }),
     won,

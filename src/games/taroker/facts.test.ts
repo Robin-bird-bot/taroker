@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RoundFacts } from '../../engine/facts'
 import { playBotGame } from './bots'
 import { roundFacts } from './facts'
+import { RITUAL_IDS } from './rituals'
 import type { TarokerState } from './state'
 import { burden, hold, myTurn, playNow } from './testing'
 
@@ -78,6 +79,13 @@ describe('what a round was like', () => {
     const state = over(burden(myTurn(), 0, { id: 'fiery', stacks: 1 }), 0)
     expect(roundFacts(state, 0)!.was).toContain('burden')
     expect(roundFacts(state, 1)!.was).not.toContain('burden')
+  })
+  it('says so where there are no Rituals to use', () => {
+    const state = over(myTurn(), 0)
+    const off = { ...state, settings: { ...state.settings, rituals: false } }
+    expect(roundFacts(state, 0)!.was).not.toContain('ritualsOff')
+    expect(roundFacts(off, 0)!.was).toEqual(expect.arrayContaining(['noRitual', 'ritualsOff']))
+    expect(roundFacts({ ...state, settings: { ...state.settings, ritualsOff: RITUAL_IDS } }, 0)!.was).toContain('ritualsOff')
   })
   it('an extra hand that settles a tie is no round', () => {
     expect(roundFacts({ ...over(myTurn(), 0), tiebreak: 1 }, 0)!.won).toBeNull()

@@ -9,7 +9,8 @@
    "normalBot": 5,
    "hardBot": 15,
    "person": 15
-  }
+  },
+  "warotForTwo": 1.5
  },
  "copies": 4,
  "goldenChance": 0.05,

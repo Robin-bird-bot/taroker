@@ -10,6 +10,7 @@ Tarot tickets, "tickets" on screen. **Only earned by playing. Never for real mon
 | Finishing a game, either game, also a lost one | 10 |
 | Winning it | 20 more |
 | The strongest opponent at the table **[assumed: once for each game, not for each opponent]** | Easy bot 0, Normal bot 5, Hard bot 15, a person 15 |
+| Warot for two (Wyatt, 1 January 2027) | 1.5 times as many of all of these: 15 for finishing, 30 more for winning, 0, 8, 23 or 23 for the opponent. Halves are rounded up. Tournaments bring the usual number |
 | A bounty | easy 20, medium 45, hard 90 |
 | The very beginning **[assumed]** | 100, enough for a first pack |
 

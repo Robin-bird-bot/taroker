@@ -107,11 +107,15 @@ function nextPay(profile: Profile, now: number): number | null {
   return next <= now + HEAD_START ? next : null
 }
 
-const { finishGame, winGame, strongestOpponent: RIVALS } = shop.tickets
+const { finishGame, winGame, strongestOpponent: RIVALS, warotForTwo } = shop.tickets
 const RIVAL_PAY = { easy: RIVALS.easyBot, normal: RIVALS.normalBot, hard: RIVALS.hardBot, people: RIVALS.person }
-/** What a game brings, without the bounties. Only one that came to its end. */
-export const payFor = ({ end }: Pick<Played, 'end'>): NonNullable<Answer['tickets']> =>
-  end ? { finish: finishGame, ...(end.won && { win: winGame }), ...(RIVAL_PAY[end.vs] > 0 && { rival: RIVAL_PAY[end.vs] }) } : {}
+/** What a game brings, without the bounties. Only one that came to its end. Warot for two brings more for everything, each rounded up from a half. */
+export function payFor({ game, end }: Pick<Played, 'game' | 'end'>): NonNullable<Answer['tickets']> {
+  if (!end) return {}
+  const times = game === 'warot' && !end.isTournament ? warotForTwo : 1
+  const pay = (amount: number) => Math.round(amount * times)
+  return { finish: pay(finishGame), ...(end.won && { win: pay(winGame) }), ...(RIVAL_PAY[end.vs] > 0 && { rival: pay(RIVAL_PAY[end.vs]) }) }
+}
 const sumOf = (tickets: NonNullable<Answer['tickets']>) => Object.values(tickets).reduce((sum, each) => sum + each, 0)
 
 function played(before: Profile, game: Played, { now, from }: Around): Result {

@@ -753,14 +753,21 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | Looks | Next update. New looks on the current cards, single cards cheap and whole decks dear, chosen card by card under Decks, seen in every mode. Backs come finished. Suits one at a time. The Daily page stays out of stock until then |
 | Prices | First guesses, for playtesting |
 
+**Wyatt's answers after phase 9** (1 January 2027, evening):
+| | |
+|---|---|
+| "Win with 5 cards or fewer left" | A whole game won that way |
+| "Win a game without a Ritual" | Does not count where Rituals are switched off |
+| Two Relics that allow the same thing | The second cannot be played while the first lies there |
+| Warot with decks: a spell | The winner gets as many copies as usual, and one card of the deck is used up |
+| Tickets for Warot for two | 1.5 times as many as for other games. Tournaments stay as they are. Rounding halves up is assumed |
+
 **Assumed while building phase 9**, all easy to change:
 | | |
 |---|---|
 | The Reaper | Has lines of his own as well. Playing against him counts as against a Hard bot |
 | Hands | Count by the name they had when played: Two Pair is not a Pair as well |
 | "Beat 3 cards with the same card" | In one round |
-| "Win with 5 cards or fewer left" | A game won that way. A round would be easier |
-| "Win a game without a Ritual" | Also counts where Rituals are switched off |
 | "Turn 8" | The number on the screen, which counts both players' turns |
 | "Beat a Normal bot" | Win a game in which a Normal one sits at the table. Easy and Hard ones do not count for it |
 | "With a Fiery Tarot in play" | One that you played yourself |
@@ -774,13 +781,12 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | What stands out | A habit is a card that goes to one lane more than half of the time |
 | Leaving a game | Leads to the main menu, not back to the choice of modes |
 | A game alone that still goes on | Singleplayer asks "Continue" or "New Game" first, and only New Game leads to the modes |
-| Several copies of one Ritual | Each one works, so they add up. One that could do nothing more cannot be played while another lies there: a second Relic that allows the same thing, or a second Tome whose effect is already on |
+| Several copies of one Ritual | Each one works, so they add up. A second Tome whose effect is already on cannot be played while another lies there |
 | A golden Tarot | Is golden for one game: the Sun of Taroker and the Sun of Warot are won one by one. At a table everybody sees it on your cards, also on a hand of somebody else |
 | The settings of a game in Decks | The window "Tarots" becomes "Your Deck" and opens the editor. What is about the contents of decks is not shown, since everybody brings their own |
 | Somebody at a table whose deck is not ready | Start waits for them. They can open the editor or take the first deck, which lasts until their own is ready |
 | Somebody who has never had a profile | Plays with the first deck |
 | Warot with decks: the start | The War item everybody begins with comes out of their own deck and is gone from it |
-| Warot with decks: a spell | The winner gets as many copies as usual, and one card of the deck is used up |
 | Warot with decks: minimum bids | Of spells and War items too they go by the cheapest one that anybody sees |
 | Warot with decks: a Tarot you already have | Is not shown to you again, however many copies are left. With nothing else left it is any other Tarot |
 | Warot with decks: packs | Hold anything there is, also what is in nobody's deck |
