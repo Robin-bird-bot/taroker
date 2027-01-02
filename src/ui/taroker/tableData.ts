@@ -6,7 +6,7 @@ import { constellation } from '../../games/taroker/constellations'
 import { altarRefusal, partnersOf } from '../../games/taroker/altar'
 import { onAltar } from '../../games/taroker/laying'
 import { handsPerTurn } from '../../games/taroker/drawing'
-import { LINEN_WRAPS, worksOf } from '../../games/taroker/rituals'
+import { worksOf, wrapsOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
 import { ALTAR_PLACES, hasAltar, placesIn } from '../../games/taroker/settings'
@@ -417,11 +417,11 @@ function altar(view: TarokerScene, seen: TarokerView, closed: RitualId[]): Altar
   const placed = onAltar(view.altar)
   const old = view.players[you].active.filter(({ id }) => !entering.includes(id))
   const places: AltarData['places'] = [
-    ...old.map((each) => ({ ritual: ritualCard(each.id), small: [each.with?.id ?? [], each.wrapped ? LINEN_WRAPS : []].flat().map(ritualCard), isOld: true, at: -1 })),
+    ...old.map((each) => ({ ritual: ritualCard(each.id), small: [each.with?.id ?? [], wrapsOf(each)].flat().map(ritualCard), isOld: true, at: -1 })),
     ...view.altar.map((each, at) =>
       entering.includes(each.id)
         ? null
-        : { ritual: ritualCard(each.id), small: [each.with ?? [], each.wrapped ? LINEN_WRAPS : [], each.via ?? []].flat().map(ritualCard), isOld: false, at },
+        : { ritual: ritualCard(each.id), small: [each.with ?? [], wrapsOf(each), each.via ?? []].flat().map(ritualCard), isOld: false, at },
     ),
   ]
   return {
@@ -562,10 +562,11 @@ function tableHand(view: TarokerScene, seat: number, index: number, hand: Played
     cards: isTheirs ? hiddenCards(hand.size) : hand.cards.map(({ card, as }) => ({ ...face(card), look: lookOf(card, view.players[seat], false), ...(as && { name: card.stand ? STAND_IN : jokerName(as) }) })),
     extras: [
       // Two of the same can be played together, with Tome of Secrets. So each also gets a number.
-      ...hand.tarots.map(({ tarot, at }, i) => ({ ...tarotFace(tarot), id: `${tarot}-${at}-${hand.tarots.slice(0, i).filter((other) => other.tarot === tarot && other.at === at).length}` })),
-      ...hand.tarots.flatMap(({ tarot, cards }) => cards.map((card) => {
+      ...hand.tarots.map(({ tarot, at, by }, i) => ({ ...tarotFace(tarot, by), id: `${tarot}-${at}-${hand.tarots.slice(0, i).filter((other) => other.tarot === tarot && other.at === at).length}` })),
+      // Whoever burned a card may have had the same one as the hand it lies under.
+      ...hand.tarots.flatMap(({ tarot, at, cards }) => cards.map((card) => {
         const isBuilt = tarot === 'corrupted-tower'
-        return { ...face(card), name: `${cardName(asItem(card as PlayingCard))}, ${isBuilt ? 'in a second hand' : 'burned'}`, isUnder: isBuilt ? ('built' as const) : ('burned' as const) }
+        return { ...face(card), id: `${at}-${keyOf(card)}`, name: `${cardName(asItem(card as PlayingCard))}, ${isBuilt ? 'in a second hand' : 'burned'}`, isUnder: isBuilt ? ('built' as const) : ('burned' as const) }
       })),
     ],
     lines: scoreLines(hand),

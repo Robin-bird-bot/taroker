@@ -2,10 +2,11 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { GAME_INFO, type Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { ONLINE } from '../../online/games'
-import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews } from '../../online/messages'
+import { eyeAt, MOST_WATCHERS, typedPassword, type RoomNews, type RoomSeat } from '../../online/messages'
 import type { GameSettings } from '../../games/taroker/settings'
 import { readSettings } from '../../games/warot/settings'
 import { sound } from '../feel/sound'
+import { modeHere } from '../mode'
 import { REFUSALS, say, takeOver, useOnline, type Online, type OnTable } from '../online'
 import { askFirst, go, goBack, goOn, isPageOf, type RoomPage } from '../router'
 import { chooseBot, chooseEveryBot, chosenBots, forgetBot } from '../table/bots'
@@ -23,11 +24,14 @@ import { isOutOf } from '../warot/tournament/boardData'
 import { chooseFor as chooseForWarot } from '../warot/setup/chosen'
 import { Setup as WarotSetup } from '../warot/setup/Setup'
 import { WarotInRoom } from '../warot/WarotGame'
+import { refuse } from '../setup/controls'
 import { BotWindow } from './BotWindow'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
 import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
+import { Decks } from '../profile/Decks'
 import { EarnedHere } from '../profile/Earned'
+import { sendNow } from '../profile/store'
 import { becauseOf } from './Tables'
 import { You } from './You'
 
@@ -96,7 +100,20 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
   // Everyone sees a new name or character at once.
   useEffect(() => void say({ type: 'person', person }), [person])
   // The windows with the settings show those of the room.
-  const { settings, game } = news
+  const { settings, game, mode = 'basic' } = news
+  useLayoutEffect(() => {
+    modeHere(mode)
+    return () => modeHere(null)
+  }, [mode])
+  // The room looks up the deck and the looks by itself, as soon as the server has them.
+  const wasAway = useRef(false)
+  useEffect(() => {
+    if (page === 'decks') wasAway.current = true
+    else if (wasAway.current) {
+      wasAway.current = false
+      void sendNow().then(() => say({ type: 'deck' }))
+    }
+  }, [page])
   useLayoutEffect(() => {
     const onChange = isHost ? (next: unknown) => void say({ type: 'settings', settings: next }) : null
     if (game === 'taroker') chooseForTaroker({ settings: settings as GameSettings, onChange })
@@ -107,6 +124,7 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
     }
   }, [settings, game, isHost])
 
+  if (page === 'decks') return <Decks game={game} onBack={() => goBack({ screen: 'room', id: news.id })} />
   if (page === 'you') return <You game={game} parent={{ screen: 'room', id: news.id }} />
   const room = { id: news.id, isHost }
   if (page && game === 'taroker') return <Setup page={isPageOf('taroker', page) ? page : null} room={room} />
@@ -120,7 +138,7 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
 
 /** The ways in, and everyone at one long table. */
 export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews; you: number; password: string; screen: Screen; onBack: () => void }) {
-  const { id, game, seats, host, watchers } = news
+  const { id, game, mode, seats, host, watchers } = news
   const isHost = host === you
   const [least, most] = ONLINE[game].seats
   const isWatching = you < 0
@@ -135,6 +153,8 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
   /** Which of the computer players this one is. The host's device remembers what was chosen for each. */
   const placeOf = (seat: number) => seats.slice(0, seat).filter(({ kind }) => kind === 'computer').length
   const computers = placeOf(seats.length)
+  // Nobody can play with a deck that isn't ready.
+  const isHeldUp = seats.some(({ deck, away }) => (deck === 'unready' || deck === 'asked') && away !== 'played')
   /** The seat of the one whose window is open. */
   const [chosenSeat, setChosenSeat] = useState<number | null>(null)
   // Only whoever comes in while you are here rises from below the table.
@@ -160,7 +180,7 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
     <PageBox
       key="table"
       // From three players on, Warot is a tournament.
-      name={game === 'warot' && seats.length > 2 ? 'Warot Tournament' : GAME_INFO[game].name}
+      name={`${game === 'warot' && seats.length > 2 ? 'Warot Tournament' : GAME_INFO[game].name}${mode === 'decks' ? ', Decks' : ''}`}
       color={GAME_COLORS[game]}
       className={['room', isShort(screen) && 'short', isInFours && 'in-fours'].filter(Boolean).join(' ')}
       onBack={onBack}
@@ -183,6 +203,7 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
             onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && (forgetBot(game, placeOf(i)), sound.drop()) : undefined}
+            deck={seat.deck && { ...deckWords(seat.deck), onOpen: i === you ? () => open('decks') : undefined }}
             kind={seat.chosen && { game, chosen: seat.chosen, onOpen: isHost ? () => (sound.pick(3), setChosenSeat(i)) : undefined }}
           />
         ))}
@@ -213,16 +234,34 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
           </button>
         )}
       </div>
+      {seats[you]?.deck === 'unready' && (
+        <p className="room-deck">
+          <span>Your deck isn't ready yet.</span>
+          <button onClick={() => open('decks')}>Decks</button>
+          <button onClick={() => say({ type: 'deck', start: true }) && sound.pick(4)}>First Deck</button>
+        </p>
+      )}
       {isHost ? (
-        <button className="room-start" onClick={() => say({ type: 'start' }) && sound.pick(6)}>
+        <button
+          className="room-start"
+          aria-disabled={isHeldUp}
+          onClick={({ currentTarget }) => {
+            if (isHeldUp) return refuse(currentTarget)
+            if (say({ type: 'start' })) sound.pick(6)
+          }}
+        >
           <b>Start</b>
         </button>
       ) : (
-        <Dots label="Waiting for the host" />
+        seats[you]?.deck !== 'unready' && <Dots label="Waiting for the host" />
       )}
     </PageBox>
   )
 }
+
+/** What the others may know of somebody's deck. Without a profile it is the one everybody begins with. */
+const deckWords = (deck: NonNullable<RoomSeat['deck']>) =>
+  deck === 'unready' ? { says: 'Not ready', isBad: true } : { says: deck === 'asked' ? '...' : deck.cards ? `${deck.cards} cards` : 'First deck' }
 
 const copy = async (text: string) => {
   try {

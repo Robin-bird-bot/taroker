@@ -3,7 +3,7 @@ import type { Rank } from '../../engine/cards'
 import { SKIES, type SkyText } from '../../data/skies'
 import type { ConstellationId } from '../../games/taroker/constellations'
 import type { HandScore, ScoreSource } from '../../games/taroker/scoring'
-import { tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
+import { ritualOf, tarotOf, type HeldTarot, type RitualId } from '../../games/taroker/state'
 import type { Theme } from '../../games/taroker/themes'
 import { rankName, suitName } from '../cards/catalogue'
 import type { TarokerScene } from './tableData'
@@ -28,8 +28,11 @@ const tarots = new Map([...TAROTS.taroker, ...THEMED_TAROTS].map((tarot) => [tar
 export const tarotCard = (id: HeldTarot) => tarots.get(tarotOf(id))!
 export const tarotName = (id: HeldTarot) => tarotCard(id).name
 const rituals = new Map(RITUALS.map((ritual) => [ritual.id, ritual]))
-/** A Ritual's name, text, colour and picture. */
-export const ritualCard = (id: RitualId) => rituals.get(id)!
+/** A Ritual's name, text, colour and picture. In a deck of your own there can be several of the same: each keeps its own id. */
+export function ritualCard(id: RitualId) {
+  if (!rituals.has(id)) rituals.set(id, { ...rituals.get(ritualOf(id))!, id })
+  return rituals.get(id)!
+}
 export const ritualName = (id: RitualId) => ritualCard(id).name
 /** A Constellation's name, text, colour and stars. */
 const skies = new Map(SKIES.map((sky) => [sky.id, sky]))

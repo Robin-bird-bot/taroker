@@ -1,4 +1,5 @@
 import { keyOf, type TableCard } from '../../../games/taroker/cards'
+import { ritualOf } from '../../../games/taroker/state'
 import type { TarokerScene } from '../tableData'
 import type { Entry } from './strike'
 import { withPlayer, without } from './table'
@@ -51,6 +52,7 @@ function withoutBurden(view: TarokerScene, { seat, burden, did, stacks = 0, suit
 
 function takenBack(view: TarokerScene, entry: Entry<'ritual'>): TarokerScene {
   const { seat, ritual, did, points = 0, tarots = 0, cards = 0, own } = entry
+  const which = ritualOf(ritual)
   const isYou = seat === view.you
   let next = view
   if (did === 'gave' && points) {
@@ -59,7 +61,7 @@ function takenBack(view: TarokerScene, entry: Entry<'ritual'>): TarokerScene {
       gains: gains.map((each) => (each.ritual === ritual ? { ritual, points: each.points - points } : each)).filter((each) => each.points !== 0),
     }))
   }
-  if (tarots && (did === 'gave' || ritual === 83)) {
+  if (tarots && (did === 'gave' || which === 83)) {
     next = withPlayer(next, seat, ({ tarotsInHand }) => ({ tarotsInHand: tarotsInHand - tarots }))
     if (isYou) next = { ...next, tarots: next.tarots.slice(0, -tarots) }
   }
@@ -75,21 +77,21 @@ function takenBack(view: TarokerScene, entry: Entry<'ritual'>): TarokerScene {
   const thrown = next.discards.slice(next.discards.length - cards)
   const kept = next.discards.slice(0, next.discards.length - cards)
   // Tome of Monsters eats cards, and as many new ones come.
-  if (ritual === 244) return hand(own?.cards?.length ?? 0, own?.cards ?? [])
-  if (BY_DRAWING.includes(ritual)) return hand(cards, [])
-  if (ritual === 235) return { ...hand(1, []), hand: without(next.hand, own?.cards ?? []) }
-  if (ritual === 60) return { ...next, hand: without(next.hand, own?.cards ?? []), discards: [...next.discards, ...(own?.cards ?? [])] }
-  if (ritual === 52) return hand(next.hand.length, thrown, kept)
-  if (ritual === 61) return hand(cards, thrown, kept)
-  if (ritual === 67) return hand(0, thrown, kept)
-  if (ritual === 50) return { ...next, rituals: next.rituals.slice(0, -1) }
+  if (which === 244) return hand(own?.cards?.length ?? 0, own?.cards ?? [])
+  if (BY_DRAWING.includes(which)) return hand(cards, [])
+  if (which === 235) return { ...hand(1, []), hand: without(next.hand, own?.cards ?? []) }
+  if (which === 60) return { ...next, hand: without(next.hand, own?.cards ?? []), discards: [...next.discards, ...(own?.cards ?? [])] }
+  if (which === 52) return hand(next.hand.length, thrown, kept)
+  if (which === 61) return hand(cards, thrown, kept)
+  if (which === 67) return hand(0, thrown, kept)
+  if (which === 50) return { ...next, rituals: next.rituals.slice(0, -1) }
   return next
 }
 
 /** Cards kept with Tome of Dimensions: they never leave the hand between two rounds. */
 export function keptCards(from: TarokerScene, to: TarokerScene): TableCard[] {
   const last = from.log.findLastIndex(({ type }) => type === 'round')
-  const kept = from.log.slice(last).find((entry) => entry.type === 'ritual' && entry.ritual === 243 && entry.seat === from.you)
+  const kept = from.log.slice(last).find((entry) => entry.type === 'ritual' && ritualOf(entry.ritual) === 243 && entry.seat === from.you)
   const count = kept?.type === 'ritual' ? (kept.cards ?? 0) : 0
   const held = new Set(from.hand.map(keyOf))
   return to.hand.slice(0, count).filter((card) => held.has(keyOf(card)))

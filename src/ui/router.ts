@@ -33,8 +33,8 @@ export type Route =
   | { screen: 'cards'; game: Game; set: CardSet; card?: string }
   /** A table with others has an address of its own, `/t/m4kq7wd2xv`, which is what its link and its QR code lead to. `page` is what is open in it. */
   | { screen: 'room'; id: string; page?: RoomPage }
-/** Your name and character, or the settings of its game. */
-export type RoomPage = 'you' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
+/** Your name and character, your decks, or the settings of its game. */
+export type RoomPage = 'you' | 'decks' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
 
 const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 
@@ -59,7 +59,7 @@ export function roomIn(path: string): string | null {
 }
 const roomRoute = (id: string, hash: string): Route => {
   const [screen, page] = hash.replace(/^#?\/?/, '').split('/')
-  if (screen === 'you') return { screen: 'room', id, page: 'you' }
+  if (screen === 'you' || screen === 'decks') return { screen: 'room', id, page: screen }
   if (screen === 'settings') return { screen: 'room', id, page: (isPageOf('taroker', page) && page !== 'players') || isPageOf('warot', page) ? page : 'all' }
   return { screen: 'room', id }
 }
@@ -70,7 +70,7 @@ export function routeAt({ pathname, hash }: { pathname: string; hash: string }):
 }
 /** From the folder the app is in: see `<base>` in index.html. The part before the # is only different for a table. */
 export const addressOf = (route: Route) =>
-  route.screen !== 'room' ? `./${routePath(route)}` : `./t/${route.id}${route.page ? `#/${route.page === 'you' ? 'you' : route.page === 'all' ? 'settings' : `settings/${route.page}`}` : ''}`
+  route.screen !== 'room' ? `./${routePath(route)}` : `./t/${route.id}${route.page ? `#/${route.page === 'you' || route.page === 'decks' ? route.page : route.page === 'all' ? 'settings' : `settings/${route.page}`}` : ''}`
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'

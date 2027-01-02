@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { nameOf } from '../../../../engine/people'
+import { OwnedBy } from '../../../cards/worn'
 import { musicOnce } from '../../../feel/music'
 import { shake } from '../../../feel/moves'
 import { burst, rain, ring } from '../../../feel/particles'
@@ -251,13 +252,15 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
     >
       <canvas ref={back} aria-hidden="true" />
       <div className={`victory-tarots ${on(TAROTS)}`} aria-hidden="true">
-        {places.tarots.map(({ left, top, wide, lean, isMiddle }, i) => (
-          <div key={i} className="victory-tarot" style={{ left: inU(left), top: inU(top), width: inU(wide), rotate: `${lean}deg`, opacity: isMiddle ? 0.8 : 0.62 }}>
-            <div style={{ animationDelay: `${-i * 1.3}s` }}>
-              <TarotCard tarot={{ ...tarots[i], slots: [] }} />
+        <OwnedBy of={champion === you ? null : (winner.worn ?? {})}>
+          {places.tarots.map(({ left, top, wide, lean, isMiddle }, i) => (
+            <div key={i} className="victory-tarot" style={{ left: inU(left), top: inU(top), width: inU(wide), rotate: `${lean}deg`, opacity: isMiddle ? 0.8 : 0.62 }}>
+              <div style={{ animationDelay: `${-i * 1.3}s` }}>
+                <TarotCard tarot={{ ...tarots[i], slots: [] }} />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </OwnedBy>
       </div>
       <div className={`victory-winner ${on(WINNER)}`} style={{ left: inU(places.winner.left), top: inU(places.winner.top) }}>
         <Sitter person={winner} tall={places.winner.tall} u={screen.u} />

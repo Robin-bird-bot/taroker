@@ -14,6 +14,7 @@ import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
 import { WhoPicker } from '../../door/WhoPicker'
+import { useMode } from '../../mode'
 import { BotKind } from '../../setup/BotKind'
 import { Chips, Name, Pick, refuse, Step, useAbout } from '../../setup/controls'
 import { RitualItem } from '../layouts/Rituals'
@@ -165,20 +166,23 @@ const PLACES: [GameSettings['places'], string][] = [['one-by-one', 'One by one']
 export function RitualsPage() {
   const { settings } = useChosen()
   const [line, about] = useAbout()
-  const { rituals: isOn, ritualsOff, burdens, picks, picksAfterLoss, places, locked } = settings
+  const { ritualsOff, burdens, picks, picksAfterLoss, places, locked } = settings
+  /** Which Rituals there are is said by everyone's own deck. */
+  const isDecks = useMode('taroker') === 'decks'
+  const isOn = settings.rituals || isDecks
   /** Without Burdens there is nothing for it to do, so it cannot be switched on. */
   const isPointless = (id: RitualId) => burdens === 'off' && !!RITUALS[id].aboutBurdens
   return (
     <>
       <div className="setup-page tight">
-        <Pick label="Rituals" choices={[[false, 'Off'], [true, 'On']]} chosen={isOn} onPick={(rituals) => choose({ rituals })} />
+        {!isDecks && <Pick label="Rituals" choices={[[false, 'Off'], [true, 'On']]} chosen={isOn} onPick={(rituals) => choose({ rituals })} />}
         {isOn && (
           <>
             <Step label="Rituals to pick from" shown={picks} onStep={byOne('picks')} />
             <Step label="After a lost round" shown={picksAfterLoss} onStep={byOne('picksAfterLoss')} />
             <Pick label="Altar places" choices={PLACES} chosen={places} onPick={(chosenPlaces) => choose({ places: chosenPlaces })} />
             <Step label="Places that stay locked" shown={locked || 'None'} onStep={byOne('locked')} />
-            {KINDS.map(({ name, rituals }) => (
+            {!isDecks && KINDS.map(({ name, rituals }) => (
               <Chips
                 key={name}
                 title={name}

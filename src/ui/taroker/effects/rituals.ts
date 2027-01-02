@@ -1,6 +1,6 @@
 import type { Seat } from '../../../engine/turns'
 import { keyOf, type TableCard } from '../../../games/taroker/cards'
-import type { RitualId } from '../../../games/taroker/state'
+import { ritualOf, type RitualId } from '../../../games/taroker/state'
 import { backOfCard, burnUp, faceOfCard, go, intoFan, ontoPile, takeOut, turnUp, type Loose } from '../../feel/cards'
 import { float, kick, poseOf, shake } from '../../feel/moves'
 import { burst, ring, WHITE } from '../../feel/particles'
@@ -86,7 +86,7 @@ const marked: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
   const color = glowOf(ritual)
   const { u } = stage
   const picked = new Set<string>([...ranks, ...suits])
-  if (isYou && RANDOM.includes(ritual)) {
+  if (isYou && RANDOM.includes(ritualOf(ritual))) {
     // Chance picks the rank, so it is shown to you large.
     const [x, y] = center()
     const wide = { computer: 13, sideways: 9, upright: 11 }[stage.shape] * u
@@ -113,7 +113,7 @@ const marked: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
     if (square && text) float(middle(square), text, 'fx', 0.8)
     await nap(420)
   }
-  if (ritual === NIGHTMARES) {
+  if (ritualOf(ritual) === NIGHTMARES) {
     sound.omen()
     shake(2)
     ring(center(), color, 90, 3)
@@ -349,13 +349,13 @@ const gave: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
   const { seat, ritual, points = 0, tarots = 0, cards = 0, own } = entry
   let scene = from
   // What was drawn before this comes into your hand first.
-  if (isYou && own?.cards && ritual !== 60) scene = await drawUp(scene, { ...to, hand: handBefore(to, entry) }, set)
-  if (isYou && ritual === 60 && own?.cards) {
+  if (isYou && own?.cards && ritualOf(ritual) !== 60) scene = await drawUp(scene, { ...to, hand: handBefore(to, entry) }, set)
+  if (isYou && ritualOf(ritual) === 60 && own?.cards) {
     flareOf(scene, seat, ritual)
     return fromDiscards(scene, own.cards, picks, set)
   }
   flareOf(scene, seat, ritual)
-  if (isYou && ritual === TOME_OF_MONSTERS && own?.cards) scene = await eat(scene, own.cards, ritual, set)
+  if (isYou && ritualOf(ritual) === TOME_OF_MONSTERS && own?.cards) scene = await eat(scene, own.cards, ritual, set)
   else await nap(160)
 
   if (points) {
@@ -395,9 +395,9 @@ const gave: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
     return scene
   }
   // Tome of Portals
-  if (ritual === 235 && own?.cards) return throughPortal(scene, own.cards, ritual, set)
+  if (ritualOf(ritual) === 235 && own?.cards) return throughPortal(scene, own.cards, ritual, set)
   // Sigil of Royalstart throws the whole hand away.
-  if (ritual === 52) {
+  if (ritualOf(ritual) === 52) {
     const thrown = lift(scene.hand)
     scene = { ...scene, hand: [] }
     set(scene)
@@ -409,7 +409,7 @@ const gave: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
     set(scene)
   }
   // Sigil of Rituals
-  if (ritual === 50) {
+  if (ritualOf(ritual) === 50) {
     scene = { ...scene, rituals: to.rituals }
     set(scene)
     sound.draw(3)
@@ -421,7 +421,7 @@ const gave: Show = async ({ scene: from, to, set, entry, isYou, picks }) => {
 /** Your hand right before Tome of Monsters ate or Tome of Portals gave: what a drawn card was is seen before it goes. */
 function handBefore(to: TarokerScene, { ritual, own }: Entry<'ritual'>): TableCard[] {
   const cards = own?.cards ?? []
-  if (ritual === TOME_OF_MONSTERS) return [...to.hand.slice(0, Math.max(0, to.hand.length - cards.length)), ...cards]
+  if (ritualOf(ritual) === TOME_OF_MONSTERS) return [...to.hand.slice(0, Math.max(0, to.hand.length - cards.length)), ...cards]
   return to.hand.filter((card) => !holdsCard(cards, card))
 }
 
@@ -447,7 +447,7 @@ async function solo({ scene: from, to, set, entry }: Moment): Promise<TarokerSce
     // It takes the very place of what it came out of.
     const at = Math.max(0, active.findIndex(({ id }) => id === via))
     if (!mine) return { active: there }
-    return { active: via === 236 ? [...there.slice(0, at), { id: ritual }, ...there.slice(at)] : [...there, { id: ritual }] }
+    return { active: via && ritualOf(via) === 236 ? [...there.slice(0, at), { id: ritual }, ...there.slice(at)] : [...there, { id: ritual }] }
   })
   set(scene)
   item.box.querySelector('.ritual-glow')?.remove()

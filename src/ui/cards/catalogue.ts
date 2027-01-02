@@ -5,7 +5,8 @@ import { cardId, everyPlayingCard, isJoker, type PlayingCard, type Rank } from '
 type Deck = 'tarots' | 'playing'
 /** Anything that is drawn as a card. */
 export type AnyCard =
-  | { kind: 'tarot'; id: string; tarot: Tarot }
+  /** `owner` is the seat of whoever it belongs to, if the cards around it are somebody else's. */
+  | { kind: 'tarot'; id: string; tarot: Tarot; owner?: number }
   | { kind: 'playing'; id: string; card: PlayingCard }
   /** `owner` is the colour of the player it belongs to, which Warot's playing cards show. */
   | { kind: 'back'; id: 'back'; of: Deck; owner?: number }

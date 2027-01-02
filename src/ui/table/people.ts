@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../../data'
+import type { Worn } from '../../profile/profile'
 import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, REAPER, withColor, type Person } from '../../engine/people'
 
 /*
@@ -16,6 +17,8 @@ export interface Guest extends Person {
   /** Their connection is gone, or it was gone so long that the computer plays on for them. */
   away: 'lost' | 'played' | null
   isComputer?: boolean
+  /** Which look each of their cards wears. */
+  worn?: Worn
   /** What kind of computer player it is, in words: "Hard", "Defensive". Only shown once the game is over, and a room does not tell it before. */
   brain?: BrainWords
 }
@@ -175,7 +178,7 @@ export function sitDown(people: Guest[] | null, you = 0, two: readonly [number, 
   facing = people && two && two.map((seat) => people[seat] ?? THE_REAPER)
   tell()
 }
-type Someone = Person & Partial<Pick<Guest, 'away' | 'brain'>>
+type Someone = Person & Partial<Pick<Guest, 'away' | 'brain' | 'worn'>>
 const everyone = (): Someone[] => guests ?? alone
 /** Everybody in the room, also those who play each other at another table. */
 export const useEveryone = () => useSyncExternalStore(subscribe, everyone, everyone)
@@ -184,6 +187,8 @@ export const useAtTable = () => useSyncExternalStore(subscribe, atTable, atTable
 
 /** The side of the table that is seen from here. Whoever only watches sees it from the first player's. */
 export const mySeat = () => Math.max(0, pair ? pair.indexOf(seatOfMine) : seatOfMine)
+/** Whether this is your own seat. Who only watches has none. */
+export const isMine = (seat: number) => (guests ? (pair ? pair[seat] : seat) === seatOfMine : seat === 0)
 export const personAt = (seat: number): Person => atTable()[seat] ?? NEWCOMER
 /** Whether the computer plays there, also for somebody who has been gone for too long. */
 export const isComputerAt = (seat: number): boolean => (guests ? (facing ?? guests)[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)

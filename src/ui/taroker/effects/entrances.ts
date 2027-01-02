@@ -1,5 +1,5 @@
-import type { RitualId } from '../../../games/taroker/state'
-import { LINEN_WRAPS } from '../../../games/taroker/rituals'
+import { ritualOf, type RitualId } from '../../../games/taroker/state'
+import { LINEN_WRAPS, wrapsOf } from '../../../games/taroker/rituals'
 import { pixel } from '../../feel/canvas'
 import { shake } from '../../feel/moves'
 import { burst, ring, shot, WHITE } from '../../feel/particles'
@@ -371,7 +371,7 @@ export interface Entering {
   id: RitualId
   with?: RitualId
   via?: RitualId
-  wrapped?: true
+  wrapped?: true | RitualId
 }
 /** Everything about one Ritual, one after another: what found it, itself, what is wrapped around it, what it brings along. */
 export async function enter({ id, with: attached, via, wrapped }: Entering, spot: Spot, wide: number, item: { hide: () => void; show: () => void }) {
@@ -382,7 +382,7 @@ export async function enter({ id, with: attached, via, wrapped }: Entering, spot
   const going = alive()
   const play = (each: RitualId, size: number) => {
     const { type } = ritualCard(each)
-    return (type === 'specialty' ? SPECIALTIES[each]! : BY_TYPE[type])(each, spot, size)
+    return (type === 'specialty' ? SPECIALTIES[ritualOf(each)]! : BY_TYPE[type])(each, spot, size)
   }
   if (via && ritualCard(via).type === 'specialty') await play(via, wide)
   item.hide()
@@ -391,7 +391,7 @@ export async function enter({ id, with: attached, via, wrapped }: Entering, spot
   } finally {
     if (going()) item.show()
   }
-  if (wrapped) await play(LINEN_WRAPS, wide)
+  for (const wrap of wrapsOf({ wrapped })) await play(wrap, wide)
   if (attached) await play(attached, wide * 0.86)
   await nap(90)
 }

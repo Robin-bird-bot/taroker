@@ -8,6 +8,8 @@ import { drawOutline } from '../../feel/sky'
 import { sound } from '../../feel/sound'
 import { go, goBack, goOn, type RoomPage, type Route, type SetupPage } from '../../router'
 import { Windows } from '../../setup/Windows'
+import { useMode } from '../../mode'
+import { hasReadyDeck } from '../../profile/store'
 import { resetBots } from '../../table/bots'
 import { resetComputers, useMyPeople } from '../../table/people'
 import { Portrait } from '../../table/Portrait'
@@ -38,6 +40,8 @@ const WINDOWS: Window[] = [
   { id: 'sky', name: 'Constellations', color: '#6f8fe8' },
   { id: 'ready', name: 'Ready', color: '#3fc79a' },
 ]
+/** Where everyone brings a deck, the cards in it are chosen in the editor. */
+const YOUR_DECK: Window = { id: 'tarots', name: 'Your Deck', color: '#d9554a' }
 const PAGES: Record<SetupPage, (props: { screen: Screen }) => ReactNode> = { players: PlayersPage, rules: RulesPage, tarots: TarotsPage, rituals: RitualsPage, sky: SkyPage }
 /** Which settings each page is about. */
 const ABOUT: Record<SetupPage, (keyof GameSettings)[]> = {
@@ -54,17 +58,24 @@ export interface SetupRoom {
 }
 export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom }) {
   const isGoing = useCanContinue()
+  const isDecks = useMode('taroker') === 'decks'
   const all: Route = room ? { screen: 'room', id: room.id, page: 'all' } : { screen: 'play', game: 'taroker', setup: 'all' }
   const back = () => goBack(page ? all : room ? { screen: 'room', id: room.id } : isGoing ? { screen: 'play', game: 'taroker' } : { screen: 'game', game: 'taroker' })
   const windows = useRef<HTMLDivElement>(null)
   const leaving = useRef(false)
+  const toDecks = () => go(room ? { screen: 'room', id: room.id, page: 'decks' } : { screen: 'decks', game: 'taroker' })
   const start = () => {
     if (leaving.current) return
+    // A deck that cannot be played with is finished first.
+    if (isDecks && !hasReadyDeck('taroker')) {
+      sound.drop()
+      return toDecks()
+    }
     leaving.current = true
     sound.pick(6)
     const begin = () => {
       const { seats, settings } = chosen()
-      newGame(seats - 1, settings)
+      newGame(seats - 1, settings, undefined, isDecks)
       goOn({ screen: 'play', game: 'taroker' })
     }
     const room = windows.current?.closest('.table-room')
@@ -81,10 +92,11 @@ export function Setup({ page, room }: { page: SetupPage | null; room?: SetupRoom
             <BackButton onBack={back} />
             <Windows
               list={windows}
-              windows={(room ? WINDOWS.filter(({ id }) => id !== 'players' && id !== 'ready') : WINDOWS).map((each) => ({ ...each, pictures: <Pictures of={each.id} shape={screen.shape} /> }))}
+              windows={WINDOWS.filter(({ id }) => !room || (id !== 'players' && id !== 'ready')).map((each) => (isDecks && each.id === 'tarots' ? YOUR_DECK : each)).map((each) => ({ ...each, pictures: <Pictures of={each.id} shape={screen.shape} /> }))}
               onOpen={(id) => {
                 if (id === 'ready') return start()
                 sound.pick(3)
+                if (isDecks && id === 'tarots') return toDecks()
                 go(room ? { screen: 'room', id: room.id, page: id as RoomPage } : { screen: 'play', game: 'taroker', setup: id })
               }}
             />
@@ -111,7 +123,7 @@ function Pictures({ of, shape }: { of: Window['id']; shape: Shape }) {
     case 'rules':
       return Array.from({ length: Math.min(5, settings.wins) }, (_, i) => <Star key={i} on />)
     case 'tarots':
-      return FEW_TAROTS.map((tarot, i) => (
+      return FEW_TAROTS.slice(0, shape === 'upright' ? 5 : 7).map((tarot, i) => (
         <span key={tarot.id} className="setup-card" style={{ rotate: `${(i - 3) * 2.5}deg`, translate: `0 ${Math.abs(i - 3) * 3}%` }}>
           <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="taroker" showText={false} decorative />
         </span>

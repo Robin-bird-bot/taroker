@@ -57,6 +57,7 @@ In the prototype it still says "Soon". **Decided with Wyatt:**
 - If your deck has nothing of that kind left, a random one of that kind **[assumed]**. The minimum bid of a perk goes by the cheapest one anybody sees in it **[assumed]**
 
 ### Both
+- **As built:** a deck is a list such as "tarot:sun: 2" in `src/profile/decks.ts`. The rules of Taroker get it as `OwnDeck` (`src/games/taroker/decks.ts`) and tell several copies of a card apart by a number behind its name. What somebody brings comes out of `src/profile/brings.ts`, on the device and on the server alike
 - **Computer players bring decks too:** built for their archetype from everything there is, within the same rules, with up to two copies for Easy, three for Normal, four for Hard **[assumed]**. Put them together once with the trained bots and keep them in a file, rather than by chance at every game. Never a bonus beyond the rules
 - At tables with friends **the server checks every deck** against the profile of its owner. Somebody whose deck is not ready sees it on the table and can open the editor or take the starting deck
 - Nobody sees what is in another deck, only how many cards it has

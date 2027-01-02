@@ -40,9 +40,11 @@ interface Props {
   onRemove?: () => void
   /** What is chosen for a computer player. `onOpen` is for whoever may change it. */
   kind?: { game: Game; chosen: Chosen; onOpen?: () => void }
+  /** What is known of the deck they bring. `onOpen` is for its owner. */
+  deck?: { says: string; isBad?: boolean; onOpen?: () => void }
 }
 /** Somebody at the long table of a room, with their piece of its edge and their name. */
-export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kind: plate }: Props) {
+export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kind: plate, deck }: Props) {
   const { person, kind, away } = seat
   const box = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
@@ -74,6 +76,12 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kin
         </button>
       )}
       {plate && <Plate {...plate} name={name} />}
+      {deck && (
+        <button className={`bot-plate ${deck.isBad ? 'bad' : ''}`} disabled={!deck.onOpen} onClick={deck.onOpen} aria-label={`The deck of ${name}: ${deck.says}`}>
+          <b>{deck.onOpen ? 'Your deck' : 'Deck'}</b>
+          <i>{deck.says}</i>
+        </button>
+      )}
     </li>
   )
 }

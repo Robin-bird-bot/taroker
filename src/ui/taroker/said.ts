@@ -2,7 +2,7 @@ import { ownerOf } from '../../engine/people'
 import type { PublicLogEntry } from '../../games/taroker/view'
 import type { TarokerScene } from './tableData'
 import { HAND } from '../../games/taroker/hands'
-import type { TarotId } from '../../games/taroker/state'
+import { ritualOf, type TarotId } from '../../games/taroker/state'
 import type { LogLine } from '../table/Panel'
 import type { KeptMove } from '../../online/badMoves'
 import type { ToldMove } from '../table/BadMove'
@@ -80,7 +80,7 @@ function chose(view: TarokerScene, entry: Entry<'chose'>): string {
 
 const [TOME_OF_DIMENSIONS, SIGIL_OF_ROYALSTART] = [243, 52]
 /** Chance picks the rank for Tome of Transport and Tome of Attraction. */
-const isByChance = (ritual: number) => ritual === 241 || ritual === 242
+const isByChance = (ritual: number) => [241, 242].includes(ritualOf(ritual))
 /** What a Ritual did, or what someone did with one. Nothing when everyone can see it anyway. */
 function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapped, via, ranks, suits, constellation, at, points, tarots, cards, tarot }: Entry<'ritual'>): string {
   const name = ritualName(ritual)
@@ -97,13 +97,13 @@ function ritualDid(view: TarokerScene, { seat, ritual, did, with: partner, wrapp
     if (constellation) return `changed the Constellation to ${skyCard(constellation).name}`
     if (partner) return `copied ${ritualName(partner)}`
     if (tarots && at !== undefined) return `copied one of ${whose(view, at, seat)} Tarots`
-    if (cards !== undefined) return `${ritual === TOME_OF_DIMENSIONS ? 'kept' : 'discarded'} ${plural(cards, 'card')} with ${name}`
+    if (cards !== undefined) return `${ritualOf(ritual) === TOME_OF_DIMENSIONS ? 'kept' : 'discarded'} ${plural(cards, 'card')} with ${name}`
     return `used ${name}`
   }
   if (did === 'gave') {
     if (tarots) return `drew ${plural(tarots, 'Tarot')} from ${name}`
     if (points) return `${points > 0 ? 'gained' : 'lost'} ${Math.abs(points)} from ${name}`
-    if (ritual === SIGIL_OF_ROYALSTART) return `discarded a hand without face cards for ${name}`
+    if (ritualOf(ritual) === SIGIL_OF_ROYALSTART) return `discarded a hand without face cards for ${name}`
     if (cards) return `drew ${plural(cards, 'card')} from ${name}`
     return `drew a Ritual from ${name}`
   }

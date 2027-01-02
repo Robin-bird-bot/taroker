@@ -98,7 +98,7 @@ function OnThisDevice({ id, state, order, closed }: Kept & { id: number; state: 
     left: null,
     arrange: arrangeHand,
     next: () => {
-      if (state.phase === 'gameOver') newGame(state.players.length - 1, state.settings)
+      if (state.phase === 'gameOver') newGame(state.players.length - 1, state.settings, undefined, state.settings.decks)
       else act({ type: 'nextRound' })
     },
     newGame: () => {

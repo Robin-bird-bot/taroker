@@ -1,0 +1,500 @@
+/* The deck editor. Sizes and colours are those of design/feel/decks.css. Above is what is in the deck, below what you own, and
+   between them the chosen card. On a phone held sideways above and below are side by side. */
+
+.setup .setup-box.decks {
+  --few: #ff9a8a;
+  --good: #8fdca0;
+  width: min(97vw, calc(138 * var(--u)));
+  height: 96%;
+  max-height: 96%;
+  gap: calc(1.2 * var(--u));
+}
+.decks em, .decks i { font-style: normal; }
+
+/* ---------- All decks ---------- */
+.deck-list {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(1.6 * var(--u));
+}
+.deck-names {
+  min-width: 0;
+  display: flex;
+  gap: calc(0.9 * var(--u));
+  padding: calc(0.3 * var(--u));
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.setup .deck-names > * {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: calc(1 * var(--f)) calc(1.4 * var(--f));
+  font: calc(2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  text-transform: none;
+}
+.setup .deck-names > [aria-pressed='true'] { background: var(--hot); color: #1d0c1c; }
+.deck-names em {
+  padding: 0.05em 0.45em;
+  background: #b8302a;
+  color: #fff;
+}
+.setup .deck-names > .deck-new { color: var(--good); }
+.setup .deck-names > input {
+  width: 13em;
+  border: 0;
+  background: #07070f;
+  box-shadow: inset 0 0 0 2px var(--hot);
+  color: #fff6e6;
+  /* A phone zooms in on smaller letters */
+  font-size: max(16px, calc(2 * var(--f)));
+}
+.deck-does {
+  flex: none;
+  display: flex;
+  gap: calc(0.7 * var(--u));
+}
+.setup .deck-does > button {
+  padding: calc(1 * var(--f)) calc(1.1 * var(--f));
+  font-size: calc(1.35 * var(--f));
+}
+.setup .deck-does > button:disabled { opacity: 0.45; }
+.setup .deck-does > .deck-sure { background: #b8302a; color: #fff; }
+
+/* ---------- The parts ---------- */
+.deck-tabs {
+  flex: none;
+  display: flex;
+  gap: calc(0.6 * var(--u));
+}
+.setup .deck-tabs > button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  padding: calc(1.05 * var(--f)) calc(0.8 * var(--f));
+}
+.setup .deck-tabs > [aria-selected='true'] { background: var(--c); color: #fff; }
+.deck-tabs em {
+  padding: 0.22em 0.5em;
+  background: #2f8a4a;
+  color: #fff;
+}
+.deck-tabs .bad em { background: #b8302a; }
+
+.deck-parts {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 0.92fr) auto minmax(0, 1.2fr) / minmax(0, 1fr);
+  gap: calc(1.1 * var(--u));
+}
+.deck-parts > section {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.9 * var(--u));
+  padding: calc(1 * var(--u)) calc(1.2 * var(--u));
+  background: #ffffff0a;
+}
+.deck-parts > .deck-above { background: color-mix(in srgb, var(--c) 20%, #0d0a18); }
+.deck-parts h3 {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(0.8 * var(--u)) calc(1.6 * var(--u));
+  margin: 0;
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.deck-sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(0.5 * var(--u)) calc(2 * var(--u));
+  font: calc(1.55 * var(--f)) / 1 DotGothic, monospace;
+  color: #cbbfdd;
+}
+.deck-sums b {
+  font: calc(2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.decks .good { color: var(--good); }
+.deck-sums .bad, .deck-part .bad { color: var(--few); }
+.deck-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.5 * var(--u));
+}
+.setup .deck-filters > button {
+  padding: calc(0.75 * var(--f)) calc(0.95 * var(--f));
+  font-size: calc(1.3 * var(--f));
+}
+.setup .deck-filters > [aria-pressed='true'] { background: var(--hot); color: #1d0c1c; }
+
+/* ---------- Cards ---------- */
+.deck-grid {
+  --tall: calc(11.2 * var(--u));
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(8.4 * var(--u)), 1fr));
+  align-content: start;
+  gap: calc(0.9 * var(--u));
+  padding: calc(0.5 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.deck-grid:is(.of-ritual, .of-spell, .of-item) { --tall: calc(8.8 * var(--u)); }
+.deck-grid.of-perk {
+  --tall: calc(6.8 * var(--u));
+  grid-template-columns: repeat(auto-fill, minmax(calc(21 * var(--u)), 1fr));
+  gap: calc(0.7 * var(--u));
+}
+.deck-card {
+  position: relative;
+  height: var(--tall);
+}
+.setup .deck-pick {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  box-shadow: none;
+  text-transform: none;
+}
+:is(.deck-pick, .deck-seen, .deck-small) > .px {
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.deck-below .out > .deck-pick { filter: brightness(0.62); }
+.deck-below .none > .deck-pick { filter: grayscale(1) brightness(0.4); }
+.deck-card.on {
+  outline: calc(0.45 * var(--u)) solid #ffcf4a;
+  outline-offset: calc(0.1 * var(--u));
+  background: #ffcf4a22;
+}
+.deck-card .thumb { --thumb: calc(0.94 * var(--tall)); }
+.deck-count {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: calc(0.35 * var(--u)) calc(0.5 * var(--u));
+  background: #07050fe0;
+  color: #fff6e6;
+  font: calc(1.5 * var(--f)) / 1 DotGothic, monospace;
+  pointer-events: none;
+}
+.setup .deck-quick {
+  position: absolute;
+  z-index: 2;
+  right: calc(-0.4 * var(--u));
+  top: calc(-0.4 * var(--u));
+  width: calc(3.2 * var(--u));
+  height: calc(3.2 * var(--u));
+  background: #3a8a4e;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #07050f;
+  color: #fff;
+  font-size: calc(2.2 * var(--f));
+}
+/* Larger for a finger than it looks */
+.deck-quick::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1.2 * var(--u)) calc(-1.2 * var(--u)) calc(-1.8 * var(--u)) calc(-1.8 * var(--u));
+}
+.setup :is(.deck-quick.less, .deck-change > .less) { background: #b8302a; }
+.deck-star {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+}
+.deck-star > .star { width: 100%; height: 100%; }
+.deck-none {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: calc(3 * var(--u));
+  text-align: center;
+  font: calc(1.7 * var(--f)) / 1.2 DotGothic, monospace;
+  color: #b9aecb;
+}
+
+/* A perk: a coin with the card it changes, and its name */
+.deck-coin {
+  --coin: calc(5.6 * var(--u));
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--coin);
+  height: var(--coin);
+}
+.deck-coin > .px { display: block; width: 100%; height: 100%; }
+.deck-coin > b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: calc(0.54 * var(--coin)) / 1 EditUndo, monospace;
+  color: #fff6e6;
+  -webkit-text-stroke: calc(0.125 * var(--coin)) #0a0610;
+  paint-order: stroke fill;
+}
+.setup .of-perk > .deck-pick {
+  justify-content: flex-start;
+  gap: calc(0.9 * var(--u));
+  padding: 0 calc(4.6 * var(--u)) 0 calc(0.5 * var(--u));
+  background: #ffffff0d;
+}
+.deck-called {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  font: calc(1.95 * var(--f)) / 1.02 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.deck-for {
+  display: inline-block;
+  margin-left: calc(1.1 * var(--u));
+  padding: calc(0.35 * var(--f)) calc(0.8 * var(--f)) calc(0.3 * var(--f));
+  vertical-align: middle;
+  font: calc(1.35 * var(--f)) / 1.1 EditUndo, monospace;
+  background: #3a3550;
+}
+.deck-for.cups { background: #1f56b8; }
+.deck-for.wands { background: #6a2fb0; }
+.deck-for.pentagrams { background: #a3242c; }
+.deck-for.swords { background: #4a4a66; }
+
+/* ---------- The card that is read ---------- */
+.deck-read {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(1.8 * var(--u));
+  min-height: calc(8.4 * var(--u));
+  padding: 0 calc(1.2 * var(--u));
+  background: #07050f;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #ffcf4a55;
+}
+.deck-seen {
+  --seen: calc(7.4 * var(--u));
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--seen);
+  height: var(--seen);
+}
+.deck-seen > .thumb { --thumb: var(--seen); }
+.deck-seen > .deck-coin { --coin: var(--seen); }
+.deck-words {
+  flex: 1;
+  min-width: 0;
+  padding: calc(0.8 * var(--u)) 0;
+}
+.deck-words > b {
+  font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.deck-words > p, .deck-hint {
+  margin: calc(0.5 * var(--u)) 0 0;
+  font: calc(1.6 * var(--f)) / 1.2 DotGothic, monospace;
+  color: #cbbfdd;
+}
+.deck-words em { color: #ffb06a; }
+.deck-hint { flex: 1; margin: 0; text-align: center; }
+.deck-change {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+}
+.setup .deck-change > button {
+  width: calc(5.2 * var(--u));
+  height: calc(5.2 * var(--u));
+  background: #3a8a4e;
+  color: #fff;
+  font-size: calc(3 * var(--f));
+}
+.setup .deck-change > :is(:disabled, [aria-disabled='true']) { background: #3a3244; opacity: 0.6; }
+.deck-change > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  min-width: calc(4.6 * var(--u));
+}
+.deck-change b {
+  font: calc(2.8 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.deck-change small {
+  font: calc(1.4 * var(--f)) / 1 DotGothic, monospace;
+  color: #b9aecb;
+}
+.setup .deck-golden {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  padding: calc(1 * var(--f)) calc(1.1 * var(--f));
+  font-size: calc(1.35 * var(--f));
+  color: #cbbfdd;
+}
+.deck-golden .star { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
+.setup .deck-golden[aria-pressed='true'] { background: #ffd24a; color: #2a1604; }
+
+/* ---------- The overview ---------- */
+.deck-all {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.4 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.deck-all > section {
+  flex: none;
+  padding: calc(1 * var(--u)) calc(1.2 * var(--u));
+  background: #ffffff0a;
+}
+.setup .deck-part {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.4 * var(--u));
+  padding: 0 0 var(--u);
+  background: none;
+  box-shadow: none;
+  text-transform: none;
+}
+.deck-part > b {
+  font: calc(2.3 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: #fff6e6;
+}
+.deck-part > span {
+  font: calc(2 * var(--f)) / 1 Alagard, DotGothic, serif;
+  color: var(--c);
+}
+.deck-part > em {
+  font: calc(1.5 * var(--f)) / 1 DotGothic, monospace;
+  color: var(--good);
+}
+.deck-part > .bad { color: var(--few); }
+.deck-part > i {
+  margin-left: auto;
+  padding: calc(0.7 * var(--f)) calc(1.1 * var(--f));
+  background: #ffffff1c;
+  font: calc(1.35 * var(--f)) / 1 EditUndo, monospace;
+  text-transform: uppercase;
+}
+.deck-few {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.6 * var(--u));
+}
+.deck-few.of-perk {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(16 * var(--u)), 1fr));
+  gap: calc(0.5 * var(--u));
+}
+.deck-small {
+  --small: calc(7.6 * var(--u));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--small);
+}
+.of-card > .deck-small { --small: calc(6.2 * var(--u)); }
+:is(.of-ritual, .of-spell, .of-item) > .deck-small { --small: calc(4.8 * var(--u)); width: var(--small); }
+.deck-small > .thumb { --thumb: var(--small); }
+.of-perk > .deck-small {
+  --small: calc(4.6 * var(--u));
+  justify-content: flex-start;
+  gap: calc(0.6 * var(--u));
+  padding-right: calc(0.6 * var(--u));
+  background: #ffffff0d;
+}
+.deck-small > .deck-coin { --coin: calc(0.91 * var(--small)); }
+.deck-small > .deck-called { font-size: calc(1.6 * var(--f)); }
+.deck-small > em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0.15em 0.3em;
+  background: #07050fe0;
+  color: #fff6e6;
+  font: calc(1.4 * var(--f)) / 1 DotGothic, monospace;
+}
+@media (hover: hover) {
+  .deck-small:hover { filter: brightness(1.25); }
+  .setup .deck-part:hover { filter: none; }
+  .deck-part:hover > i { background: var(--c); }
+}
+
+/* ---------- A phone held sideways ---------- */
+.setup.sideways .setup-box.decks { gap: calc(0.7 * var(--u)); padding: calc(1.2 * var(--u)) calc(1.6 * var(--u)); }
+.sideways .deck-parts {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: calc(0.8 * var(--u));
+}
+.sideways .deck-parts > .deck-read { grid-row: 2; grid-column: 1 / -1; }
+.sideways .deck-read { min-height: calc(6 * var(--u)); }
+.sideways .deck-seen { --seen: calc(5.2 * var(--u)); }
+.sideways .deck-words { padding: calc(0.4 * var(--u)) 0; }
+.sideways .deck-words > p { font-size: calc(1.4 * var(--f)); margin-top: calc(0.2 * var(--u)); }
+.setup.sideways .deck-change > button { width: calc(4.4 * var(--u)); height: calc(4.4 * var(--u)); }
+.sideways .deck-parts h3 { font-size: calc(1.7 * var(--f)); gap: calc(0.5 * var(--u)) calc(0.7 * var(--u)); }
+.sideways .deck-below h3 > span { display: none; }
+.sideways .deck-sums { gap: calc(0.3 * var(--u)) var(--u); font-size: calc(1.3 * var(--f)); }
+.sideways .deck-sums b { font-size: calc(1.6 * var(--f)); }
+.setup.sideways .deck-filters { gap: calc(0.35 * var(--u)); }
+.setup.sideways .deck-filters > button { padding: calc(0.5 * var(--f)) calc(0.42 * var(--f)); font-size: calc(1.02 * var(--f)); }
+.sideways .deck-parts > section { padding: calc(0.6 * var(--u)); gap: calc(0.6 * var(--u)); }
+.sideways .deck-grid { --tall: calc(10 * var(--u)); grid-template-columns: repeat(auto-fill, minmax(calc(7 * var(--u)), 1fr)); }
+.sideways .deck-grid:is(.of-ritual, .of-spell, .of-item) { --tall: calc(7 * var(--u)); }
+.sideways .deck-grid.of-perk { --tall: calc(5.8 * var(--u)); grid-template-columns: repeat(auto-fill, minmax(calc(17 * var(--u)), 1fr)); }
+.sideways .deck-grid .deck-coin { --coin: calc(4.8 * var(--u)); }
+.sideways .deck-grid .deck-called { font-size: calc(1.55 * var(--f)); }
+.setup.sideways .of-perk > .deck-pick { padding-right: calc(3.6 * var(--u)); }
+.setup.sideways .deck-names > * { padding: calc(0.6 * var(--f)) var(--f); font-size: calc(1.6 * var(--f)); }
+.setup.sideways .deck-names > input { font-size: max(16px, calc(1.6 * var(--f))); }
+.setup.sideways .deck-does > button { padding: calc(0.7 * var(--f)) calc(0.8 * var(--f)); font-size: calc(1.15 * var(--f)); }
+.setup.sideways .deck-tabs > button { padding: calc(0.6 * var(--f)) calc(0.5 * var(--f)); font-size: calc(1.25 * var(--f)); }
+
+/* ---------- A phone held upright ---------- */
+.setup.upright .setup-box.decks { padding: calc(1.4 * var(--u)) calc(1.2 * var(--u)); }
+.upright .deck-list { flex-direction: column; align-items: stretch; gap: calc(0.7 * var(--u)); }
+.setup.upright .deck-does > button { flex: 1; padding: calc(0.9 * var(--f)) 0; font-size: calc(1.25 * var(--f)); }
+.upright .deck-tabs { flex-wrap: wrap; }
+.setup.upright .deck-tabs > button { flex: 1 1 30%; padding: calc(0.9 * var(--f)) calc(0.6 * var(--f)); font-size: calc(1.25 * var(--f)); }
+.setup.upright .deck-tabs:has(> :nth-child(4):last-child) > button { flex-basis: 42%; }
+.upright .deck-parts { gap: calc(0.9 * var(--u)); }
+.upright .deck-parts > section { padding: calc(0.8 * var(--u)); }
+.upright .deck-grid { --tall: calc(10 * var(--u)); grid-template-columns: repeat(auto-fill, minmax(calc(7.4 * var(--u)), 1fr)); }
+.upright .deck-grid.of-perk, .upright .deck-few.of-perk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.setup.upright .deck-filters > button { padding: calc(0.75 * var(--f)) calc(0.65 * var(--f)); font-size: calc(1.15 * var(--f)); }
+.upright .deck-parts h3 { gap: calc(0.8 * var(--u)); }
+.upright .deck-sums { gap: calc(0.4 * var(--u)) calc(1.2 * var(--u)); font-size: calc(1.35 * var(--f)); }
+.upright .deck-read { gap: var(--u); padding: calc(0.5 * var(--u)) calc(0.8 * var(--u)); }
+.upright .deck-golden > span { display: none; }
+.setup.upright .deck-golden { height: calc(5 * var(--u)); }
+.upright .deck-seen { --seen: calc(6.4 * var(--u)); width: calc(5 * var(--u)); }
+.upright .deck-words > b { font-size: calc(1.9 * var(--f)); }
+.upright .deck-words > p, .upright .deck-hint { font-size: calc(1.35 * var(--f)); }
+.setup.upright .deck-change > button { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
+.upright .deck-change > span { min-width: calc(3.4 * var(--u)); }

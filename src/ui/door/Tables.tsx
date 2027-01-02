@@ -6,6 +6,7 @@ import { kick } from '../feel/moves'
 import { level } from '../feel/run'
 import { sound } from '../feel/sound'
 import { knock, useTables } from '../lobby'
+import { modeOf } from '../mode'
 import { makeRoom, NO_SERVER, REFUSALS } from '../online'
 import { go, goBack } from '../router'
 import { COLORS } from '../table/people'
@@ -66,7 +67,7 @@ export function Tables({ game, door }: { game: Game; door?: string }) {
     if (isBusy.current) return
     isBusy.current = true
     sound.pick(6)
-    const id = await makeRoom(game)
+    const id = await makeRoom(game, modeOf(game))
     isBusy.current = false
     if (!isHere.current) return
     if (id) go({ screen: 'room', id }, { replace: true })
@@ -126,12 +127,15 @@ export function Tables({ game, door }: { game: Game; door?: string }) {
   )
 }
 
-function Row({ table: { game, host, people, size, isLocked, isPlayed }, onClick }: { table: OpenTable; onClick: () => void }) {
+function Row({ table: { game, mode, host, people, size, isLocked, isPlayed }, onClick }: { table: OpenTable; onClick: () => void }) {
   return (
     <button className={`open-table ${isPlayed ? 'played' : ''}`} style={{ '--c': COLORS[host.color] } as CSSProperties} onClick={onClick}>
       <Portrait person={host} />
       <b>{ownerOf(host.name)} Table</b>
-      <i>{GAME_INFO[game].name}</i>
+      <i>
+        {GAME_INFO[game].name}
+        {mode === 'decks' && ', Decks'}
+      </i>
       <span className="open-marks">
         {isLocked && <PixelPicture name="lock" label="Password" />}
         {isPlayed && (

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Reply } from '../../profile/account'
+import type { Game } from '../../data'
+import { readyDeck } from '../../profile/brings'
 import type { Worth } from '../../profile/move'
 import type { Played } from '../../profile/played'
 import { asked, type Answer, type Ask, type Profile } from '../../profile/profile'
@@ -77,6 +79,8 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 export const useProfile = () => useSyncExternalStore(subscribe, profile, profile)
+/** Whether the deck they have chosen can be played with. */
+export const hasReadyDeck = (game: Game) => readyDeck(profile(), game) !== null
 /** Where a table sends what is earned there. */
 export const account = () => (hasServer ? { profile: kept.id, zone: new Date().getTimezoneOffset() } : null)
 /** A pack that was bought just as the connection broke. It can still be opened. */
@@ -175,6 +179,20 @@ export function tellServer(ask: Ask): Answer {
   const [, answer] = put(ask)
   void send()
   return answer
+}
+let soon: ReturnType<typeof setTimeout> | undefined
+/** The same for what changes many times in a row, such as a deck: it is kept at once, and sent when it has been quiet for a while. */
+export function tellSoon(ask: Ask): Answer {
+  const [, answer] = put(ask)
+  clearTimeout(soon)
+  soon = setTimeout(sendNow, 2500)
+  return answer
+}
+/** Sends what would have waited a little. Done once the server has it, or could not be reached. */
+export function sendNow(): Promise<void> {
+  clearTimeout(soon)
+  soon = undefined
+  return kept.queue.length + kept.sent.length > 0 ? send() : Promise.resolve()
 }
 /** Something only the server can decide. Null: there is no connection, and it will not happen later either. */
 export function askServer(ask: Ask): Promise<Answer | null> {

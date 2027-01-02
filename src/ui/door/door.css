@@ -684,3 +684,23 @@
 .upright .one-bot-face { align-self: center; }
 .upright .one-bot .setup-page > div { flex: none; }
 .setup.upright .one-bot-every { align-self: stretch; }
+
+/* ---------- Everyone brings a deck ---------- */
+.setup .bot-plate.bad { background: #6a1f1c; }
+.setup .bot-plate.bad:disabled { color: #ff9a8a; background: none; }
+.room-deck {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.8 * var(--u)) calc(1.4 * var(--u));
+  margin: 0;
+  color: #ff9a8a;
+  font: calc(1.9 * var(--f)) / 1.1 DotGothic, monospace;
+}
+.setup .room-deck > button { padding: calc(1 * var(--f)) calc(1.3 * var(--f)); font-size: calc(1.4 * var(--f)); }
+.upright .room-deck { flex-wrap: nowrap; gap: calc(0.8 * var(--u)); font-size: calc(1.5 * var(--f)); white-space: nowrap; }
+.setup.upright .room-deck > button { padding: calc(0.8 * var(--f)) calc(0.7 * var(--f)); font-size: calc(1.15 * var(--f)); }
+.setup .room-start[aria-disabled='true'] { background: #2b3040; }
+.room-start[aria-disabled='true'] b { color: #a29cb0; text-shadow: none; }

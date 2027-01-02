@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { Card } from '../../cards/Card'
 import { aimOff, aimTo } from '../../feel/arrow'
+import { asset } from '../../assets'
 import { level } from '../../feel/run'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
@@ -260,7 +261,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
               <li className="gains">
                 {player.gains.map(({ key, name, ritual, points }) => (
                   <span key={key} data-gain={`${player.seat}-${key}`} role="img" aria-label={`${name}: ${signed(points)}`}>
-                    {ritual ? <img src={ritualArt(ritual.id)} alt="" /> : `${name} `}
+                    {ritual ? <img src={asset(`art/${ritual.art}`)} alt="" /> : `${name} `}
                     {signed(points)}
                   </span>
                 ))}

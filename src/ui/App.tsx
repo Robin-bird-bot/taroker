@@ -11,8 +11,9 @@ import { Tables } from './door/Tables'
 import { You } from './door/You'
 import { enter, leaveRoom } from './online'
 import { Bounties } from './profile/Bounties'
+import { Decks } from './profile/Decks'
 import { Stats } from './profile/Stats'
-import { useRoute } from './router'
+import { goBack, useRoute } from './router'
 import { TarokerGame } from './taroker/TarokerGame'
 import { WarotGame } from './warot/WarotGame'
 
@@ -61,7 +62,7 @@ function Screen() {
     case 'leaders':
       return <Soon game={route.game} name="Leaderboard" picture="crown" note="Opens with Ranked" />
     case 'decks':
-      return <Soon game={route.game} name="Decks" picture="gallery" note="Opens soon" />
+      return <Decks game={route.game} onBack={() => goBack({ screen: 'game', game: route.game })} />
     case 'stats':
       return <Stats game={route.game} />
     case 'room':

@@ -176,7 +176,8 @@ See `docs/phases/phase-9.md`.
 - [x] Stats, with Warot's lanes
 - [x] Main menu with five buttons, modes
 - [x] Tickets and the bounty board
-- [ ] Decks in both games, and bots with decks
+- [x] Decks in Taroker: the editor, playing with them alone and at tables, golden Tarots, bots with decks
+- [ ] Decks in Warot, and bots with decks
 - [ ] The shop with its three shopkeepers, 26 packs, golden Tarots
 - [ ] 15 special name colors, 12 of them to earn
 - [ ] A table of how much is earned, with suggestions for prices

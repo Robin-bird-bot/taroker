@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Card } from '../../cards/Card'
+import { OwnedBy } from '../../cards/worn'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
@@ -12,7 +13,7 @@ import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
 import { Pile } from '../../table/Pile'
 import { PixelPicture } from '../../table/PixelPicture'
-import { COLORS } from '../../table/people'
+import { COLORS, mySeat } from '../../table/people'
 import { Portrait, Sitter } from '../../table/Portrait'
 import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
 import { screenStyle, type Screen } from '../../table/screen'
@@ -40,6 +41,8 @@ import { Window } from './Window'
 import './warot-table.css'
 
 const SIDES: Side[] = ['them', 'you']
+/** Who sits on that side of the table. */
+const seatOf = (side: Side) => (side === 'you' ? mySeat() : 1 - mySeat())
 /** Attacking has a purple arrow, putting a card down a smaller teal one. */
 const ATTACK = '#b98aff'
 const PLACE = '#7fd6c2'
@@ -277,21 +280,22 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
         />
       ))}
       {SIDES.map((side) => (
-        <Shelf
-          key={side}
-          side={side}
-          player={players[side]}
-          places={places}
-          uses={side === 'you' ? data.uses : []}
-          onUse={actions.useTarot}
-          onTap={(place, isTouch) => {
-            // A finger reads about it first. The second tap opens them all, as a click does.
-            if (isTouch && !reading.isPinned(side, place)) return reading.pin({ tarot: { side, place } })
-            reading.pin(null)
-            setFan(LOW)
-            actions.openTarots(side)
-          }}
-        />
+        <OwnedBy key={side} of={seatOf(side)}>
+          <Shelf
+            side={side}
+            player={players[side]}
+            places={places}
+            uses={side === 'you' ? data.uses : []}
+            onUse={actions.useTarot}
+            onTap={(place, isTouch) => {
+              // A finger reads about it first. The second tap opens them all, as a click does.
+              if (isTouch && !reading.isPinned(side, place)) return reading.pin({ tarot: { side, place } })
+              reading.pin(null)
+              setFan(LOW)
+              actions.openTarots(side)
+            }}
+          />
+        </OwnedBy>
       ))}
       {SIDES.map((side) => {
         const { slots, spells } = players[side]
@@ -402,14 +406,16 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
       {screen.shape === 'computer' && !isWatching && <FanSize shape={screen.shape} style={at({ left: 115, top: screen.height - 2.4, width: 26.4, height: 1.8 })} />}
       {data.timer && <TurnTimer {...data.timer} left={clock.left} runs={clock.runs && !data.isBusy} at=".battlefield" isInside last={LAST} onOut={actions.timeUp} />}
       {reading.told && !covered && (
-        <Window
-          told={reading.told}
-          screen={screen}
-          onUse={(tarot) => {
-            reading.pin(null)
-            actions.useTarot(tarot)
-          }}
-        />
+        <OwnedBy of={seatOf(reading.told.tarot?.side ?? 'you')}>
+          <Window
+            told={reading.told}
+            screen={screen}
+            onUse={(tarot) => {
+              reading.pin(null)
+              actions.useTarot(tarot)
+            }}
+          />
+        </OwnedBy>
       )}
       {data.arming && !isWatching && <Arming arming={data.arming} places={places} screen={screen} colors={[them.color, you.color]} onArm={actions.arm} />}
       {data.turned && <Turned key={`${data.turned.color} ${data.turned.id}`} turned={data.turned} />}

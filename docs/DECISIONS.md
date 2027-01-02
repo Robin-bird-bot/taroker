@@ -774,6 +774,12 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | What stands out | A habit is a card that goes to one lane more than half of the time |
 | Leaving a game | Leads to the main menu, not back to the choice of modes |
 | A game alone that still goes on | Singleplayer asks "Continue" or "New Game" first, and only New Game leads to the modes |
+| Several copies of one Ritual | Each one works, so they add up. One that could do nothing more cannot be played while another lies there: a second Relic that allows the same thing, or a second Tome whose effect is already on |
+| A golden Tarot | Is golden for one game: the Sun of Taroker and the Sun of Warot are won one by one. At a table everybody sees it on your cards, also on a hand of somebody else |
+| The settings of a game in Decks | The window "Tarots" becomes "Your Deck" and opens the editor. What is about the contents of decks is not shown, since everybody brings their own |
+| Somebody at a table whose deck is not ready | Start waits for them. They can open the editor or take the first deck, which lasts until their own is ready |
+| Somebody who has never had a profile | Plays with the first deck |
+| Names of decks | Up to 24 letters, and up to 60 decks for each game |
 | Tickets on the last screen | On a phone held sideways in the corner at the bottom right, because there is no room under the words. In a tournament on the board once you are out, and on the victory screen |
 
 ## Open

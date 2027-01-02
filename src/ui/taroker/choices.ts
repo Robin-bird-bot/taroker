@@ -76,7 +76,8 @@ export const face = (card: TableCard): NamedCard => {
   const item = asItem(card)
   return { id: keyOf(card), item, name: cardName(item) }
 }
-export const tarotFace = (id: HeldTarot): Pick<NamedCard, 'item' | 'name'> => ({ item: { kind: 'tarot', id: tarotOf(id), tarot: tarotCard(id) }, name: tarotName(id) })
+/** `owner`: the seat of whoever played it, or has it. */
+export const tarotFace = (id: HeldTarot, owner?: number): Pick<NamedCard, 'item' | 'name'> => ({ item: { kind: 'tarot', id: tarotOf(id), tarot: tarotCard(id), ...(owner !== undefined && { owner }) }, name: tarotName(id) })
 /** One card stands for a whole rank or suit. */
 const standIn = (id: string, card: PlayingCard, name: string): NamedCard => ({ id, item: asItem(card), name })
 
@@ -209,7 +210,7 @@ function ritualChoice(view: TarokerScene, pending: Extract<Asking, { ritual: num
     case 'suits':
       return { ...cards, next: nextWantOf(id), pick: most === 1 ? 'take' : 'into', from: 'nowhere', cards: suitCards(options) }
     case 'tarots':
-      return { ...cards, pick: 'take', from: 'seat', seat: pending.from, cards: (options as HeldTarot[]).map((tarot) => ({ id: tarot, ...tarotFace(tarot) })) }
+      return { ...cards, pick: 'take', from: 'seat', seat: pending.from, cards: (options as HeldTarot[]).map((tarot) => ({ id: tarot, ...tarotFace(tarot, pending.from) })) }
     case 'rituals':
       return { ...asked, of: 'rituals', rituals: options.map((option) => ritualCard(Number(option))) }
     case 'constellations':

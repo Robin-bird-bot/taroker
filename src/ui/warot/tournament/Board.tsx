@@ -4,6 +4,7 @@ import type { OwnedTarot } from '../../../games/warot/state'
 import type { TournamentView } from '../../../games/warot/tournament'
 import { isReaper, nameOf } from '../../../engine/people'
 import { Card } from '../../cards/Card'
+import { OwnedBy } from '../../cards/worn'
 import { sound } from '../../feel/sound'
 import { level } from '../../feel/run'
 import { COLORS, THE_REAPER, useEveryone, type Guest } from '../../table/people'
@@ -212,7 +213,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
                 <b data-number="cards">{cards}</b>
                 <small>Cards</small>
               </span>
-              {isOut ? <b className="board-out">Out</b> : <Tarots text={JSON.stringify(tarots)} name={name(seat)} hasPerks={!isLow} onOpen={() => onTarots(seat)} />}
+              {isOut ? <b className="board-out">Out</b> : <OwnedBy of={seat === you ? null : (people[seat].worn ?? {})}><Tarots text={JSON.stringify(tarots)} name={name(seat)} hasPerks={!isLow} onOpen={() => onTarots(seat)} /></OwnedBy>}
             </li>
           )
         })}

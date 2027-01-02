@@ -8,6 +8,7 @@ import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
 import { account, getNews } from './profile/store'
 import type { Answer } from '../profile/profile'
+import type { Mode } from './mode'
 import { myPeople, sitDown } from './table/people'
 import { hear } from './table/reacting'
 import { hearMoves, isTesting } from './table/testing'
@@ -70,7 +71,7 @@ function tell() {
   }
   // Everyone at the table, as they were in this game.
   const { you = 0, seats = null } = (table?.sight.view ?? {}) as unknown as { you?: number; seats?: [number, number] | null }
-  sitDown(table && table.news.seats.map(({ person, away, kind, brain }) => ({ ...person, away, isComputer: kind === 'computer', ...(brain && { brain: wordsFor(table!.news.game, brain) }) })), you, seats)
+  sitDown(table && table.news.seats.map(({ person, away, kind, brain, worn }) => ({ ...person, away, ...(worn && { worn }), isComputer: kind === 'computer', ...(brain && { brain: wordsFor(table!.news.game, brain) }) })), you, seats)
   listeners.forEach((listener) => listener())
 }
 
@@ -309,9 +310,9 @@ export const REFUSALS: Record<Exclude<Refusal, 'move'>, string> = {
 }
 
 /** Makes a table. Null if that did not work. */
-export async function makeRoom(game: Game): Promise<string | null> {
+export async function makeRoom(game: Game, mode: Mode): Promise<string | null> {
   try {
-    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : chosenForWarot(), bots: chosenBots(game, MOST_BOTS) }), signal: AbortSignal.timeout(10_000) })
+    const answer = await fetch(server('rooms'), { method: 'POST', body: JSON.stringify({ game, settings: game === 'taroker' ? chosen().settings : chosenForWarot(), bots: chosenBots(game, MOST_BOTS), mode }), signal: AbortSignal.timeout(10_000) })
     const { id } = (await answer.json()) as { id: string }
     if (answer.ok && isRoomId(id)) return id
   } catch {

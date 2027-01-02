@@ -23,7 +23,7 @@ export function Card({ item, game, showText, decorative = false }: Props) {
     const label = decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `${name}. ${item.tarot.short}` }
     return (
       <div className="card card-tall" {...label}>
-        <Face tarot={item.tarot} game={game} showText={showText ?? settings.showCardText} />
+        <Face tarot={item.tarot} game={game} showText={showText ?? settings.showCardText} owner={item.owner} />
       </div>
     )
   }

@@ -15,6 +15,8 @@ export interface TarotFaceProps {
   tarot: Tarot
   game: Game
   showText: boolean
+  /** The seat of whoever it belongs to, if that is not clear from where it is. */
+  owner?: number
 }
 export interface TarotStyle {
   id: string
