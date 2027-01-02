@@ -20,7 +20,7 @@ afterAll(() => Promise.all([chrome?.stop(), site?.stop()]))
 
 const idOf = (tab: Tab) => tab.run<string>(`JSON.parse(localStorage.getItem('taroker.profile')).id`)
 const ticketsIn = (tab: Tab) => tab.run<number>(`Number(document.querySelector('.shop-top .tickets').textContent.replace(/\\D/g, ''))`)
-const cardsOf = ({ profile }: Account) => Object.values(profile.cards).reduce((sum, count) => sum + count, 0)
+const cardsOf = ({ profile }: Account) => Object.values(profile.cards).reduce<number>((sum, count) => sum + (count ?? 0), 0)
 /** Gives somebody tickets, on the server, and loads the page again. */
 async function rich(tab: Tab, tickets: number) {
   const id = await idOf(tab)

@@ -786,6 +786,10 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | Warot with decks: packs | Hold anything there is, also what is in nobody's deck |
 | Warot with decks: what the settings say | Which Tarots, perks, spells and War items there are, the number of cards and the Jokers come from the decks. Everything else counts as usual, also packs and spoils that are switched off |
 | Warot with decks: tournaments | Work the same way. What you took is gone from your deck until the tournament is over. The Reaper has no deck |
+| The shop opens on | Daily the first time, as in the prototype, and after that on the page you were on, until the app is closed |
+| No connection in the shop | "There is no connection right now. Nothing was paid." These words are mine, not one of the shopkeepers' lines |
+| Something too expensive | The button is dead, so the lines under `tooExpensive` are only heard if the tickets were spent on another device just before |
+| A golden card in a pack | Says "Golden" where the others say how many of them you have |
 | Names of decks | Up to 24 letters, and up to 60 decks for each game |
 | Tickets on the last screen | On a phone held sideways in the corner at the bottom right, because there is no room under the words. In a tournament on the board once you are out, and on the victory screen |
 

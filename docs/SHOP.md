@@ -71,3 +71,18 @@ Code: `shop-pack-opening.js`. Pictures: `design/phase-9/pack-opening.jpg` (Tarot
 - Every kind has its own sky, symbols and sound: `OPKIND`. In a random Burden Pack the light goes through all five colors until it tears, then it shows which one it is
 - **A second click skips everything.** With Effects off, or less motion: no show at all
 - The show decides nothing. What is inside was saved before it begins
+
+## How it is built
+Everything is in `src/ui/shop/`. What can be bought and what is in a pack is decided in `src/profile/`, on the server.
+- `Shop.tsx`: the screen. `places.ts`: where everything in the tent is. `shop.css`, `opening.css`
+- `tent.ts`: the tent, the night, the counter and its candles, painted nine times a second. `town.ts` and `siege.ts`: the burning town and who fights there
+- `keepers.ts`: whoever sells, with a clock of their own. `lines.ts`: which line comes next. `Says.tsx`: the speech bubble
+- `packLooks.ts`, `PackPicture.tsx`: names, colors and wrappers. The day's Burden is worked out here
+- `Opening.tsx`: a pack is opened. `openingSky.ts`: the light and the signs around it, with one entry for each kind. `faces.tsx`: cards from the front and from behind
+- Sounds: `src/ui/feel/shopSounds.ts`
+
+**A new pack:** an entry in `packs` and a place in `shelf`, both in `shop.json`, its wrapper in `public/art/shop/packs/`, and what it may hold in `src/profile/packs.ts`. If its wrapper has a new name, give it a show in `openingSky.ts`.
+
+**Without a connection** nothing is sold, and the shopkeeper says so. If the connection breaks after the pack was paid, it waits under Packs and is opened there the next time.
+
+**Tests:** `src/browser/shop.test.ts` buys and opens packs in a real browser, with the rules of the real server: every kind of reload, lost requests, lost answers, Effects off. A phone that is four times slower than this computer shows 60 pictures a second in the shop and while a pack opens (1 January 2027).

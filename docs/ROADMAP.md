@@ -178,7 +178,7 @@ See `docs/phases/phase-9.md`.
 - [x] Tickets and the bounty board
 - [x] Decks in Taroker: the editor, playing with them alone and at tables, golden Tarots, bots with decks
 - [x] Decks in Warot, for two and in tournaments, and bots with decks
-- [ ] The shop with its three shopkeepers, 26 packs, golden Tarots
+- [x] The shop with its three shopkeepers, 26 packs, golden Tarots
 - [ ] 15 special name colors, 12 of them to earn
 - [ ] A table of how much is earned, with suggestions for prices
 

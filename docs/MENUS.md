@@ -77,7 +77,7 @@ Wyatt, 31 December 2026. **A small ? beside every setting that needs a word abou
 - This is the one place for explanations. The rule against instruction text on the tables stays
 
 ## Shop
-A tent with a shopkeeper and three pages. All of it in `SHOP.md`. Until it opens, the closed stall of before stays.
+A tent with a shopkeeper and three pages. All of it in `SHOP.md`. Open since 1 January 2027; before that there was only a closed stall.
 
 ## You
 Name, portrait, the six player colours and "Player Color" or "Card Colors" as before. The part beside them has three pages: **Character, Schemes, Colors.** The same in Taroker's Players page for computer players. Pictures: `design/phase-10f/schemes-*`, `colors-*`.
