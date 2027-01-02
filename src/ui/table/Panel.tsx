@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import type { Dye } from '../feel/dyes/dyes'
+import { Dyed } from '../feel/dyes/Dyed'
 import { screenStyle, type Screen } from './screen'
 import { Veil } from './Veil'
 
@@ -30,7 +32,7 @@ export function Panel({ label, screen, onClose, className = '', fromEnd = false,
 
 export interface LogLine {
   /** Who did it, in their own colour. */
-  who?: { name: string; color: string }
+  who?: { name: string; color: string; dye?: Dye }
   text: string
   /** Starts a new part: "Round 2". */
   isHeading?: boolean
@@ -43,7 +45,7 @@ export function LogPanel({ lines, ...rest }: { lines: LogLine[]; screen: Screen;
       <ol className="log">
         {lines.map(({ who, text, isHeading }, i) => (
           <li key={i} className={isHeading ? 'log-heading' : ''}>
-            {who && <b style={{ '--c': who.color } as CSSProperties}>{who.name}</b>} {text}
+            {who && <b style={{ '--c': who.color } as CSSProperties}><Dyed by={who.dye}>{who.name}</Dyed></b>} {text}
           </li>
         ))}
       </ol>

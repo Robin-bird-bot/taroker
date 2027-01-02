@@ -3,6 +3,7 @@ import type { Game } from '../../data'
 import type { Chosen } from '../../engine/brains'
 import { nameOf } from '../../engine/people'
 import type { RoomSeat } from '../../online/messages'
+import { Dyed } from '../feel/dyes/Dyed'
 import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { wordsFor } from '../table/bots'
@@ -68,7 +69,7 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kin
         {isHost && <PixelPicture name="crown" label="Host" />}
         {kind === 'computer' && <PixelPicture name="chip" label="Computer player" />}
         {away && <PixelPicture name="plug" label="No connection" />}
-        <span>{name}</span>
+        <span><Dyed of={person}>{name}</Dyed></span>
       </b>
       {onRemove && (
         <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>

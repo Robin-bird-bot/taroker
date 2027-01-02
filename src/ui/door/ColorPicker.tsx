@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { nameOfDye, shadeIn, shadesOf, type Dye } from '../feel/dyes/dyes'
+import { Swatch } from '../feel/dyes/Dyed'
 import { sound } from '../feel/sound'
 import { Choices } from '../setup/controls'
 import { colorName, fromHsv, hsvToRgb, SHADES, toHsv, type Hsv } from '../table/looks'
 
 /*
  * One of the five colours of a character: as squares in rows, each with a name, or mixed on a wheel. On top of both is the
- * colour there is now, and its code, which can be typed as well. As in design/feel/color-picker.js.
+ * colour there is now, and its code, which can be typed as well. As in design/feel/color-picker.js. Below the squares are the
+ * shades of the special colours somebody owns. Those move.
  */
 
 const PAGES = [['palette', 'Palette'], ['wheel', 'Color Wheel']] as const
@@ -15,12 +18,16 @@ let lastPage: Page = 'palette'
 
 interface Props {
   color: string
+  /** The special colour it is a shade of. */
+  dye?: Dye
+  /** Those whose shades can be chosen. */
+  owned?: readonly Dye[]
   /** While a finger is on the wheel. Only the portrait follows, and nothing is kept yet. */
   onTry: (color: string) => void
-  /** `place`: where it is in the palette, if it was taken from there. */
+  /** `place`: where it is in the palette, if it was taken from there. A shade of a special colour has its name behind it: `#ff9024~fiery`. */
   onTake: (color: string, place?: number) => void
 }
-export function ColorPicker({ color, onTry, onTake }: Props) {
+export function ColorPicker({ color, dye, owned = [], onTry, onTake }: Props) {
   const [page, setPage] = useState(lastPage)
   const squares = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -30,8 +37,8 @@ export function ColorPicker({ color, onTry, onTake }: Props) {
   return (
     <>
       <div className="color-now">
-        <i style={{ '--k': color } as CSSProperties} />
-        <ColorName color={color} />
+        <i style={{ '--k': color } as CSSProperties}>{dye && <Swatch dye={dye} shade={color} />}</i>
+        <ColorName color={color} dye={dye} />
         <Code key={color} color={color} onTake={onTake} />
       </div>
       <Choices label="How to choose" choices={PAGES} chosen={page} onPick={setPage} />
@@ -46,12 +53,31 @@ export function ColorPicker({ color, onTry, onTake }: Props) {
                     style={{ '--k': shade.color } as CSSProperties}
                     aria-label={shade.name}
                     title={shade.name}
-                    aria-pressed={shade.color === color}
+                    aria-pressed={!dye && shade.color === color}
                     onClick={() => {
                       sound.pick(4)
                       onTake(shade.color, shade.place)
                     }}
                   />
+                ))}
+              </div>
+            ))}
+            {owned.map((each) => (
+              <div key={each} className="color-row moving" role="group" aria-label={nameOfDye(each)}>
+                <h4>{nameOfDye(each)}</h4>
+                {shadesOf(each).map((shade) => (
+                  <button
+                    key={shade.name}
+                    aria-label={shade.name}
+                    title={shade.name}
+                    aria-pressed={each === dye && shade.color === color}
+                    onClick={() => {
+                      sound.pick(4)
+                      onTake(shadeIn(shade.color, each))
+                    }}
+                  >
+                    <Swatch dye={each} shade={shade.color} />
+                  </button>
                 ))}
               </div>
             ))}
@@ -64,8 +90,9 @@ export function ColorPicker({ color, onTry, onTake }: Props) {
   )
 }
 
-function ColorName({ color }: { color: string }) {
-  const { name, isNear } = colorName(color)
+function ColorName({ color, dye }: { color: string; dye?: Dye }) {
+  const shade = dye && shadesOf(dye).find((each) => each.color === color)
+  const { name, isNear } = shade ? { name: shade.name, isNear: false } : colorName(color)
   return (
     <b>
       {isNear && <small>Near </small>}

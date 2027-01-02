@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { isJoker, type PlayingCard } from '../../engine/cards'
 import { asItem, cardName } from '../cards/catalogue'
+import { Dyed } from '../feel/dyes/Dyed'
 import { isRed } from '../feel/blasts'
 import { updateSettings, useSettings } from '../settings'
 import { screenStyle, type Screen } from '../table/screen'
@@ -142,7 +143,7 @@ function Fight({ fight: { title, sides, result, winner, notes } }: { fight: LogF
 }
 
 function Fighter({ side, isAttacker = false }: { side: LogSide; isAttacker?: boolean }) {
-  const { whose, name, card, isDownAgain, isGlowing, attack, defense, start, shield, changes, mana, won, lost } = side
+  const { whose, name, dye, card, isDownAgain, isGlowing, attack, defense, start, shield, changes, mana, won, lost } = side
   const isChanged = start !== null && attack !== null && defense !== null && (attack !== start || defense !== start)
   const number = (value: number | null, icon: string, label: string, isBig: boolean): ReactNode =>
     value !== null && (
@@ -154,7 +155,7 @@ function Fighter({ side, isAttacker = false }: { side: LogSide; isAttacker?: boo
   return (
     <div className={`log-side ${won ? 'won' : ''} ${lost ? 'lost' : ''}`}>
       <div className="log-who">
-        <b className={whose}>{name}</b>
+        <b className={whose}><Dyed by={dye}>{name}</Dyed></b>
         <span>{isAttacker ? 'Attacking' : 'Defending'}</span>
       </div>
       <div className="log-card">

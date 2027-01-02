@@ -76,6 +76,8 @@ export function cloudAt(x: number, y: number) {
   const [a, b] = [soft(x - i), soft(y - j)]
   return mix(mix(grain(i, j), grain(i + 1, j), a), mix(grain(i, j + 1), grain(i + 1, j + 1), a), b)
 }
+/** Clouds with some detail in them. */
+export const clouds = (x: number, y: number) => 0.55 * cloudAt(x, y) + 0.3 * cloudAt(x * 2.1 + 7, y * 2.1) + 0.15 * cloudAt(x * 4.3, y * 4.3 + 3)
 /** Saturation and lightness of each step, darkest first. */
 const STEPS = [[48, 7], [56, 11], [60, 16], [62, 22], [64, 29]]
 

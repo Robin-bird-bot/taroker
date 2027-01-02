@@ -1,7 +1,7 @@
 import { REAPER } from '../../engine/people'
-import { clouds, painted } from '../door/worlds'
+import { painted } from '../door/worlds'
 import { level } from '../feel/run'
-import { grain } from '../feel/sky'
+import { clouds, grain } from '../feel/sky'
 import { COLORS } from '../table/people'
 
 /*

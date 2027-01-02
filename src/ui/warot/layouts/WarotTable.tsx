@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Card } from '../../cards/Card'
 import { OwnedBy } from '../../cards/worn'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
@@ -13,6 +14,7 @@ import { FanSize } from '../../table/FanSize'
 import { LOW } from '../../table/fanLayout'
 import { Pile } from '../../table/Pile'
 import { PixelPicture } from '../../table/PixelPicture'
+import { Banners } from '../../table/Podium'
 import { COLORS, mySeat } from '../../table/people'
 import { Portrait, Sitter } from '../../table/Portrait'
 import { layersAt, letGoOf, taken, topLayer, type Press } from '../../table/press'
@@ -462,9 +464,10 @@ function Rival({ side, player, places, screen, isWatched, isChoosing, hasWon }: 
     )
   })
   return (
-    <section className={`rival ${side} ${isTurn ? 'turn' : ''}`} style={{ '--c': color } as CSSProperties}>
+    <section className={`rival ${side} ${isTurn ? 'turn' : ''} ${hasWon ? 'crowned' : ''}`} style={{ '--c': color } as CSSProperties}>
       {!isWatched && backs}
       <div className={`rival-portrait ${isTurn || hasWon ? 'outlined' : ''} ${away === 'lost' ? 'away' : ''}`} style={{ top: u(side === 'you' ? screen.height : places.top) }}>
+        {hasWon && <Banners person={person} pixel={(places.portrait * screen.u) / 88} />}
         <Sitter person={person} tall={places.portrait} u={screen.u} />
         {isChoosing && <Doing what="choosing" />}
       </div>
@@ -472,7 +475,7 @@ function Rival({ side, player, places, screen, isWatched, isChoosing, hasWon }: 
       {open}
       <div className="rival-name">
         <h2>
-          {name}
+          <Dyed of={person}>{name}</Dyed>
           {away && <PixelPicture name={away === 'lost' ? 'plug' : 'chip'} label={away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
         </h2>
         {isWatched ? (

@@ -1,6 +1,6 @@
 import type { Game } from '../../data'
 import { SKIES } from '../../data/skies'
-import { cloudAt, grain, RAGGED } from '../feel/sky'
+import { clouds, grain, RAGGED } from '../feel/sky'
 import { level } from '../feel/run'
 import { screenFor, type Shape } from '../table/screen'
 
@@ -35,8 +35,6 @@ export function painted(width: number, height: number, colors: string[], at: (x:
   cx.putImageData(picture, 0, 0)
   return canvas
 }
-/** Clouds with some detail in them. */
-export const clouds = (x: number, y: number) => 0.55 * cloudAt(x, y) + 0.3 * cloudAt(x * 2.1 + 7, y * 2.1) + 0.15 * cloudAt(x * 4.3, y * 4.3 + 3)
 
 /** The last ones made, by what they show and their size. */
 const skies = new Map<string, HTMLCanvasElement>()

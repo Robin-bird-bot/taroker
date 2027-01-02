@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { asset } from '../assets'
-import { onlySlot, OUTLINE, ownColors, paints, squareColors, type Looks } from './looks'
+import { onlySlots, OUTLINE, ownColors, paints, squareColors, type Looks } from './looks'
 
 /*
  * Paints portraits in colours that are not on the big sheets. skins.png holds for every point of a character the number
@@ -53,6 +53,9 @@ function numbersOf(character: number, which: Which): Uint8Array {
   return read
 }
 
+/** Which points of a character are drawn at all: its four rows, one below the other. Null while that is not known (yet). */
+export const shapeOf = (character: number): Uint8Array | null => (isReady ? numbersOf(character, 'strip') : null)
+
 /** Pictures that were painted, by whom and in what. */
 const kept = new Map<string, string>()
 const MOST_KEPT = 400
@@ -76,8 +79,9 @@ export function usePainted(person: Looks, which: Which): string | null {
   useSyncExternalStore(subscribe, ready, () => false)
   return painted(person, which)
 }
-/** One of the five parts of a portrait in white, and nothing of the rest. */
-export const paintedPart = (character: number, slot: number): string | null => (isReady ? paint(`${character} only ${slot}`, character, 'strip', onlySlot(character, slot), null) : null)
+/** Some of the five parts of a picture in white, and nothing of the rest. */
+export const paintedParts = (character: number, slots: readonly number[], which: Which = 'strip'): string | null =>
+  isReady ? paint(`${character} ${which} only ${slots}`, character, which, onlySlots(character, slots), null) : null
 
 /** Some browsers give back something made up when a page reads a picture. Then everybody keeps the look of their player colour. */
 const canBeRead = () => numbersOf(1, 'square').every((number) => number === AROUND || number <= paints(1, ownColors({ character: 1, color: 0, wears: 0 })!).length)

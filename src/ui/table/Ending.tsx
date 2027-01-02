@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { asset } from '../assets'
+import { Dyed } from '../feel/dyes/Dyed'
 import { find, middle, stage } from '../feel/stage'
 import { kick, redSide, shake } from '../feel/moves'
 import { nameOf, type Person } from '../../engine/people'
@@ -9,7 +10,7 @@ import { duckMusic } from '../feel/music'
 import { sound } from '../feel/sound'
 import { Earned } from '../profile/Earned'
 import { COLORS, useAtTable } from './people'
-import { comeUp, Podium } from './Podium'
+import { comeUp, CrownBanners, Podium } from './Podium'
 import type { Screen } from './screen'
 import { EMPTY_STAR, newestStar, Stars } from './Star'
 import './ending.css'
@@ -42,6 +43,8 @@ export interface EndingInfo {
   winners?: EndingWinner[]
   /** The characters who won the whole game: their little pictures rain down. Everyone else at the table is grey. */
   champions?: number[]
+  /** Whose banners hang on both sides of the crown. */
+  banners?: Person
   /** How many stars take the game. */
   goal?: number
   /** For whoever only watches: it goes on by itself, so there is nothing to click. */
@@ -56,7 +59,7 @@ function Brains() {
     <ul className="ending-brains">
       {people.map((person) => (
         <li key={person.color} style={{ '--c': COLORS[person.color] } as CSSProperties}>
-          <b>{nameOf(person)}</b> {person.brain!.join(' ')}
+          <b><Dyed of={person}>{nameOf(person)}</Dyed></b> {person.brain!.join(' ')}
         </li>
       ))}
     </ul>
@@ -105,7 +108,7 @@ const isOwnClick = (event: Event) => event.target instanceof Element && event.ta
  * Round won, Round lost, Victory or Defeat, across the middle of the table. It stays until the player clicks or taps
  * anywhere, once the words "Click to continue" have appeared. Turning the phone keeps it.
  */
-export function Ending({ won, isGame, isNobody, note, who, winners = [], champions = [], goal = 3, goesOn, screen, y: middleOf, edge = 0, covered, onDone }: Props) {
+export function Ending({ won, isGame, isNobody, note, who, winners = [], champions = [], banners, goal = 3, goesOn, screen, y: middleOf, edge = 0, covered, onDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const effects = level()
@@ -299,6 +302,7 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
         </div>
       )}
       {won && isGame && !isUp && <div className="halo" />}
+      {banners && won && isGame && !isUp && <CrownBanners person={banners} screen={screen} foot={y - size * 0.3} tall={size * 1.7} apart={size * 1.42} />}
       <h2 className="ending-word" aria-label={text}>
         {[...text].map((letter, i) =>
           isBreak(i) ? (
@@ -319,9 +323,9 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
         {isGame && <Brains />}
         {winners.length > 0 && (
           <ul className="ending-winners">
-            {winners.map(({ seat, name, color, score, stars }) => (
+            {winners.map(({ seat, name, color, person, score, stars }) => (
               <li key={seat} data-winner={seat} style={{ '--c': color } as CSSProperties} aria-label={`${name}: ${score} points, ${stars} rounds won`}>
-                {winners.length > 1 && <b>{name}</b>}
+                {winners.length > 1 && <b><Dyed of={person}>{name}</Dyed></b>}
                 <strong>{score}</strong>
                 <span>
                   <Stars won={stars} goal={goal} />

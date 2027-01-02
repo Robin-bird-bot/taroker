@@ -59,7 +59,10 @@
 .setup .who-colors button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.4 * var(--u)) #07070f, 0 0 0 calc(0.9 * var(--u)) var(--paper); }
 .setup .who-now .setup-choices button { padding: calc(0.9 * var(--f)) calc(1 * var(--f)); font-size: calc(1.3 * var(--f)); }
 /* Your picture in its frame */
-.who-frame { padding: calc(0.6 * var(--u)); background: var(--c); }
+.who-pictures { display: flex; align-items: center; gap: calc(1.8 * var(--u)); }
+.who-pictures > canvas { width: calc(7.5 * var(--u)); height: calc(13.75 * var(--u)); }
+.who-frame { position: relative; padding: calc(0.6 * var(--u)); background: var(--c); }
+.who-frame.framed { --b: 0px; background: none; }
 .who-frame .portrait { width: calc(12.5 * var(--u)); height: calc(12.5 * var(--u)); box-shadow: 0 0 0 calc(0.3 * var(--u)) #07050f; }
 
 .who-page {
@@ -189,6 +192,8 @@
 }
 .setup .color-row button:is(:hover, :focus-visible) { outline: 0; filter: none; box-shadow: 0 0 0 calc(0.25 * var(--u)) #07070f, 0 0 0 calc(0.6 * var(--u)) #fbf1deaa; }
 .setup .color-row button[aria-pressed='true'] { box-shadow: 0 0 0 calc(0.25 * var(--u)) #07070f, 0 0 0 calc(0.75 * var(--u)) var(--paper); }
+.color-row h4 { grid-column: 1 / -1; margin-top: calc(0.6 * var(--u)); color: #fff6e6; font: calc(1.9 * var(--f)) / 1 Alagard, DotGothic, serif; text-transform: none; }
+.color-now > i, .setup :is(.who-colors, .color-row, .who-parts) button { position: relative; }
 /* The wheel, and how bright it is. Nothing scrolls under a finger on the wheel, so all of it is always there */
 .who-scroll:has(.wheel-page) { container-type: size; }
 .wheel-page {
@@ -291,7 +296,8 @@
 .sideways .who-now > :is(.seat-edge, b, .who-colors) { grid-column: 1 / -1; }
 .sideways .who-now > b { font-size: calc(1.9 * var(--f)); }
 .sideways .who-now .setup-choices { grid-area: 4 / 2; flex-direction: column; }
-.sideways .who-frame { grid-area: 4 / 1; }
+.sideways .who-pictures { grid-area: 4 / 1; gap: calc(1 * var(--u)); }
+.sideways .who-pictures > canvas { width: calc(3.8 * var(--u)); height: calc(7 * var(--u)); }
 .sideways .who-frame .portrait { width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
 .setup.sideways .who-colors button { width: calc(2.1 * var(--u)); height: calc(2.1 * var(--u)); }
 .sideways .who-page { gap: calc(0.7 * var(--u)); }
@@ -319,7 +325,8 @@
 .upright .who-now > b { grid-area: 1 / 2; }
 .upright .who-colors { grid-area: 2 / 2 / 4; grid-template-columns: repeat(4, auto); gap: calc(1.3 * var(--u)) calc(1.7 * var(--u)); }
 .upright .who-now .setup-choices { grid-area: 4 / 2; }
-.upright .who-frame { grid-area: 4 / 1; }
+.upright .who-pictures { grid-area: 4 / 1; gap: calc(1.4 * var(--u)); }
+.upright .who-pictures > canvas { width: calc(5.2 * var(--u)); height: calc(9.6 * var(--u)); }
 .upright .who-frame .portrait { width: calc(8 * var(--u)); height: calc(8 * var(--u)); }
 .setup.upright .who-now .setup-choices button { padding: calc(0.8 * var(--f)) calc(0.7 * var(--f)); font-size: calc(1.15 * var(--f)); }
 .upright .who-all { grid-template-columns: repeat(5, 1fr); }

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Person } from '../../engine/people'
 import { asset } from '../assets'
+import { Banner } from '../feel/dyes/Dyed'
 import { shake } from '../feel/moves'
 import { burst, ring, WHITE } from '../feel/particles'
 import { later, level, move } from '../feel/run'
@@ -23,6 +24,8 @@ export const HEADS: readonly (readonly [x: number, y: number])[] = [
 const PICTURE = { wide: 102, tall: 88 }
 const CROWN = { wide: 29, above: 18 }
 const RAYS = 150
+/** Their banner, in the same pixels: one on each side, half behind them. Several who share it have one each, behind their head. */
+const BANNER = { wide: 36, tall: 66, below: 14 }
 /** Several stand this much closer together. */
 const CLOSER = 4
 /** How far over the table's edge a head may come, in u, and how tall anybody ever is. */
@@ -37,6 +40,33 @@ export function podiumPixel({ shape, u, width }: Pick<Screen, 'shape' | 'u' | 'w
   // To whole pixels, up or down, but nobody goes out of the top or the sides of the screen.
   const most = Math.floor(Math.min(foot / PICTURE.tall, width / count / (PICTURE.wide - 2 * CLOSER)) * u * ratio)
   return Math.max(1, Math.min(most, Math.round((tall * u * ratio) / PICTURE.tall))) / ratio
+}
+
+/** The banners of whoever has won, `pixel` large: one on each side of their picture, or a single one behind the head. */
+export function Banners({ person, pixel, behind, top = BANNER.below }: { person: Person; pixel: number; behind?: number; top?: number }) {
+  const px = (pixels: number) => `${Math.round(pixels) * pixel}px`
+  const places = behind === undefined ? [-BANNER.wide * 0.55, PICTURE.wide - BANNER.wide * 0.45] : [behind - BANNER.wide / 2]
+  return places.map((left) => (
+    <span key={left} className="winner-banner" style={{ left: px(left), top: px(top), width: px(BANNER.wide), height: px(BANNER.tall) }}>
+      <Banner person={person} />
+    </span>
+  ))
+}
+
+/** One on each side of the crown, where the winner is not to be seen. They end `foot` under the top of the screen and are about `tall`, both in u. */
+export function CrownBanners({ person, screen, foot, tall, apart }: { person: Person; screen: Screen; foot: number; tall: number; apart: number }) {
+  const ratio = globalThis.devicePixelRatio || 1
+  const pixel = Math.max(1, Math.floor((Math.min(tall, foot - 0.5) * screen.u * ratio) / BANNER.tall)) / ratio
+  return [-1, 1].map((side) => (
+    <span
+      key={side}
+      className="crown-banner"
+      style={{ left: `calc(50% + ${side * apart} * var(--u) - ${(BANNER.wide / 2) * pixel}px)`, bottom: `calc(100% - ${foot} * var(--u))`, width: BANNER.wide * pixel, height: BANNER.tall * pixel }}
+      aria-hidden="true"
+    >
+      <Banner person={person} />
+    </span>
+  ))
 }
 
 interface Props {
@@ -57,8 +87,9 @@ export function Podium({ winners, screen, foot, edge, isGame }: Props) {
         return (
           <span key={seat} className="winner" style={{ '--c': color, width: px(PICTURE.wide), height: px(PICTURE.tall), margin: winners.length > 1 ? `0 ${px(-CLOSER)}` : 0 } as CSSProperties}>
             <span className="winner-up">
+              {isGame && <Banners person={person} pixel={pixel} {...(winners.length > 1 && { behind: x, top: y - CROWN.above })} />}
               <i className="winner-rays" style={{ left: px(x - RAYS / 2), top: px(y + 16 - RAYS / 2), width: px(RAYS), height: px(RAYS) }} />
-              <Sitter person={person} tall={(PICTURE.tall * pixel) / screen.u} u={screen.u} place={seat} />
+              <Sitter person={person} tall={(PICTURE.tall * pixel) / screen.u} u={screen.u} place={seat} around="uncrowned" />
             </span>
             {isGame && <img className="winner-crown" src={asset('art/effects/crown.png')} alt="" style={{ width: px(CROWN.wide), left: px(x - CROWN.wide / 2), top: px(y - CROWN.above) }} />}
           </span>

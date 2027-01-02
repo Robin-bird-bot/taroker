@@ -1,6 +1,7 @@
 import COLOR_WORDS from '../../data/color-names.json'
 import SKINS from '../../data/skins.json'
 import { PLACES, SLOTS, type Person, type Worn } from '../../engine/people'
+import { shadeFrom, type Dye } from '../feel/dyes/dyes'
 
 /*
  * The colours a portrait is painted in. Each of the 22 characters has five colours, the largest part first. There are nine
@@ -134,7 +135,7 @@ function twoColors(character: number, color: number): string[] | null {
   return lookOf(character, color + 1).with(next, lookOf(character, WITH[color][luck % 2])[next])
 }
 
-export type Looks = Pick<Person, 'character' | 'color'> & Partial<Pick<Person, 'inCardColors' | 'wears' | 'isBot'>>
+export type Looks = Pick<Person, 'character' | 'color'> & Partial<Pick<Person, 'inCardColors' | 'wears' | 'isBot' | 'special'>>
 /** How many looks are on the big sheets. Those behind them, teal and pink, are painted. */
 export const DRAWN = 7
 /** The five colours somebody wears when it is not one of the looks on the sheets. */
@@ -142,9 +143,15 @@ export function ownColors({ character, color, inCardColors, wears, isBot }: Look
   // The Reaper is always himself.
   if (!WHO[character]) return null
   if (typeof wears === 'number') return tailor(wears, character)
-  if (wears) return wears.map((each, slot) => (typeof each === 'string' ? each : (COLORS[each] ?? lookOf(character, each - COLORS.length)[slot])))
+  if (wears) return wears.map((each, slot) => (typeof each === 'string' ? shadeFrom(each, color).color : (COLORS[each] ?? lookOf(character, each - COLORS.length)[slot])))
   if (inCardColors) return null
   return (isBot ? twoColors(character, color) : null) ?? (color + 1 < DRAWN ? null : lookOf(character, color + 1))
+}
+/** Which of their parts are in a colour that moves. */
+export function movingParts({ character, color, wears }: Looks): { dye: Dye; slots: number[] }[] {
+  if (!WHO[character] || typeof wears !== 'object') return []
+  const dyes = wears.slice(0, slotsOf(character)).map((each) => (typeof each === 'string' ? shadeFrom(each, color).dye : undefined))
+  return [...new Set(dyes.filter((dye) => dye !== undefined))].map((dye) => ({ dye, slots: dyes.flatMap((each, slot) => (each === dye ? [slot] : [])) }))
 }
 /** The same for the square picture, which has the player's colour even for somebody in the colours of the card. */
 export const squareColors = (person: Looks) => ownColors(person.inCardColors && person.color + 1 >= DRAWN ? { ...person, inCardColors: false } : person)
@@ -184,7 +191,7 @@ export const mainColorOf = (scheme: number) => SCHEMES[scheme][1][0]
 /** The colour of every number in a character's picture. */
 export const paints = (character: number, colors: readonly string[]): Rgb[] =>
   WHO[character].m.map(([slot, was]) => (slot < 0 ? rgbOf(was) : shadeOf(colors[slot], WHO[character].s[slot], was)))
-/** For showing which part of the picture one of the five colours is: that part in white, and nothing else. */
-export const onlySlot = (character: number, slot: number): (Rgb | null)[] => WHO[character].m.map(([each]) => (each === slot ? [255, 255, 255] : null))
+/** For showing which parts of the picture some of the five colours are: those in white, and nothing else. */
+export const onlySlots = (character: number, slots: readonly number[]): (Rgb | null)[] => WHO[character].m.map(([each]) => (slots.includes(each) ? [255, 255, 255] : null))
 /** The dark line around everything. */
 export const OUTLINE: Rgb = [12, 7, 16]

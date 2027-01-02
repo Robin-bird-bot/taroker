@@ -99,6 +99,13 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
   const [person] = useMyPeople()
   // Everyone sees a new name or character at once.
   useEffect(() => void say({ type: 'person', person }), [person])
+  // A special colour it only believes once it has seen the profile.
+  const dye = useRef(person.special)
+  useEffect(() => {
+    if (dye.current === person.special) return
+    dye.current = person.special
+    void sendNow().then(() => say({ type: 'deck', dye: true }))
+  }, [person.special])
   // The windows with the settings show those of the room.
   const { settings, game, mode = 'basic' } = news
   useLayoutEffect(() => {

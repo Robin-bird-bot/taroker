@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { isReaper, type Person } from '../../engine/people'
 import { wholePixels } from '../door/Front'
 import type { AnyCard } from '../cards/catalogue'
+import { Dyed } from '../feel/dyes/Dyed'
 import { backOfCard } from '../feel/cards'
 import { kick } from '../feel/moves'
 import { burst, ring } from '../feel/particles'
@@ -406,13 +407,13 @@ function Half({ side, screen, person, name, cards, isShown }: { side: Side; scre
       <span className="duel-person" style={{ left: inU(x - wide / 2), top: inU(bottom - tall) }}>
         <span className="duel-moves">
           <span className={!isUpright && TURNED[side].includes(person.character) ? 'turned' : ''}>
-            <Sitter person={{ ...person, inCardColors: false }} tall={tall} u={screen.u} place={side * 1.5} />
+            <Sitter person={{ ...person, inCardColors: false }} tall={tall} u={screen.u} place={side * 1.5} around />
           </span>
         </span>
       </span>
       <i className={`duel-table ${hangs ? 'hangs' : ''}`} style={hangs ? { bottom: inU(below) } : { top: inU(bottom) }} />
       <div className={`duel-info ${isShown ? '' : 'pre'}`} style={info}>
-        <b>{name}</b>
+        <b><Dyed of={person}>{name}</Dyed></b>
         <div className="duel-cards" role="img" aria-label={`${cards} cards left`}>
           <Pile game="warot" count={cards} top={back(person)} />
           <u>{cards}</u>

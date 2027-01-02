@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import { flushSync } from 'react-dom'
 import { nameOf } from '../../../../engine/people'
 import { OwnedBy } from '../../../cards/worn'
+import { Dyed } from '../../../feel/dyes/Dyed'
 import { musicOnce } from '../../../feel/music'
 import { shake } from '../../../feel/moves'
 import { burst, rain, ring } from '../../../feel/particles'
@@ -79,7 +80,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
   const places = useMemo(() => victoryPlaces(screen, others.length, tarots.length, title.length, hasKinds), [screen, others.length, tarots.length, title.length, hasKinds])
 
   const [back, front] = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
-  useLayoutEffect(() => paintHall([back.current!, front.current!], screen, places, winner.color, () => (performance.now() - first.current) / 1000), [screen, places, winner.color])
+  useLayoutEffect(() => paintHall([back.current!, front.current!], screen, places, winner, () => (performance.now() - first.current) / 1000), [screen, places, winner.color, winner.special])
 
   // ---------- What happens, in its order ----------
 
@@ -263,7 +264,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
         </OwnedBy>
       </div>
       <div className={`victory-winner ${on(WINNER)}`} style={{ left: inU(places.winner.left), top: inU(places.winner.top) }}>
-        <Sitter person={winner} tall={places.winner.tall} u={screen.u} />
+        <Sitter person={winner} tall={places.winner.tall} u={screen.u} around="uncrowned" />
       </div>
       <canvas ref={front} aria-hidden="true" />
       <div className={`victory-crown ${on(CROWN)}`} style={{ left: inU(places.crown.left), top: inU(places.crown.top), width: inU(places.crown.wide) }}>
@@ -277,7 +278,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
               <img src={swordOf(people[seat].color)} alt="" />
             </i>
             <span>
-              <b style={{ fontSize: inU(places.name(name(seat).length)) }}>{name(seat)}</b>
+              <b style={{ fontSize: inU(places.name(name(seat).length)) }}><Dyed of={people[seat]}>{name(seat)}</Dyed></b>
               <em style={{ fontSize: inU(places.score) }}>
                 <Score wins={rows[seat].wins} losses={rows[seat].losses} />
               </em>
@@ -287,7 +288,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
         )
       })}
       <div className={`victory-name ${on(NAME)}`} style={{ top: inU(places.won.top) }}>
-        <h2 style={{ fontSize: inU(places.won.size) }}>{title}</h2>
+        <h2 style={{ fontSize: inU(places.won.size) }}><Dyed of={winner}>{name(champion)}</Dyed> won</h2>
         <div>
           <Score wins={rows[champion].wins} losses={rows[champion].losses} />
           <Kind of={winner} />

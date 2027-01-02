@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { asset } from '../../assets'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
@@ -39,7 +40,9 @@ export function Circle({ circle, screen, onLook }: { circle: CircleData; screen:
             >
               <span className="circle-player">
                 <Portrait person={person} />
-                <b>{name}</b>
+                <b>
+                  <Dyed of={person}>{name}</Dyed>
+                </b>
                 <i className="circle-dots" role="img" aria-label={isReady ? 'Ready' : 'Still choosing'}>
                   <u />
                   <u />

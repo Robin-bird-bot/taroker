@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../../data'
+import { dressed } from '../../profile/colors'
 import type { Worn } from '../../profile/profile'
+import { dyeOf } from '../feel/dyes/dyes'
+import { onProfile, profile } from '../profile/store'
+import { COLORS } from './colors'
 import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, REAPER, withColor, type Person } from '../../engine/people'
 
 /*
@@ -8,8 +12,7 @@ import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, 
  * sits there. Colours, names and portraits on the table all come from here.
  */
 
-/** For names, frames and hands, in the order of `COLOR_NAMES`. The last one is the Reaper's, and nobody can choose it. */
-export const COLORS = ['#5b9bff', '#ff5648', '#f2b632', '#63c83e', '#a583ff', '#cfcfd8', '#2fd0bb', '#ff86cf', '#a9a2bd']
+export { COLORS }
 
 export type BrainWords = readonly [level: string, archetype: string]
 /** Somebody at a table in a room. */
@@ -88,6 +91,9 @@ export function parsePeople(saved: string | null): Local[] {
 }
 
 let mine = parsePeople(read(KEY))
+/** The same, and you with the special colour of your name. It is kept in the profile, never here. */
+const wearing = (): Local[] => [dressed(mine[0], profile()), ...mine.slice(1)]
+let shown = wearing()
 let guests: Guest[] | null = null
 /** In a tournament the table only knows the two who play each other: these seats, as its players 0 and 1. */
 let pair: readonly [number, number] | null = null
@@ -96,6 +102,7 @@ let facing: Guest[] | null = null
 let seatOfMine = 0
 const listeners = new Set<() => void>()
 const tell = () => {
+  shown = wearing()
   alone = atHome()
   listeners.forEach((listener) => listener())
 }
@@ -105,7 +112,7 @@ const subscribe = (listener: () => void) => {
 }
 
 /** You, and then the computer players for the next game of Taroker. */
-export const myPeople = () => mine
+export const myPeople = () => shown
 export const useMyPeople = () => useSyncExternalStore(subscribe, myPeople, myPeople)
 function setMine(next: Local[]) {
   mine = next
@@ -162,8 +169,11 @@ export function setBrains(which: Game, brains: BrainWords[]) {
   brainsHere[which] = brains
   tell()
 }
-const atHome = (): (Person & { brain?: BrainWords })[] => settle([mine[0], ...(seated[game] ?? mine.slice(1)).map((person, i) => ({ ...person, brain: brainsHere[game]?.[i] }))])
+const atHome = (): (Person & { brain?: BrainWords })[] => settle([shown[0], ...(seated[game] ?? mine.slice(1)).map((person, i) => ({ ...person, brain: brainsHere[game]?.[i] }))])
 let alone = atHome()
+onProfile(() => {
+  if (JSON.stringify(wearing()[0]) !== JSON.stringify(shown[0])) tell()
+})
 /** You and the computer players of the game on this device, as guests at a table. */
 export const guestsHere = (): Guest[] => alone.map((person, i) => ({ ...person, away: null, isComputer: i > 0 }))
 
@@ -194,6 +204,8 @@ export const personAt = (seat: number): Person => atTable()[seat] ?? NEWCOMER
 export const isComputerAt = (seat: number): boolean => (guests ? (facing ?? guests)[seat]?.isComputer === true || awayAt(seat) === 'played' : seat !== 0)
 export const awayAt = (seat: number): Guest['away'] => atTable()[seat]?.away ?? null
 export const colorOf = (seat: number) => COLORS[personAt(seat).color]
+/** The special colour of their name, if they have one. */
+export const dyeAt = (seat: number) => dyeOf(personAt(seat))
 
 /** What a player sees, with everyone's name as they read it: their own is "You". To whoever only watches, nobody is. */
 export const withNames = <View extends { you: number; watching?: true; players: { name: string }[] }>(view: View): View => ({

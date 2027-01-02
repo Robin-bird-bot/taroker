@@ -1,5 +1,7 @@
-import { COLOR_NAMES } from '../../../../engine/people'
+import { COLOR_NAMES, type Person } from '../../../../engine/people'
 import { asset } from '../../../assets'
+import { BANNER, hangBanner } from '../../../feel/dyes/banner'
+import { dyeOf } from '../../../feel/dyes/dyes'
 import { level } from '../../../feel/run'
 import { living, mottle, painterFor, pixels, rgbOf, toneAt, type Rgb } from '../../../feel/texture'
 import { COLORS } from '../../../table/people'
@@ -113,8 +115,9 @@ function stepsOf(width: number, height: number, top: number, u: number, { shape 
 const RAYS = 720
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
-/** Paints the hall into two canvases until it is told to stop. `time` is in seconds since the first note. */
-export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement], screen: Screen, places: VictoryPlaces, color: number, time: () => number): () => void {
+/** Paints the hall into two canvases until it is told to stop. `time` is in seconds since the first note. Whoever has a special colour gets their own banners. */
+export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement], screen: Screen, places: VictoryPlaces, winner: Pick<Person, 'color' | 'special'>, time: () => number): () => void {
+  const { color } = winner
   const isUpright = screen.shape === 'upright'
   const size = Math.max(2, Math.round(Math.max(window.innerWidth / (isUpright ? 200 : 420), window.innerHeight / (isUpright ? 430 : 262))))
   const [width, height] = [Math.ceil(window.innerWidth / size), Math.ceil(window.innerHeight / size)]
@@ -130,9 +133,13 @@ export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement],
 
   /** Without effects it is painted only once, and once more when a picture has arrived. */
   let isDrawn = false
+  const dye = level() ? dyeOf(winner) : undefined
+  const moving = dye ? document.createElement('canvas') : undefined
+  const stop = moving && hangBanner(moving, own, dye)
   const banners = places.banners.map(({ aside, width: wide, long, rolls, sways }) => {
-    const [w, h] = [Math.round(wide * u), Math.round(long * u)]
-    return { x: Math.round(middle + aside * u - w / 2), w, h, rolls, sways, flat: bannerOf(w, h, color, () => isDrawn && !level() && draw()) }
+    // Theirs keep their shape.
+    const [w, h] = [Math.round(wide * u), Math.round(moving ? (wide * u * BANNER.tall) / BANNER.wide : long * u)]
+    return { x: Math.round(middle + aside * u - w / 2), w, h, rolls, sways, flat: moving ?? bannerOf(w, h, color, () => isDrawn && !level() && draw()) }
   })
   const trumpets = places.trumpets.map(({ isRight, down, long, sways }) => ({ ...trumpetOf(long * u, isRight), isRight, y: Math.round(down * height), long: long * u, sways }))
 
@@ -152,6 +159,7 @@ export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement],
   }
   const rays = new Float32Array(RAYS)
   const cx = back.getContext('2d')!
+  cx.imageSmoothingEnabled = false
   const light = painterFor(cx, width, lit, tonesOf(own).map(rgbOf))
   const motes = Array.from({ length: Math.round((width * height) / 1900) }, () => ({ x: Math.random() * width, y: Math.random() * height, speed: 0.1 + Math.random() * 0.3, sway: Math.random() * 6 }))
   const box = (paint: string, x: number, y: number, w: number, h: number) => {
@@ -176,7 +184,7 @@ export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement],
     for (let y = 0; y < long; y++) {
       const turn = now * 1.7 + sways + y * 0.045
       const out = Math.round(Math.sin(turn) * (y / h) ** 1.3 * (1.2 + w * 0.03) * swing)
-      cx.drawImage(flat, 0, y, w, 1, x + out, 3 + y, w, 1)
+      cx.drawImage(flat, 0, Math.floor((y * flat.height) / h), flat.width, 1, x + out, 3 + y, w, 1)
       const shade = -Math.cos(turn)
       if (shade > 0 && y < h - w * 0.3) box(`rgba(0,0,0,${((Math.round(shade * 5) / 5) * 0.24 * Math.min(1, (y / h) * 2.2)).toFixed(3)})`, x + out, 3 + y, w, 1)
     }
@@ -239,5 +247,9 @@ export function paintHall([back, front]: [HTMLCanvasElement, HTMLCanvasElement],
     const there = (1 - (1 - comes) ** 2) * (1 - goes * goes)
     if (there > 0) for (const trumpet of trumpets) drawTrumpet(trumpet, now, there, hit)
   }
-  return living(RATE, draw)
+  const stopHall = living(RATE, draw)
+  return () => {
+    stopHall()
+    stop?.()
+  }
 }

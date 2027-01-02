@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { GAME_INFO, type Game } from '../../data'
 import { ownerOf } from '../../engine/people'
 import { typedPassword, type OpenTable } from '../../online/messages'
+import { Dyed } from '../feel/dyes/Dyed'
 import { kick } from '../feel/moves'
 import { level } from '../feel/run'
 import { sound } from '../feel/sound'
@@ -131,7 +132,7 @@ function Row({ table: { game, mode, host, people, size, isLocked, isPlayed }, on
   return (
     <button className={`open-table ${isPlayed ? 'played' : ''}`} style={{ '--c': COLORS[host.color] } as CSSProperties} onClick={onClick}>
       <Portrait person={host} />
-      <b>{ownerOf(host.name)} Table</b>
+      <b><Dyed of={host}>{ownerOf(host.name)}</Dyed> Table</b>
       <i>
         {GAME_INFO[game].name}
         {mode === 'decks' && ', Decks'}

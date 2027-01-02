@@ -76,11 +76,11 @@ export function profile(): Profile {
   const now = Date.now()
   return (view = going.reduce((so, played) => asked(so, { do: 'played', played }, { now, chance: () => 0, from: 'device' })[0], shown(kept, now, day)))
 }
-const subscribe = (listener: () => void) => {
+export const onProfile = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
-export const useProfile = () => useSyncExternalStore(subscribe, profile, profile)
+export const useProfile = () => useSyncExternalStore(onProfile, profile, profile)
 /** Whether the deck they have chosen can be played with. */
 export const hasReadyDeck = (game: Game) => readyDeck(profile(), game) !== null
 /** What everyone brings to a game on this device: you first, and then each computer player a deck that fits the way it plays. */

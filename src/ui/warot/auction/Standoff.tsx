@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { Portrait } from '../../table/Portrait'
 import type { Screen } from '../../table/screen'
 import { WareCard } from '../pieces/Ware'
@@ -34,7 +35,7 @@ export function Standoff({ showdown, lot, seats, places, screen, isTent }: { sho
           return (
             <li key={seat} className={classes.filter(Boolean).join(' ')} data-rival={seat} style={{ '--own': color, '--count': gems.length } as CSSProperties}>
               <Portrait person={person} />
-              <b>{name}</b>
+              <b><Dyed of={person}>{name}</Dyed></b>
               <strong>{sum}</strong>
               <span>{gems.map((gem, i) => <i key={i}>{i < opened && gem !== null ? <Gem gem={gem} /> : <Pouch color={color} />}</i>)}</span>
             </li>

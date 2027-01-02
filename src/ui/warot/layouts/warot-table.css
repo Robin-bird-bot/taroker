@@ -30,6 +30,8 @@
 .rival-name h2 { font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif; }
 .computer .rival-name { left: calc(83 * var(--u)); top: calc(11.4 * var(--u)); }
 .sideways .rival-name { left: calc(60.6 * var(--u)); top: calc(6 * var(--u)); }
+/* Their banner hangs there. */
+.table:not(.upright) .crowned .rival-name { margin-left: calc(3.4 * var(--u)); }
 .upright .rival-name { left: calc(1.4 * var(--u)); top: calc(1.6 * var(--u)); }
 .upright .rival-name h2 { font-size: calc(1.6 * var(--f)); }
 .rival-name p { font-size: calc(1.35 * var(--f)); line-height: 1.2; }

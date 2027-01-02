@@ -2,6 +2,8 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { TAROTS, type Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { asset } from '../assets'
+import { Dyed } from '../feel/dyes/Dyed'
+import { lineOf } from '../feel/dyes/dyes'
 import { sound } from '../feel/sound'
 import { go, type Route } from '../router'
 import { forgetDropped, useDroppedSaves } from '../saves'
@@ -9,7 +11,7 @@ import { toCollect } from '../../profile/bounties'
 import { useProfile } from '../profile/store'
 import { Tickets } from '../profile/Tickets'
 import { Panel } from '../table/Panel'
-import { COLORS, useMyPeople } from '../table/people'
+import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import { Portrait, Sitter } from '../table/Portrait'
 import type { Screen } from '../table/screen'
@@ -88,13 +90,13 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
     { name: 'Multiplayer', onClick: () => toModes('friends') },
   ]
   return (
-    <div className="menu" style={{ '--c': COLORS[you.color] } as CSSProperties}>
+    <div className="menu" style={{ '--c': lineOf(you) } as CSSProperties}>
       <BackButton onBack={onBack} />
       <span className="logo-place" style={{ left: '50%', top: units(title.top) }}>
         <Logo game={game} pixel={title.pixel} />
       </span>
       <button className="hero" onClick={toYou} aria-label="Your name and character" style={{ left: `calc(50% - ${units(hero.width / 2)})`, top: units(edge - hero.height) }}>
-        <Sitter person={you} tall={hero.height} u={screen.u} />
+        <Sitter person={you} tall={hero.height} u={screen.u} around />
       </button>
       <button
         className="menu-face"
@@ -106,7 +108,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
       </button>
       <div className="menu-table" style={{ top: units(edge) }} />
       <button className="plate" onClick={toYou} style={{ top: units(plate) }}>
-        <b>{nameOf(you)}</b>
+        <b><Dyed of={you}>{nameOf(you)}</Dyed></b>
         <PixelPicture name="pen" />
       </button>
       {cards.map(({ name, onClick }, i) => (

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { Card } from '../../cards/Card'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { aimOff, aimTo } from '../../feel/arrow'
 import { asset } from '../../assets'
 import { level } from '../../feel/run'
@@ -469,7 +470,7 @@ function targetBoxes(unit: number): Box[] {
 }
 
 function Seat({ player, place, screen, target, isHot, onLook }: { player: TablePlayer; place: number; screen: Screen; target?: string; isHot: boolean; onLook: OnLook }) {
-  const { name, color, score, wins, goal, won, rituals, away, isYou, isTurn, isWinner, isOut, cardsShown } = player
+  const { name, color, person, score, wins, goal, won, rituals, away, isYou, isTurn, isWinner, isOut, cardsShown } = player
   const classes = ['seat', isYou && 'you', isTurn && 'turn', cardsShown !== null && 'acts', isWinner && 'winner-seat', isOut && 'out', isHot && 'hot', away === 'lost' && 'away', (isTurn || isWinner || target) && 'outlined'].filter(Boolean).join(' ')
   return (
     <li data-seat={player.seat} data-target={target} className={classes} style={{ '--c': color } as CSSProperties}>
@@ -478,7 +479,9 @@ function Seat({ player, place, screen, target, isHot, onLook }: { player: TableP
       </Picture>
       <div className="who">
         <h2>
-          <span>{name}</span>
+          <span>
+            <Dyed of={person}>{name}</Dyed>
+          </span>
           {away && <PixelPicture name={away === 'lost' ? 'plug' : 'chip'} label={away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
         </h2>
         <b className="seat-score">{score}</b>

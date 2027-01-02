@@ -9,6 +9,8 @@ import type { ToldMove } from '../table/BadMove'
 import { changeInfo, offerInfo, offerTitle, perkInfo, perkTitle, tarotInfo, tarotName, type ChangeInfo, type PerkInfo, type TarotInfo } from './info'
 import { isItemEntry, itemLine, type ItemEntry } from './itemLines'
 import { capital, DRAWS, theCard, isYours } from './words'
+import type { Dye } from '../feel/dyes/dyes'
+import { dyeAt } from '../table/people'
 
 /*
  * The log, ready to draw: what happened before the game, at the start and the end of each round, and in every turn.
@@ -30,6 +32,7 @@ export interface LogLine {
 export interface LogSide {
   whose: Whose
   name: string
+  dye?: Dye
   card: PlayingCard | null
   /** It lived and turned back over, so nobody remembers what it was. */
   isDownAgain: boolean
@@ -107,6 +110,7 @@ function sideInfo(view: WarotView, entry: FightEntry, i: 0 | 1): LogSide {
   return {
     whose: seat === view.you ? 'you' : 'them',
     name: view.players[seat].name,
+    dye: dyeAt(seat),
     card,
     isDownAgain: side.again === true,
     isGlowing: !!numbers?.changes.some(({ from }) => from.by === 'tarot' && from.id === 'sun'),

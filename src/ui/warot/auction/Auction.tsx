@@ -4,6 +4,7 @@ import type { SpoilAim } from '../../../games/warot/auction'
 import type { WarotAction } from '../../../games/warot/rules'
 import { plainText } from '../../cards/PixelTarot'
 import { EmberSpace } from '../../door/Backdrop'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { musicOfAuction } from '../../feel/music'
 import { begin, level, STOPPED } from '../../feel/run'
 import { sound } from '../../feel/sound'
@@ -476,7 +477,7 @@ function SeatOf({ seat, place, screen, places, isThinking }: { seat: SeatInfo; p
       <span className="auc-person">{places.isTent ? <Portrait person={person} /> : <Sitter person={person} tall={(places.person * 88) / 102} u={screen.u} place={place} />}</span>
       {isThinking ? <Doing what="choosing" /> : isReady !== null && (isReady || !seat.isYou) && <Doing what={isReady ? 'ready' : 'choosing'} />}
       <span className="auc-sign">
-        <b>{name}</b>
+        <b><Dyed of={person}>{name}</Dyed></b>
         <span>
           {isOut ? (
             'Passed'

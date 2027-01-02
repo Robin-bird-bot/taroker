@@ -5,6 +5,7 @@ import type { TournamentView } from '../../../games/warot/tournament'
 import { isReaper, nameOf } from '../../../engine/people'
 import { Card } from '../../cards/Card'
 import { OwnedBy } from '../../cards/worn'
+import { Dyed } from '../../feel/dyes/Dyed'
 import { sound } from '../../feel/sound'
 import { level } from '../../feel/run'
 import { COLORS, THE_REAPER, useEveryone, type Guest } from '../../table/people'
@@ -175,7 +176,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
   return (
     // Anywhere on it goes on, as at the end of a round.
     <div className={['board', shape, isShort && 'short', isMany && 'many', isMost && 'most', isLow && 'low', isArmed && 'armed'].filter(Boolean).join(' ')} role="dialog" aria-label="Tournament" onClick={onGoOn}>
-      <h2>{board.stage !== 'over' ? `Round ${board.round}` : champion === null ? 'A draw' : `${name(champion)} won`}</h2>
+      <h2>{board.stage !== 'over' ? `Round ${board.round}` : champion === null ? 'A draw' : <><Dyed of={people[champion]}>{name(champion)}</Dyed> won</>}</h2>
       <ol className="board-rows">
         {/* By seat, so that a row can move to another place. */}
         {board.rows.map(({ wins, losses, cards, tarots, doing, isOut }, seat) => {
@@ -198,7 +199,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
               </span>
               <b className="board-name">
                 {seat === champion && <PixelPicture name="crown" />}
-                <span>{name(seat)}</span>
+                <span><Dyed of={person}>{name(seat)}</Dyed></span>
                 {/* Whoever is out may leave without anybody noticing. */}
                 {person.away && !isOut && <PixelPicture name={person.away === 'lost' ? 'plug' : 'chip'} label={person.away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
               </b>
@@ -318,7 +319,7 @@ function Someone({ seat, people, name }: { seat: number; people: Everyone; name:
     person && (
       <span className={`someone ${isReaper(person) ? 'reaper' : ''}`} style={{ '--own': COLORS[person.color] } as CSSProperties}>
         <Portrait person={person} />
-        <b>{name(seat)}</b>
+        <b><Dyed of={person}>{name(seat)}</Dyed></b>
       </span>
     )
   )

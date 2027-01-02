@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TAROTS } from '../../data'
 import { CHARACTERS, COLOR_NAMES, type Person } from '../../engine/people'
+import { dyeFor, dyeOf, idOf, isChampion, nameOfDye, shadeFrom } from '../feel/dyes/dyes'
+import { Banner, Dyed, Swatch, useMotion } from '../feel/dyes/Dyed'
+import { dyeClass } from '../feel/dyes/wardrobe'
 import { sound } from '../feel/sound'
+import { tellServer, useProfile } from '../profile/store'
 import { colorName, colorsOf, mainColorOf, nearestColor, SCHEME_NAMES, slotsOf, wornBy } from '../table/looks'
-import { paintedPart } from '../table/painted'
+import { paintedParts } from '../table/painted'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
 import { Portrait, Sitter } from '../table/Portrait'
 import type { Screen } from '../table/screen'
@@ -40,6 +44,17 @@ export function WhoPicker({ index, screen, children }: Props) {
   const change = (what: Partial<Person>) => changePerson(index, what)
   /** Colours of their own. The first one takes the nearest player colour along. */
   const wear = (what: Person['wears'], main?: string) => change({ wears: what, ...(main && { color: nearestColor(main, PLAYERS) }) })
+  /** The Champion goes along with the player's colour. Every other one is taken off for it. */
+  const pickColor = (color: number) => {
+    sound.pick(3)
+    change({ color })
+    if (dye && !isChampion(dye)) tellServer({ do: 'color', color: null })
+  }
+  /** What moves on this part of them. */
+  const dyeIn = (which: number) => {
+    const worn = typeof wears === 'object' ? wears[which] : undefined
+    return typeof worn === 'string' ? shadeFrom(worn, chosen.color).dye : undefined
+  }
   const flash = (which: number) => flashPart(box.current?.querySelector('.who-now .folk'), character, which)
 
   useLayoutEffect(() => void (box.current!.querySelector('.who-scroll')!.scrollTop = 0), [page])
@@ -48,6 +63,15 @@ export function WhoPicker({ index, screen, children }: Props) {
     if (page === 'colors') flash(slot)
   }, [page])
 
+  const profile = useProfile()
+  const moves = useMotion()
+  /** The special colours that are theirs. Computer players have none. */
+  const owned = index === 0 ? profile.colors.map((id) => dyeFor(id, chosen.color)) : []
+  const dye = dyeOf(chosen)
+  const putOn = (color: string | null) => {
+    sound.pick(3)
+    tellServer({ do: 'color', color })
+  }
   const person = tried ? { ...chosen, wears: wornBy(chosen).with(slot, tried) } : chosen
   const colors = colorsOf(person)
   return (
@@ -56,12 +80,17 @@ export function WhoPicker({ index, screen, children }: Props) {
       <div ref={box} className={`who-picker ${page}`} style={{ '--c': COLORS[person.color] } as CSSProperties}>
         <div className="who-now">
           <span className="seat-edge">
-            <Sitter key={character} person={person} tall={TALL[screen.shape]} u={screen.u} />
+            <Sitter key={character} person={person} tall={TALL[screen.shape]} u={screen.u} around />
           </span>
-          <b>{TAROTS.taroker[character].name.replace(/^The /, '')}</b>
+          <b><Dyed by={dye}>{TAROTS.taroker[character].name.replace(/^The /, '')}</Dyed></b>
           <div className="who-colors" role="group" aria-label="Color">
             {COLOR_NAMES.map((name, i) => (
-              <button key={name} style={{ '--k': COLORS[i] } as CSSProperties} aria-label={name} aria-pressed={i === person.color} onClick={() => (sound.pick(3), change({ color: i }))} />
+              <button key={name} style={{ '--k': COLORS[i] } as CSSProperties} aria-label={name} aria-pressed={i === person.color && (!dye || isChampion(dye))} onClick={() => pickColor(i)} />
+            ))}
+            {owned.map((each) => (
+              <button key={idOf(each)} className="moving" aria-label={nameOfDye(each)} title={nameOfDye(each)} aria-pressed={each === dye} onClick={() => putOn(each === dye ? null : idOf(each))}>
+                <Swatch dye={each} />
+              </button>
             ))}
           </div>
           <Choices
@@ -70,8 +99,11 @@ export function WhoPicker({ index, screen, children }: Props) {
             chosen={wears === undefined ? person.inCardColors : null}
             onPick={(inCardColors) => change({ inCardColors, wears: undefined })}
           />
-          <span className="who-frame">
-            <Portrait person={person} />
+          <span className="who-pictures">
+            <span className={`who-frame ${dye && moves ? `framed ${dyeClass(dye)}` : ''}`}>
+              <Portrait person={person} />
+            </span>
+            {dye && <Banner person={chosen} />}
           </span>
         </div>
         <div className="who-page">
@@ -109,6 +141,7 @@ export function WhoPicker({ index, screen, children }: Props) {
                 {colors.slice(0, slotsOf(character)).map((color, i) => (
                   <button
                     key={i}
+                    className={dyeIn(i) ? 'moving' : ''}
                     style={{ '--k': color } as CSSProperties}
                     aria-label={`${PARTS[i]} color, ${colorName(color).name}`}
                     aria-pressed={i === slot}
@@ -117,7 +150,9 @@ export function WhoPicker({ index, screen, children }: Props) {
                       setSlot(i)
                       flash(i)
                     }}
-                  />
+                  >
+                    {dyeIn(i) && <Swatch dye={dyeIn(i)!} shade={color} />}
+                  </button>
                 ))}
                 <button className="who-reset" disabled={wears === undefined} onClick={() => (sound.coin(), change({ wears: undefined, inCardColors: false }))}>
                   Reset
@@ -126,10 +161,12 @@ export function WhoPicker({ index, screen, children }: Props) {
               <ColorPicker
                 key={slot}
                 color={colors[slot]}
+                dye={tried ? undefined : dyeIn(slot)}
+                owned={owned}
                 onTry={setTried}
                 onTake={(color, place) => {
                   setTried(null)
-                  wear(wornBy(chosen).with(slot, place ?? color), slot === 0 ? color : undefined)
+                  wear(wornBy(chosen).with(slot, place ?? color), slot === 0 && !color.endsWith('~champion') ? color.slice(0, 7) : undefined)
                 }}
               />
             </>
@@ -142,7 +179,7 @@ export function WhoPicker({ index, screen, children }: Props) {
 
 /** That part of the portrait turns white, twice. */
 function flashPart(folk: Element | null | undefined, character: number, slot: number) {
-  const picture = folk && paintedPart(character, slot)
+  const picture = folk && paintedParts(character, [slot])
   if (!picture || settings().effects === 'off') return
   folk.parentElement!.querySelector('.flash')?.remove()
   const white = document.createElement('div')
