@@ -9,7 +9,7 @@ import { WATCHER } from '../engine/turns'
 import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
 import { shownBy } from '../games/warot/eyes'
 import type { LogEntry as WarotEntry } from '../games/warot/log'
-import type { Auction, Lot, Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
+import type { Auction, Lane, Lot, Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
 import { roundId, watchedBy, type TournamentState } from '../games/warot/tournament'
 
 const MARK = '§secret'
