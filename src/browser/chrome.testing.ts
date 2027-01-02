@@ -124,10 +124,12 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
       // Only if it has to: a hand of cards hangs over the edge of the screen on purpose.
       if (now[0] < 0 || now[1] < 0 || now[0] > innerWidth || now[1] > innerHeight || it.closest('.setup-page')) it.scrollIntoView({ block: 'nearest' })
       now = at()
+      // A window that is still opening moves in steps, and stands still between them.
+      const isMoving = () => { for (let box = it; box; box = box.parentElement) if (box.getAnimations().some((move) => move.playState === 'running' && move.effect.getComputedTiming().endTime !== Infinity)) return true; return false }
       for (let i = 0, same = 0; i < 90 && same < 4; i++) {
         await new Promise(requestAnimationFrame)
         const next = at()
-        same = next[0] === now[0] && next[1] === now[1] ? same + 1 : 0
+        same = next[0] === now[0] && next[1] === now[1] && !isMoving() ? same + 1 : 0
         now = next
       }
       if (!it.isConnected) return { x: 0, y: 0, hit: 'gone' }

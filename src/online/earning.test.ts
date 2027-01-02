@@ -54,7 +54,8 @@ describe('what is earned at a table with others', () => {
     comeBack(hub)
     const [debt] = debtsOf(hub, people[1])
     const [, answer] = reported(newAccount('', hub.now, DAY), debt.report, { do: 'played', played: debt.played }, hub.now)
-    expect(answer.tickets).toMatchObject({ finish: 10, rival: 15 })
+    // Warot for two.
+    expect(answer.tickets).toMatchObject({ finish: 15, rival: 23 })
     hub.step({ type: 'paid', report: debt.report, key: debt.key, answer })
     expect(people[1].earned).toEqual(answer)
     expect(people[0].earned).toBeNull()
