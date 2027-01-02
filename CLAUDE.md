@@ -35,6 +35,7 @@ When a step is done and all tests and the build pass: commit, merge into the mai
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
 - `docs/MENUS.md`: first screen, main menus, gallery, settings, shop
+- `docs/balance/economy.md`: how many tickets an hour of playing brings, and how long everything in the shop takes. Made by `npm run economy`
 - `docs/SHOP.md`: tickets, the bounty board, the shop with its three shopkeepers, packs, and where everything a player owns is kept. Prices only in `src/data/shop.json`
 - `docs/DECKS.md`: what a player owns, rules for decks, the editor, and the modes Basic and Decks
 - `docs/NAME-COLORS.md`: the fifteen special name colors, how they are earned and where they are seen, and choosing colors for the character

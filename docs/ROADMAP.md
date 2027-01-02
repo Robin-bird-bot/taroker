@@ -180,7 +180,7 @@ See `docs/phases/phase-9.md`.
 - [x] Decks in Warot, for two and in tournaments, and bots with decks
 - [x] The shop with its three shopkeepers, 26 packs, golden Tarots
 - [x] 15 special name colors, 12 of them to earn
-- [ ] A table of how much is earned, with suggestions for prices
+- [x] A table of how much is earned (`npm run economy`, `docs/balance/economy.md`), with suggestions for prices in the report
 
 ### Phase 9b: looks
 Being designed with Wyatt. Suits, card designs, card backs and kill effects; chosen card by card under Decks, seen in every mode. Opens the Daily page and the Mystery pack.

@@ -11,6 +11,7 @@
     "train": "node tools/train.mjs",
     "botdecks": "node tools/bot-decks.mjs",
     "badmoves": "node tools/bad-moves.mjs",
+    "economy": "node tools/economy.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p server",
     "build": "npm run check && vite build",
     "preview": "vite preview --host",
