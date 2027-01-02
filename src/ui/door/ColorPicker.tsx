@@ -177,7 +177,7 @@ function Wheel({ color, onTry, onTake }: Props) {
         onPointerCancel={letGo}
         onKeyDown={press}
       >
-        <canvas ref={canvas} width={ACROSS} height={ACROSS} />
+        <canvas ref={canvas} className="px" width={ACROSS} height={ACROSS} />
         <i style={{ left: `${50 + Math.cos(hue * TURN) * strength * 50}%`, top: `${50 + Math.sin(hue * TURN) * strength * 50}%`, '--k': now } as CSSProperties} />
       </div>
       <input
