@@ -1,6 +1,7 @@
 import { isJoker, RANKS, type Rank } from '../../engine/cards'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { isBlind, isFace, keyOf, type TableCard } from './cards'
+import type { OwnDeck } from './decks'
 import { constellation, type Around, type ConstellationId } from './constellations'
 import { handSizeOf } from './drawing'
 import type { HandId } from './hands'
@@ -172,6 +173,8 @@ export interface TarokerView {
   hand: TableCard[]
   /** Those: the name each goes by, and its place among all your cards. What they are is not in here. */
   blind: { key: string; at: number }[]
+  /** What you brought, where everyone has a deck of their own. Others only see how many cards they can still draw. */
+  deck?: OwnDeck
   /** The themes in your own Tarot deck. Null while you still have to choose them. */
   themes: Theme[] | null
   /** Your own Tarots. Others only see how many. */
@@ -307,6 +310,7 @@ export function viewFor(state: TarokerState, seat: Seat): TarokerView {
     ...(seat === WATCHER && { watching: true as const }),
     hand: you.hand.filter((card) => !isBlind(card)),
     blind: you.hand.flatMap((card, at) => (isBlind(card) ? [{ key: keyOf(card), at }] : [])),
+    ...(you.deck && { deck: you.deck }),
     themes: you.themes,
     tarots: you.tarots,
     ...(you.sky.returned && { returned: you.sky.returned }),

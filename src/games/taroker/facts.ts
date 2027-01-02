@@ -1,6 +1,6 @@
 import { count, once, type Facts, type RoundFacts } from '../../engine/facts'
 import type { Seat } from '../../engine/turns'
-import { tarotOf, type Active, type RitualId, type TarokerState } from './state'
+import { ritualOf, tarotOf, type Active, type RitualId, type TarokerState } from './state'
 import { turnOrder } from './tasks'
 import { themeOf } from './themes'
 import { fullScore, tableHands } from './view'
@@ -62,7 +62,7 @@ export function roundFacts(state: TarokerState, seat: Seat): RoundFacts | null {
     key: `${round}.${tiebreak}`,
     against: inRound.filter((each) => each !== seat),
     won: tiebreak > 0 ? null : winners.includes(seat),
-    used: { tarot: once(tarots), ritual: once(used).map(String), hand: once(Object.keys(did).flatMap((name) => (name.startsWith('hand:') ? [name.slice(5)] : []))) },
+    used: { tarot: once(tarots), ritual: once(used.map(ritualOf)).map(String), hand: once(Object.keys(did).flatMap((name) => (name.startsWith('hand:') ? [name.slice(5)] : []))) },
     did,
     was: [...(order[0] === seat ? ['first'] : []), ...(order.at(-1) === seat ? ['last'] : []), ...(player.burdens.length > 0 ? ['burden'] : []), used.length > 0 ? 'ritual' : 'noRitual'],
     ...(top && { best: { hand: top.hand, ...(on && { tarot: on.tarot }) } }),

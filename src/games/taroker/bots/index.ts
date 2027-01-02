@@ -2,6 +2,7 @@ import type { Seed } from '../../../engine/random'
 import { keyOf, type TableCard } from '../cards'
 import { isLimited } from '../constellations'
 import { longest } from '../hands'
+import type { OwnDeck } from '../decks'
 import { having } from '../rituals'
 import { canPlayMore, createGame, discardAction, playAction, taroker, type TarokerAction } from '../rules'
 import { readingOf } from '../scoring'
@@ -91,8 +92,9 @@ export function playBotGame(
   watch?: (state: TarokerState, action: TarokerAction | null) => void,
   themes: (seat: number) => Theme[] = (seat) => chooseThemes(seed + seat),
   settings?: GameSettings,
+  decks?: readonly OwnDeck[],
 ): TarokerState {
-  let state = createGame(Array.from({ length: seats }, (_, seat) => `Bot ${seat + 1}`), seed, settings)
+  let state = createGame(Array.from({ length: seats }, (_, seat) => `Bot ${seat + 1}`), seed, settings, [], decks)
   const everyone = state.players.map((_, seat) => seat)
   watch?.(state, null)
   for (let step = 0; step < 5000; step++) {

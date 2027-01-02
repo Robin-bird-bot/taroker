@@ -1,6 +1,7 @@
 import { everyPlayingCard, isJoker, RANKS, SUITS, type Rank, type SuitedCard } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
+import { cardsOf } from '../decks'
 import { constellation } from '../constellations'
 import { handsPerTurn } from '../drawing'
 import { LONE_JOKER, rankPoints, straightSpan } from '../hands'
@@ -15,7 +16,9 @@ import { fullScore, settingNow, tableHands, type TarokerView } from '../view'
 /** A hand worth this much is played straight away. Tuned by letting bots play thousands of rounds. */
 export const GOOD_ENOUGH = 28
 
-export const DECK = everyPlayingCard()
+const DECK = everyPlayingCard()
+/** The cards of their own deck, as far as they know it: all of it, or the ordinary one. */
+export const ownDeck = (view: TarokerView): readonly TableCard[] => (view.deck ? cardsOf(view.deck) : DECK)
 export const mean = (list: number[]) => list.reduce((sum, each) => sum + each, 0) / Math.max(1, list.length)
 /** Best first. */
 export const highest = <T>(list: readonly T[], value: (each: T) => number): T[] => list.map((each) => ({ each, value: value(each) })).sort((a, b) => b.value - a.value).map(({ each }) => each)

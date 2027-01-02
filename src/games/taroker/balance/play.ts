@@ -6,7 +6,8 @@ import { mindOf, type Mind } from '../bots/levels'
 import { newMemory, thinkAs, watch, type Memory } from '../bots/mind'
 import { keyOf as idOf } from '../cards'
 import { createGame, taroker, type TarokerAction } from '../rules'
-import type { GameSettings } from '../settings'
+import { withDecks, type OwnDeck } from '../decks'
+import { STANDARD, type GameSettings } from '../settings'
 import type { TarokerState } from '../state'
 import type { Theme } from '../themes'
 
@@ -81,8 +82,8 @@ function anything(state: TarokerState, seat: Seat, player: Player): TarokerActio
   return !view.pending && view.phase === 'playing' && luck < 2 && taroker.applyAction(state, wild).ok ? wild : chooseMove(view)
 }
 /** A whole game. `luck` decides the cards and the themes, each seat its own, so that two players can change places. */
-export function playGame(who: Who[], luck: Seed, settings?: GameSettings, clocks?: Clock[], saw?: (state: TarokerState, action: TarokerAction) => void): TarokerState {
-  let state = createGame(who.map((_, i) => `Bot ${i + 1}`), luck, settings)
+export function playGame(who: Who[], luck: Seed, settings?: GameSettings, clocks?: Clock[], saw?: (state: TarokerState, action: TarokerAction) => void, decks?: readonly OwnDeck[]): TarokerState {
+  let state = createGame(who.map((_, i) => `Bot ${i + 1}`), luck, decks ? withDecks(settings ?? STANDARD) : settings, [], decks)
   const players = who.map((each, i) => seated(each, luck + i * 7919))
   for (let steps = 0; steps < 6000; steps++) {
     if (state.phase === 'gameOver') return state

@@ -4,7 +4,7 @@ import { rankPoints, type ScoredCard } from '../hands'
 import type { PowerUse } from '../rituals/effect'
 import type { ConstellationId } from '../constellations'
 import { powersNow, type PowerSource, type TarokerAction } from '../rules'
-import type { RitualId, TarotId } from '../state'
+import { ritualOf, type RitualId, type TarotId } from '../state'
 import type { TarokerView } from '../view'
 import { bestTotal, changeOn, GOOD_ENOUGH, weightOf, without, worthKeeping } from './judge'
 
@@ -76,7 +76,7 @@ const LEAST = 2
 export function powerMove(view: TarokerView): TarokerAction | null {
   let best: { from: PowerSource; use: PowerUse; value: number } | null = null
   for (const { uses, ...from } of powersNow(view)) {
-    const valueOf = from.ritual !== undefined ? VALUES[from.ritual] : from.tarot !== undefined ? TAROT_VALUES[from.tarot] : SKY_VALUES[from.sky]
+    const valueOf = from.ritual !== undefined ? VALUES[ritualOf(from.ritual)] : from.tarot !== undefined ? TAROT_VALUES[from.tarot] : SKY_VALUES[from.sky]
     for (const use of uses) {
       const value = valueOf?.(view, use, view.hand.filter((card) => use.cards.includes(keyOf(card)))) ?? 0
       if (value > (best?.value ?? LEAST)) best = { from: from as PowerSource, use, value }

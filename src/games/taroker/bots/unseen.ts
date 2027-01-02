@@ -3,6 +3,8 @@ import type { Seat } from '../../../engine/turns'
 import type { TableCard } from '../cards'
 import { constellation } from '../constellations'
 import { having, RITUALS, worksOf } from '../rituals'
+import { cardsOf } from '../decks'
+import { ritualOf } from '../state'
 import type { TarokerView } from '../view'
 import { FULL_DECK } from './terms'
 
@@ -10,15 +12,16 @@ import { FULL_DECK } from './terms'
 
 const nameOf = (card: TableCard) => (isJoker(card) ? 'joker' : `${card.rank} ${card.suit}`)
 
-/** What their deck is made of this round, without what is known to be out of it. */
+/** What their deck is made of this round, without what is known to be out of it. What others have put into a deck of their own nobody knows, so it is taken for an ordinary one. */
 export function deckOf(view: TarokerView, seat: Seat): TableCard[] {
   const { constellation: sky, players, log } = view
   const turned = constellation(sky).turnsDeck
   const works = worksOf(players[seat].active)
   const lacking = having(works, 'lacks')
   // Some Rituals take ranks or suits out for the whole game. That is told to everyone when it happens.
-  const gone = log.flatMap((entry) => (entry.type === 'ritual' && entry.seat === seat && entry.did === 'chose' && FOR_GOOD.has(entry.ritual) ? [{ ranks: entry.ranks ?? [], suits: entry.suits ?? [] }] : []))
-  return FULL_DECK.filter((card) => isJoker(card) || (!lacking.some((work) => RITUALS[work.id].lacks!(card, work)) && !gone.some(({ ranks, suits }) => ranks.includes(card.rank) || suits.includes(card.suit)))).map(
+  const gone = log.flatMap((entry) => (entry.type === 'ritual' && entry.seat === seat && entry.did === 'chose' && FOR_GOOD.has(ritualOf(entry.ritual)) ? [{ ranks: entry.ranks ?? [], suits: entry.suits ?? [] }] : []))
+  const all = seat === view.you && view.deck ? cardsOf(view.deck) : FULL_DECK
+  return all.filter((card) => isJoker(card) || (!lacking.some((work) => RITUALS[work.id].lacks!(card, work)) && !gone.some(({ ranks, suits }) => ranks.includes(card.rank) || suits.includes(card.suit)))).map(
     (card): TableCard => (turned && !isJoker(card) ? turned(card) : card),
   )
 }

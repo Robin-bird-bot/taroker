@@ -1,6 +1,6 @@
-import { cardId, isJoker, RANKS } from '../../../engine/cards'
+import { isJoker, RANKS } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
-import { keyOf, lift, mark, type TableCard } from '../cards'
+import { keyOf, lift, mark, realId, type TableCard } from '../cards'
 import { drawCards, dropCards, takeIn } from '../drawing'
 import { valued } from '../hands'
 import { swap } from '../rituals/onTheTable'
@@ -154,7 +154,7 @@ export const CELESTIAL: Record<(typeof THEMED_TAROTS)['celestial'][number], Taro
       const first = state.log.length * 10
       // A Joker acts as one already, so there is nothing to hide.
       const hidden = cards.map((card, i): TableCard => (isJoker(card) ? card : { joker: i === 0 ? 1 : 2, veil: first + i }))
-      const real = Object.fromEntries(cards.flatMap((card, i) => (isJoker(card) ? [] : [[first + i, card.was ?? cardId(card)]])))
+      const real = Object.fromEntries(cards.flatMap((card, i) => (isJoker(card) ? [] : [[first + i, realId(card)]])))
       return takeIn({ ...takeOut(state, seat, cards), veiled: { ...state.veiled, ...real } }, seat, hidden)
     },
     options: (view: TarokerView) =>

@@ -2,7 +2,7 @@ import { isJoker, RANKS, SUITS, type SuitedCard } from '../../../engine/cards'
 import { shuffle } from '../../../engine/random'
 import { keyOf, type TableCard } from '../cards'
 import { constellation } from '../constellations'
-import { bestTotal, cardWorth, DECK, handsNow, highest, isReal, mean, playsTwo, saves, valueOf, without, worthKeeping } from './judge'
+import { bestTotal, cardWorth, handsNow, highest, isReal, mean, ownDeck, playsTwo, saves, valueOf, without, worthKeeping } from './judge'
 import { SKY_SENSE } from './skies'
 import type { TarokerView } from '../view'
 import type { Plan } from './tarots'
@@ -30,7 +30,7 @@ function unseen(view: TarokerView, n: number): TableCard[] {
   const seen = new Map<string, number>()
   const nameOf = (card: TableCard) => (isJoker(card) ? 'joker' : `${card.rank} ${card.suit}`)
   for (const card of [...hand, ...discards, ...nextCards, ...players[you].played.flatMap(({ cards }) => cards.map(({ card }) => card))]) seen.set(nameOf(card), (seen.get(nameOf(card)) ?? 0) + 1)
-  const left = DECK.map((card): TableCard => (turned && !isJoker(card) ? turned(card) : card)).filter((card) => {
+  const left = ownDeck(view).map((card): TableCard => (turned && !isJoker(card) ? turned(card) : card)).filter((card) => {
     const times = seen.get(nameOf(card)) ?? 0
     if (times > 0) seen.set(nameOf(card), times - 1)
     return times === 0

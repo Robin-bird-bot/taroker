@@ -8,7 +8,7 @@ import { belongs } from '../tarots/celestial'
 import { THEMES } from '../themes'
 import type { TarokerView } from '../view'
 import { costOfMore, relief } from './burdens'
-import { bestTotal, cardWorth, changeOn, countOf, DECK, GOOD_ENOUGH, handsNow, highest, isReal, mean, rivalsOf, scoreAfter, weightOf, without, worthKeeping } from './judge'
+import { bestTotal, cardWorth, changeOn, countOf, GOOD_ENOUGH, handsNow, highest, isReal, mean, ownDeck, rivalsOf, scoreAfter, weightOf, without, worthKeeping } from './judge'
 
 /*
  * What the 40 themed Tarots are worth to a bot. What a Tarot adds to the hand it lies on is counted by the scoring
@@ -223,7 +223,7 @@ export const ALONE: Partial<Record<TarotId, (view: TarokerView, best: number) =>
   'celestial-judgement': (view) => {
     const mine = view.players[view.you].played
     const adds = (card: TableCard) => (mine.some((hand) => belongs(card, hand)) ? cardWorth(view, card) : 0)
-    return 5 * mean(DECK.map(adds))
+    return 5 * mean(ownDeck(view).map(adds))
   },
   'celestial-fool': (view, best) => bestTotal(view, [...view.hand, ...JOKERS]) - best,
   'corrupted-hanged-man': (_, best) => (best < 14 ? 0 : 38),

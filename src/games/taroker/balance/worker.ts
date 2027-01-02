@@ -1,5 +1,6 @@
 import { parentPort } from 'node:worker_threads'
 import type { ConstellationId } from '../constellations'
+import type { OwnDeck } from '../decks'
 import { THROWS } from '../bots/mind'
 import { addStats, playSet, type Stats } from './match'
 import type { Who } from './play'
@@ -8,7 +9,7 @@ import { ARCHETYPES, deciding, playUnder, playWith, position, type Came, type It
 /** One of several that play at the same time. It is told what to play, and sends back what it counted. */
 export type Job = { id: number } & (
   /** Whole games between these, with the same cards once for every way to seat them. */
-  | { who: Who[]; from: number; to: number }
+  | { who: Who[]; from: number; to: number; decks?: OwnDeck[] }
   /** One position, with and without each of these. */
   | { luck: number; seats: number; items: Item[]; against?: Item; isLast?: boolean }
   /** One position under each of these Constellations. */
@@ -18,7 +19,7 @@ export type Job = { id: number } & (
 function work(job: Job) {
   if ('who' in job) {
     const all: Record<string, Stats> = {}
-    for (let luck = job.from; luck < job.to; luck++) for (const [name, stats] of Object.entries(playSet(job.who, luck * 7919 + 13))) all[name] = addStats(all[name], stats)
+    for (let luck = job.from; luck < job.to; luck++) for (const [name, stats] of Object.entries(playSet(job.who, luck * 7919 + 13, job.decks))) all[name] = addStats(all[name], stats)
     return { all }
   }
   const there = position(job.luck, job.seats)

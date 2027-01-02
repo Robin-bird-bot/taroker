@@ -1,3 +1,4 @@
+import type { OwnDeck } from './decks'
 import type { Rank, Suit } from '../../engine/cards'
 import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
@@ -28,8 +29,15 @@ export const isCopy = (held: HeldTarot) => held.includes('~')
 /** The Fool of any theme. */
 export const isFool = (held: HeldTarot) => tarotOf(held).endsWith('fool')
 
-/** A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. */
+/**
+ * A Ritual's number in `taroker-rituals.json`. What each does is in `rituals/`. A deck that somebody has put together can hold
+ * several of one: 81, 1081, 2081 and 3081 are all Tome of Morphing, and every one of them works on its own.
+ */
 export type RitualId = number
+const A_COPY = 1000
+export const ritualOf = (held: RitualId): RitualId => held % A_COPY
+/** The name of a copy, counted from 1. */
+export const ritualCopy = (id: RitualId, nth: number): RitualId => id + (nth - 1) * A_COPY
 
 export const FIRST_TAROTS = 3
 export const TAROTS_PER_ROUND = 1
@@ -98,8 +106,8 @@ export interface Active extends Work {
   copies?: RitualId
   /** The Tome or Potion attached to a Sigil. */
   with?: Active
-  /** Linen Wraps are around this Relic, so it stays for one more round. */
-  wrapped?: true
+  /** Linen Wraps are around this Relic, so it stays for one more round. Which ones they are, when there are several. */
+  wrapped?: true | RitualId
   /** What it does once a round has been done. */
   isSpent?: true
   /** It has been shown to everyone, but does nothing yet: Rituals start player by player. */
@@ -110,7 +118,7 @@ export interface Placed {
   id: RitualId
   /** The Tome or Potion attached to a Sigil. */
   with?: RitualId
-  wrapped?: true
+  wrapped?: true | RitualId
   /** The Specialty that found it. */
   via?: RitualId
 }
@@ -162,6 +170,8 @@ export type Gain = { points: number } & ({ ritual: RitualId; sky?: undefined } |
 
 export interface Player {
   name: string
+  /** What they brought, in a game in which everyone has a deck of their own. Nobody else is ever told. */
+  deck?: OwnDeck
   /** Rounds won. */
   wins: number
   /** The Constellations of those rounds, oldest first, and that of a tiebreak they won. */

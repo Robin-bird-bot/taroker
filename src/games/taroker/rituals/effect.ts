@@ -24,6 +24,8 @@ export interface PowerUse {
   /** Your own hand on the table that gets the card. */
   to?: number
 }
+/** The number of this copy of a Ritual, from the number the Ritual has in the data. */
+export type Copy = (id: RitualId) => RitualId
 export type PickPending = Extract<Pending, { type: 'pick'; ritual: RitualId }>
 
 /**
@@ -45,6 +47,8 @@ export interface RitualEffect {
   isIdle?: (state: TarokerState, seat: Seat) => boolean
   /** Never offered by Tome of Rituals. */
   notOffered?: true
+  /** A second one at the same time would change nothing, so it cannot be played while the first is at work. */
+  once?: true
 
   // ---- the numbers of the round
   /** More cards to hold. */

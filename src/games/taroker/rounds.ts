@@ -2,12 +2,13 @@ import { everyPlayingCard, isJoker } from '../../engine/cards'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { randomBelow, shuffle, type Seed } from '../../engine/random'
 import { leftOf, type Seat } from '../../engine/turns'
+import { dealt, themesIn, type OwnDeck } from './decks'
 import { clean, handOver, keyOf, lift, turnBack, type TableCard } from './cards'
 import { goBlind } from './burdens'
 import { turnOver } from './burdens/stacks'
 import { constellation, CONSTELLATION_IDS, type ConstellationId } from './constellations'
 import { arrange, drawRituals, drawTarots, refill, settle, worksFor } from './drawing'
-import { having, LINEN_WRAPS, partsOf, RITUALS, sumOf, typeOf, worksOf } from './rituals'
+import { having, partsOf, RITUALS, sumOf, typeOf, worksOf, wrapsOf } from './rituals'
 import { hasAltar, ritualsIn, settingsProblem, STANDARD, type GameSettings } from './settings'
 import {
   FIRST_TAROTS,
@@ -38,27 +39,33 @@ export const MAX_PLAYERS = 4
 
 /**
  * A game in which everyone still has to choose their themes. Without Burdens there are none to choose, and the first
- * round begins at once. `order` sets which Constellations come up first, for trying things out.
+ * round begins at once. The same goes for decks that everyone brings: `decks` has one for each of them, and its themes are the
+ * Burdens that are in it. `order` sets which Constellations come up first, for trying things out.
  */
-export function createGame(names: string[], seed: Seed, settings: GameSettings = STANDARD, order: ConstellationId[] = []): TarokerState {
+export function createGame(names: string[], seed: Seed, settings: GameSettings = STANDARD, order: ConstellationId[] = [], decks: readonly OwnDeck[] = []): TarokerState {
   if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) throw new Error('Taroker needs 2 to 4 players')
   const problem = settingsProblem(settings)
   if (problem) throw new Error(problem)
+  if (settings.decks && decks.length !== names.length) throw new Error('Everyone needs a deck')
   let dealer: Seat
   ;[dealer, seed] = randomBelow(names.length, seed)
-  const players = names.map((name): Player => {
+  const players = names.map((name, seat): Player => {
+    const deck = settings.decks ? decks[seat] : undefined
     let rituals: RitualId[]
-    ;[rituals, seed] = shuffle(ritualsIn(settings), seed)
+    let own: ReturnType<typeof dealt> | undefined
+    if (deck) ({ rituals, seed } = own = dealt(deck, seed))
+    else [rituals, seed] = shuffle(ritualsIn(settings), seed)
     return {
       name,
+      ...(deck && { deck }),
       wins: 0,
       constellations: [],
       hand: [],
-      draw: everyPlayingCard(),
+      draw: own?.cards ?? everyPlayingCard(),
       ...EMPTY_ROUND,
       tarots: [],
-      themes: null,
-      tarotDeck: [],
+      themes: deck ? themesIn(deck) : null,
+      tarotDeck: own?.tarots ?? [],
       usedTarots: [],
       choosing: null,
       rituals: rituals.slice(0, settings.picks),
@@ -93,7 +100,7 @@ export function createGame(names: string[], seed: Seed, settings: GameSettings =
     champions: [],
     log: [],
   }
-  return settings.burdens === 'off' ? begin(state) : state
+  return settings.burdens === 'off' || settings.decks ? begin(state) : state
 }
 
 /** Someone chooses the themes for their own Tarot deck, any number of them. With the last player, the first round begins. */
@@ -107,8 +114,8 @@ export function chooseThemes(state: TarokerState, seat: Seat, themes: readonly T
 /** Everyone gets their Tarot deck, and the first round begins. */
 function begin(state: TarokerState): TarokerState {
   // In the order of their seats, whoever chose first.
-  state.players.forEach(({ themes }, seat) => {
-    const [deck, seed] = tarotDeckFor(themes ?? [], state.seed, state.settings)
+  state.players.forEach(({ themes, tarotDeck }, seat) => {
+    const [deck, seed] = state.settings.decks ? [tarotDeck, state.seed] : tarotDeckFor(themes ?? [], state.seed, state.settings)
     state = withPlayer({ ...state, seed }, seat, () => ({ themes: themes ?? [], tarots: deck.slice(0, FIRST_TAROTS), tarotDeck: deck.slice(FIRST_TAROTS) }))
   })
   return deal(state)
@@ -186,8 +193,8 @@ function cleanUp(state: TarokerState): TarokerState {
   const players = state.players.map((player) => {
     // What never got to do anything is as good as new.
     const isNew = ({ waits, isSpent }: Active) => waits === true && !isSpent
-    const stays = (each: Active) => typeOf(each.id) === 'sigil' || each.wrapped === true || isNew(each)
-    const used = player.active.flatMap((each) => (isNew(each) ? [] : stays(each) ? (each.wrapped ? [LINEN_WRAPS] : []) : partsOf(each)))
+    const stays = (each: Active) => typeOf(each.id) === 'sigil' || each.wrapped !== undefined || isNew(each)
+    const used = player.active.flatMap((each) => (isNew(each) ? [] : stays(each) ? wrapsOf(each) : partsOf(each)))
     const active = player.active.filter(stays).map((each) => {
       const { waits: _, ...rest } = each
       return isNew(each) ? rest : again(each)

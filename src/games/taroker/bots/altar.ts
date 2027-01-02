@@ -4,11 +4,11 @@ import { rankPoints, type HandId } from '../hands'
 import { LINEN_WRAPS, potionsOfOthers, RITUAL_IDS, RITUALS, typeOf } from '../rituals'
 import type { TarokerAction } from '../rules'
 import { changeInHand } from '../scoring'
-import { tarotOf, type Active, type RitualId } from '../state'
+import { ritualOf, tarotOf, type Active, type RitualId } from '../state'
 import { themeOf, THEMES, type Theme } from '../themes'
 import type { TarokerView } from '../view'
 import { costOfMore, costOfTarot, relief } from './burdens'
-import { bestTotal, DECK, GOOD_ENOUGH, handsNow, isReal, mean, rulesOf } from './judge'
+import { bestTotal, GOOD_ENOUGH, handsNow, isReal, mean, ownDeck, rulesOf } from './judge'
 
 /* What a bot does at the altar: play what suits the hand it holds, and throw away what is not worth its place. */
 
@@ -35,7 +35,7 @@ const USUAL: Record<RitualId, number> = {
 /** For one that has not been measured. */
 const UNKNOWN = 8
 export const TAROT = 5
-const usual = (id: RitualId) => USUAL[id] ?? UNKNOWN
+const usual = (id: RitualId) => USUAL[ritualOf(id)] ?? UNKNOWN
 
 /** How many hands of each kind, and of how many cards, bots play in ten rounds after their first hand. */
 const TYPICAL: [HandId, size: number, share: number][] = [
@@ -73,18 +73,18 @@ export const potionsAround = ({ players, you }: TarokerView): RitualId[] => poti
 /** Points this round's cards are about to lose. */
 function lost(view: TarokerView): number {
   const loss = (cards: Parameters<typeof changeInHand>[0][]) => cards.map((card) => Math.max(0, -changeInHand(card, view.constellation, [], view.roll)))
-  return loss(view.hand).reduce((sum, points) => sum + points, 0) * 0.7 + cardsLater(view) * mean(loss(DECK))
+  return loss(view.hand).reduce((sum, points) => sum + points, 0) * 0.7 + cardsLater(view) * mean(loss([...ownDeck(view)]))
 }
 
 /** What a Ritual would be worth to this bot, played now by itself. */
 export function worthNow(view: TarokerView, id: RitualId): number {
-  const fits = FITS[id]
+  const fits = FITS[ritualOf(id)]
   if (fits) return fits(view)
   const { card, hand, reading } = RITUALS[id]
   if (card) {
     const each = (cards: Parameters<typeof card>[0][]) => cards.map((one) => card(one, changeInHand(one, view.constellation, [], view.roll) < 0))
     const [now] = handsNow(view, view.hand, [{ id }])
-    return each(now?.cards.map((made) => made.card) ?? []).reduce((sum, points) => sum + points, 0) + cardsLater(view) * mean(each(DECK))
+    return each(now?.cards.map((made) => made.card) ?? []).reduce((sum, points) => sum + points, 0) + cardsLater(view) * mean(each([...ownDeck(view)]))
   }
   if (hand) {
     const [now] = handsNow(view)
@@ -116,7 +116,7 @@ function plays(view: TarokerView, worthIt: Worth, stays: number): Play[] {
     if (!partners) return [{ ritual, value: worthIt(ritual) + (typeOf(ritual) === 'sigil' ? stays : 0) }]
     return partners.map((partner) => {
       const worth = worthIt(partner)
-      if (ritual !== LINEN_WRAPS) return { ritual, partner, value: worth + (RITUALS[ritual].attaches ? stays : 0) }
+      if (ritualOf(ritual) !== LINEN_WRAPS) return { ritual, partner, value: worth + (RITUALS[ritual].attaches ? stays : 0) }
       // The extra round is next time, with another hand. A Relic that is already there costs no place.
       const again = 0.8 * usual(partner)
       return { ritual, partner, value: view.altar.some(({ id }) => id === partner) ? again + 100 : worth + again }

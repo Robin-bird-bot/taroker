@@ -1,5 +1,5 @@
 /** Shared by the tests. Nothing in the game uses this. */
-import { everyPlayingCard, type Rank, type Suit } from '../../engine/cards'
+import { cardId, everyPlayingCard, type Rank, type Suit } from '../../engine/cards'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { clean, isBlind, keyOf, mark, nameOf, type Marks, type TableCard } from './cards'
@@ -9,12 +9,13 @@ import { choosers } from './altar'
 import { newSkies } from './skies'
 import { createGame, playAction, taroker, type TarokerAction } from './rules'
 import { handsFrom } from './scoring'
+import { cardsOf as dealtCards, ritualsOf as dealtRituals, tarotsOf as dealtTarots, type OwnDeck } from './decks'
 import { RITUAL_IDS, partsOf } from './rituals'
 import {
   BURDEN_LEVELS, LIMITS, ordinaryTarots, ritualsIn, SETS, SKY_LEVELS, SKY_WAYS, STANDARD, TAROT_POINTS, TIERS, TIMES, type GameSettings,
 } from './settings'
-import { isCopy, TAROT_IDS, tarotOf, withPlayer, type Attached, type Burden, type HeldTarot, type RitualId, type TarokerState } from './state'
-import { themeOf, type Theme } from './themes'
+import { isCopy, ritualOf, TAROT_IDS, tarotOf, withPlayer, type Attached, type Burden, type HeldTarot, type RitualId, type TarokerState } from './state'
+import { THEMED_IDS, themeOf, type Theme } from './themes'
 import { tableHands } from './view'
 
 const SUIT: Record<string, Suit> = { p: 'pentagrams', c: 'cups', s: 'swords', w: 'wands' }
@@ -168,6 +169,9 @@ const isAll = <T>(list: T[], all: Set<T>) => list.length === all.size && new Set
 /** How many themed Tarots there are in the whole game. It never changes. */
 export const themedCount = (state: TarokerState) =>
   state.players.flatMap(({ tarots, tarotDeck, usedTarots, played }) => [...tarots, ...tarotDeck, ...usedTarots, ...played.flatMap((hand) => hand.tarots.map(({ held }) => held))]).filter((held) => isThemed(held) && !isCopy(held)).length
+/** A name without the number of its copy. */
+const plain = (name: string) => name.replace(/#\d+/, '')
+const sameList = (a: string[], b: string[]) => a.toSorted().join() === b.toSorted().join()
 /** Says what is wrong if a card, a Tarot, a Ritual or a Constellation has been lost or copied. */
 export function missing(state: TarokerState): string | null {
   const allTarots = new Set<string>(ordinaryTarots(state.settings))
@@ -193,16 +197,22 @@ export function missing(state: TarokerState): string | null {
   if (state.phase !== 'playing' && state.players.some(({ aside }) => aside.length > 0)) return 'a hand is still set aside'
   if (state.players.some(({ discards, away, played }) => [...discards, ...away, ...played.flatMap((hand) => hand.cards.map(({ card }) => card))].some(isBlind))) return 'a card outside a hand is blind'
   if (everywhere.some((card) => card.from !== undefined && !state.players[card.from])) return 'a card has no owner'
-  for (const [seat, list] of cardsOf.entries()) if (!isAll(list, DECK)) return `player ${seat} has ${list.length} cards`
+  for (const [seat, list] of cardsOf.entries()) {
+    const { deck } = state.players[seat]
+    if (!isAll(list, deck ? new Set(list) : DECK)) return `player ${seat} has ${list.length} cards`
+    if (deck && !sameList(list.map(plain), dealtCards(deck).map(nameOf))) return `player ${seat} does not have the cards of their deck`
+  }
   for (const [seat, list] of tarotsOf.entries()) {
     // There is no deck before the themes have been chosen.
     if (state.phase === 'themes' && list.length === 0) continue
-    if (!isAll(list.filter((held) => !isThemed(held as HeldTarot)), allTarots)) return `player ${seat} has ${list.length} Tarots`
+    const { deck } = state.players[seat]
+    const ordinary = list.filter((held) => !isThemed(held as HeldTarot))
+    if (deck ? !sameList(ordinary.map(plain), dealtTarots(deck).filter((id) => !isThemed(id))) : !isAll(ordinary, allTarots)) return `player ${seat} has ${list.length} Tarots`
     if (new Set(list).size !== list.length) return `player ${seat} has a Tarot twice`
   }
   for (const [seat, player] of state.players.entries()) {
     const list = [...player.rituals, ...player.ritualDeck, ...player.usedRituals, ...player.active.flatMap(partsOf)]
-    if (!isAll(list, allRituals)) return `player ${seat} has ${list.length} Rituals`
+    if (player.deck ? new Set(list).size !== list.length || !sameList(list.map((id) => `${ritualOf(id)}`), dealtRituals(player.deck).map(String)) : !isAll(list, allRituals)) return `player ${seat} has ${list.length} Rituals`
     if (new Set(player.tarots).size !== player.tarots.length) return 'two Tarots in a hand share a name'
     if (new Set(player.hand.map(keyOf)).size !== player.hand.length) return 'two cards in a hand share a name'
     // Whoever wins a tiebreak has one more.
@@ -253,4 +263,32 @@ export function wholeRound(state: TarokerState, choose: (state: TarokerState, se
     state = after(act(state, choose(state, seat)))
   }
   throw new Error('The round did not end')
+}
+
+/** A deck somebody could have put together, always the same one for a seed. */
+export function anyDeck(first: number): OwnDeck {
+  let seed = first
+  const below = (count: number) => {
+    let number: number
+    ;[number, seed] = randomBelow(count, seed)
+    return number
+  }
+  const some = <Id extends string | number>(from: readonly Id[], count: number, most: number) => {
+    const picked = {} as Record<Id, number>
+    for (let left = count; left > 0; ) {
+      const id = from[below(from.length)]
+      if ((picked[id] ?? 0) >= most) continue
+      picked[id] = (picked[id] ?? 0) + 1
+      left--
+    }
+    return picked
+  }
+  const most = 1 + below(4)
+  const themed = below(15)
+  const regular = Math.min(22 * most, Math.max(21 - themed, themed * 2, below(43 - themed)))
+  return {
+    tarots: { ...some(TAROT_IDS, regular, most), ...some(THEMED_IDS, themed, most) },
+    rituals: some(RITUAL_IDS, 30 + below(40), most),
+    cards: some([...everyPlayingCard().slice(0, 52).map(cardId), 'joker'], 40 + below(Math.min(21, 53 * most - 39)), most),
+  }
 }

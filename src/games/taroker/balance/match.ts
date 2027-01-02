@@ -1,3 +1,4 @@
+import type { OwnDeck } from '../decks'
 import { typeOf } from '../rituals'
 import type { TarokerState } from '../state'
 import { nameOf, newClock, playGame, type Clock, type Who } from './play'
@@ -37,8 +38,8 @@ export function share({ sets, sum, squares }: Stats): { percent: number; error: 
   return { percent: mean * 100, error: spread * 196 }
 }
 
-/** Plays the same cards once for every way to seat them, and adds up what each of them did. */
-export function playSet(who: Who[], luck: number): Record<string, Stats> {
+/** Plays the same cards once for every way to seat them, and adds up what each of them did. `decks`: what each of them brings, if they do. */
+export function playSet(who: Who[], luck: number, decks?: readonly OwnDeck[]): Record<string, Stats> {
   const all: Record<string, Stats> = {}
   const own = who.map(() => 0)
   for (let turn = 0; turn < who.length; turn++) {
@@ -67,7 +68,7 @@ export function playSet(who: Who[], luck: number): Record<string, Stats> {
       } else if (action.type === 'throwAway') tell(seat, 'swapped')
       else if (action.type === 'power') tell(seat, 'powers')
       if (state.pending) tell(seat, 'asked')
-    })
+    }, decks && seats.map((each) => decks[each]))
     forEachRound(end, (scores, winners) => {
       rounds++
       scores.forEach((score, seat) => (points[seat] += score))

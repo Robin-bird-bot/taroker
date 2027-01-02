@@ -9,14 +9,14 @@ import { noteRitual, withPlayer } from '../state'
 import { soon, type Task } from '../tasks'
 import { changeSky } from '../underSky'
 import { ask } from './asking'
-import type { RitualEffect } from './effect'
+import type { Copy, RitualEffect } from './effect'
 
-export const RELICS: Record<number, RitualEffect> = {
-  /* Chance */ 59: {
+export const relics = (of: Copy): Record<number, RitualEffect> => ({
+  /* Chance */ [of(59)]: {
     notOffered: true,
     enters(state, seat) {
-      let next = withPlayer(state, seat, ({ active, usedRituals }) => ({ active: active.filter(({ id }) => id !== 59), usedRituals: [...usedRituals, 59] }))
-      next = noteRitual(next, seat, 59, 'opened')
+      let next = withPlayer(state, seat, ({ active, usedRituals }) => ({ active: active.filter(({ id }) => id !== of(59)), usedRituals: [...usedRituals, of(59)] }))
+      next = noteRitual(next, seat, of(59), 'opened')
       const before = next.players[seat].rituals.length
       next = drawRituals(next, seat, 2)
       const drawn = next.players[seat].rituals.slice(before)
@@ -26,13 +26,14 @@ export const RELICS: Record<number, RitualEffect> = {
         // What cannot be played on its own, or has no place left, stays in the hand.
         if (free <= 0 || !canPlayAlone(next, seat, id)) continue
         free--
-        next = playAlone(next, seat, id, 59)
+        next = playAlone(next, seat, id, of(59))
         tasks.push({ do: 'enter', seat, ritual: id, isAgain: false })
       }
       return soon(next, ...tasks)
     },
   },
-  /* Undeath */ 60: {
+  /* Undeath */ [of(60)]: {
+    once: true,
     offersDiscards: true,
     chosen(state, { seat }, [picked]) {
       const [task, ...todo] = state.todo
@@ -42,25 +43,25 @@ export const RELICS: Record<number, RitualEffect> = {
       const card = state.players[seat].discards[at]
       const next = withPlayer(state, seat, ({ discards }) => ({ discards: discards.filter((_, i) => i !== at) }))
       return takeIn(
-        noteRitual({ ...next, soFar: { ...state.soFar, discards: at }, todo: [{ ...task, left: task.left - 1 }, ...todo] }, seat, 60, 'gave', { cards: 1, own: { cards: [card] } }),
+        noteRitual({ ...next, soFar: { ...state.soFar, discards: at }, todo: [{ ...task, left: task.left - 1 }, ...todo] }, seat, of(60), 'gave', { cards: 1, own: { cards: [card] } }),
         seat,
         [card],
       )
     },
   },
-  /* Foresight */ 61: {
+  /* Foresight */ [of(61)]: {
     enters: (state, seat) => {
       const cards = state.players[seat].hand.map(keyOf)
-      return ask(state, seat, 61, 'hand', cards, [0, cards.length])
+      return ask(state, seat, of(61), 'hand', cards, [0, cards.length])
     },
-    chosen: (state, { seat }, picks) => drawCards(noteRitual(dropCards(state, seat, picks), seat, 61, 'chose', { cards: picks.length }), seat, picks.length),
+    chosen: (state, { seat }, picks) => drawCards(noteRitual(dropCards(state, seat, picks), seat, of(61), 'chose', { cards: picks.length }), seat, picks.length),
   },
-  /* Time */ 62: {
+  /* Time */ [of(62)]: {
     enters(state, seat) {
       const { draw } = state.players[seat]
       const each = Math.min(4, Math.floor(draw.length / 2))
       const cards = each > 0 ? [...draw.slice(0, each), ...draw.slice(-each)].map(keyOf) : []
-      return ask(state, seat, 62, 'deck', cards, [cards.length, cards.length])
+      return ask(state, seat, of(62), 'deck', cards, [cards.length, cards.length])
     },
     chosen(state, { seat }, picks) {
       const each = picks.length / 2
@@ -68,39 +69,41 @@ export const RELICS: Record<number, RitualEffect> = {
         const inOrder = picks.map((key) => draw.find((card) => keyOf(card) === key)!)
         return { draw: [...inOrder.slice(0, each), ...draw.slice(each, -each), ...inOrder.slice(each)] }
       })
-      return noteRitual(next, seat, 62, 'chose')
+      return noteRitual(next, seat, of(62), 'chose')
     },
   },
-  /* Swiftness */ 63: {
+  /* Swiftness */ [of(63)]: {
+    once: true,
     handsPerTurn: 2,
     // With only one play there is no turn to give up, so nothing changes.
     enters: (state, seat) =>
       withPlayer(state, seat, ({ handsLeft, discardsLeft }) => (handsLeft > 1 ? { handsLeft: handsLeft * 2 - 2, discardsLeft: discardsLeft + 1 } : {})),
   },
-  /* Restriction */ 64: { reading: { four: true } },
-  /* Shadows */ 65: { faceDown: true },
-  /* Fortune */ 66: { roundEnds: (state, seat) => payTarots(state, seat, 66, 2) },
-  /* Choice */ 67: {
+  /* Restriction */ [of(64)]: { once: true, reading: { four: true } },
+  /* Shadows */ [of(65)]: { once: true, faceDown: true },
+  /* Fortune */ [of(66)]: { roundEnds: (state, seat) => payTarots(state, seat, of(66), 2) },
+  /* Choice */ [of(67)]: {
+    once: true,
     drawsSpare: true,
-    chosen: (state, { seat }, picks) => noteRitual(dropCards(state, seat, picks), seat, 67, 'chose', { cards: 1 }),
+    chosen: (state, { seat }, picks) => noteRitual(dropCards(state, seat, picks), seat, of(67), 'chose', { cards: 1 }),
   },
-  /* Expansion */ 68: { holds: 2, enters: refill },
-  /* Stars */ 69: {
+  /* Expansion */ [of(68)]: { holds: 2, enters: refill },
+  /* Stars */ [of(69)]: {
     enters(state, seat) {
       const [skies, next] = lookAhead(state, 3)
-      return ask(next, seat, 69, 'constellations', skies)
+      return ask(next, seat, of(69), 'constellations', skies)
     },
     chosen(state, { seat, options }, [picked]) {
       const sky = picked as ConstellationId
       const others = options.filter((id) => id !== picked) as ConstellationId[]
       const skies = { ...others.reduce(putBack, state.skies), last: sky }
-      return changeSky(noteRitual({ ...state, skies }, seat, 69, 'chose', { constellation: sky }), sky)
+      return changeSky(noteRitual({ ...state, skies }, seat, of(69), 'chose', { constellation: sky }), sky)
     },
   },
-  /* Protection */ 70: { protects: () => true },
-  /* Purity */ 245: {
+  /* Protection */ [of(70)]: { once: true, protects: () => true },
+  /* Purity */ [of(245)]: {
     aboutBurdens: true,
     isIdle: ({ players }, seat) => players[seat].burdens.length === 0,
-    enters: (state, seat, isAgain) => (isAgain ? state : cure(state, seat, 245)),
+    enters: (state, seat, isAgain) => (isAgain ? state : cure(state, seat, of(245))),
   },
-}
+})

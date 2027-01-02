@@ -7,7 +7,7 @@ import { keyOf } from './cards'
 import { constellation } from './constellations'
 import { RITUAL_IDS, RITUALS, typeOf } from './rituals'
 import { taroker } from './rules'
-import { withPlayer, type RitualId, type TarokerState } from './state'
+import { ritualCopy, withPlayer, type RitualId, type TarokerState } from './state'
 import { act, altarStart, altarWith, choose, holdRituals, missing, lay, newRound, playRituals, refusal, start, throughAltar, withRituals } from './testing'
 
 const [HEARTINESS, MAGIC, SCOUTING, TRAITORS, RITUALS_TOME, EXPANSION, FORTUNE, CHANCE] = [85, 206, 75, 79, 236, 68, 66, 59]
@@ -19,7 +19,8 @@ const roundOver = (state: TarokerState): TarokerState => ({ ...state, phase: 'ro
 
 it('has an entry for each of the 88 Rituals', () => {
   expect(RITUAL_IDS).toHaveLength(88)
-  expect(Object.keys(RITUALS).map(Number).sort()).toEqual([...RITUAL_IDS].sort())
+  // And one for each of the four copies that can be in a deck.
+  expect(Object.keys(RITUALS).map(Number).sort()).toEqual([1, 2, 3, 4].flatMap((nth) => RITUAL_IDS.map((id) => ritualCopy(id, nth))).sort())
   expect(['potion', 'tome', 'relic', 'bounty', 'sigil', 'specialty'].map((type) => TEXTS.filter((each) => each.type === type).length)).toEqual([20, 19, 13, 11, 22, 3])
 })
 

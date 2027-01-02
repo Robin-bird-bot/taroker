@@ -55,6 +55,8 @@ export interface GameSettings {
   /** How many of them never open. */
   locked: number
   sky: SkySettings
+  /** Everyone brings a deck of their own. Then `burdens`, `tarots`, `rituals` and `ritualsOff` say nothing. */
+  decks?: true
 }
 
 export const STANDARD: GameSettings = {
@@ -96,6 +98,7 @@ export function settingsProblem(settings: GameSettings): string | null {
   if (typeof settings.rituals !== 'boolean') return 'Rituals are on or off.'
   if (!isSet(settings.ritualsOff, RITUAL_IDS)) return 'There is no such Ritual.'
   if (settings.places !== 'one-by-one' && settings.places !== 'open') return 'Altar places open one by one, or are all open.'
+  if (settings.decks !== undefined && settings.decks !== true) return 'Decks are on, or not there.'
   const { way, level, kinds, own } = settings.sky
   if (!SKY_WAYS.includes(way) || !SKY_LEVELS.includes(level)) return 'There are no such odds.'
   if (!isSet(kinds, TIERS) || kinds.length === 0) return 'At least one kind of Constellation has to stay.'
