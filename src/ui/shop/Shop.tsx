@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Game } from '../../data'
 import { nameOf } from '../../engine/people'
+import { nameColorOf } from '../../profile/colors'
 import { isEmpty, packOf, shelfOf, type Drawn, type Pack } from '../../profile/packs'
 import { copiesOf } from '../../profile/profile'
 import { asset } from '../assets'
@@ -24,6 +25,7 @@ import { PackPicture } from './PackPicture'
 import { KEEPER, placesIn, type ShopPlaces } from './places'
 import { Says, type Words } from './Says'
 import { pitchTent, type Bell } from './tent'
+import { aboutColor, isForSale, Unlocks } from './Unlocks'
 import './shop.css'
 
 /* The shop: a tent at night, somebody behind a counter, and shelves. How it works: docs/SHOP.md. */
@@ -163,11 +165,11 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
       stand.current!.stop()
     }
   }, [game])
-  const color = (id: string | null) => {
+  const glowOf = (id: string | null) => {
     const pack = sign === 'packs' && id ? packOf(id) : undefined
     return pack ? packLook(pack, day).color : null
   }
-  const glow = color(pointed ?? picked)
+  const glow = glowOf(pointed ?? picked)
   useEffect(() => stand.current?.glow(glow), [glow])
   const strike = () => {
     if (keeper === 'oracle') return
@@ -197,16 +199,19 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
 
   // ---------- Buying ----------
   const about = (id: string): Words => {
-    const pack = packOf(id)!
+    const pack = packOf(id)
+    if (!pack) return aboutColor(id, profile)
     const { name, text } = packLook(pack, day)
     return { name, text }
   }
+  /** Nothing left of it that they do not own. */
+  const hasAll = (id: string) => (packOf(id) ? isEmpty(packOf(id)!, has, day) : profile.colors.includes(id))
   const pick = (id: string) => {
     const next = picked === id ? null : id
     sound.pick(3)
     setPicked(next)
     if (!next) setWords({ text: '' })
-    else if (isEmpty(packOf(next)!, has, day)) say(keeper, 'hasItAlready')
+    else if (hasAll(next)) say(keeper, 'hasItAlready')
     else setWords(about(next))
   }
   const point = (id: string | null) => {
@@ -214,6 +219,26 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
     setPointed(id)
     if (id && id !== picked) setWords(about(id))
     else if (!id && picked) setWords(about(picked))
+  }
+  const wanted = sign === 'unlocks' && picked ? nameColorOf(picked)! : null
+  const color = wanted && isForSale(wanted, profile) ? wanted : null
+  const unlock = async (id: string) => {
+    if (isBuying) return
+    setBuying(true)
+    const answer = await askServer({ do: 'unlock', color: id })
+    if (isGone.current) return
+    setBuying(false)
+    if (!answer) return setWords({ text: NO_CONNECTION })
+    setPicked(null)
+    if (answer.no) {
+      sound.drop()
+      return say(keeper, answer.no === 'poor' ? 'tooExpensive' : 'hasItAlready')
+    }
+    sound.coin()
+    strike()
+    say(keeper, 'boughtSpecial')
+    const box = body.current!.getBoundingClientRect()
+    burst([box.left + box.width / 2, box.top + box.height / 2], { n: 22, colors: ['#ffd36a', '#fff6d8', '#ffb02a'], speed: 2.8, up: 1.4, life: 30 })
   }
   const offered = sign === 'packs' && picked && (pointed === null || pointed === picked) ? packOf(picked)! : null
   const shelfOfPack = (id: string) => shelves.current?.querySelector(`[data-pack="${id}"] .pack-picture`)?.getBoundingClientRect() ?? null
@@ -328,10 +353,15 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
               Buy <Tickets count={offered.price} />
             </button>
           )}
+          {color && words.name && (
+            <button className="shop-buy" disabled={color.price! > profile.tickets || isBuying} onClick={() => void unlock(color.id)}>
+              Buy <Tickets count={color.price!} />
+            </button>
+          )}
         </Says>
         <div className="shop-cabinet">
           <div ref={shelves} className="shop-shelves" role="tabpanel" aria-label={SIGNS[sign]} onScroll={look}>
-            {sign === 'packs' ? <Packs game={game} day={day} tickets={profile.tickets} picked={picked} onPick={pick} onPoint={point} /> : <Empty />}
+            {sign === 'packs' ? <Packs game={game} day={day} tickets={profile.tickets} picked={picked} onPick={pick} onPoint={point} /> : sign === 'unlocks' ? <Unlocks game={game} profile={profile} playing={you.color} picked={picked} onPick={pick} /> : <Empty />}
           </div>
           {isMore && (
             <button className="shop-more" aria-label="More" tabIndex={-1} onClick={() => shelves.current!.scrollBy({ top: shelves.current!.clientHeight * 0.8, behavior: level() ? 'smooth' : 'auto' })}>
