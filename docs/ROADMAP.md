@@ -133,7 +133,7 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 1. Phase 10: Multiplayer, with the visual design of phase 8 (10 to 10f, done)
 2. Phase 7: Warot items and economy
 3. Phase 7b: computer players that think, both games
-4. Phase 9: Shop and progress
+4. Phase 9: tickets, shop, decks, name colors, stats; then 9b, the looks
 5. Phase 6d: Taroker's star levels, because the shop is where they are unlocked
 6. Phases 11 and 12: the campaigns
 
@@ -169,12 +169,23 @@ See `docs/phases/phase-7b.md`.
 - [ ] Sound. Music: moved to phase 10b
 - [ ] Can be installed to a phone's home screen
 
-## Phase 9: Shop and progress
-- [ ] Coins earned by playing, one balance across both games
-- [ ] Unlock 2-star and 3-star Taroker Tarots
-- [ ] Customize your own Tarot deck: choose which Tarots to bring. (The setup screen already changes the deck for everyone.)
-- [ ] Playing card designs, card backs, frames, table themes
-- [ ] Save backup and transfer between devices
+## Phase 9: tickets, shop, packs, decks, name colors, stats
+See `docs/phases/phase-9.md`.
+- [ ] Reaction lines by character; choosing colors with names and a wheel
+- [ ] A profile on the server, moving it to another device with a code
+- [ ] Stats, with Warot's lanes
+- [ ] Main menu with five buttons, modes
+- [ ] Tickets and the bounty board
+- [ ] Decks in both games, and bots with decks
+- [ ] The shop with its three shopkeepers, 26 packs, golden Tarots
+- [ ] 15 special name colors, 12 of them to earn
+- [ ] A table of how much is earned, with suggestions for prices
+
+### Phase 9b: looks
+Being designed with Wyatt. Suits, card designs, card backs and kill effects; chosen card by card under Decks, seen in every mode. Opens the Daily page and the Mystery pack.
+
+## Later: Ranked
+Its own rules, with phases of drafting Tarots and playing cards. Diamond colors and diamond Tarots are its prizes. Leaderboard.
 
 ## Phase 10: Multiplayer
 See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.

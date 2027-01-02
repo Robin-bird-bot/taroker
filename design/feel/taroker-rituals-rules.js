@@ -16,14 +16,14 @@ const RWORD={sigil:'Sigil of',relic:'Relic of',spec:'Specialty',tome:'Tome of',p
 // what a player has working for them. An attached Tome or Potion counts too
 const rHas=(p,id)=>!isVoid()&&!!p?.act?.some(a=>a.id===id||a.with===id||a.copy===id),rCount=(p,id)=>(isVoid()?[]:p?.act||[]).reduce((n,a)=>n+(a.id===id)+(a.with===id)+(a.copy===id),0);
 const rDraw=p=>{if(!p.rd.length){p.rd=shuffle(p.rt);p.rt=[]}return p.rd.pop()},rFill=(p,n=GS.pick)=>{while(p.rh.length<n&&p.rd.length+p.rt.length)p.rh.push(rDraw(p))};
-const rNew=p=>{p.rd=shuffle((p.me?RALL:BOTR).filter(ritOn));p.rh=[];p.rt=[];p.act=[];p.gone=new Set;rFill(p)};
+const rNew=p=>{p.rd=shuffle((p.me?ROOM.mode==='decks'?dkList('taroker','r'):RALL:BOTR).filter(ritOn));p.rh=[];p.rt=[];p.act=[];p.gone=new Set;rFill(p)};
 // Rituals the other players know how to use in this sketch
 const BOTR=[39,40,41,42,43,102,245,50,51,52,53,56,57,58,61,65,66,68,70,75,77,78,79,80,81,82,83,84,...[85,86,87,88,89,90,91,92,93,94,95,96],97,98,99,100,101,103,104,107,206,207,208,209,210,211,212,213,217,218,219,220,237,238,239,240,242,244];
 // ---- drawing cards. Some Sigils take cards out of the deck, and some cards change as they are drawn
 const ckey=c=>c.j?'j'+c.j:c.s+c.r,pickOne=a=>a[Math.random()*a.length|0],actOf=(p,id)=>p.act?.find(a=>a.id===id||a.with===id);
 // an old face is kept in c.o until the player has seen it turn
 const turnInto=(c,to,id)=>{c.o??={s:c.s,r:c.r,j:c.j};c.oby=id;delete c.s;delete c.r;delete c.j;Object.assign(c,to)};
-const rDeck=p=>{const t=actOf(p,79)?.ranks||[],d=deck(true).filter(c=>!p.gone?.has(ckey(c))&&(c.j||!t.includes(c.r)));if(rHas(p,53)){const i=d.findIndex(c=>c.j);if(i>=0)d.push(...d.splice(i,1))}if(T?.con?.only){const o=T.con.only;d.forEach(c=>{if(!c.j)c.r=o[R.indexOf(c.r)%o.length]})}return rHas(p,239)?costly(d):d};
+const rDeck=p=>{const t=actOf(p,79)?.ranks||[],d=(p.me&&ROOM.mode==='decks'?shuffle(dkList('taroker','c').map((id,i)=>id==='joker'?{j:i%2+1}:{s:id.split('-')[0],r:isNaN(id.split('-')[1])?id.split('-')[1]:+id.split('-')[1]})):deck(true)).filter(c=>!p.gone?.has(ckey(c))&&(c.j||!t.includes(c.r)));if(rHas(p,53)){const i=d.findIndex(c=>c.j);if(i>=0)d.push(...d.splice(i,1))}if(T?.con?.only){const o=T.con.only;d.forEach(c=>{if(!c.j)c.r=o[R.indexOf(c.r)%o.length]})}return rHas(p,239)?costly(d):d};
 // Tome of Expense: face cards tend to lie nearer the top, about 3 in 10 draws instead of 2
 const costly=d=>{const t=d.at(-1),j=t?.j?d.pop():null,k=new Map(d.map(c=>[c,Math.random()**(1/(isFace(c)?1.6:1))]));d.sort((a,b)=>k.get(a)-k.get(b));if(j)d.push(j);return d};
 const low4=c=>!c.j&&c.r<=4,ESC=c=>c.r==='A'||c.r===10||c.r==='J';

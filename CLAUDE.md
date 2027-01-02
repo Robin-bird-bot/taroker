@@ -6,7 +6,7 @@ Owner: Wyatt. He designed both games and the cards. He is not a professional pro
 
 ## How to work with Wyatt
 - Never use plan mode or ask him to approve a plan. The phase brief in `docs/phases/` is the approval.
-- Ask questions whenever something is unclear, also in the middle of a phase. Collect small ones; do not stop the work for them.
+- He may be asked at any time, also in the middle of a phase, and steps go online without asking. Collect small questions; do not stop the work for them.
 - Stop and wait only when it is urgent: you are blocked on everything, the step costs money or cannot be undone, or a wrong guess would mean redoing most of the phase.
 - For anything else that comes up mid-phase, pick the simplest option that is easy to change, keep going, and list it under "Assumptions" in the end report.
 - Game rules are his decision. If a rule is missing, unclear or contradicts another, ask, and build everything that does not depend on it in the meantime. Never invent a rule or quietly pick one. Log answers in `docs/DECISIONS.md`.
@@ -35,6 +35,10 @@ When a step is done and all tests and the build pass: commit, merge into the mai
 - `docs/UI.md`: card layout, screen sizes, touch and mouse. Read before any interface work
 - `docs/TABLES.md`: both game tables, for a computer and for a phone held sideways or upright. Read before any table work
 - `docs/MENUS.md`: first screen, main menus, gallery, settings, shop
+- `docs/SHOP.md`: tickets, the bounty board, the shop with its three shopkeepers, packs, and where everything a player owns is kept. Prices only in `src/data/shop.json`
+- `docs/DECKS.md`: what a player owns, rules for decks, the editor, and the modes Basic and Decks
+- `docs/NAME-COLORS.md`: the fifteen special name colors, how they are earned and where they are seen, and choosing colors for the character
+- `docs/STATS.md`: what is counted in every round and how it is shown
 - `docs/MUSIC.md`: the music and how its parts fit together
 - `docs/rules/MULTIPLAYER.md`: rooms, seats, lost connections
 - `docs/ONLINE.md`: Cloudflare, what Wyatt does himself, how to put a new version online

@@ -21,7 +21,10 @@ Settled with Wyatt, 29 December 2026. Everything here works in `design/table-pro
 ## Main menu, one for each game
 - Your own character large behind a table, with a turning ring behind it: a seven-pointed star with stars on it for Taroker, a wheel of swords for Warot. Below it a plate with your name and a small pen. Both open **You**
 - Two large Tarot cards: **Singleplayer** and **Multiplayer**. Moon and Sun for Taroker, Death and Chariot for Warot. Singleplayer goes to Taroker's setup screen, or to a small table in Warot, see below
-- Three small buttons with pixel icons: **Gallery, Shop, Settings**. Under the table on a computer, along the bottom on an upright phone, on the right on a sideways one
+- **Singleplayer and Multiplayer lead to a choice of modes first:** Basic, Decks, and dark ones with a "Soon" band (Wyatt, 1 January 2027). `DECKS.md`, "Modes". Pictures: `design/phase-9/modes-*`
+- **Your picture** hangs over the head of your character, on a sideways phone beside the name. It opens You as well
+- **Five buttons** with small colored pictures, each in a color of its own: **Gallery, Decks, Stats, Shop, Settings.** In a row along the bottom, on a sideways phone as the pictures show. Pictures: `design/phase-9/menu-*`, `public/art/shop/tabs.png`
+- **Top right:** Bounties with a green number for those to collect, Leaderboard, and your tickets. `SHOP.md`, `STATS.md`
 - Windows opened from here are tinted purple or red like the game they belong to
 - A new player starts as the **Magician in red**
 
@@ -74,18 +77,16 @@ Wyatt, 31 December 2026. **A small ? beside every setting that needs a word abou
 - This is the one place for explanations. The rule against instruction text on the tables stays
 
 ## Shop
-A market stall that is closed: striped awning, dark shelves with shapes you can only guess at, and a "Closed" sign that swings and wobbles when touched. Pictures in `public/art/menu/`. Nothing can be bought until the shop's own phase.
-
-## You
-Name, the 22 characters in your colour, how you will sit at the table, six colours, Player Color or Card Colors.
+A tent with a shopkeeper and three pages. All of it in `SHOP.md`. Until it opens, the closed stall of before stays.
 
 ## You
 Name, portrait, the six player colours and "Player Color" or "Card Colors" as before. The part beside them has three pages: **Character, Schemes, Colors.** The same in Taroker's Players page for computer players. Pictures: `design/phase-10f/schemes-*`, `colors-*`.
 - **Schemes:** your own character in all 18, with their names. One click puts it on
-- **Colors:** your five colours as large swatches, below them the whole palette as one field without gaps. Click one of the five, and that part of the portrait flashes white twice; click a colour, and it changes at once. **Reset** goes back to the look of your player colour
+- **Colors:** your five colours as swatches, below them the **Palette** or the **Color Wheel:** `NAME-COLORS.md`, "Choosing colors for the character". Click one of the five, and that part of the portrait flashes white twice. **Reset** goes back to the look of your player colour
+- Under the character: the player colors, then the special name colors you own, then your picture in its frame and your victory banner
 - "Player Color" and "Card Colors" also take off colours of your own. Neither is lit while you wear some
 - In Character all 22 are shown in the colours you wear
-- On an upright phone the portrait stays at the top while the palette scrolls, and the palette is turned: a row for each hue, light on the left. On phones the name field is only on the first page
+- On an upright phone the portrait stays at the top while the palette scrolls. On phones the name field is only on the first page
 - Off: no flashing
 
 ## Singleplayer in Warot

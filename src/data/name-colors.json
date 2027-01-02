@@ -1,0 +1,770 @@
+{
+ "note": "See docs/NAME-COLORS.md. The Champion’s shades are worked out from the player color (champUp)",
+ "colors": [
+  {
+   "id": "prism",
+   "name": "Prismatic",
+   "earnedIn": "both",
+   "price": 10000,
+   "tasks": [
+    {
+     "text": "Own the eleven others",
+     "times": 11
+    }
+   ],
+   "plain": "#ff86cf",
+   "shades": [
+    {
+     "name": "White Light",
+     "color": "#fdfdff"
+    },
+    {
+     "name": "Opal",
+     "color": "#e4e4ee"
+    },
+    {
+     "name": "Mirror",
+     "color": "#c8c8d8"
+    },
+    {
+     "name": "Moonstone",
+     "color": "#adadc0"
+    },
+    {
+     "name": "Quicksilver",
+     "color": "#9292a8"
+    },
+    {
+     "name": "Hologram",
+     "color": "#77778e"
+    },
+    {
+     "name": "Refraction",
+     "color": "#5c5c74"
+    },
+    {
+     "name": "Oil Slick",
+     "color": "#42425a"
+    },
+    {
+     "name": "Dark Rainbow",
+     "color": "#262638"
+    }
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "earnedIn": "both",
+   "price": 5000,
+   "tasks": [
+    {
+     "text": "Earn 10,000 tickets",
+     "times": 10000
+    }
+   ],
+   "plain": "#f6c64a",
+   "shades": [
+    {
+     "name": "Gilded Light",
+     "color": "#fff6c8"
+    },
+    {
+     "name": "Gold Leaf",
+     "color": "#ffe88a"
+    },
+    {
+     "name": "Crown Gold",
+     "color": "#ffd650"
+    },
+    {
+     "name": "Treasure",
+     "color": "#f2b62c"
+    },
+    {
+     "name": "Doubloon",
+     "color": "#d8941c"
+    },
+    {
+     "name": "Idol",
+     "color": "#b47414"
+    },
+    {
+     "name": "Tarnish",
+     "color": "#8c560e"
+    },
+    {
+     "name": "Buried Gold",
+     "color": "#623a0a"
+    },
+    {
+     "name": "Lost Hoard",
+     "color": "#3a2006"
+    }
+   ]
+  },
+  {
+   "id": "diamond",
+   "name": "Diamond",
+   "earnedIn": "ranked",
+   "price": null,
+   "tasks": [],
+   "plain": "#dff4ff",
+   "shades": [
+    {
+     "name": "Flawless",
+     "color": "#ffffff"
+    },
+    {
+     "name": "Brilliant",
+     "color": "#eaf7ff"
+    },
+    {
+     "name": "First Water",
+     "color": "#cfeaff"
+    },
+    {
+     "name": "Princess Cut",
+     "color": "#b2d8f6"
+    },
+    {
+     "name": "Solitaire",
+     "color": "#94c0e6"
+    },
+    {
+     "name": "Facet",
+     "color": "#76a4d0"
+    },
+    {
+     "name": "Deep Cut",
+     "color": "#5882b0"
+    },
+    {
+     "name": "Rough Stone",
+     "color": "#3c5e88"
+    },
+    {
+     "name": "Uncut",
+     "color": "#22385a"
+    }
+   ]
+  },
+  {
+   "id": "pinkd",
+   "name": "Pink Diamond",
+   "earnedIn": "ranked",
+   "price": null,
+   "tasks": [],
+   "plain": "#ff9ad0",
+   "shades": [
+    {
+     "name": "Sugar Ice",
+     "color": "#fff2fa"
+    },
+    {
+     "name": "Pink Ice",
+     "color": "#ffdcf0"
+    },
+    {
+     "name": "Sweetheart",
+     "color": "#ffbfe2"
+    },
+    {
+     "name": "Rose Cut",
+     "color": "#ff9ed2"
+    },
+    {
+     "name": "Heart Cut",
+     "color": "#f47cbc"
+    },
+    {
+     "name": "Tourmaline",
+     "color": "#d85c9e"
+    },
+    {
+     "name": "Spinel",
+     "color": "#b0407c"
+    },
+    {
+     "name": "Rubellite",
+     "color": "#7e2a58"
+    },
+    {
+     "name": "Dark Heart",
+     "color": "#4c1634"
+    }
+   ]
+  },
+  {
+   "id": "blued",
+   "name": "Blue Diamond",
+   "earnedIn": "ranked",
+   "price": null,
+   "tasks": [],
+   "plain": "#4f9cff",
+   "shades": [
+    {
+     "name": "Glacier",
+     "color": "#e6f3ff"
+    },
+    {
+     "name": "Blue Ice",
+     "color": "#bcdcff"
+    },
+    {
+     "name": "Clearwater",
+     "color": "#8cc0ff"
+    },
+    {
+     "name": "Blue Brilliant",
+     "color": "#5ea0fb"
+    },
+    {
+     "name": "Heirloom",
+     "color": "#3c80ee"
+    },
+    {
+     "name": "Tanzanite",
+     "color": "#2860d0"
+    },
+    {
+     "name": "Star Sapphire",
+     "color": "#1c46a4"
+    },
+    {
+     "name": "Deep Facet",
+     "color": "#142f74"
+    },
+    {
+     "name": "Midnight Cut",
+     "color": "#0c1c48"
+    }
+   ]
+  },
+  {
+   "id": "fiery",
+   "name": "Fiery",
+   "earnedIn": "taroker",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Play 20 Fiery Tarots in rounds you win",
+     "times": 20
+    },
+    {
+     "text": "Win 10 rounds with a Fiery Tarot in play",
+     "times": 10
+    }
+   ],
+   "plain": "#ff7a1a",
+   "shades": [
+    {
+     "name": "White Heat",
+     "color": "#fff0b0"
+    },
+    {
+     "name": "Candle Flame",
+     "color": "#ffd664"
+    },
+    {
+     "name": "Kindling",
+     "color": "#ffb43a"
+    },
+    {
+     "name": "Wildfire",
+     "color": "#ff9024"
+    },
+    {
+     "name": "Blaze",
+     "color": "#f66a18"
+    },
+    {
+     "name": "Inferno",
+     "color": "#d84a12"
+    },
+    {
+     "name": "Live Coal",
+     "color": "#a8300e"
+    },
+    {
+     "name": "Cinder",
+     "color": "#72200c"
+    },
+    {
+     "name": "Scorched Earth",
+     "color": "#3e1208"
+    }
+   ]
+  },
+  {
+   "id": "corrupted",
+   "name": "Corrupted",
+   "earnedIn": "taroker",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Play 20 Corrupted Tarots in rounds you win",
+     "times": 20
+    },
+    {
+     "text": "Win 10 rounds with a Corrupted Tarot in play",
+     "times": 10
+    }
+   ],
+   "plain": "#ff3a3a",
+   "shades": [
+    {
+     "name": "Bloodless",
+     "color": "#ffd8d0"
+    },
+    {
+     "name": "Raw Flesh",
+     "color": "#ffa89c"
+    },
+    {
+     "name": "Open Wound",
+     "color": "#ff7466"
+    },
+    {
+     "name": "Fresh Blood",
+     "color": "#ee3c36"
+    },
+    {
+     "name": "Sanguine",
+     "color": "#c82224"
+    },
+    {
+     "name": "Blood Pact",
+     "color": "#9a1418"
+    },
+    {
+     "name": "Blood Clot",
+     "color": "#6a0c10"
+    },
+    {
+     "name": "Dried Blood",
+     "color": "#420608"
+    },
+    {
+     "name": "Black Heart",
+     "color": "#1e0204"
+    }
+   ]
+  },
+  {
+   "id": "plagued",
+   "name": "Plagued",
+   "earnedIn": "taroker",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Play 20 Plagued Tarots in rounds you win",
+     "times": 20
+    },
+    {
+     "text": "Win 10 rounds with a Plagued Tarot in play",
+     "times": 10
+    }
+   ],
+   "plain": "#86d42a",
+   "shades": [
+    {
+     "name": "Sickly Pale",
+     "color": "#f2ffc0"
+    },
+    {
+     "name": "Fever",
+     "color": "#d8f484"
+    },
+    {
+     "name": "Bile",
+     "color": "#b6e04c"
+    },
+    {
+     "name": "Toxin",
+     "color": "#92c42c"
+    },
+    {
+     "name": "Infection",
+     "color": "#70a41e"
+    },
+    {
+     "name": "Pestilence",
+     "color": "#528218"
+    },
+    {
+     "name": "Rot",
+     "color": "#3a6214"
+    },
+    {
+     "name": "Swamp Water",
+     "color": "#264410"
+    },
+    {
+     "name": "Grave Mold",
+     "color": "#14260a"
+    }
+   ]
+  },
+  {
+   "id": "hexed",
+   "name": "Hexed",
+   "earnedIn": "taroker",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Play 20 Hexed Tarots in rounds you win",
+     "times": 20
+    },
+    {
+     "text": "Win 10 rounds with a Hexed Tarot in play",
+     "times": 10
+    }
+   ],
+   "plain": "#9a5cf0",
+   "shades": [
+    {
+     "name": "Faint Spell",
+     "color": "#dcc6f8"
+    },
+    {
+     "name": "Charm",
+     "color": "#b892ec"
+    },
+    {
+     "name": "Witchlight",
+     "color": "#9262da"
+    },
+    {
+     "name": "Hex",
+     "color": "#7040bc"
+    },
+    {
+     "name": "Curse",
+     "color": "#522a94"
+    },
+    {
+     "name": "Dark Pact",
+     "color": "#3a1c6c"
+    },
+    {
+     "name": "Witching Hour",
+     "color": "#260f4a"
+    },
+    {
+     "name": "Black Magic",
+     "color": "#15092a"
+    },
+    {
+     "name": "Hollow",
+     "color": "#07030e"
+    }
+   ]
+  },
+  {
+   "id": "celestial",
+   "name": "Celestial",
+   "earnedIn": "taroker",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Play 20 Celestial Tarots in rounds you win",
+     "times": 20
+    },
+    {
+     "text": "Win 10 rounds with a Celestial Tarot in play",
+     "times": 10
+    }
+   ],
+   "plain": "#ffe08a",
+   "shades": [
+    {
+     "name": "Starlight",
+     "color": "#eef1fb"
+    },
+    {
+     "name": "Halo",
+     "color": "#cdd5ea"
+    },
+    {
+     "name": "Moonbeam",
+     "color": "#a5b0d0"
+    },
+    {
+     "name": "Comet",
+     "color": "#7c88b2"
+    },
+    {
+     "name": "Nebula",
+     "color": "#57638e"
+    },
+    {
+     "name": "Eclipse",
+     "color": "#3e4a74"
+    },
+    {
+     "name": "Constellation",
+     "color": "#2b3558"
+    },
+    {
+     "name": "Night Sky",
+     "color": "#1c2340"
+    },
+    {
+     "name": "Deep Space",
+     "color": "#0f1328"
+    }
+   ]
+  },
+  {
+   "id": "pentagrams",
+   "name": "Pentagrams",
+   "earnedIn": "warot",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Kill 250 cards with Pentagrams",
+     "times": 250
+    }
+   ],
+   "plain": "#ff5a3c",
+   "shades": [
+    {
+     "name": "Offering",
+     "color": "#ffe6d0"
+    },
+    {
+     "name": "Rose Seal",
+     "color": "#ffbfa0"
+    },
+    {
+     "name": "Ember Seal",
+     "color": "#ff8c70"
+    },
+    {
+     "name": "Red Pentacle",
+     "color": "#f05a4c"
+    },
+    {
+     "name": "Summoning",
+     "color": "#d0343a"
+    },
+    {
+     "name": "Blood Coin",
+     "color": "#a81e30"
+    },
+    {
+     "name": "Old Seal",
+     "color": "#7c1226"
+    },
+    {
+     "name": "Buried Coin",
+     "color": "#4e0a1a"
+    },
+    {
+     "name": "Black Circle",
+     "color": "#26040e"
+    }
+   ]
+  },
+  {
+   "id": "cups",
+   "name": "Cups",
+   "earnedIn": "warot",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Kill 250 cards with Cups",
+     "times": 250
+    }
+   ],
+   "plain": "#3fa8ff",
+   "shades": [
+    {
+     "name": "Sea Spray",
+     "color": "#e6fbff"
+    },
+    {
+     "name": "Clear Spring",
+     "color": "#b4ecfb"
+    },
+    {
+     "name": "Rainfall",
+     "color": "#7cd2f2"
+    },
+    {
+     "name": "Chalice",
+     "color": "#48aee6"
+    },
+    {
+     "name": "Rising Tide",
+     "color": "#2a86d0"
+    },
+    {
+     "name": "Deep Water",
+     "color": "#1a62ac"
+    },
+    {
+     "name": "Undertow",
+     "color": "#124684"
+    },
+    {
+     "name": "Shipwreck",
+     "color": "#0c2c5a"
+    },
+    {
+     "name": "Ocean Trench",
+     "color": "#061632"
+    }
+   ]
+  },
+  {
+   "id": "swords",
+   "name": "Swords",
+   "earnedIn": "warot",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Kill 250 cards with Swords",
+     "times": 250
+    }
+   ],
+   "plain": "#d4def0",
+   "shades": [
+    {
+     "name": "Moonlit Edge",
+     "color": "#f6f9ff"
+    },
+    {
+     "name": "Polished Steel",
+     "color": "#d6deee"
+    },
+    {
+     "name": "Bare Blade",
+     "color": "#b0bacf"
+    },
+    {
+     "name": "Silver Guard",
+     "color": "#8a94ac"
+    },
+    {
+     "name": "Forged Steel",
+     "color": "#687188"
+    },
+    {
+     "name": "Cold Iron",
+     "color": "#4a5066"
+    },
+    {
+     "name": "Gunpowder",
+     "color": "#323648"
+    },
+    {
+     "name": "Scabbard",
+     "color": "#1e202c"
+    },
+    {
+     "name": "Nightblade",
+     "color": "#0c0c14"
+    }
+   ]
+  },
+  {
+   "id": "wands",
+   "name": "Wands",
+   "earnedIn": "warot",
+   "price": 3000,
+   "tasks": [
+    {
+     "text": "Kill 250 cards with Wands",
+     "times": 250
+    }
+   ],
+   "plain": "#c46bff",
+   "shades": [
+    {
+     "name": "First Spark",
+     "color": "#fbe6ff"
+    },
+    {
+     "name": "Static",
+     "color": "#ecbcff"
+    },
+    {
+     "name": "Arc Light",
+     "color": "#d28cff"
+    },
+    {
+     "name": "Stormcall",
+     "color": "#b25cf4"
+    },
+    {
+     "name": "Thunderhead",
+     "color": "#8f38d8"
+    },
+    {
+     "name": "Charged Oak",
+     "color": "#6c24ac"
+    },
+    {
+     "name": "Stormcloud",
+     "color": "#4a187c"
+    },
+    {
+     "name": "Burnt Staff",
+     "color": "#2c0e4e"
+    },
+    {
+     "name": "Blackout",
+     "color": "#140626"
+    }
+   ]
+  },
+  {
+   "id": "champion",
+   "name": "Champion",
+   "earnedIn": "warot",
+   "price": 5000,
+   "tasks": [
+    {
+     "text": "Win 50 rounds against Hard bots",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds of 1v1 against Hard bots",
+     "times": 20
+    }
+   ],
+   "plain": "the player color",
+   "shades": [
+    {
+     "name": "Victory"
+    },
+    {
+     "name": "Laurel"
+    },
+    {
+     "name": "Trophy"
+    },
+    {
+     "name": "Glory"
+    },
+    {
+     "name": "Triumph"
+    },
+    {
+     "name": "Crown Fire"
+    },
+    {
+     "name": "Veteran"
+    },
+    {
+     "name": "Old Scar"
+    },
+    {
+     "name": "Legend"
+    }
+   ]
+  }
+ ]
+}

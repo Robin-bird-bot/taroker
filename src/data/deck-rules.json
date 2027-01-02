@@ -1,0 +1,54 @@
+{
+ "copies": 4,
+ "start": {
+  "eachNormalCard": 1,
+  "jokers": 2,
+  "burdenTarots": 0
+ },
+ "taroker": {
+  "tarots": {
+   "min": 21,
+   "max": 42
+  },
+  "rituals": {
+   "min": 30,
+   "max": 352
+  },
+  "playingCards": {
+   "min": 40,
+   "max": 60
+  }
+ },
+ "warot": {
+  "tarots": {
+   "min": 11,
+   "max": 88
+  },
+  "perks": {
+   "min": 30,
+   "max": 252
+  },
+  "spells": {
+   "min": 12,
+   "max": 108
+  },
+  "warItems": {
+   "min": 12,
+   "max": 120
+  },
+  "playingCards": {
+   "min": 30,
+   "max": 30
+  }
+ },
+ "regularTarotsForEachBurdenTarot": 2,
+ "warotStrength": {
+  "max": 230,
+  "A": 8,
+  "K": 13,
+  "Q": 12,
+  "J": 11,
+  "Joker": 5,
+  "number": "its number"
+ }
+}

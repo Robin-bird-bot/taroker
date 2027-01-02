@@ -1,0 +1,184 @@
+{
+ "pay": {
+  "easy": 20,
+  "medium": 45,
+  "hard": 90
+ },
+ "perDay": "for each game one easy, one medium, one hard",
+ "taroker": {
+  "easy": [
+   {
+    "text": "Play a Flush",
+    "times": 1
+   },
+   {
+    "text": "Play 3 pairs",
+    "times": 3
+   },
+   {
+    "text": "Win a round",
+    "times": 1
+   },
+   {
+    "text": "Use 3 Rituals",
+    "times": 3
+   },
+   {
+    "text": "Play 4 Tarots",
+    "times": 4
+   },
+   {
+    "text": "Finish a game",
+    "times": 1
+   },
+   {
+    "text": "Score 40 with one hand",
+    "times": 1
+   }
+  ],
+  "medium": [
+   {
+    "text": "Score 90 in one round",
+    "times": 1
+   },
+   {
+    "text": "Win a round without discarding",
+    "times": 1
+   },
+   {
+    "text": "Play a Full House",
+    "times": 1
+   },
+   {
+    "text": "Beat a Normal bot",
+    "times": 1
+   },
+   {
+    "text": "Play 2 hands in one turn",
+    "times": 1
+   },
+   {
+    "text": "Win 3 rounds",
+    "times": 3
+   },
+   {
+    "text": "Win a round with a Burden",
+    "times": 1
+   }
+  ],
+  "hard": [
+   {
+    "text": "Score 140 in one round",
+    "times": 1
+   },
+   {
+    "text": "Beat a Hard {a} bot",
+    "times": 1
+   },
+   {
+    "text": "Play a Straight Flush",
+    "times": 1
+   },
+   {
+    "text": "Win 3 rounds in a row",
+    "times": 3
+   },
+   {
+    "text": "Win a game without a Ritual",
+    "times": 1
+   },
+   {
+    "text": "Score 75 with one hand",
+    "times": 1
+   }
+  ]
+ },
+ "warot": {
+  "easy": [
+   {
+    "text": "Beat 10 cards",
+    "times": 10
+   },
+   {
+    "text": "Use a Joker",
+    "times": 1
+   },
+   {
+    "text": "Win a round",
+    "times": 1
+   },
+   {
+    "text": "Cast 3 spells",
+    "times": 3
+   },
+   {
+    "text": "Play a War item",
+    "times": 1
+   },
+   {
+    "text": "Finish a game",
+    "times": 1
+   },
+   {
+    "text": "Win a bid in the auction",
+    "times": 1
+   }
+  ],
+  "medium": [
+   {
+    "text": "Win a round by turn 8",
+    "times": 1
+   },
+   {
+    "text": "Beat a King with an Ace",
+    "times": 1
+   },
+   {
+    "text": "Win 3 rounds",
+    "times": 3
+   },
+   {
+    "text": "Beat a Normal bot",
+    "times": 1
+   },
+   {
+    "text": "Win a round without drawing",
+    "times": 1
+   },
+   {
+    "text": "Win 2 bids in one auction",
+    "times": 1
+   },
+   {
+    "text": "Beat 3 cards with the same card",
+    "times": 3
+   }
+  ],
+  "hard": [
+   {
+    "text": "Win a round without losing a card",
+    "times": 1
+   },
+   {
+    "text": "Beat a Hard {a} bot",
+    "times": 1
+   },
+   {
+    "text": "Win a tournament",
+    "times": 1
+   },
+   {
+    "text": "Win 3 rounds in a row",
+    "times": 3
+   },
+   {
+    "text": "Win with 5 cards or fewer left",
+    "times": 1
+   },
+   {
+    "text": "Beat 2 Kings in one round",
+    "times": 2
+   }
+  ]
+ }
+}

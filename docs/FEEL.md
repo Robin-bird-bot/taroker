@@ -407,6 +407,7 @@ Calm: a third of the rain, no jump. Off: the finished picture at once. Code: `en
 ## What computer players show
 Rules for it: `bots/BOTS.md`. Code: `react` in `design/feel/computer-players.js`. Pictures: `design/phase-7b/reaction-*`, `reveal-*`.
 - **The bubble:** cream with a dark pixel edge, a small picture and two to five words. In Warot to the left of the face, pointing at it; in Taroker below the portrait. It pops up in five steps, stays 1.5 seconds and a little longer for more words, and shrinks away. A soft pop. It never lies over cards that can be clicked and never catches a click
+- **Words:** by character, `src/data/character-lines.json`. lost: a card of theirs falls; scared: in danger; kill: they take one; win and lose: the end of a round; big: a great hand; think, shock, smug, seen
 - **When:** it loses or kills a face card or an Ace, wins or loses a round, plays a big hand, thinks for long. By chance, and never two within seven seconds
 - **The reveal:** at the end of a game, under the result: every computer player's name in its colour with "Hard Defensive". On the victory screen of a tournament under each sword and under the winner
 

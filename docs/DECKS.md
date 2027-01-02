@@ -1,0 +1,62 @@
+# Your own decks
+
+Decided with Wyatt, 1 January 2027. The editor works in `design/table-prototype.html`; code `design/feel/decks.js`, `.css`. Numbers: `src/data/deck-rules.json`. Pictures: `design/phase-9/deck-*`.
+
+## What you have
+Everybody begins with **one of every normal card:** each Tarot, Ritual, perk, spell and War item, one of each playing card, two Jokers. No Burden Tarots. More copies come from packs. **Four of each at most.** Star levels come later (phase 6d).
+
+## What a deck needs
+
+| Taroker | |
+|---|---|
+| Tarots | 21 to 42. Burden Tarots count, and **each one needs two regular ones** beside it |
+| Rituals | at least 30 |
+| Playing cards | 40 to 60 |
+
+| Warot | |
+|---|---|
+| Tarots | at least 11 |
+| Perks | at least 30 |
+| Spells | at least 12 |
+| War items | at least 12 |
+| Playing cards | exactly 30, and **together a strength of 230 at most:** an Ace 8, a King 13, a Queen 12, a Jack 11, a Joker 5, numbers what they say |
+
+Never more copies than you own, never more than four.
+
+## The editor
+Main menu, **Decks.** As many decks as you like for each game, each with a name; New, Rename, Copy, Delete (asks once more by turning into "Really?").
+- **Overview** shows all parts at once, and what is missing in each
+- In a part: the deck on top, in the middle the card you chose with its text and minus and plus, below everything you own. Filters, "Not in Deck", **Fill** (adds fitting cards until the part is valid) and **Empty**
+- A tab is green when its part is ready, else red. A deck that is not ready has a "!"
+- When something does not go, the words say why ("Every Burden Tarot needs two regular ones.")
+- **Golden:** a Tarot whose golden picture you have won shows a small star. Choose it and a button **Golden** switches it on or off, for this card. Off at first. **It is not part of a deck:** switched on, it is seen wherever you have that card, in every mode, also in Basic, and the others see it too. Golden means the same drawing in shades of gold: `#goldf` in `design/feel/shop.js` says which gray becomes which gold. Work it out once for each card and keep the picture; a live filter over moving cards is too slow
+- **Keep room for more.** The next update brings looks for cards: paper, ink, backs, suits. They will be chosen here, **card by card,** and seen in every mode, just like the golden ones. So save it as "which look does this card wear", with golden as the first of them, not as a yes or no
+
+## Modes
+**Singleplayer** and **Multiplayer** lead to a choice of large cards first (`design/phase-9/modes-*`):
+
+| | |
+|---|---|
+| **Basic** | Everyone has the same cards, as until now, with all settings |
+| **Decks** | Everyone brings their own deck |
+| **Campaign** (alone), **Ranked** (with friends) | There, but dark with a "Soon" band |
+
+With friends the host chooses when making the table. The list of open tables shows it.
+
+### Decks in Taroker
+- Tarots, Rituals and playing cards come from your own deck. Its themes are the Burdens that are in it, so the theme screen at the start is left out
+- Settings about the contents of decks are dead in this mode: Tarots, Rituals, Burdens. All others stay
+- In the prototype this can be played
+
+### Decks in Warot
+In the prototype it still says "Soon". **Decided with Wyatt:**
+- **Playing cards:** your 30 are your draw pile, nothing else is drawn from the 52
+- **The first Tarot, and every free pick,** offers Tarots and perks from your own deck. A copy you took is gone from it for this game
+- **In the auction a lot only has a kind:** "a perk", "a Tarot", "a spell", "a War item", with its minimum bid. **Everybody sees a card of their own deck in it,** and the winner gets the one they saw. What the others see in it stays secret
+- **Packs and playing cards in the auction are random and the same for everyone,** as in Basic
+- If your deck has nothing of that kind left, a random one of that kind **[assumed]**. The minimum bid of a perk goes by the cheapest one anybody sees in it **[assumed]**
+
+### Both
+- **Computer players bring decks too:** built for their archetype from everything there is, within the same rules, with up to two copies for Easy, three for Normal, four for Hard **[assumed]**. Put them together once with the trained bots and keep them in a file, rather than by chance at every game. Never a bonus beyond the rules
+- At tables with friends **the server checks every deck** against the profile of its owner. Somebody whose deck is not ready sees it on the table and can open the editor or take the starting deck
+- Nobody sees what is in another deck, only how many cards it has

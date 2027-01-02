@@ -1,0 +1,526 @@
+{
+ "note": "First prices, for playtesting. Change them here and nowhere else. See docs/SHOP.md",
+ "tickets": {
+  "start": 100,
+  "finishGame": 10,
+  "winGame": 20,
+  "strongestOpponent": {
+   "easyBot": 0,
+   "normalBot": 5,
+   "hardBot": 15,
+   "person": 15
+  }
+ },
+ "copies": 4,
+ "goldenChance": 0.05,
+ "shelf": {
+  "taroker": ["tarot", "tarot2", "burden", "bday", "ritual", "ritual2", "cards", "cards2", "suit", "royal", "quad", "look"],
+  "warot": [
+   "wtarot",
+   "wtarot2",
+   "perk",
+   "perk2",
+   "spell",
+   "spell2",
+   "item",
+   "item2",
+   "wcards",
+   "wcards2",
+   "wsuit",
+   "wroyal",
+   "wquad",
+   "wnum",
+   "chest",
+   "look"
+  ]
+ },
+ "packs": [
+  {
+   "id": "tarot",
+   "games": ["taroker"],
+   "name": "Tarot Pack",
+   "keep": 3,
+   "price": 100,
+   "color": "#ff5a9a",
+   "wrapper": "tarot",
+   "text": "Three Tarots, at random.",
+   "from": "tarots"
+  },
+  {
+   "id": "tarot2",
+   "games": ["taroker"],
+   "name": "Great Tarot Pack",
+   "keep": 3,
+   "draw": 5,
+   "price": 160,
+   "color": "#d84ae0",
+   "wrapper": "tarot2",
+   "text": "Draw five Tarots and keep three.",
+   "from": "tarots"
+  },
+  {
+   "id": "ritual",
+   "games": ["taroker"],
+   "name": "Ritual Pack",
+   "keep": 5,
+   "price": 80,
+   "color": "#2fc4a8",
+   "wrapper": "ritual",
+   "text": "Five Rituals, at random.",
+   "from": "rituals"
+  },
+  {
+   "id": "ritual2",
+   "games": ["taroker"],
+   "name": "Great Ritual Pack",
+   "keep": 5,
+   "draw": 8,
+   "price": 130,
+   "color": "#4aa4ff",
+   "wrapper": "ritual2",
+   "text": "Draw eight Rituals and keep five.",
+   "from": "rituals"
+  },
+  {
+   "id": "burden",
+   "games": ["taroker"],
+   "name": "Burden Pack",
+   "keep": 1,
+   "price": 50,
+   "color": "#e8e0f4",
+   "wrapper": "burden",
+   "text": "One Burden Tarot, at random.",
+   "from": "all Burden Tarots"
+  },
+  {
+   "id": "bday",
+   "games": ["taroker"],
+   "name": "{Burden} Pack",
+   "keep": 1,
+   "draw": 3,
+   "price": 100,
+   "color": null,
+   "wrapper": "the day’s Burden",
+   "text": "Draw three {Burden} Tarots and keep one. Tomorrow: {next Burden}.",
+   "from": "Tarots of the day’s Burden"
+  },
+  {
+   "id": "cards",
+   "games": ["taroker"],
+   "name": "Card Pack",
+   "keep": 6,
+   "price": 60,
+   "color": "#6fa8ff",
+   "wrapper": "cards-t",
+   "text": "Six playing cards, at random.",
+   "from": "playing cards without Jokers"
+  },
+  {
+   "id": "cards2",
+   "games": ["taroker"],
+   "name": "Great Card Pack",
+   "keep": 6,
+   "draw": 10,
+   "price": 100,
+   "color": "#8a6aff",
+   "wrapper": "cards2-t",
+   "text": "Draw ten playing cards and keep six.",
+   "from": "playing cards without Jokers"
+  },
+  {
+   "id": "suit",
+   "games": ["taroker"],
+   "name": "Suit Pack",
+   "keep": 5,
+   "price": 70,
+   "color": "#4ad0c0",
+   "wrapper": "suit-t",
+   "text": "Five playing cards, all of the same suit. Luck picks the suit.",
+   "from": "one random suit that still has room for five, then five cards of it"
+  },
+  {
+   "id": "royal",
+   "games": ["taroker"],
+   "name": "Royals Pack",
+   "keep": 3,
+   "price": 80,
+   "color": "#ffd04a",
+   "wrapper": "royal-t",
+   "text": "Three cards from Jack to Ace.",
+   "from": "Jack, Queen, King, Ace"
+  },
+  {
+   "id": "quad",
+   "games": ["taroker"],
+   "name": "Quads Pack",
+   "keep": 4,
+   "price": 80,
+   "color": "#b070ff",
+   "wrapper": "quad-t",
+   "text": "One number or face in all four suits. Luck picks which.",
+   "from": "one random rank that still has room in all four suits, then one of each suit"
+  },
+  {
+   "id": "wcards",
+   "games": ["warot"],
+   "name": "Card Pack",
+   "keep": 6,
+   "price": 60,
+   "color": "#ff5a4a",
+   "wrapper": "cards-w",
+   "text": "Six playing cards, at random.",
+   "from": "playing cards without Jokers"
+  },
+  {
+   "id": "wcards2",
+   "games": ["warot"],
+   "name": "Great Card Pack",
+   "keep": 6,
+   "draw": 10,
+   "price": 100,
+   "color": "#ff8a2a",
+   "wrapper": "cards2-w",
+   "text": "Draw ten playing cards and keep six.",
+   "from": "playing cards without Jokers"
+  },
+  {
+   "id": "wsuit",
+   "games": ["warot"],
+   "name": "Suit Pack",
+   "keep": 5,
+   "price": 70,
+   "color": "#e0402a",
+   "wrapper": "suit-w",
+   "text": "Five playing cards, all of the same suit. Luck picks the suit.",
+   "from": "one random suit that still has room for five, then five cards of it"
+  },
+  {
+   "id": "wroyal",
+   "games": ["warot"],
+   "name": "Royals Pack",
+   "keep": 3,
+   "price": 80,
+   "color": "#ffc04a",
+   "wrapper": "royal-w",
+   "text": "Three cards from Jack to Ace.",
+   "from": "Jack, Queen, King, Ace"
+  },
+  {
+   "id": "wquad",
+   "games": ["warot"],
+   "name": "Quads Pack",
+   "keep": 4,
+   "price": 80,
+   "color": "#a0c83a",
+   "wrapper": "quad-w",
+   "text": "One number or face in all four suits. Luck picks which.",
+   "from": "one random rank that still has room in all four suits, then one of each suit"
+  },
+  {
+   "id": "wnum",
+   "games": ["warot"],
+   "name": "Numbers Pack",
+   "keep": 8,
+   "price": 50,
+   "color": "#d8a05a",
+   "wrapper": "number-w",
+   "text": "Eight cards from 2 to 10.",
+   "from": "2 to 10"
+  },
+  {
+   "id": "chest",
+   "games": ["warot"],
+   "name": "War Chest",
+   "keep": 4,
+   "price": 110,
+   "color": "#ffb02a",
+   "wrapper": "chest",
+   "text": "One Tarot, one Perk, one Spell and one Item.",
+   "from": "one Tarot, one perk, one spell, one War item"
+  },
+  {
+   "id": "look",
+   "games": ["taroker", "warot"],
+   "name": "Mystery Pack",
+   "keep": 1,
+   "price": 300,
+   "color": "#ffb02a",
+   "wrapper": "look",
+   "text": "One look you do not have yet.",
+   "from": "looks you do not have",
+   "soldOut": true
+  },
+  {
+   "id": "wtarot",
+   "games": ["warot"],
+   "name": "Tarot Pack",
+   "keep": 3,
+   "price": 100,
+   "color": "#ffa02a",
+   "wrapper": "wtarot",
+   "text": "Three Tarots, at random.",
+   "from": "tarots"
+  },
+  {
+   "id": "wtarot2",
+   "games": ["warot"],
+   "name": "Great Tarot Pack",
+   "keep": 3,
+   "draw": 5,
+   "price": 160,
+   "color": "#ff4a2a",
+   "wrapper": "wtarot2",
+   "text": "Draw five Tarots and keep three.",
+   "from": "tarots"
+  },
+  {
+   "id": "perk",
+   "games": ["warot"],
+   "name": "Perk Pack",
+   "keep": 5,
+   "price": 80,
+   "color": "#ff3a4a",
+   "wrapper": "perk",
+   "text": "Five Perks, at random.",
+   "from": "perks"
+  },
+  {
+   "id": "perk2",
+   "games": ["warot"],
+   "name": "Great Perk Pack",
+   "keep": 5,
+   "draw": 8,
+   "price": 130,
+   "color": "#5aa0ff",
+   "wrapper": "perk2",
+   "text": "Draw eight Perks and keep five.",
+   "from": "perks"
+  },
+  {
+   "id": "spell",
+   "games": ["warot"],
+   "name": "Spell Pack",
+   "keep": 3,
+   "price": 90,
+   "color": "#ff7a1a",
+   "wrapper": "spell",
+   "text": "Three Spells, at random.",
+   "from": "spells"
+  },
+  {
+   "id": "spell2",
+   "games": ["warot"],
+   "name": "Great Spell Pack",
+   "keep": 3,
+   "draw": 5,
+   "price": 140,
+   "color": "#b050ff",
+   "wrapper": "spell2",
+   "text": "Draw five Spells and keep three.",
+   "from": "spells"
+  },
+  {
+   "id": "item",
+   "games": ["warot"],
+   "name": "Item Pack",
+   "keep": 3,
+   "price": 90,
+   "color": "#a0d83a",
+   "wrapper": "item",
+   "text": "Three Items, at random.",
+   "from": "War items"
+  },
+  {
+   "id": "item2",
+   "games": ["warot"],
+   "name": "Great Item Pack",
+   "keep": 3,
+   "draw": 5,
+   "price": 140,
+   "color": "#3ae0d0",
+   "wrapper": "item2",
+   "text": "Draw five Items and keep three.",
+   "from": "War items"
+  }
+ ],
+ "single": {
+  "note": "Prices of the Daily page, for later",
+  "tarot": 60,
+  "burdenTarot": 80,
+  "ritual": 40,
+  "perk": 30,
+  "spell": 50,
+  "warItem": 50,
+  "playingCard": 15
+ },
+ "burdenOrder": ["fiery", "celestial", "corrupted", "plagued", "hexed"],
+ "burdenColors": {
+  "fiery": "#ff7a1a",
+  "celestial": "#ffd873",
+  "corrupted": "#f0222c",
+  "plagued": "#9ad028",
+  "hexed": "#a050ff"
+ },
+ "wrappers": {
+  "tarot": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "tarot2": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "ritual": {
+   "frames": 5,
+   "width": 112,
+   "height": 190
+  },
+  "ritual2": {
+   "frames": 5,
+   "width": 112,
+   "height": 190
+  },
+  "burden": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "fiery": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "celestial": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "corrupted": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "plagued": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "hexed": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "look": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "wtarot": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "wtarot2": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "perk": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "perk2": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "spell": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "spell2": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "item": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "item2": {
+   "frames": 5,
+   "width": 112,
+   "height": 190
+  },
+  "chest": {
+   "frames": 2,
+   "width": 112,
+   "height": 190
+  },
+  "cards-t": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "cards2-t": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "suit-t": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "royal-t": {
+   "frames": 3,
+   "width": 112,
+   "height": 190
+  },
+  "quad-t": {
+   "frames": 3,
+   "width": 112,
+   "height": 190
+  },
+  "cards-w": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "cards2-w": {
+   "frames": 1,
+   "width": 112,
+   "height": 190
+  },
+  "suit-w": {
+   "frames": 4,
+   "width": 112,
+   "height": 190
+  },
+  "royal-w": {
+   "frames": 3,
+   "width": 112,
+   "height": 190
+  },
+  "quad-w": {
+   "frames": 3,
+   "width": 112,
+   "height": 190
+  },
+  "number-w": {
+   "frames": 3,
+   "width": 112,
+   "height": 190
+  }
+ },
+ "secondsPerPicture": 3.1,
+ "open": {
+  "daily": false,
+  "looks": false
+ }
+}

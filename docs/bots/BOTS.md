@@ -75,7 +75,7 @@ At the same difficulty every archetype is worth playing. Wins of a hundred again
 For both choices. What came out stays hidden and is shown **when the game ends,** with the result: "Moon: Hard Defensive". Finding out is part of the game. Chosen ones are shown there too.
 
 ## Reactions
-Wyatt: pictures and words. A small bubble beside the portrait, a pixel picture and two to five words, by archetype. Lines: `RXT` in `computer-players.js`, his to change. Setting "Bot reactions": Off, Pictures, Both.
+Wyatt: pictures and words. A small bubble beside the portrait, a pixel picture and two to five words. **The words come from the character** (Wyatt, 1 January 2027), the same in both games, whatever its difficulty and archetype: `src/data/character-lines.json`, his to change. Setting "Bot reactions": Off, Pictures, Both.
 - Rare: never two within seven seconds, and not at every chance. Never in the way of a click
 - **Only about what everybody can see,** or as a bluff. Never true information about a hidden card, unless it is meant to mislead. Hard ones may act scared of nothing
 - At tables with friends everybody sees the same

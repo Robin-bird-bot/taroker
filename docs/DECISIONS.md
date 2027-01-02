@@ -669,7 +669,7 @@ Details: `bots/BOTS.md`.
 | Archetypes | What they like to do. Found in training. Tactical is the strongest, because it always looks for the best move. Easy ones have tunnel vision, hard ones only lean |
 | Choosing | For each of them, with Random. Random stays hidden until the game ends |
 | Characters | Do not decide how somebody plays yet. Traits are kept apart so that the campaigns can |
-| Reactions | Pictures and words, by archetype |
+| Reactions | Pictures and words, by archetype. Since 1 January 2027 by character |
 | Thinking time | Players may read it. Hard ones may use that |
 | Bad move | A button for testing, with room to say why |
 | Taroker's computer players | Already quite good. Difficulty is about odds, planning hands, Rituals and Tarots; archetypes about risk, and about rivals or oneself |
@@ -730,6 +730,28 @@ Easy to change. Say so if you want one of them different.
 **Settled by Wyatt:** Under Crux Ascended "returned after the round" means back to the hand, as under Crux Rising, and not into the Tarot deck.
 
 **Assumed:** That holds for every Tarot used in the round that is not in the hand by then, but not for Fools. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
+
+## 1 January 2027: shop, decks, name colors, stats
+Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
+
+| | |
+|---|---|
+| Currency | Tarot tickets, one balance for both games, only from playing |
+| Bounties | Six a day: for each game an easy, a medium and a hard one |
+| Shopkeepers | Righty for Warot, Lefty for Taroker, the Oracle for packs in both. Their lines are Wyatt's |
+| Cards | Everybody begins with one of each normal card. Four copies at most |
+| Packs | Plain ones, and dearer ones where you draw more and keep some. Nothing you cannot use |
+| Burdens | In packs only: one from all of them, or three of the day's to keep one |
+| Golden Tarots | Only by luck from packs, only a picture. Switched on for each card under Decks, seen in every mode. Diamond ones later, by rank |
+| Deck rules | Taroker 21 to 42 Tarots, two regular for each Burden one, 30 Rituals, 40 to 60 playing cards. Warot 11 Tarots, 30 perks, 12 spells, 12 items, 30 playing cards with a strength up to 230 |
+| Warot's auction with own decks | A lot has a kind; everybody sees a card of their own deck in it. Packs and playing cards are the same for everyone |
+| Modes | Basic, Decks; Ranked and the campaigns later |
+| Name colors | Burden ones earned in Taroker, suits and Champion in Warot, worn in both. Diamonds for Ranked |
+| What characters say | By character, in both games |
+| Stats | To learn from: what you use, what wins, and Warot's lanes |
+| Progress | Moves to another device with a code. An account later |
+| Looks | Next update. New looks on the current cards, single cards cheap and whole decks dear, chosen card by card under Decks, seen in every mode. Backs come finished. Suits one at a time. The Daily page stays out of stock until then |
+| Prices | First guesses, for playtesting |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

@@ -51,7 +51,7 @@ const tarot22=tarot;tarot=function(c,o,extra=''){if(!c.th)return tarot22(c,o,ext
 // two sets of the normal 22, and ten themed cards spread evenly over the themes that are switched on. One theme alone gives its eight
 const SETS=2,RARE=10;
 function rareCards(on){const N=RAREN[GS.burden];if(!N||!on.length)return[];const twice=N>RARE,all=on.flatMap(k=>twice?[...THEMES[k],...THEMES[k]]:THEMES[k]);if(all.length<=N)return all;const pools=shuffle([...on]).map(k=>shuffle(twice?[...THEMES[k],...THEMES[k]]:[...THEMES[k]])),out=[];for(let i=0;out.length<N;i++){const c=pools[i%pools.length].pop();if(c!=null)out.push(c)}return out}
-const tarotDeck=p=>shuffle([...Array.from({length:22},(_,n)=>Array(tarN(n)).fill(n)).flat(),...rareCards(p.themes||[])]);
+const tarotDeck=p=>p.me&&ROOM.mode==='decks'?shuffle(dkList('taroker','t')):shuffle([...Array.from({length:22},(_,n)=>Array(tarN(n)).fill(n)).flat(),...rareCards(p.themes||[])]);
 
 // ================= THE MOMENT ONE IS PLAYED =================
 Object.assign(SND,{tear:()=>{hiss(.4,{f:300,to:1800,v:.3});tone(62,.5,{type:'triangle',v:.36,to:33});[0,1,2].forEach(i=>SND.whip(i))}});
