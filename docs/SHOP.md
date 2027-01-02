@@ -85,4 +85,4 @@ Everything is in `src/ui/shop/`. What can be bought and what is in a pack is dec
 
 **Without a connection** nothing is sold, and the shopkeeper says so. If the connection breaks after the pack was paid, it waits under Packs and is opened there the next time.
 
-**Tests:** `src/browser/shop.test.ts` buys and opens packs in a real browser, with the rules of the real server: every kind of reload, lost requests, lost answers, Effects off. A phone that is four times slower than this computer shows 60 pictures a second in the shop and while a pack opens (1 January 2027).
+**Tests:** `src/browser/journey.test.ts` goes through all of it in a real browser: a game, a bounty, a pack, a deck, a game with that deck, a name color, another device. `src/browser/shop.test.ts` buys and opens packs in a real browser, with the rules of the real server: every kind of reload, lost requests, lost answers, Effects off. A phone that is four times slower than this computer shows 60 pictures a second in the shop and while a pack opens (1 January 2027).

@@ -60,6 +60,8 @@ Scripts: `npm run online` builds and runs everything on this computer (`wrangler
 
 A profile is a Durable Object of its own, small and asleep nearly all the time. It is written once after a game, once after a purchase, and once on the first visit of a day; a visit that changes nothing writes nothing. At a table the room writes twice more: what it still owes each profile, and that it is paid.
 
+**How far that goes** (1 January 2027, counted in whole games between imitated devices; not read from Cloudflare): a game at a table with others writes about 600 to 1,100 rows and needs about 50 requests, so the rows run out first, after roughly 90 to 160 such games in one day. A game alone only writes a row or two at its end. The real numbers are in Cloudflare's dashboard under Workers & Pages.
+
 They start again at midnight UTC, which is 4 in the afternoon in California in winter. Over a limit, rooms stop working until then; nothing is charged. Files: at most 20,000, each up to 25 MB.
 
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
