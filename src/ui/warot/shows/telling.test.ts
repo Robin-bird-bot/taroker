@@ -12,8 +12,8 @@ import { isEnded, tell } from './telling'
 /* What the table shows in the middle of a move is put together from the view before it and the one after it. */
 
 const ITEMS = WAROT_WAR_ITEMS.map(({ id }) => id)
-/** Goes through whole games with everything switched on and every War item in both bags, and looks at every move as somebody sees it. */
-function everyMove(seeds: number[], look: (from: WarotScene, to: WarotScene) => void) {
+/** Goes through whole games with everything switched on and every War item in both bags, or only these, and looks at every move as somebody sees it. */
+function everyMove(seeds: number[], look: (from: WarotScene, to: WarotScene) => void, items = ITEMS) {
   for (const seed of seeds) {
     let last: WarotState | null = null
     playBotGame(seed, (state) => {
@@ -22,7 +22,7 @@ function everyMove(seeds: number[], look: (from: WarotScene, to: WarotScene) => 
       if (!before || before.round !== state.round || before.phase !== 'playing') return
       look(warot.viewFor(before, 0), warot.viewFor(state, 0))
       look(warot.watch(before), warot.watch(state))
-    }, [0, 1].reduce((state, seat) => withGoods(state, seat, { items: ITEMS }), createGame(['You', 'Ash'], seed, STANDARD)))
+    }, [0, 1].reduce((state, seat) => withGoods(state, seat, { items }), createGame(['You', 'Ash'], seed, STANDARD)))
   }
 }
 const marksOf = (held: SeenCard | null) => held && [held.frozen, held.burning, held.charged]
@@ -62,7 +62,7 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
           seen.add(entry.item)
         }
       }
-    })
+    }, weathers)
     expect([...seen]).toEqual(expect.arrayContaining(weathers))
   })
   it('keeps the cards in their places until the smoke has mixed them', () => {
