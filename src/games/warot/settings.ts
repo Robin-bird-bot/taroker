@@ -31,6 +31,8 @@ export const KINDS = Object.keys(ALL) as Kind[]
 export type WarotSettings = Record<SettingKey, number> & {
   /** What is left out. */
   off: Record<Kind, readonly string[]>
+  /** Everyone has brought a deck. */
+  decks?: true
 }
 
 const INFO = new Map(WAROT_ECONOMY.settings.map((setting) => [setting.key, setting]))

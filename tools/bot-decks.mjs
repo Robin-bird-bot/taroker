@@ -11,7 +11,7 @@ import { asked } from './taroker/crew.mjs'
 
 const root = join(import.meta.dirname, '..')
 const data = (name) => JSON.parse(readFileSync(join(root, `src/data/${name}.json`), 'utf8'))
-const options = asked({ game: '', check: '', sets: '30', cores: '4', only: '' })
+const options = asked({ game: '', check: '', sets: '30', cores: '4', only: '', level: 'normal' })
 const RULES = data('deck-rules')
 const KINDS = data('bot-archetypes')
 const MOST = { easy: 2, normal: 3, hard: 4 }
@@ -49,6 +49,14 @@ const TASTES = {
     steady: { suits: {}, ranks: { K: 4, Q: 4, A: 3, J: 3, 10: 2 }, themes: ['plagued'], likes: '80 70 91 89 60 62 96 strength death high-priestess magician plagued-hermit plagued-death' },
     hostile: { suits: {}, ranks: { K: 3, Q: 2, J: 2 }, themes: ['hexed', 'corrupted'], likes: '223 237 55 56 83 104 97 206 devil moon judgement hanged-man sun justice temperance hexed-justice hexed-fool hexed-moon corrupted-strength corrupted-justice' },
     builder: { suits: { cups: 4, pentagrams: 4 }, ranks: {}, themes: ['celestial'], likes: '50 48 49 236 59 72 73 85 88 90 94 208 209 chariot lovers empress celestial-hermit celestial-fool celestial-empress' },
+  },
+  warot: {
+    tactical: { suits: {}, likes: 'backup trap cautious dimensions chaos polymorph justice chariot' },
+    offensive: { suits: { swords: 2 }, likes: 'strong bloodthirsty glass-cannon armor-piercing rallying-cry revolutionary kamikaze relentless inspiring mighty strength tower emperor chariot arrows catapult firebolt enrage bswords battle binspiring' },
+    defensive: { suits: { cups: 2 }, likes: 'sturdy hefty shield guardian bolster tank bodyguard trap unyielding beloved supportive shield-pack temperance empress hermit hierophant icetrap iceblock holylight ward bcups grassy rejuvenation' },
+    sly: { suits: { wands: 2 }, likes: 'ambush trap slippery subterfuge shapeshifter trickster theft surprise counter demoralizing moon magician devil polymorph ambush smokescreen mindcontrol bwands smoky void morphing' },
+    thrifty: { suits: { pentagrams: 2 }, likes: 'infinite overcharge necromancer leech sore-loser avenger sanguine cautious judgement death hermit sun manaburn warp bpentagrams necrosis rejuvenation scavenge' },
+    mystic: { suits: { wands: 1, pentagrams: 1 }, likes: 'overcharge mage-hunter warm-up curse transmute shrug-off devouring magician star world wheel-of-fortune chaosbolt manabolt manaburn thunderbolt polymorph mindcontrol magical chaos corruption' },
   },
 }
 
@@ -120,6 +128,54 @@ function tarokerDecks(RITUALS) {
   return { made, trimmed }
 }
 
+/** As for Taroker. Here the values are those that were measured by training, in points of a hundred. `ranks`: how much they count for the playing cards, and `middle`: how much it keeps away from the strongest and the weakest of them. */
+const WAROT = {
+  easy: { tarots: 26, perks: 66, spells: 30, items: 32, copies: 2.5, taste: 0.4, blur: 0.15, ranks: 0.03, middle: 0.007 },
+  normal: { tarots: 18, perks: 46, spells: 20, items: 20, copies: 1, taste: 0.8, blur: 0.6, ranks: 0.5 },
+  hard: { tarots: 11, perks: 30, spells: 12, items: 12, copies: 0.25, taste: 1, blur: 1, ranks: 1 },
+}
+const WORTH = data('warot-measured').worth
+const worths = (kind) => Object.fromEntries(Object.entries(WORTH).flatMap(([name, value]) => (name.startsWith(`${kind} `) ? [[name.slice(kind.length + 1), value]] : [])))
+const strength = (id) => (id === 'joker' ? RULES.warotStrength.Joker : (RULES.warotStrength[id.split('-')[1]] ?? Number(id.split('-')[1])))
+/** The thirty playing cards that are worth the most together and are not too strong. `worth` is what one more copy is worth. */
+function thirty(worth, most) {
+  const { min: count } = RULES.warot.playingCards
+  const { max } = RULES.warotStrength
+  // The best there is for every number of cards and every strength, one copy after another.
+  const top = Array.from({ length: count + 1 }, () => Array(max + 1).fill(null))
+  top[0][0] = { value: 0, last: null }
+  for (const id of PLAYING) for (let copy = 0; copy < most; copy++) {
+    for (let n = count; n > 0; n--) for (let sum = max; sum >= strength(id); sum--) {
+      const before = top[n - 1][sum - strength(id)]
+      const value = before && before.value + worth(id, copy)
+      if (before && (!top[n][sum] || value > top[n][sum].value)) top[n][sum] = { value, last: { id, before } }
+    }
+  }
+  let now = top[count].filter(Boolean).reduce((a, b) => (b.value > a.value ? b : a))
+  const taken = {}
+  for (; now.last; now = now.last.before) taken[now.last.id] = (taken[now.last.id] ?? 0) + 1
+  return Object.fromEntries(PLAYING.flatMap((id) => (taken[id] ? [[id, taken[id]]] : [])))
+}
+function warotDecks() {
+  const made = {}
+  const ids = { tarot: data('majors').map(({ id }) => id), perk: data('warot-perks').map(({ id }) => id), spell: data('warot-spells').map(({ id }) => id), item: data('warot-war-items').map(({ id }) => id) }
+  const build = ({ tarots, perks, spells, items, copies, taste, blur, ranks: much, middle = 0 }, most, { suits, likes }) => {
+    const liked = new Set(list(likes))
+    const part = (kind, count, likes, less) => {
+      const worth = worths(kind)
+      return written(best(ids[kind], (id) => (worth[id] ?? 0) * blur + (liked.has(id) ? likes * taste : 0), { count, most: () => most, less: () => less }))
+    }
+    const ranks = worths('card')
+    return {
+      wtarot: part('tarot', tarots, 5, 2 + copies * 4), perk: part('perk', perks, 1.5, copies), spell: part('spell', spells, 1, copies), item: part('item', items, 4, 1 + copies * 3),
+      card: written(thirty((id, copy) => (ranks[id === 'joker' ? id : id.split('-')[1]] ?? 0) * much - middle * (strength(id) - 7.5) ** 2 + (suits[id.split('-')[0]] ?? 0) * taste - copy * copies * 3, most)),
+    }
+  }
+  for (const { id: level } of KINDS.warot.levels) for (const { id: archetype } of KINDS.warot.archetypes) made[`${level} ${archetype}`] = build(WAROT[level], MOST[level], TASTES.warot[archetype])
+  const { tarots, perks, spells, warItems } = RULES.warot
+  return { made, trimmed: build({ tarots: tarots.min, perks: perks.min, spells: spells.min, items: warItems.min, copies: 0, taste: 0, blur: 1, ranks: 1 }, 1, { suits: {}, likes: '' }) }
+}
+
 // ---------- Playing with them ----------
 
 const read = (words) => Object.fromEntries(list(words).map((word) => [word.split('*')[0], Number(word.split('*')[1] ?? 1)]))
@@ -152,6 +208,36 @@ async function checkTaroker(decks, trimmed, out) {
   }
 }
 
+const ownInWarot = ({ wtarot, perk, spell, item, card }) => ({ tarots: read(wtarot), perks: read(perk), spells: read(spell), items: read(item), cards: read(card) })
+/** Every game is played twice, once from each side. Both think the same way: only their decks are different. */
+async function checkWarot(decks, first, trimmed) {
+  process.env.CORES = options.cores
+  const { crew, share, say } = await import('./warot/crew.mjs')
+  const { playAll, stop } = await crew('decks')
+  const names = Object.keys(decks).filter((name) => name.includes(options.only)).flatMap((name) => [`${name} first`, `${name} trimmed`])
+  const all = Object.fromEntries(names.map((name) => [name, { games: 0, won: 0 }]))
+  const jobs = Array.from({ length: Math.ceil(options.sets) }, (_, i) => names.flatMap((id) => {
+    const [level, archetype, against] = id.split(' ')
+    const two = [ownInWarot(decks[`${level} ${archetype}`]), ownInWarot(against === 'first' ? first : trimmed)].map((deck, at) => ({ name: 'AB'[at], level: options.level, archetype, deck }))
+    return [two, two.toReversed()].map((all, flip) => ({ id, flip, seed: 3_000_017 + i * 7919, all }))
+  })).flat()
+  await playAll(jobs.map(({ id: of, ...job }) => ({ ...job, of })), ({ of, flip }, { champion }) => {
+    all[of].games++
+    all[of].won += champion === null ? 0.5 : +(champion === flip)
+  })
+  await stop()
+  for (const name of names) console.log(`${name.padEnd(26)} wins ${say(share(all[name].won, all[name].games))}`)
+}
+
+/** The deck that everybody begins with, in the same words as the others. */
+async function firstDeck() {
+  const { build } = await import('vite')
+  const out = join(root, 'node_modules/.cache', `first-deck-${process.pid}`)
+  await build({ root, configFile: false, publicDir: false, logLevel: 'error', build: { ssr: true, outDir: out, minify: false, rollupOptions: { input: { decks: join(root, 'src/profile/botDecks.ts') }, output: { entryFileNames: '[name].mjs' } } } })
+  const { written, botDeck } = await import(join(out, 'decks.mjs'))
+  return written('warot', botDeck('warot', { level: 'nobody', archetype: 'at all' }))
+}
+
 const file = join(root, 'src/data/bot-decks.json')
 const decks = JSON.parse(readFileSync(file, 'utf8'))
 const games = options.game ? [options.game] : Object.keys(TASTES)
@@ -163,4 +249,10 @@ if (games.includes('taroker')) {
   decks.taroker = made
   writeFileSync(file, `${JSON.stringify(decks, null, 1)}\n`)
   if (options.check) await checkTaroker(decks.taroker, trimmed, out)
+}
+if (games.includes('warot')) {
+  const { made, trimmed } = warotDecks()
+  decks.warot = made
+  writeFileSync(file, `${JSON.stringify(decks, null, 1)}\n`)
+  if (options.check) await checkWarot(decks.warot, await firstDeck(), trimmed)
 }

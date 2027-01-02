@@ -6,6 +6,7 @@ import { WATCHER, type Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, resolveAbility, takesTurn } from './abilities'
 import { auctionActions, inAuction, type AuctionAction } from './auction'
 import { isFrozen, isOpen, isWinded, plain } from './cards'
+import { cardsOf, copiesIn, without, type OwnCards, type OwnDeck } from './decks'
 import { arrivals, arrive } from './entering'
 import { attack, settle, struck, thaw } from './fights'
 import { drawGems, goodsOf } from './goods'
@@ -84,11 +85,12 @@ export type WarotAction =
   | { type: 'unpack'; seat: Seat; keep: number[] }
 
 /** Everyone begins with cards of their own: 30 random ones of a whole deck with its Jokers, unless that is set to something else. */
-export function newPlayer(name: string, seat: Seat | string, seed: Seed, { deck, joke }: WarotSettings): [Player, Seed] {
-  const [cards, next] = shuffle(everyPlayingCard().filter((card) => !('joker' in card) || card.joker <= joke), seed)
+export function newPlayer(name: string, seat: Seat | string, seed: Seed, { deck, joke }: WarotSettings, own?: OwnDeck): [Player, Seed] {
+  const [cards, next] = shuffle(own ? cardsOf(own) : everyPlayingCard().filter((card) => !('joker' in card) || card.joker <= joke), seed)
   const player: Player = {
-    name, deck: cards.slice(0, deck).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
+    name, deck: cards.slice(0, own ? cards.length : deck).map((card, i) => ({ key: `${seat}-${i}`, card })), hand: [], lanes: [], lost: [],
     tarots: [], spare: [], mana: NO_MANA, tower: null, used: [], begun: false, rally: null, sore: false, asksDraw: false, todo: [],
+    ...(own && { own: { tarots: own.tarots, perks: own.perks, spells: own.spells, items: own.items } }),
   }
   return [player, next]
 }
@@ -100,14 +102,23 @@ export function withStart(player: Player, seed: Seed, settings: WarotSettings): 
   let gems: number[] = []
   let items: string[] = []
   if (auc) [gems, seed] = drawGems(g0, seed)
-  if (field) [items, seed] = drawItems(settings, wstart, seed)
-  return [{ ...player, goods: { ...goodsOf(player), gems, items } }, seed]
+  if (field) [items, seed] = player.own ? drawOwn(player.own, wstart, settings, seed) : drawItems(settings, wstart, seed)
+  const left = items.reduce((now, item) => without(now, { item }), player)
+  return [{ ...left, goods: { ...goodsOf(player), gems, items } }, seed]
 }
 
-export function createGame(names: [string, string], seed: Seed, settings = NORMAL): WarotState {
+/** War items out of somebody's own deck, and after those any. */
+function drawOwn(own: OwnCards, count: number, settings: WarotSettings, before: Seed): [string[], Seed] {
+  const [all, seed] = shuffle(copiesIn(own, 'item'), before)
+  const [more, next] = drawItems(settings, Math.max(0, count - all.length), seed)
+  return [[...all.slice(0, count), ...more], next]
+}
+
+/** `decks`: what everybody has brought, by seat. Then the settings have to be those of `withDecks`. */
+export function createGame(names: [string, string], seed: Seed, settings = NORMAL, decks?: readonly OwnDeck[]): WarotState {
   const players = names.map((name, seat): Player => {
     let player: Player
-    ;[player, seed] = newPlayer(name, seat, seed, settings)
+    ;[player, seed] = newPlayer(name, seat, seed, settings, decks?.[seat])
     ;[player, seed] = withStart(player, seed, settings)
     return player
   })

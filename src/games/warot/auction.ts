@@ -2,10 +2,11 @@ import { WAROT_ECONOMY } from '../../data'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { shuffle } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
+import { taken } from './decks'
 import { drawGems, goodsOf, spoilText, wages, weighted, withGoods } from './goods'
 import { settingsOf, spoilsIn, type WarotSettings } from './settings'
 import { note, type Auction, type Bidder, type Lot, type Player, type Step, type WareKind, type WarotState } from './state'
-import { give, newLot, waresNow } from './wares'
+import { give, kindOf, newLot, seenByAll, waresNow } from './wares'
 
 /*
  * The auction. Everybody in `players` is at it: the two of an ordinary game, or up to eight of a tournament. It runs as a
@@ -63,6 +64,10 @@ export function openAuction(before: WarotState, gap: number): WarotState {
     bidders: seats.map((): Bidder => ({ ready: false, out: false, fakes: settings.fake, minimum: 0, sees: [] })),
   }
   next = { ...next, seed, auction, unsold: next.unsold?.slice(count) }
+  tied.forEach((lot, at) => {
+    const [all, after] = seenByAll(next, lot)
+    next = { ...after, auction: { ...after.auction!, lots: after.auction!.lots.with(at, all) } }
+  })
   while (next.auction!.lots.length < count) next = addLot(next)
   const held = (state: WarotState, seat: Seat) => goodsOf(state.players[seat]).spoils.length
   return note(next, { type: 'auction', drew: seats.map((seat) => held(next, seat) - held(before, seat)) })
@@ -161,15 +166,16 @@ function settle(state: WarotState): WarotState {
   })
   const heat = (lot: Lot) => Math.max(1, biddersOn(lot).length)
   const settled = lots.toSorted((a, b) => heat(a) - heat(b))
-  const tied = lots.filter(({ end }) => end!.how === 'tied').map(({ key, ware, minimum, bids }): Lot => ({ key, ware, minimum, bids: bids.map((bid) => ({ ...bid, open: true })), tied: true }))
+  const tied = lots.filter(({ end }) => end!.how === 'tied').map(({ key, ware, theirs, minimum, bids }): Lot => ({ key, ware, ...(theirs && { theirs }), minimum, bids: bids.map((bid) => ({ ...bid, open: true })), tied: true }))
   let next: WarotState = {
     ...state, seed, auction: { ...auction, stage: 'over', lots, settled: settled.map(({ key }) => key) }, unsold: [...(state.unsold ?? []), ...tied],
     players: state.players.map((player) => ({ ...player, todo: player.todo.filter(({ type }) => type !== 'auction') })),
   }
-  for (const { ware, end } of settled) {
+  for (const { ware, theirs, end } of settled) {
     const { how, winner, total } = end!
-    next = note(next, { type: 'lot', ware, how, winner, total })
-    if (winner !== null) next = give(next, winner, ware)
+    const got = winner === null ? null : theirs?.[winner]
+    next = note(next, { type: 'lot', ware, how, winner, total, ...(got && { got }) })
+    if (winner !== null) next = give(got ? taken(next, winner, got) : next, winner, got ?? ware)
   }
   return next
 }
@@ -219,7 +225,7 @@ const SPOILS: Record<string, SpoilEffect> = {
     play: (state, seat, { lot }) => withBidder(state, seat, { sees: [...state.auction!.bidders[seat].sees, lot!] }),
   },
   sealing: {
-    aims: (state, seat) => lotsWhere(state, ({ ware, sealed, bids }) => ('perk' in ware || 'spell' in ware || 'item' in ware) && sealed === undefined && bids.every(({ by }) => by === seat)),
+    aims: (state, seat) => lotsWhere(state, ({ ware, sealed, bids }) => ['perk', 'spell', 'item'].includes(kindOf(ware)) && sealed === undefined && bids.every(({ by }) => by === seat)),
     play: (state, seat, { lot }) => withLot(state, lot!, { sealed: seat }),
   },
 }
@@ -259,7 +265,7 @@ function playSpoil(state: WarotState, seat: Seat, id: string, { lot, kind, gems 
   } else if (aims && !aims(state, seat).some((aim) => aim.lot === lot && aim.kind === kind)) return refused('It cannot be used on that.')
   const spent = withGoods(state, seat, { spoils: held.spoils.toSpliced(held.spoils.indexOf(id), 1) })
   const ware = state.auction!.lots.find(({ key }) => key === lot)?.ware
-  return allowed(play(note(spent, { type: 'spoil', seat, spoil: id, ...(ware && { ware }), ...(kind && { kind }) }), seat, { lot, kind, gems }))
+  return allowed(play(note(spent, { type: 'spoil', seat, spoil: id, ...(ware && { ware, lot }), ...(kind && { kind }) }), seat, { lot, kind, gems }))
 }
 
 // ---------- Who is asked, and what they can do ----------

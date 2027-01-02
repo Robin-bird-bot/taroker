@@ -143,8 +143,10 @@ export type LogEntry =
   | { type: 'paid'; seat: Seat; won: (number | null)[]; lost: (number | null)[] }
   /** `drew`: how many spoils everybody got. */
   | { type: 'auction'; drew?: number[] }
-  | { type: 'spoil'; seat: Seat; spoil: string; ware?: Ware; kind?: WareKind }
-  | { type: 'lot'; ware: Ware; how: 'won' | 'tied' | 'gone'; winner: Seat | null; total: number }
+  /** `lot` is the key of the one it was played on, and `ware` what that is. */
+  | { type: 'spoil'; seat: Seat; spoil: string; ware?: Ware; lot?: string; kind?: WareKind }
+  /** `got`: what it was for whoever won it, if everybody saw something else in it. Only they know. */
+  | { type: 'lot'; ware: Ware; how: 'won' | 'tied' | 'gone'; winner: Seat | null; total: number; got?: Ware }
   /** What somebody kept from a pack. Nobody else learns what it was. */
   | { type: 'unpacked'; seat: Seat; pack: string; kept: Packed[] | null }
   | { type: 'askedDraw'; seat: Seat; on: boolean }
@@ -257,6 +259,10 @@ function readBy(entry: LogEntry, you: Seat): LogEntry | null {
   if (entry.type === 'fight') return fightFor(entry, you)
   if (entry.type === 'felled') return { ...entry, lost: entry.lost.map((shown) => shownFor(shown, you)) }
   if (entry.type === 'weather') return entry.changed ? { ...entry, changed: changedFor(entry.changed, you) } : entry
+  if (entry.type === 'lot' && entry.got) {
+    const { got, ...rest } = entry
+    return entry.winner === you ? { ...rest, ware: got } : rest
+  }
   if (!('seat' in entry)) return entry
   const isMine = entry.seat === you
   switch (entry.type) {

@@ -1,5 +1,6 @@
 import type { Game } from '../data'
 import type { OwnDeck } from '../games/taroker/decks'
+import type { OwnDeck as WarotDeck } from '../games/warot/decks'
 import { ritualOf, type TarotId } from '../games/taroker/state'
 import { idIn, kindIn, type CardKey } from './cards'
 import { isReady, startDeck, type Deck } from './decks'
@@ -40,3 +41,8 @@ export const forTaroker = (cards: Cards): OwnDeck => ({
   rituals: Object.fromEntries(countsIn(cards, 'ritual').map(([id, count]) => [ritualOf(Number(id)), count])),
   cards: Object.fromEntries(countsIn(cards, 'card')),
 })
+/** And as the rules of Warot want it. */
+export const forWarot = (cards: Cards): WarotDeck => {
+  const [tarots, perks, spells, items, playing] = (['wtarot', 'perk', 'spell', 'item', 'card'] as const).map((kind) => Object.fromEntries(countsIn(cards, kind)))
+  return { tarots, perks, spells, items, cards: playing }
+}

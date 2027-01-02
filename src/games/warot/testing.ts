@@ -1,7 +1,10 @@
 /** Shared by the tests. Nothing in the game uses this. */
-import { cardId, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
+import { WAROT_SPELLS, WAROT_WAR_ITEMS } from '../../data'
+import { cardId, everyPlayingCard, type PlayingCard, type Rank, type Suit } from '../../engine/cards'
+import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import type { Held, Marks } from './cards'
+import type { OwnDeck } from './decks'
 import { withGoods } from './goods'
 import type { FightEntry } from './log'
 import { NO_MANA } from './mana'
@@ -9,7 +12,7 @@ import { numbers } from './numbers'
 import { newTarot } from './picks'
 import { createGame, warot, type WarotAction } from './rules'
 import { CARDS_ONLY, STANDARD } from './settings'
-import { withPlayer, type Goods, type Lane, type Mana, type Perk, type PerkId, type TarotId, type Tome, type WarotState } from './state'
+import { PERK_IDS, TAROT_IDS, withPlayer, type Goods, type Lane, type Mana, type Perk, type PerkId, type TarotId, type Tome, type WarotState } from './state'
 
 /** "QC" is the Queen of Cups, "10S" the 10 of Swords, "J1" the red Joker and "J2" the black one. */
 const SUIT: Record<string, Suit> = { S: 'swords', C: 'cups', W: 'wands', P: 'pentagrams' }
@@ -113,3 +116,32 @@ export function pair(state: WarotState, seat: Seat, at: Lane | string): [number,
   return now && [now.attack, now.defense]
 }
 export const lastFight = (state: WarotState) => state.log.findLast((entry): entry is FightEntry => entry.type === 'fight')!
+
+// ---------- Decks of their own ----------
+
+export const emptyDeck = (): OwnDeck => ({ tarots: {}, perks: {}, spells: {}, items: {}, cards: {} })
+/** A deck that somebody could bring: of every kind some more than it needs, and some cards several times. */
+export function anyDeck(first: number): OwnDeck {
+  let seed = first
+  const below = (count: number) => {
+    let number: number
+    ;[number, seed] = randomBelow(count, seed)
+    return number
+  }
+  const most = 1 + below(4)
+  const some = (from: readonly string[], count: number) => {
+    const picked: Record<string, number> = {}
+    for (let left = Math.min(count, from.length * most); left > 0; ) {
+      const id = from[below(from.length)]
+      if ((picked[id] ?? 0) >= most) continue
+      picked[id] = (picked[id] ?? 0) + 1
+      left--
+    }
+    return picked
+  }
+  return {
+    tarots: some(TAROT_IDS, 11 + below(12)), perks: some(PERK_IDS, 30 + below(40)),
+    spells: some(WAROT_SPELLS.map(({ id }) => id), 12 + below(15)), items: some(WAROT_WAR_ITEMS.map(({ id }) => id), 12 + below(15)),
+    cards: some([...everyPlayingCard().slice(0, 52).map(cardId), 'joker'], 30),
+  }
+}

@@ -3,6 +3,7 @@ import type { RoundFacts } from '../../engine/facts'
 import { randomBelow, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { AUCTION_STEPS, gapOf, isAuctionDay, openAuction } from './auction'
+import type { OwnDeck } from './decks'
 import { boughtBy, roundFacts, type Bought } from './facts'
 import { biddersOf, halls, sitTogether } from './halls'
 import type { LogEntry } from './log'
@@ -12,7 +13,7 @@ import { newReaper } from './reaper'
 import { betweenRounds, busyBetween, cardsLeft, deal } from './rounds'
 import { newPlayer, warot, withStart, type WarotAction } from './rules'
 import { NORMAL, settingsOf, startsWithTarot, type WarotSettings } from './settings'
-import type { Doing, Lot, Offer, OwnedTarot, Player, WarotState } from './state'
+import type { Doing, Lot, Offer, OwnedTarot, Player, Ware, WarotState } from './state'
 import type { WarotView } from './view'
 
 /*
@@ -86,11 +87,11 @@ export interface TournamentState {
 /** The same moves as in an ordinary game, by the seat in the tournament. `meet`: on from the head to head. */
 export type TournamentAction = Exclude<WarotAction, { type: 'nextRound' }> | { type: 'meet'; seat: Seat } | { type: 'nextRound'; seat: Seat }
 
-export function createTournament(names: string[], seed: Seed, settings = NORMAL): TournamentState {
+export function createTournament(names: string[], seed: Seed, settings = NORMAL, decks?: readonly OwnDeck[]): TournamentState {
   const entrants = names.map((name, seat): Entrant => {
     let player: Player
     let options: Offer[] | null = null
-    ;[player, seed] = newPlayer(name, seat, seed, settings)
+    ;[player, seed] = newPlayer(name, seat, seed, settings, decks?.[seat])
     ;[player, seed] = withStart(player, seed, settings)
     if (startsWithTarot(settings)) [options, seed] = firstTarots(settings, player, seed)
     return { player, options, wins: 0, losses: 0, lost: false, faced: 0 }
@@ -174,7 +175,15 @@ function goOn(state: TournamentState): TournamentState {
   })
   return { ...state, seed, phase: 'auction', halls: next, unsold: tied.filter((lot) => !all.some((seats) => isHere(seats)(lot))), together: sitTogether(together, all), satWith: all }
 }
-const seatedBy = (lot: Lot, seatOf: (seat: Seat) => Seat): Lot => ({ ...lot, bids: lot.bids.map((bid) => ({ ...bid, by: seatOf(bid.by) })) })
+/** The same lot with other numbers for the seats. Who is not there, with -1, is forgotten. */
+const seatedBy = (lot: Lot, seatOf: (seat: Seat) => Seat): Lot => ({
+  ...lot, bids: lot.bids.map((bid) => ({ ...bid, by: seatOf(bid.by) })),
+  ...(lot.theirs && { theirs: lot.theirs.reduce<(Ware | null)[]>((list, ware, seat) => {
+    const at = seatOf(seat)
+    while (list.length <= at) list.push(null)
+    return at < 0 ? list : list.with(at, ware)
+  }, []) }),
+})
 /** No two things may have the same key, and whoever is in this round may meet those of another one later. */
 const madeFrom = (round: number, at: number) => (round * 2 * AT_ONCE + at) * 1000
 
@@ -206,7 +215,7 @@ function nextRound(before: TournamentState): TournamentState {
     const picks = seats.filter((seat) => entrants[seat]?.lost)
     const players = seats.map((seat): Player => ({ ...(guest && seat === reaper ? guest : entrants[seat].player), todo: picks.length === 1 && picks[0] === seat ? [{ type: 'first' }] : [] }))
     // A Tarot on a lot that was tied is not offered to anybody.
-    const game: WarotState = { ...newGame(state, seats, players, own, madeFrom(round, i)), turn: coin, ...(unsold.length > 0 && { unsold: unsold.map((lot) => ({ ...lot, bids: [] })) }) }
+    const game: WarotState = { ...newGame(state, seats, players, own, madeFrom(round, i)), turn: coin, ...(unsold.length > 0 && { unsold: unsold.map((lot) => seatedBy({ ...lot, bids: [] }, (seat) => seats.indexOf(seat))) }) }
     // He is always ready.
     return { seats, game, ready: seats.map((seat) => seat === reaper), end: null }
   })

@@ -19,7 +19,7 @@ export type Counts = Record<string, number>
 export const addCounts = (a: Counts, b: Counts): Counts => Object.entries(b).reduce((sum, [name, value]) => ({ ...sum, [name]: (sum[name] ?? 0) + value }), a)
 
 export const wareName = (ware: Ware): string =>
-  'spell' in ware ? `spell ${ware.spell}` : 'item' in ware ? `item ${ware.item}` : 'pack' in ware ? `pack ${ware.pack}` : 'cards' in ware ? 'cards' : 'perk' in ware ? `perk ${ware.perk.id}` : `tarot ${ware.tarot}`
+  'each' in ware ? `any ${ware.each}` : 'spell' in ware ? `spell ${ware.spell}` : 'item' in ware ? `item ${ware.item}` : 'pack' in ware ? `pack ${ware.pack}` : 'cards' in ware ? 'cards' : 'perk' in ware ? `perk ${ware.perk.id}` : `tarot ${ware.tarot}`
 
 /** Somebody who looks at every game of a table after every move, and counts each thing once. */
 function counter(counts: Counts) {

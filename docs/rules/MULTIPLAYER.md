@@ -45,6 +45,8 @@ On screen it is always called a table. In the code, and in the rest of this file
 | What came out of a pack | nothing. Everybody sees which pack it was |
 | What a card became by Warp or by a 2 | nothing, while it is face down |
 | Smoke | the cards' new places are not told |
+| A lot when everyone has brought a deck (`../DECKS.md`) | only its kind and its minimum bid, never which card somebody else sees in it. Also afterwards: everybody is told who won "a perk" and for how much, and only the winner which one. Whoever watches sees the back of the card |
+| What is left of somebody's deck | nothing |
 
   When everybody chooses at once (War items, placing, Ready before the bell, packs) the others only learn **that** somebody is done
 - **Packs** open for everybody at the same time after the last lot (Wyatt, 31 December), so that nobody watches somebody else choose. The game goes on when all are done

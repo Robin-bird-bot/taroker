@@ -75,5 +75,133 @@
    "ritual": "48*2 49 57 58*4 59 68*4 72*2 73*4 79*3 84*2 90*2 220*3 236",
    "card": "joker*4 pentagrams-K*3 cups-K*3 pentagrams-Q*3 cups-Q*3 pentagrams-A*2 pentagrams-J*2 cups-A*2 cups-J*2 pentagrams-10*2 cups-10*2 pentagrams-9 cups-9 swords-K wands-K pentagrams-8 cups-8 swords-Q wands-Q pentagrams-7 cups-7 swords-A swords-J"
   }
+ },
+ "warot": {
+  "easy tactical": {
+   "wtarot": "lovers*2 chariot*2 justice*2 temperance*2 judgement tower sun strength emperor moon empress hermit hierophant magician wheel-of-fortune devil death world hanged-man star high-priestess fool",
+   "perk": "backup*2 cautious*2 trap*2 demoralizing hefty overcharge glass-cannon beloved bloodthirsty devouring tyrant bodyguard swift-shift kamikaze infinite revolutionary rallying-cry ambush tank time-bomb shield-pack curse bolster sore-loser strong slippery mine poisoner trickster mage-hunter shield unyielding knight sturdy counter subterfuge supportive linked leech theft shrug-off ranged avenger armor-piercing shapeshifter sanguine mighty commander organize guardian manic inspiring lash-out transmute relentless lamb scout necromancer surprise warm-up taunt prepared intel",
+   "spell": "polymorph*2 arrows*2 firebolt*2 chaosbolt thunderbolt manaburn manabolt catapult warp enrage arrow icetrap windbolt mindcontrol thunderstorm gale holylight ward ambush charge windstorm iceblock icebolt holybolt smokescreen teleport summon",
+   "item": "chaos*2 dimensions*2 bnumbers bmiddle bavenging necrosis bswords bpentagrams binspiring bwands bcups rejuvenation corruption holy null magical void fiery grassy smoky windy icy storm battle morphing aroma golden scavenge revelation tactics",
+   "card": "pentagrams-A pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 pentagrams-K cups-A cups-5 cups-6 cups-7 cups-8 cups-9 cups-10 swords-A swords-5 swords-6 swords-7 swords-8 swords-9 swords-10 wands-A wands-5 wands-6 wands-7 wands-8 wands-9 wands-10 joker"
+  },
+  "easy offensive": {
+   "wtarot": "tower*2 strength*2 emperor*2 lovers*2 chariot temperance judgement sun moon empress hermit justice hierophant magician wheel-of-fortune devil death world hanged-man star high-priestess fool",
+   "perk": "glass-cannon*2 bloodthirsty*2 kamikaze*2 revolutionary rallying-cry strong demoralizing armor-piercing mighty inspiring relentless hefty backup overcharge beloved devouring tyrant cautious bodyguard swift-shift trap infinite ambush tank time-bomb shield-pack curse bolster sore-loser slippery mine poisoner trickster mage-hunter shield unyielding knight sturdy counter subterfuge supportive linked leech theft shrug-off ranged avenger shapeshifter sanguine commander organize guardian manic lash-out transmute lamb scout necromancer surprise warm-up taunt prepared intel",
+   "spell": "arrows*2 firebolt*2 catapult*2 enrage chaosbolt polymorph thunderbolt manaburn manabolt warp arrow icetrap windbolt mindcontrol thunderstorm gale holylight ward ambush charge windstorm iceblock icebolt holybolt smokescreen teleport summon",
+   "item": "bswords*2 binspiring*2 bnumbers bmiddle bavenging battle necrosis bpentagrams bwands bcups chaos dimensions rejuvenation corruption holy null magical void fiery grassy smoky windy icy storm morphing aroma golden scavenge revelation tactics",
+   "card": "pentagrams-A pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 cups-A cups-6 cups-7 cups-8 cups-9 swords-A swords-2 swords-3 swords-4 swords-5 swords-6 swords-7 swords-8 swords-9 swords-10 swords-J swords-Q swords-K wands-A wands-6 wands-7 wands-8 wands-9"
+  },
+  "easy defensive": {
+   "wtarot": "temperance*2 lovers*2 empress*2 hermit*2 hierophant judgement tower sun strength emperor moon chariot justice magician wheel-of-fortune devil death world hanged-man star high-priestess fool",
+   "perk": "hefty*2 beloved*2 bodyguard*2 trap tank shield-pack bolster shield unyielding sturdy supportive demoralizing guardian backup overcharge glass-cannon bloodthirsty devouring tyrant cautious swift-shift kamikaze infinite revolutionary rallying-cry ambush time-bomb curse sore-loser strong slippery mine poisoner trickster mage-hunter knight counter subterfuge linked leech theft shrug-off ranged avenger armor-piercing shapeshifter sanguine mighty commander organize manic inspiring lash-out transmute relentless lamb scout necromancer surprise warm-up taunt prepared intel",
+   "spell": "icetrap*2 holylight*2 ward*2 iceblock arrows firebolt chaosbolt polymorph thunderbolt manaburn manabolt catapult warp enrage arrow windbolt mindcontrol thunderstorm gale ambush charge windstorm icebolt holybolt smokescreen teleport summon",
+   "item": "bcups*2 rejuvenation*2 bnumbers bmiddle bavenging grassy necrosis bswords bpentagrams binspiring bwands chaos dimensions corruption holy null magical void fiery smoky windy icy storm battle morphing aroma golden scavenge revelation tactics",
+   "card": "pentagrams-A pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 cups-A cups-2 cups-3 cups-4 cups-5 cups-6 cups-7 cups-8 cups-9 cups-10 cups-J cups-Q cups-K swords-A swords-6 swords-7 swords-8 swords-9 wands-A wands-6 wands-7 wands-8 wands-9"
+  },
+  "easy sly": {
+   "wtarot": "moon*2 lovers*2 temperance*2 magician*2 devil judgement tower sun strength emperor empress hermit chariot justice hierophant wheel-of-fortune death world hanged-man star high-priestess fool",
+   "perk": "demoralizing*2 trap*2 ambush*2 slippery trickster counter subterfuge theft shapeshifter hefty surprise backup overcharge glass-cannon beloved bloodthirsty devouring tyrant cautious bodyguard swift-shift kamikaze infinite revolutionary rallying-cry tank time-bomb shield-pack curse bolster sore-loser strong mine poisoner mage-hunter shield unyielding knight sturdy supportive linked leech shrug-off ranged avenger armor-piercing sanguine mighty commander organize guardian manic inspiring lash-out transmute relentless lamb scout necromancer warm-up taunt prepared intel",
+   "spell": "polymorph*2 mindcontrol*2 ambush*2 smokescreen arrows firebolt chaosbolt thunderbolt manaburn manabolt catapult warp enrage arrow icetrap windbolt thunderstorm gale holylight ward charge windstorm iceblock icebolt holybolt teleport summon",
+   "item": "bwands*2 bnumbers*2 bmiddle bavenging void smoky morphing necrosis bswords bpentagrams binspiring bcups chaos dimensions rejuvenation corruption holy null magical fiery grassy windy icy storm battle aroma golden scavenge revelation tactics",
+   "card": "pentagrams-A pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 cups-A cups-6 cups-7 cups-8 cups-9 swords-A swords-6 swords-7 swords-8 swords-9 wands-A wands-2 wands-3 wands-4 wands-5 wands-6 wands-7 wands-8 wands-9 wands-10 wands-J wands-Q wands-K"
+  },
+  "easy thrifty": {
+   "wtarot": "judgement*2 sun*2 lovers*2 hermit*2 temperance death tower strength emperor moon empress chariot justice hierophant magician wheel-of-fortune devil world hanged-man star high-priestess fool",
+   "perk": "overcharge*2 cautious*2 infinite*2 sore-loser demoralizing leech avenger sanguine necromancer hefty backup glass-cannon beloved bloodthirsty devouring tyrant bodyguard swift-shift trap kamikaze revolutionary rallying-cry ambush tank time-bomb shield-pack curse bolster strong slippery mine poisoner trickster mage-hunter shield unyielding knight sturdy counter subterfuge supportive linked theft shrug-off ranged armor-piercing shapeshifter mighty commander organize guardian manic inspiring lash-out transmute relentless lamb scout surprise warm-up taunt prepared intel",
+   "spell": "manaburn*2 warp*2 arrows*2 firebolt chaosbolt polymorph thunderbolt manabolt catapult enrage arrow icetrap windbolt mindcontrol thunderstorm gale holylight ward ambush charge windstorm iceblock icebolt holybolt smokescreen teleport summon",
+   "item": "necrosis*2 bpentagrams*2 rejuvenation bnumbers bmiddle bavenging scavenge bswords binspiring bwands bcups chaos dimensions corruption holy null magical void fiery grassy smoky windy icy storm battle morphing aroma golden revelation tactics",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-4 pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 pentagrams-J pentagrams-Q pentagrams-K cups-A cups-5 cups-6 cups-7 cups-8 cups-9 cups-10 swords-A swords-6 swords-7 swords-8 swords-9 wands-A wands-6 wands-7 wands-8 wands-9"
+  },
+  "easy mystic": {
+   "wtarot": "lovers*2 temperance*2 magician*2 wheel-of-fortune*2 world star judgement tower sun strength emperor moon empress hermit chariot justice hierophant devil death hanged-man high-priestess fool",
+   "perk": "overcharge*2 devouring*2 curse*2 mage-hunter demoralizing shrug-off transmute hefty warm-up backup glass-cannon beloved bloodthirsty tyrant cautious bodyguard swift-shift trap kamikaze infinite revolutionary rallying-cry ambush tank time-bomb shield-pack bolster sore-loser strong slippery mine poisoner trickster shield unyielding knight sturdy counter subterfuge supportive linked leech theft ranged avenger armor-piercing shapeshifter sanguine mighty commander organize guardian manic inspiring lash-out relentless lamb scout necromancer surprise taunt prepared intel",
+   "spell": "chaosbolt*2 polymorph*2 thunderbolt*2 manaburn manabolt mindcontrol arrows firebolt catapult warp enrage arrow icetrap windbolt thunderstorm gale holylight ward ambush charge windstorm iceblock icebolt holybolt smokescreen teleport summon",
+   "item": "chaos*2 bnumbers*2 corruption bmiddle bavenging magical necrosis bswords bpentagrams binspiring bwands bcups dimensions rejuvenation holy null void fiery grassy smoky windy icy storm battle morphing aroma golden scavenge revelation tactics",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-4 pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 pentagrams-J pentagrams-Q pentagrams-K cups-A cups-8 swords-A swords-8 wands-A wands-2 wands-3 wands-4 wands-5 wands-6 wands-7 wands-8 wands-9 wands-10 wands-J wands-Q wands-K"
+  },
+  "normal tactical": {
+   "wtarot": "lovers*2 temperance*2 judgement*2 chariot justice tower sun strength emperor moon empress hermit hierophant magician wheel-of-fortune",
+   "perk": "backup*3 demoralizing*3 cautious*3 trap*2 hefty*2 overcharge*2 glass-cannon*2 beloved*2 bloodthirsty*2 devouring tyrant bodyguard swift-shift kamikaze infinite revolutionary rallying-cry ambush tank time-bomb shield-pack curse bolster sore-loser strong slippery mine poisoner trickster mage-hunter shield unyielding knight sturdy",
+   "spell": "polymorph*2 arrows*2 firebolt*2 chaosbolt*2 thunderbolt manaburn manabolt catapult warp enrage arrow icetrap windbolt mindcontrol thunderstorm gale",
+   "item": "bnumbers*2 bmiddle*2 bavenging*2 necrosis*2 chaos*2 dimensions*2 bswords bpentagrams binspiring bwands bcups rejuvenation corruption holy",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-5 pentagrams-8 pentagrams-10 pentagrams-Q pentagrams-K cups-A cups-2 cups-3 cups-5 cups-8 cups-10 cups-Q cups-K swords-A swords-2 swords-3 swords-5 swords-10 swords-Q swords-K wands-A wands-2 wands-3 wands-7 wands-10 wands-Q wands-K"
+  },
+  "normal offensive": {
+   "wtarot": "lovers*2 temperance*2 tower*2 strength*2 emperor*2 judgement*2 chariot sun moon empress hermit justice",
+   "perk": "glass-cannon*3 bloodthirsty*3 demoralizing*2 kamikaze*2 revolutionary*2 rallying-cry*2 hefty*2 strong*2 backup*2 overcharge*2 beloved devouring tyrant cautious bodyguard swift-shift armor-piercing trap infinite mighty ambush inspiring tank time-bomb shield-pack relentless curse bolster sore-loser slippery mine poisoner trickster mage-hunter",
+   "spell": "arrows*2 firebolt*2 catapult*2 enrage*2 chaosbolt polymorph thunderbolt manaburn manabolt warp arrow icetrap windbolt mindcontrol thunderstorm gale",
+   "item": "bswords*2 bnumbers*2 bmiddle*2 bavenging*2 binspiring*2 necrosis*2 bpentagrams battle bwands bcups chaos dimensions rejuvenation corruption",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-5 pentagrams-Q pentagrams-K cups-A cups-2 cups-3 cups-Q cups-K swords-A swords-2 swords-3 swords-4 swords-5 swords-6 swords-7 swords-8 swords-9 swords-10 swords-J swords-Q swords-K*2 wands-A wands-2 wands-3 wands-Q wands-K"
+  },
+  "normal defensive": {
+   "wtarot": "temperance*3 lovers*2 empress*2 judgement*2 hermit tower hierophant sun strength emperor moon chariot justice",
+   "perk": "hefty*3 beloved*3 demoralizing*2 bodyguard*2 trap*2 tank*2 shield-pack*2 bolster*2 backup*2 shield*2 unyielding*2 overcharge*2 sturdy*2 glass-cannon supportive bloodthirsty devouring tyrant cautious swift-shift kamikaze infinite revolutionary guardian rallying-cry ambush time-bomb curse sore-loser strong slippery",
+   "spell": "arrows*2 firebolt*2 chaosbolt icetrap polymorph thunderbolt manaburn holylight manabolt ward catapult iceblock warp enrage arrow windbolt mindcontrol thunderstorm",
+   "item": "bnumbers*2 bmiddle*2 bavenging*2 bcups*2 necrosis*2 rejuvenation bswords bpentagrams grassy binspiring bwands chaos dimensions corruption holy",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-5 pentagrams-Q pentagrams-K cups-A cups-2 cups-3 cups-4 cups-5 cups-6 cups-7 cups-8 cups-9 cups-10 cups-J cups-Q cups-K*2 swords-A swords-2 swords-3 swords-Q swords-K wands-A wands-2 wands-3 wands-Q wands-K"
+  },
+  "normal sly": {
+   "wtarot": "lovers*2 temperance*2 moon*2 judgement*2 tower magician sun devil strength emperor empress hermit chariot justice",
+   "perk": "demoralizing*3 trap*2 ambush*2 hefty*2 slippery*2 trickster*2 backup*2 overcharge*2 glass-cannon*2 counter*2 beloved subterfuge bloodthirsty devouring tyrant cautious bodyguard theft swift-shift kamikaze shapeshifter infinite revolutionary rallying-cry tank time-bomb shield-pack curse surprise bolster sore-loser strong mine poisoner mage-hunter",
+   "spell": "polymorph*2 arrows*2 firebolt*2 chaosbolt thunderbolt mindcontrol manaburn manabolt ambush catapult smokescreen warp enrage arrow icetrap windbolt thunderstorm",
+   "item": "bnumbers*2 bmiddle*2 bavenging*2 bwands*2 necrosis*2 bswords bpentagrams void smoky binspiring morphing bcups chaos dimensions rejuvenation",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-5 pentagrams-Q pentagrams-K cups-A cups-2 cups-3 cups-Q cups-K swords-A swords-2 swords-3 swords-Q swords-K wands-A wands-2 wands-3 wands-4 wands-5 wands-6 wands-7 wands-8 wands-9 wands-10 wands-J wands-Q wands-K*2"
+  },
+  "normal thrifty": {
+   "wtarot": "lovers*2 judgement*2 temperance*2 sun*2 hermit tower death strength emperor moon empress chariot justice hierophant",
+   "perk": "overcharge*3 demoralizing*3 cautious*2 infinite*2 hefty*2 sore-loser*2 backup*2 glass-cannon*2 beloved*2 bloodthirsty devouring tyrant leech bodyguard avenger swift-shift trap kamikaze sanguine revolutionary rallying-cry ambush tank time-bomb shield-pack curse necromancer bolster strong slippery mine poisoner trickster mage-hunter shield",
+   "spell": "manaburn*2 arrows*2 firebolt*2 warp*2 chaosbolt polymorph thunderbolt manabolt catapult enrage arrow icetrap windbolt mindcontrol thunderstorm gale",
+   "item": "necrosis*2 bnumbers*2 bmiddle*2 bavenging*2 bpentagrams*2 rejuvenation bswords binspiring scavenge bwands bcups chaos dimensions corruption holy",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-4 pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 pentagrams-J pentagrams-Q pentagrams-K*2 cups-A cups-2 cups-3 cups-5 cups-Q cups-K swords-A swords-2 swords-3 swords-Q swords-K wands-A wands-2 wands-3 wands-Q wands-K"
+  },
+  "normal mystic": {
+   "wtarot": "lovers*2 temperance*2 judgement tower magician wheel-of-fortune sun strength emperor world moon empress star hermit chariot justice",
+   "perk": "overcharge*3 devouring*3 demoralizing*3 curse*2 hefty*2 mage-hunter*2 backup*2 glass-cannon*2 beloved*2 bloodthirsty tyrant cautious bodyguard shrug-off swift-shift trap kamikaze infinite revolutionary rallying-cry ambush tank transmute time-bomb shield-pack bolster sore-loser strong slippery warm-up mine poisoner trickster shield",
+   "spell": "chaosbolt*2 polymorph*2 thunderbolt*2 manaburn*2 manabolt*2 arrows*2 firebolt*2 mindcontrol catapult warp enrage arrow icetrap",
+   "item": "bnumbers*2 bmiddle*2 bavenging*2 necrosis*2 chaos*2 bswords corruption magical bpentagrams binspiring bwands bcups dimensions rejuvenation holy",
+   "card": "pentagrams-A pentagrams-2 pentagrams-3 pentagrams-5 pentagrams-6 pentagrams-7 pentagrams-8 pentagrams-9 pentagrams-10 pentagrams-Q pentagrams-K cups-A cups-2 cups-3 cups-Q cups-K swords-A swords-2 swords-Q swords-K wands-A wands-2 wands-3 wands-5 wands-6 wands-7 wands-8 wands-10 wands-Q wands-K"
+  },
+  "hard tactical": {
+   "wtarot": "lovers*4 temperance*3 judgement*2 tower chariot",
+   "perk": "backup*4 demoralizing*4 cautious*4 trap*4 hefty*4 overcharge*3 glass-cannon*2 beloved*2 bloodthirsty devouring tyrant",
+   "spell": "polymorph*4 arrows*3 firebolt*3 chaosbolt thunderbolt",
+   "item": "bnumbers*3 bmiddle*3 bavenging*3 necrosis*2 bswords",
+   "card": "pentagrams-A*4 pentagrams-2 pentagrams-3 pentagrams-K*2 cups-A*3 cups-2*2 cups-3 cups-K*2 swords-A*3 swords-2 swords-3 swords-K*2 wands-A*3 wands-2 wands-3 wands-K*2"
+  },
+  "hard offensive": {
+   "wtarot": "lovers*4 temperance*2 tower*2 judgement strength emperor",
+   "perk": "demoralizing*4 glass-cannon*4 bloodthirsty*4 kamikaze*4 revolutionary*4 hefty*3 rallying-cry*3 backup*2 overcharge strong",
+   "spell": "arrows*4 firebolt*4 catapult*2 chaosbolt polymorph",
+   "item": "bnumbers*3 bmiddle*3 bavenging*2 bswords*2 binspiring necrosis",
+   "card": "pentagrams-A*3 pentagrams-2 pentagrams-K cups-A*3 cups-2 cups-K swords-A*4 swords-2*3 swords-3*2 swords-5 swords-Q swords-K*4 wands-A*3 wands-2 wands-K"
+  },
+  "hard defensive": {
+   "wtarot": "temperance*4 lovers*4 judgement*2 empress",
+   "perk": "hefty*4 demoralizing*4 beloved*4 bodyguard*4 trap*4 tank*3 shield-pack*2 backup*2 overcharge bolster glass-cannon",
+   "spell": "arrows*3 firebolt*3 chaosbolt*2 polymorph*2 thunderbolt manaburn",
+   "item": "bnumbers*3 bmiddle*3 bavenging*3 necrosis*2 bcups",
+   "card": "pentagrams-A*3 pentagrams-2 pentagrams-K cups-A*4 cups-2*3 cups-3*2 cups-5 cups-Q cups-K*4 swords-A*3 swords-2 swords-K wands-A*3 wands-2 wands-K"
+  },
+  "hard sly": {
+   "wtarot": "lovers*4 temperance*3 judgement*2 moon tower",
+   "perk": "demoralizing*4 trap*4 hefty*4 ambush*4 backup*3 overcharge*3 slippery*2 glass-cannon*2 beloved trickster bloodthirsty devouring",
+   "spell": "polymorph*4 arrows*3 firebolt*3 chaosbolt thunderbolt",
+   "item": "bnumbers*3 bmiddle*3 bavenging*3 necrosis*2 bwands",
+   "card": "pentagrams-A*3 pentagrams-2 pentagrams-K cups-A*3 cups-2 cups-K swords-A*3 swords-2 swords-K wands-A*4 wands-2*3 wands-3*2 wands-5 wands-Q wands-K*4"
+  },
+  "hard thrifty": {
+   "wtarot": "lovers*4 judgement*3 temperance*3 sun",
+   "perk": "overcharge*4 demoralizing*4 cautious*4 infinite*4 hefty*4 backup*3 sore-loser*2 glass-cannon*2 beloved bloodthirsty devouring",
+   "spell": "manaburn*4 arrows*2 firebolt*2 chaosbolt polymorph warp thunderbolt",
+   "item": "necrosis*3 bnumbers*3 bmiddle*3 bavenging*2 bpentagrams",
+   "card": "pentagrams-A*4 pentagrams-2*3 pentagrams-3*2 pentagrams-5 pentagrams-Q pentagrams-K*4 cups-A*3 cups-2 cups-K swords-A*3 swords-2 swords-K wands-A*3 wands-2 wands-K"
+  },
+  "hard mystic": {
+   "wtarot": "lovers*4 temperance*4 judgement*2 tower",
+   "perk": "overcharge*4 demoralizing*4 devouring*4 hefty*4 curse*3 backup*3 glass-cannon*2 beloved*2 mage-hunter*2 bloodthirsty tyrant",
+   "spell": "chaosbolt*3 polymorph*3 thunderbolt*3 manaburn*2 manabolt",
+   "item": "bnumbers*3 bmiddle*3 bavenging*3 necrosis*2 bswords",
+   "card": "pentagrams-A*4 pentagrams-2*2 pentagrams-3*2 pentagrams-K*3 cups-A*3 cups-2 cups-K swords-A*2 swords-K wands-A*4 wands-2*2 wands-3*2 wands-K*3"
+  }
  }
 }

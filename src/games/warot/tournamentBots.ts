@@ -2,6 +2,7 @@ import type { Brain } from '../../engine/brains'
 import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import * as bots from './bots'
+import type { OwnDeck } from './decks'
 import type { WarotSettings } from './settings'
 import { createTournament, tournament, type TournamentAction, type TournamentState, type TournamentView } from './tournament'
 import type { WarotView } from './view'
@@ -61,8 +62,8 @@ export const hardness = (view: TournamentView, { duel }: Memory): number => {
 }
 
 /** Plays a whole tournament with a bot in every seat, quickly and not always well. Used to check the rules, and that tournaments always finish. */
-export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0, brains = [] }: bots.Style = bots.WILD): TournamentState {
-  let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings)
+export function playBotTournament(players: number, seed: Seed, onState?: (state: TournamentState) => void, settings?: WarotSettings, { mind, whim = 0, brains = [] }: bots.Style = bots.WILD, decks?: readonly OwnDeck[]): TournamentState {
+  let state = createTournament(Array.from({ length: players }, (_, i) => `Bot ${i + 1}`), seed, settings, decks)
   // One more for the Reaper.
   let memories = Array.from({ length: players + 1 }, (_, seat) => newMemory(seed + seat + 1, brains[seat]))
   for (let step = 0; step < 40_000; step++) {

@@ -1,8 +1,8 @@
 import { isJoker, RANKS, SUITS, type PlayingCard } from '../../../engine/cards'
 import { packText } from '../goods'
 import { fits } from '../picks'
-import { spellsOf } from '../settings'
-import { PERK_IDS, TAROT_IDS, type OwnedTarot, type Packed, type Perk, type TarotId, type Ware } from '../state'
+import { perksIn, spellsIn, spellsOf, tarotsIn, warItemsIn } from '../settings'
+import { PERK_IDS, TAROT_IDS, type OwnedTarot, type OwnKind, type Packed, type Perk, type TarotId, type Ware } from '../state'
 import type { WarotView } from '../view'
 import { cardWorth, rankWorth, valueOf } from './strength'
 import { collects, collectsPerk, type Traits } from './style'
@@ -76,6 +76,14 @@ export function packedValue(needs: Needs, one: Packed): number {
   if ('spell' in one) return tomeValue(needs, one.spell)
   return 'tarot' in one ? tarotValue(needs, one.tarot) : perkValue(needs, one.perk)
 }
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
+/** What one card of a kind is worth on average, if nobody knows which one it is. */
+function usualValue(needs: Needs, kind: OwnKind): number {
+  const { settings } = needs.view
+  if (kind === 'tarot') return mean(tarotsIn(settings).map((id) => tarotValue(needs, id)))
+  if (kind === 'perk') return mean(perksIn(settings).map((id) => perkValue(needs, { key: '', id, ranks: ['8'] })))
+  return mean(kind === 'spell' ? spellsIn(settings).map(({ id, copies }) => copies * tomeValue(needs, id)) : warItemsIn(settings).map(({ id }) => warItemValue(needs, id)))
+}
 /** What a lot is worth. Nobody knows what is in a pack, so that goes by what is usually in one. */
 export function wareValue(needs: Needs, ware: Ware): number {
   if ('cards' in ware) return ware.cards.reduce((sum, card) => sum + cardValue(needs, card), 0)
@@ -83,6 +91,7 @@ export function wareValue(needs: Needs, ware: Ware): number {
   if ('item' in ware) return warItemValue(needs, ware.item)
   if ('tarot' in ware) return tarotValue(needs, ware.tarot)
   if ('perk' in ware) return perkValue(needs, ware.perk)
+  if ('each' in ware) return usualValue(needs, ware.each)
   const pack = packText(ware.pack)
   const { view } = needs
   /** Everything that can be in it, each as often as it usually is. */

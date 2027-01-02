@@ -3,6 +3,7 @@ import type { Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import type { Held, Origin } from './cards'
 import type { LogEntry, Shown } from './log'
+import type { OwnCards } from './decks'
 import type { Numbers } from './numbers'
 import type { WarotSettings } from './settings'
 import type { Aim } from './uses'
@@ -113,8 +114,11 @@ export type Ware =
   /** `count` cards of it are kept, out of as many as `see` says if there is something to pick. */
   | { pack: string; count: number; see?: number }
   | { cards: PlayingCard[] }
+  /** When everyone has brought a deck: one card of this kind, and everybody sees one of their own in it. */
+  | { each: OwnKind }
 export const WARE_KINDS = ['tarot', 'perk', 'spell', 'pack', 'item', 'cards'] as const
 export type WareKind = (typeof WARE_KINDS)[number]
+export type OwnKind = Exclude<WareKind, 'pack' | 'cards'>
 export interface Bid {
   by: Seat
   /** The gem in the pouch, or 0 for a false bid. */
@@ -127,6 +131,8 @@ export interface Bid {
 export interface Lot {
   key: string
   ware: Ware
+  /** With `each`: what everybody sees in it, by seat. It is a secret of theirs. */
+  theirs?: (Ware | null)[]
   minimum: number
   bids: Bid[]
   /** Only this player can bid on it. */
@@ -227,6 +233,8 @@ export interface Player {
   /** What this player still has to do between rounds. */
   todo: Step[]
   goods?: Goods
+  /** What is left of the deck they have brought, without the playing cards. Nobody else may see it. */
+  own?: OwnCards
   // All of this is for one round. It is only there when there is something to say.
   /** The keys of the tomes that were dealt, by slot. Null is an empty one. */
   slots?: (string | null)[]

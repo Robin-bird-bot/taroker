@@ -84,6 +84,16 @@ In the mode Decks computer players bring a deck as well: one for each difficulty
 | Normal | 88 to 100 | 47 to 69 |
 | Hard | 98 to 100 | about 98 |
 
+- The same in Warot, in 24 pairs of games each (±5 to 14):
+
+| | Against the first deck | Against the best that can be made of the cards everybody begins with |
+|---|---|---|
+| Easy | 50 to 69 | 21 to 27 |
+| Normal | 75 to 89 | 40 to 60 |
+| Hard | 85 to 98 | 79 to 92 |
+
+In Warot the thirty playing cards count for the most. An Ace is worth far more than the 8 that it costs within the limit of 230, and a King more than its 13, so strong decks are Aces and Kings with a few 2s and 3s.
+
 So whoever takes cards out of the first deck already does well against Easy and Normal, and Hard takes more copies. The two players think equally well in this test: an Easy bot with such a deck still plays like an Easy one.
 
 ## Random

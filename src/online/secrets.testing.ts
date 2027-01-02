@@ -8,7 +8,7 @@ import type { LogEntry as TarokerEntry, Player, TarokerState } from '../games/ta
 import { WATCHER } from '../engine/turns'
 import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
 import type { LogEntry as WarotEntry } from '../games/warot/log'
-import type { Auction, Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
+import type { Auction, Lot, Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
 import { roundId, watchedBy, type TournamentState } from '../games/warot/tournament'
 
 const MARK = '§secret'
@@ -84,11 +84,15 @@ const goods = (player: WarotPlayer): Partial<WarotPlayer> => {
     ...(step?.type === 'pack' && { todo: [{ ...step, options: step.options && step.options.map(secret('pack')) }, ...todo] }),
   }
 }
+/** What the others see in a lot when everyone has brought a deck. */
+const others = (lot: Lot, seat: number): Lot => ({ ...lot, ...(lot.theirs && { theirs: lot.theirs.map((ware, whose) => (whose === seat ? ware : ({ item: `${MARK} what others see`, spell: `${MARK} what others see` } as never))) }) })
+/** What is left of the decks of the others. */
+const left = (player: WarotPlayer): Partial<WarotPlayer> => (player.own ? { own: { tarots: {}, perks: {}, spells: { [`${MARK} deck of their own`]: 1 }, items: {} } } : {})
 /** What the others have laid on the lots, until it is settled. */
 const pouches = (auction: Auction, seat: number): Auction => ({
   ...auction,
   lots: auction.lots.map((lot) => ({
-    ...lot, bids: lot.bids.map((bid) => (auction.stage === 'over' || bid.by === seat || bid.open || auction.bidders[seat]?.sees.includes(lot.key) ? bid : { ...bid, gem: `${MARK} pouch` as never, worth: `${MARK} pouch` as never })),
+    ...others(lot, seat), bids: lot.bids.map((bid) => (auction.stage === 'over' || bid.by === seat || bid.open || auction.bidders[seat]?.sees.includes(lot.key) ? bid : { ...bid, gem: `${MARK} pouch` as never, worth: `${MARK} pouch` as never })),
   })),
 })
 
@@ -111,9 +115,10 @@ export function markWarot(state: WarotState, seat: number): WarotState {
     const judges = phase === 'between' && state.players[seat]?.todo[0]?.type === 'judge' && whose !== seat
     const deck = player.deck.map((each, i) => (judges && i < 5 ? each : { ...each, card: marked('deck', each.card) }))
     if (whose === seat) return { ...player, deck }
-    return { ...player, ...goods(player), ...(seat === WATCHER && { spare: all('perk not in use', player.spare) }), ...(isChoosing(state) && chosen(player)), deck, hand: player.hand.map(inHand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
+    return { ...player, ...goods(player), ...left(player), ...(seat === WATCHER && { spare: all('perk not in use', player.spare) }), ...(isChoosing(state) && chosen(player)), deck, hand: player.hand.map(inHand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
   })
   const line = (entry: WarotEntry, at: number): WarotEntry => {
+    if (entry.type === 'lot' && entry.got && entry.winner !== seat) return { ...entry, got: { item: `${MARK} log won` } }
     // Of a card that became another one they know what everybody saw.
     if ((entry.type === 'cast' || entry.type === 'weather') && entry.changed) {
       return { ...entry, changed: entry.changed.map((one) => (one.seat === seat ? one : { ...one, from: one.fromOpen || !one.from ? one.from : marked('log from', one.from), to: one.toOpen || !one.to ? one.to : marked('log to', one.to) })) }
@@ -131,7 +136,7 @@ export function markWarot(state: WarotState, seat: number): WarotState {
     return entry
   }
   const quiet = pending?.type === 'choice' && pending.seat !== seat ? { ...pending, what: `${MARK} what` as never } : pending
-  return { ...state, players, log: state.log.map(line), pending: quiet, ...(state.auction && { auction: pouches(state.auction, seat) }) }
+  return { ...state, players, log: state.log.map(line), pending: quiet, ...(state.auction && { auction: pouches(state.auction, seat) }), ...(state.unsold && { unsold: state.unsold.map((lot) => others(lot, seat)) }) }
 }
 
 /** Everything in a tournament that `seat` may not know. Of a round they are not in, that is everything, unless they look into it. */
@@ -139,17 +144,17 @@ export function markTournament(state: TournamentState, seat: number, watched: nu
   const held = (list: readonly Held[], where: string) => list.map((each) => ({ ...each, card: marked(where, each.card) }))
   const perks = (list: readonly Perk[]): Perk[] => list.map((perk) => ({ ...perk, key: `${MARK} perk` }))
   const hidden = (player: WarotPlayer): WarotPlayer => ({
-    ...player, ...goods(player), deck: held(player.deck, 'bench deck'), hand: held(player.hand, 'bench hand'), lost: held(player.lost, 'bench lost'), spare: perks(player.spare),
+    ...player, ...goods(player), ...left(player), deck: held(player.deck, 'bench deck'), hand: held(player.hand, 'bench hand'), lost: held(player.lost, 'bench lost'), spare: perks(player.spare),
     lanes: player.lanes.map((each) => each && { ...each, card: marked('bench lane', each.card) }),
   })
   const strange = (game: WarotState, me = -1): WarotState => ({ ...game, players: game.players.map((player, whose) => ({ ...hidden(player), ...(whose !== me && isChoosing(game) && chosen(player)) })), log: game.log.map((entry) => ({ ...entry, type: `${MARK} log` }) as never) })
   return {
     ...state,
-    unsold: state.unsold?.map((lot) => ({ ...lot, ware: { item: `${MARK} unsold` } })),
+    unsold: state.unsold?.map((lot) => ({ ...others(lot, WATCHER), ware: { item: `${MARK} unsold` } })),
     halls: state.halls?.map(({ seats, game }) => {
       const me = seats.indexOf(seat)
       // Of the other auction they only know who is there.
-      return { seats, game: me >= 0 ? markWarot(game, me) : { ...strange(game), auction: game.auction && { ...game.auction, lots: game.auction.lots.map((lot) => ({ ...lot, ware: { item: `${MARK} lot` } })) } } }
+      return { seats, game: me >= 0 ? markWarot(game, me) : { ...strange(game), auction: game.auction && { ...game.auction, lots: game.auction.lots.map((lot) => ({ ...others(lot, WATCHER), ware: { item: `${MARK} lot` } })) } } }
     }),
     entrants: state.entrants.map((entrant, whose) => ({ ...entrant, player: { ...hidden(entrant.player), ...(state.phase === 'tarots' && whose !== seat && chosen(entrant.player)) }, options: whose === seat ? entrant.options : entrant.options && [`${MARK} option` as never] })),
     duels: state.duels.map((duel, at) => {

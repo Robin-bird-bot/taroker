@@ -1,5 +1,5 @@
 import type { Game } from '../data'
-import { forTaroker, type Cards } from '../profile/brings'
+import { forTaroker, forWarot, type Cards } from '../profile/brings'
 import type { Brain } from '../engine/brains'
 import type { Outcome } from '../engine/game'
 import { COMPUTER_COLORS } from '../engine/people'
@@ -20,6 +20,7 @@ import { timeFor, whenTimeIsUp } from '../games/taroker/timeUp'
 import * as warotBots from '../games/warot/bots'
 import { feelingsAbout as warotFeelings } from '../games/warot/feelings'
 import { createGame as createWarot, timeFor as timeForPlacing, warot, type WarotAction } from '../games/warot/rules'
+import { withDecks as withWarotDecks } from '../games/warot/decks'
 import { readSettings as readWarotSettings } from '../games/warot/settings'
 import { goodsOf } from '../games/warot/goods'
 import type { Auction, WarotState } from '../games/warot/state'
@@ -217,10 +218,15 @@ const ANY_WAR = {
   timer: (settings) => readWarotSettings(settings).ptime,
 } satisfies Partial<OnlineGame<unknown, unknown>>
 
+/** The settings, and the decks everyone has brought if they have. */
+const warWith = (settings: unknown, decks?: Cards[]) => {
+  const read = readWarotSettings(settings)
+  return [decks ? withWarotDecks(read) : read, decks?.map(forWarot)] as const
+}
 /** A game for two. */
 const warForTwo: OnlineGame<WarotState, warotBots.Memory> = {
   ...ANY_WAR,
-  create: ([one, two], seed, settings) => createWarot([one, two], seed, readWarotSettings(settings)),
+  create: ([one, two], seed, settings, decks) => createWarot([one, two], seed, ...warWith(settings, decks)),
   apply: (state, action) => warot.applyAction(state, action as WarotAction),
   viewFor: (state, seat) => warot.viewFor(state, seat),
   watches: (_, seat) => (seat === WATCHER ? [0, 1] : []),
@@ -290,7 +296,7 @@ const atAuction = (state: TournamentState, seat: Seat) => (state.phase === 'auct
  */
 const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
   ...ANY_WAR,
-  create: (names, seed, settings) => createTournament(names, seed, readWarotSettings(settings)),
+  create: (names, seed, settings, decks) => createTournament(names, seed, ...warWith(settings, decks)),
   apply: (state, action) => tournament.applyAction(state, action as TournamentAction),
   viewFor: tournament.viewFor,
   // Only the rounds can be looked into, not the auctions.
@@ -362,7 +368,7 @@ const warTournament: OnlineGame<TournamentState, tournamentBots.Memory> = {
 const warOf = (state: WarotState | TournamentState): OnlineGame<any, any> => ('entrants' in state ? warTournament : warForTwo)
 const warotOnline: OnlineGame<WarotState | TournamentState, warotBots.Memory | tournamentBots.Memory> = {
   ...ANY_WAR,
-  create: (names, seed, settings) => (names.length < FEWEST ? warForTwo : warTournament).create(names, seed, settings),
+  create: (names, seed, settings, decks) => (names.length < FEWEST ? warForTwo : warTournament).create(names, seed, settings, decks),
   apply: (state, action) => warOf(state).apply(state, action),
   viewFor: (state, seat, watched) => warOf(state).viewFor(state, seat, watched),
   watches: (state, seat, watched) => warOf(state).watches(state, seat, watched),

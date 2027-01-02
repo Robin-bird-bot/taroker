@@ -4,6 +4,7 @@ import { RANKS, type Rank, type Suit } from '../../engine/cards'
 import { allowed, refused, type Outcome } from '../../engine/game'
 import { random, randomBelow, shuffle, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
+import { copiesIn, leftFor, taken, waitingFor } from './decks'
 import { perksIn, settingsOf, tarotsIn, type WarotSettings } from './settings'
 import { hasTarot, note, withPlayer, type Attaching, type Offer, type OwnedTarot, type Perk, type PerkId, type Player, type TarotId, type WarotState } from './state'
 
@@ -43,6 +44,13 @@ export function otherTarots(settings: WarotSettings, player: Player, count: numb
   const [ids, next] = shuffle(tarotsIn(settings).filter((id) => !hasTarot(player, id) && !taken.includes(id)), seed)
   return [ids.slice(0, count), next]
 }
+/** The same from their own deck, if they have brought one with any left in it. A card that is in it more often is more likely. */
+function tarotsFor(state: WarotState, seat: Seat, count: number, seed: Seed): [TarotId[], Seed] {
+  const own = leftFor(state, seat, 'tarot') as TarotId[]
+  if (own.length === 0) return otherTarots(settingsOf(state), state.players[seat], count, seed, waitingFor(state, seat).flatMap((ware) => ('tarot' in ware ? [ware.tarot] : [])))
+  const [ids, next] = shuffle(own, seed)
+  return [[...new Set(ids)].slice(0, count), next]
+}
 
 export function newPerk(state: WarotState, ids: PerkId[], round: number): [Perk, WarotState] {
   let { seed } = state
@@ -59,19 +67,20 @@ export function newPerk(state: WarotState, ids: PerkId[], round: number): [Perk,
 
 /** The Tarots to pick from before the first round. */
 export function firstTarots(settings: WarotSettings, player: Player, seed: Seed): [Offer[], Seed] {
-  const [ids, next] = otherTarots(settings, player, FIRST_TAROTS, seed)
-  return [ids.map((tarot) => ({ tarot })), next]
+  const own = player.own ? (copiesIn(player.own, 'tarot') as TarotId[]) : []
+  const [ids, next] = own.length > 0 ? shuffle(own, seed) : otherTarots(settings, player, FIRST_TAROTS, seed)
+  return [[...new Set(ids)].slice(0, FIRST_TAROTS).map((tarot) => ({ tarot })), next]
 }
 
 /**
  * The cards to pick from after a round: perks, and now and then one Tarot. No perk is there twice, and one of
  * them fits a free slot if there is one. There are fewer, or none at all, when not enough of them are in the game. A Tarot
- * that waits in the auction is not there.
+ * that waits in the auction is not there. Whoever has brought a deck is offered what is in it.
  */
 export function offers(state: WarotState, seat: Seat, count: number): [Offer[], WarotState] {
   const settings = settingsOf(state)
   const perks = perksIn(settings)
-  const waiting = (state.unsold ?? []).flatMap(({ ware }) => ('tarot' in ware ? [ware.tarot] : []))
+  const own = leftFor(state, seat, 'perk') as PerkId[]
   const player = state.players[seat]
   const hasRoom = (id: PerkId) => player.tarots.some((tarot) => tarot.perks.some((old, slot) => !old && fits(id, tarot.id, slot)))
   const list: Offer[] = []
@@ -80,14 +89,16 @@ export function offers(state: WarotState, seat: Seat, count: number): [Offer[], 
     const [luck, seed] = random(next.seed)
     next = { ...next, seed }
     if ((i > 0 || perks.length === 0) && luck < TAROT_CHANCE && !list.some((offer) => 'tarot' in offer)) {
-      const [[tarot], after] = otherTarots(settings, player, 1, next.seed, waiting)
+      const [[tarot], after] = tarotsFor(state, seat, 1, next.seed)
       next = { ...next, seed: after }
       if (tarot) {
         list.push({ tarot })
         continue
       }
     }
-    const unused = perks.filter((id) => !list.some((offer) => 'perk' in offer && offer.perk.id === id))
+    const isNew = (id: PerkId) => !list.some((offer) => 'perk' in offer && offer.perk.id === id)
+    // Once there is nothing more of it in their deck, it is any one.
+    const unused = own.some(isNew) ? own.filter(isNew) : perks.filter(isNew)
     if (unused.length === 0) continue
     const fitting = unused.filter(hasRoom)
     const [perk, made] = newPerk(next, i === 0 && fitting.length > 0 ? fitting : unused, state.round)
@@ -103,7 +114,7 @@ export function take(state: WarotState, seat: Seat, offer: Offer): WarotState {
   const { tarots, spare, todo } = state.players[seat]
   const change = 'tarot' in offer ? { tarots: [...tarots, newTarot(offer.tarot)] } : { spare: [...spare, offer.perk] }
   const left = todo.map((step) => (step.type === 'arrange' ? { ...step, options: null } : step))
-  return note(withPlayer(state, seat, { ...change, todo: left }), { type: 'took', seat, offer })
+  return note(withPlayer(taken(state, seat, offer), seat, { ...change, todo: left }), { type: 'took', seat, offer })
 }
 
 // ---- putting perks on Tarots

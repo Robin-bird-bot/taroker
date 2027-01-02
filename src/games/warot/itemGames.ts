@@ -2,6 +2,7 @@
 import { expect } from 'vitest'
 import { everyPlayingCard } from '../../engine/cards'
 import { playBotGame, WILD } from './bots'
+import type { OwnDeck } from './decks'
 import { goodsOf } from './goods'
 import type { LogEntry } from './log'
 import { createGame, legalActions, warot } from './rules'
@@ -25,7 +26,7 @@ const FORTUNES: Record<string, number> = { minor: 2, good: 3, major: 5 }
 
 /** What the log says that somebody got or gave away. */
 function toldOf(entry: LogEntry, seat: number): Partial<Count> {
-  if (entry.type === 'lot') return entry.winner === seat ? inWare(entry.ware) : {}
+  if (entry.type === 'lot') return entry.winner === seat ? inWare(entry.got ?? entry.ware) : {}
   if (entry.type === 'handed' && entry.to !== entry.seat) return entry.seat === seat ? { cards: -entry.cards.length } : entry.to === seat ? { cards: entry.cards.length } : {}
   if (!('seat' in entry) || entry.seat !== seat) return {}
   switch (entry.type) {
@@ -81,20 +82,39 @@ function checkState(state: WarotState, settings: WarotSettings) {
   if (all.size !== state.players.reduce((sum, _, seat) => sum + everyCard(state, seat).length, 0)) throw new Error('Two players have the same card')
 }
 
+/** Nobody ever has more left of a card than they have brought, and what they see in a lot is of the right kind. */
+function checkDecks({ players, auction, unsold = [] }: WarotState, decks: (OwnDeck | undefined)[]) {
+  players.forEach(({ own }, seat) => {
+    const deck = decks[seat]
+    if (!own !== !deck) throw new Error(`Player ${seat} has a deck, or has none`)
+    if (!own || !deck) return
+    for (const kind of ['tarots', 'perks', 'spells', 'items'] as const) for (const [id, count] of Object.entries(own[kind])) {
+      if (count < 1 || count > ((deck[kind] as Record<string, number>)[id] ?? 0)) throw new Error(`Player ${seat} has ${count} of ${id}`)
+    }
+  })
+  for (const { ware, theirs } of [...(auction?.lots ?? []), ...unsold]) {
+    if ('each' in ware !== (theirs !== undefined)) throw new Error('A lot is the same for everybody and not')
+    if ('each' in ware && auction?.lots.some((lot) => lot.theirs === theirs) && theirs!.length !== players.length) throw new Error('Somebody sees nothing in a lot')
+    if ('each' in ware && !theirs!.every((one) => one === null || ware.each in one)) throw new Error(`There is something else in a lot with ${ware.each}`)
+  }
+}
+
 /** Plays games between two computer players with these settings. They all end, and nothing is ever wrong on the way. */
-export function checkItemGames(from: number, to: number, settings: Partial<WarotSettings> = {}): WarotState[] {
+export function checkItemGames(from: number, to: number, settings: Partial<WarotSettings> = {}, decksFor?: (game: number, seat: number) => OwnDeck): WarotState[] {
   const all = { ...STANDARD, ...settings }
   const games: WarotState[] = []
   for (let i = from; i < to; i++) {
     const check = bookkeeper()
     const isClose = i % 20 === 0
+    const decks = decksFor && [0, 1].map((seat) => decksFor(i, seat))
     const game = playBotGame(i * 7919, (state) => {
       check(state)
       checkState(state, all)
+      if (decks) checkDecks(state, decks)
       if (!isClose) return
       for (const seat of [0, 1]) expect(legalActions(state, seat).length > 0).toBe(warot.waitingFor(state).includes(seat))
       expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-    }, createGame(['Bot 1', 'Bot 2'], i * 7919, all), WILD)
+    }, createGame(['Bot 1', 'Bot 2'], i * 7919, all, decks), WILD)
     expect(game.phase).toBe('gameOver')
     games.push(game)
   }
@@ -102,12 +122,13 @@ export function checkItemGames(from: number, to: number, settings: Partial<Warot
 }
 
 /** The same for a tournament of so many players. */
-export function checkItemTournaments(players: number, from: number, to: number, settings: Partial<WarotSettings> = {}) {
+export function checkItemTournaments(players: number, from: number, to: number, settings: Partial<WarotSettings> = {}, decksFor?: (game: number, seat: number) => OwnDeck) {
   const all = { ...STANDARD, ...settings }
   const most = everyPlayingCard().length
   expect(all.deck).toBeLessThanOrEqual(most)
   for (let i = from; i < to; i++) {
     const books = new Map<string, ReturnType<typeof bookkeeper>>()
+    const decks = decksFor && Array.from({ length: players }, (_, seat) => decksFor(i, seat))
     const end = playBotTournament(players, i * 7919, (state) => {
       const games = [...state.duels.map(({ seats, game }) => ({ seats, game, what: 'duel' })), ...(state.halls ?? []).map(({ seats, game }) => ({ seats, game, what: 'hall' }))]
       for (const { seats, game, what } of games) {
@@ -115,8 +136,10 @@ export function checkItemTournaments(players: number, from: number, to: number, 
         if (!books.has(name)) books.set(name, bookkeeper())
         books.get(name)!(game)
         checkState(game, all)
+        // The Reaper has none.
+        if (decks) checkDecks(game, seats.map((seat) => decks[seat]))
       }
-    }, all, WILD)
+    }, all, WILD, decks)
     expect(end.phase).toBe('over')
   }
 }

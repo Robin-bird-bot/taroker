@@ -3,6 +3,7 @@ import { WATCHER, type Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
 import { minimumFor, spoilAims, spoilProblem, type SpoilAim } from './auction'
+import type { OwnCards } from './decks'
 import { planOf } from './fights'
 import { goodsOf } from './goods'
 import { HAND_USES, handPerk, handProblem, type HandUse } from './hand'
@@ -160,7 +161,10 @@ export interface SeenArming {
 
 // ---------- The auction ----------
 
-export interface SeenLot extends Omit<Lot, 'bids' | 'sealed' | 'tied' | 'end'> {
+/** `ware` is what you see in it. */
+export interface SeenLot extends Omit<Lot, 'theirs' | 'bids' | 'sealed' | 'tied' | 'end'> {
+  /** It comes from your own deck. Everybody else sees a card of theirs in it, and only knows that yours is of the same kind. */
+  isOwn?: true
   /** The least you have to lay on it. `minimum` is what is printed on it. */
   least: number
   /** Without the gem while you may not know what is in the pouch. */
@@ -197,6 +201,8 @@ export interface WarotView {
   slots: (SeenTome | null)[]
   /** What you have besides cards, Tarots and perks. */
   goods: SeenGoods
+  /** What is left of the deck you have brought. Null if you have not. */
+  own: OwnCards | null
   /** Only while you choose your War items. */
   arming: SeenArming | null
   /** With Morphing: whether you can change a card right now, and why not. */
@@ -312,10 +318,12 @@ function seenAuction(state: WarotState, you: Seat): SeenAuction | null {
     fakes: bidders[you]?.fakes ?? 0,
     spoils: me ? goodsOf(me).spoils.map((id) => ({ id, reason: spoilProblem(state, you, id), aims: spoilAims(state, you, id) })) : [],
     lots: lots.map((lot) => {
-      const { bids, sealed, tied, end, ...rest } = lot
+      const { bids, sealed, tied, end, theirs, ...rest } = lot
+      const mine = theirs?.[you]
       const isOpen = stage === 'over' || bidders[you]?.sees.includes(lot.key)
       return {
         ...rest,
+        ...(mine && { ware: mine, isOwn: true as const }),
         least: minimumFor(auction, lot, you),
         bids: bids.map(({ by, gem, worth, open }) => (isOpen || open || by === you ? { by, gem, worth } : { by, gem: null, worth: null })),
         sealed: sealed ?? null,
@@ -384,6 +392,7 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     uses: (me?.tarots ?? []).flatMap(({ id }) => (USES[id] ? [{ id, cost: USES[id].cost ?? {}, reason: useProblem(state, you, id) }] : [])),
     slots: (me?.slots ?? []).map((key) => (key === null ? null : seenTome(state, you, key))),
     goods: { gems: goods?.gems ?? [], tomes: goods?.tomes ?? [], items: goods?.items ?? [], spoils: goods?.spoils ?? [] },
+    own: me?.own ?? null,
     arming: me && phase === 'arming' && !me.chosen ? { most: settingsOf(state).wper, choices: allChoices(state, you) } : null,
     morph: me && planOf(me, 'morphing') ? { reason: isTheirTurn(state, you) ? morphProblem(state, you) : 'It is not your turn.' } : null,
     auction: seenAuction(state, you),

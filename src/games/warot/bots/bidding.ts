@@ -3,8 +3,9 @@ import { random, randomBelow, type Seed } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
 import { drawGems } from '../goods'
 import { warot, type WarotAction } from '../rules'
-import type { Player, WarotState } from '../state'
+import type { OwnKind, Player, WarotState } from '../state'
 import type { SeenAuction, SeenLot, WarotView } from '../view'
+import { kindOf } from '../wares'
 import type { Memory } from './memory'
 import type { Mind } from './mind'
 import { leaning, softened, traitsOf, type Traits } from './style'
@@ -129,7 +130,7 @@ function denied(auction: SeenAuction, lot: SeenLot, { view, traits, knows }: Nee
   const wants = auction.bidders.flatMap(({ out }, seat) => (seat !== you && left[seat] > 0 && (!out || lot.bids.some(({ by }) => by === seat)) ? [seat] : []))
   if (wants.length === 0) return 0
   const bidding = wants.filter((seat) => lot.bids.some(({ by }) => by === seat))
-  const usual = wareValue({ ...needsOf(view, {}, knows), left: null }, lot.ware)
+  const usual = wareValue({ ...needsOf(view, {}, knows), left: null }, lot.isOwn ? { each: kindOf(lot.ware) as OwnKind } : lot.ware)
   // Whoever is ahead counts more.
   const average = left.reduce((sum, count) => sum + count, 0) / left.length
   const ahead = bidding.length > 0 ? Math.max(...bidding.map((seat) => left[seat])) / average : 0.5
@@ -151,6 +152,7 @@ function guessHall(view: WarotView, from: Seed): WarotState {
     deck: Array.from({ length: seen.cardsInDeck }, (_, i) => ({ key: `c${seat}-${i}`, card: blank })), hand: [], lanes: seen.lanes.map(() => null),
     lost: seen.lost.map((card, i) => ({ key: `l${seat}-${i}`, card: card ?? blank })),
     goods: { ...(seat === you ? view.goods : { gems: gems(seen.pouches - Math.min(1, settings.fake)), tomes: [], items: [], spoils: [] }), draws: 0, owed: [], banners: seen.banners },
+    ...(seat === you && view.own && { own: view.own }),
   }))
   const seen = auction!
   return {
@@ -158,8 +160,8 @@ function guessHall(view: WarotView, from: Seed): WarotState {
     winner: view.winner, champion: null, had: view.had, wins: view.wins, log: [], players,
     auction: {
       stage: seen.stage, order: seen.order, turn: seen.turn, laid: seen.laid, worth: seen.worth, settled: [], minimum: 0,
-      lots: seen.lots.map(({ key, ware, minimum, bids, sealed, tied }) => ({
-        key, ware, minimum, ...(sealed !== null && { sealed }), ...(tied && { tied }),
+      lots: seen.lots.map(({ key, ware, minimum, bids, sealed, tied, isOwn }) => ({
+        key, ware: isOwn ? { each: kindOf(ware) as OwnKind } : ware, ...(isOwn && { theirs: players.map((_, seat) => (seat === you ? ware : null)) }), minimum, ...(sealed !== null && { sealed }), ...(tied && { tied }),
         bids: bids.map(({ by, gem, worth }) => {
           const [made] = gem === null ? gems(1) : [gem]
           return { by, gem: made, worth: worth ?? worthIn(seen, made), ...(by !== you && gem !== null && { open: true as const }) }

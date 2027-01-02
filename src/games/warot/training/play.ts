@@ -2,8 +2,9 @@ import { STAND_IN } from '../../../engine/brains'
 import type { Seat } from '../../../engine/turns'
 import * as bots from '../bots'
 import type { Traits } from '../bots/style'
+import { withDecks, type OwnDeck } from '../decks'
 import { createGame, warot, type WarotAction } from '../rules'
-import { CARDS_ONLY, STANDARD } from '../settings'
+import { CARDS_ONLY, STANDARD, type WarotSettings } from '../settings'
 import type { WarotState } from '../state'
 import { createTournament, tournament, type TournamentAction } from '../tournament'
 import * as many from '../tournamentBots'
@@ -26,6 +27,8 @@ export interface Character {
   mind?: Partial<Mind>
   /** Thinks the way computer players did in an older version: a file in `OLDER`. */
   from?: string
+  /** The deck they bring. Either everybody in a game has one, or nobody. */
+  deck?: OwnDeck
 }
 /** Computer players from older versions, so that new ones never only learn to beat each other. */
 export const OLDER: Record<string, { bots: typeof bots; many: typeof many }> = {}
@@ -65,9 +68,15 @@ const memoryOf = (one: Character, seed: number): Memory => ({ ...headOf(one).bot
 
 const left = ({ deck, hand, lanes }: WarotState['players'][number]) => deck.length + hand.length + lanes.filter(Boolean).length
 
+/** What they play with. */
+const settingsFor = (all: Character[], isPlain: boolean): [WarotSettings, OwnDeck[]?] => {
+  const decks = all.flatMap(({ deck }) => deck ?? [])
+  return decks.length === all.length ? [withDecks(STANDARD), decks] : [isPlain ? CARDS_ONLY : STANDARD]
+}
+
 /** A game for two. */
 export function playTwo(seed: number, two: Character[], isPlain = false, look?: (state: WarotState, memories: Memory[]) => void): Result {
-  let state = createGame(['A', 'B'], seed, isPlain ? CARDS_ONLY : STANDARD)
+  let state = createGame(['A', 'B'], seed, ...settingsFor(two, isPlain))
   const minds = two.map(mindFor)
   const heads = two.map((one) => headOf(one).bots)
   let memories = two.map((one, seat) => memoryOf(one, seed * 31 + seat + 1))
@@ -127,7 +136,7 @@ export function playTwo(seed: number, two: Character[], isPlain = false, look?: 
 
 /** A tournament for three to eight. */
 export function playMany(seed: number, all: Character[], isPlain = false): Result {
-  let state = createTournament(all.map(({ name }) => name), seed, isPlain ? CARDS_ONLY : STANDARD)
+  let state = createTournament(all.map(({ name }) => name), seed, ...settingsFor(all, isPlain))
   // One more for the Reaper.
   const everyone: Character[] = [...all, { name: 'Reaper', level: 'hard', archetype: 'tactical' }]
   const minds = everyone.map(mindFor)
