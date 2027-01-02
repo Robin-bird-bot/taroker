@@ -385,8 +385,8 @@ export type Unseen = Record<string, string>
 
 export type LogEntry =
   | { type: 'round'; round: number; constellation: ConstellationId }
-  /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. `isBySky`: the Constellation played it. */
-  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen; isBySky?: true }
+  /** `spare` is how many more cards there were, played unseen, that were not part of the hand. They were discarded. `isBySky`: the Constellation played it. `turn`: in which of their turns of this round. */
+  | { type: 'play'; round: number; seat: Seat; hand: TableHand; spare?: number; unseen?: Unseen; isBySky?: true; turn?: number }
   | { type: 'discard'; round: number; seat: Seat; cards: TableCard[]; unseen?: Unseen }
   /** `on` is the hand it landed on, and how much that hand gained or lost. `at` is the player it was aimed at. */
   | { type: 'tarot'; round: number; seat: Seat; tarot: TarotId; on?: HandRef & { hand: HandId; change: number }; at?: Seat }

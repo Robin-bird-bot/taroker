@@ -167,8 +167,8 @@ function sidesOf(state: WarotState, move: Fight, { roll, near }: Chance): [Side,
   const isKnown = typeof move.lane !== 'number' && move.lane !== 'hand'
   const covered = isHidden(theirs) || (isCovered && !isOpen(theirs))
   return [
-    { seat: move.seat, lane: move.lane, card: mine.card, perks: perksOf(me, mine), numbers: attack, ...(isHidden(mine) && { unseen: true }), ...(isKnown ? { open: true } : openness(mine)) },
-    { seat: them, lane: move.target, card: theirs.card, perks: perksOf(rival, theirs), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
+    { seat: move.seat, lane: move.lane, key: mine.key, card: mine.card, perks: perksOf(me, mine), numbers: attack, ...(isHidden(mine) && { unseen: true }), ...(isKnown ? { open: true } : openness(mine)) },
+    { seat: them, lane: move.target, key: theirs.key, card: theirs.card, perks: perksOf(rival, theirs), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
   ]
 }
 
@@ -419,8 +419,8 @@ function finishLashOut(state: WarotState, seat: Seat, lane: Lane, target: Lane, 
   const next = note(after, {
     type: 'fight', how: 'lash-out', perk: isPerkOf(state, seat, thrower, 'lash-out')!,
     sides: [
-      { seat, lane, card: thrower.card, perks: perksOf(state.players[seat], thrower), numbers: null, ...(!isOpen(thrower) && { unseen: true }), ...openness(thrower) },
-      { seat: them, lane: target, card: theirs.card, perks: perksOf(state.players[them], theirs), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
+      { seat, lane, key: thrower.key, card: thrower.card, perks: perksOf(state.players[seat], thrower), numbers: null, ...(!isOpen(thrower) && { unseen: true }), ...openness(thrower) },
+      { seat: them, lane: target, key: theirs.key, card: theirs.card, perks: perksOf(state.players[them], theirs), numbers: defense, ...(covered && { unseen: true }), ...openness(theirs) },
     ],
     ...(shield ? { shield, winner: null, why: 'shield' } : { winner: isBeaten ? 'attacker' : 'defender', why: defense ? 'numbers' : 'joker' }),
     lost, mana,

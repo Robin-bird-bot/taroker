@@ -61,6 +61,8 @@ export interface Side {
   open?: true
   /** It lived and turned back over, so this player's log has forgotten what it was. */
   again?: true
+  /** Which card it is, to count what it does in the round. No player is ever told. */
+  key?: string
 }
 export interface ManaGain {
   seat: Seat
@@ -199,7 +201,7 @@ function fightFor(entry: FightEntry, you: Seat): FightEntry {
   const died = ({ seat, lane }: Side) => entry.lost.some((shown) => shown.seat === seat && shown.lane === lane)
   const isForgotten = (side: Side) => side.seat !== you && !side.unseen && !side.open && !died(side)
   const forgets = entry.sides.some(isForgotten)
-  const sideFor = (side: Side): Side => {
+  const sideFor = ({ key: _, ...side }: Side): Side => {
     if (side.seat !== you && (side.unseen || isForgotten(side))) return { ...side, card: null, numbers: null, perks: [], ...(!side.unseen && { again: true }) }
     const numbers = side.numbers && (forgets ? alone(side.numbers) : side.numbers)
     return { ...side, numbers: numbers && numbersFor(numbers, you) }

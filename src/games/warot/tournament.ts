@@ -1,7 +1,9 @@
 import { allowed, refused, type GameRules, type Outcome } from '../../engine/game'
+import type { RoundFacts } from '../../engine/facts'
 import { randomBelow, type Seed } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
 import { AUCTION_STEPS, gapOf, isAuctionDay, openAuction } from './auction'
+import { boughtBy, roundFacts, type Bought } from './facts'
 import { biddersOf, halls, sitTogether } from './halls'
 import type { LogEntry } from './log'
 import { pairKey, pairUp, type Pair, type Pairs } from './pairs'
@@ -77,6 +79,8 @@ export interface TournamentState {
   /** How often two of them have sat at the same auction, and who did the last time. */
   together?: Record<string, number>
   satWith?: Seat[][]
+  /** What everybody got at the auction before this round, to count it. By seat, and only there after one. */
+  bought?: (Bought | null)[]
 }
 
 /** The same moves as in an ordinary game, by the seat in the tournament. `meet`: on from the head to head. */
@@ -113,6 +117,11 @@ function playerOf(state: TournamentState, seat: Seat): Player {
   if (there) return there.hall.game.players[there.me]
   const mine = duelOf(state, seat)
   return mine ? mine.duel.game.players[mine.me] : state.entrants[seat].player
+}
+/** Whether somebody has lost their last card. They have nothing more to do, and can only look on. */
+export function isOut(state: TournamentState, seat: Seat): boolean {
+  const mine = duelOf(state, seat)
+  return state.phase !== 'tarots' && (!mine || mine.duel.end !== null) && cardsLeft(playerOf(state, seat)) === 0
 }
 const hasBegun = ({ ready }: Duel) => ready.every(Boolean)
 
@@ -201,8 +210,12 @@ function nextRound(before: TournamentState): TournamentState {
     // He is always ready.
     return { seats, game, ready: seats.map((seat) => seat === reaper), end: null }
   })
+  const bought = before.phase === 'auction' ? entrants.map((_, seat): Bought | null => {
+    const mine = hallOf(before, seat)
+    return mine && boughtBy(mine.hall.game.log, mine.me)
+  }) : undefined
   return {
-    ...state, seed, phase: 'rounds', round, duels: next, halls: [],
+    ...state, seed, phase: 'rounds', round, duels: next, halls: [], bought,
     entrants: entrants.map((entrant, seat) => (seat === odd ? { ...entrant, faced: entrant.faced + 1 } : entrant)),
     met: pairs.map(pairKey).reduce((sum, key) => ({ ...sum, [key]: (sum[key] ?? 0) + 1 }), met),
   }
@@ -275,6 +288,13 @@ function applyAction(state: TournamentState, action: TournamentAction): Outcome<
   let next: TournamentState = { ...state, duels: state.duels.with(mine.at, result.state) }
   if (result.state.game.phase === 'roundEnd') next = roundOver(next, mine.at)
   return allowed(next.phase === 'rounds' && waitingFor(next).length === 0 ? goOn(next) : next)
+}
+
+/** The round somebody has just finished. Null while it goes on, and for whoever had none. */
+export function duelFacts(state: TournamentState, seat: Seat): RoundFacts | null {
+  const mine = duelOf(state, seat)
+  const facts = mine?.duel.end && roundFacts(mine.duel.end.game, mine.me, state.bought?.[seat] ?? { packs: [], bids: [] })
+  return facts ? { ...facts, key: String(state.round), against: [mine!.duel.seats[1 - mine!.me]] } : null
 }
 
 // ---------- What somebody sees ----------

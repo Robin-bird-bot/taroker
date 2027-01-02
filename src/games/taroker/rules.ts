@@ -134,7 +134,7 @@ function play(state: TarokerState, { seat, cards: keys, as, tarots = [], faceDow
     discards: [...player.discards, ...spare],
   }))
   for (const tarot of tarots) next = attach(pay(next, seat, tarot), place, attached(tarot, seat, [], at))
-  next = note(next, { type: 'play', round: state.round, seat, hand: handsOf(next, seat)[place.hand], ...(spare.length > 0 && { spare: spare.length }), ...unseenIn(cards.taken) })
+  next = note(next, { type: 'play', round: state.round, seat, hand: handsOf(next, seat)[place.hand], ...(spare.length > 0 && { spare: spare.length }), ...unseenIn(cards.taken), turn: player.turns })
   for (let i = 0; i < tarots.length; i++) next = tarotPlayed(next, seat)
   for (const held of tarots) next = landing(next, { by: seat, held, on: { seat, id: at }, isNew: true })
   return allowed(goOn(later(next, { do: 'afterHand', seat, id: at, hand: made.hand, cards: shown.filter((card) => !spare.includes(card)) })))
