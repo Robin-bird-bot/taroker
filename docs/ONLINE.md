@@ -110,5 +110,12 @@ What somebody owns, earned and did: `SHOP.md`, "Where things are kept". The rule
 - At a table the room counts the game and reports it. If a profile cannot be reached, the room tries again every minute, even after everybody has left
 - On the page at GitHub, and while the app is being built, there is no server. There the device answers by itself
 
+## Notifications
+What is sent, and to whom: `PROFILES.md`, "Notifications". The addresses of the devices and what each is to show are in D1, in the tables `pushes` and `news`.
+- They are signed with the secret `PUSH`, which `npm run secrets` makes once, without showing it. If it were lost, a new one is made the same way, and every device gets a new address at its next visit
+- What is sent is empty. Google, Apple, Mozilla and Microsoft only learn that there is something, not what
+- **On the free plan:** for each device that wants it about five rows a week for the new week, and three for each friend who is announced. Twenty devices are told at once, and after five seconds the next twenty
+- `public/sw.js` never answers for a page or a file. It must stay that way, or an old version of the game could stay on somebody's phone
+
 ## Since A 1.0
 A D1 database for usernames, device keys, friends and reports, and secrets for the server, all made by scripts: `PROFILES.md`, `REPORTS.md`. Wyatt does nothing for it except to allow Cloudflare's page if it asks again. Write D1's limits and the daily use into the table above.

@@ -6,6 +6,7 @@ interface DurableObjectStorage {
   delete(key: string): Promise<boolean>
   deleteAll(): Promise<void>
   setAlarm(time: number): Promise<void>
+  getAlarm(): Promise<number | null>
   deleteAlarm(): Promise<void>
 }
 interface DurableObjectState {

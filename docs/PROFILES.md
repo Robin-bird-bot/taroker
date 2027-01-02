@@ -58,6 +58,8 @@ Settings, **New week:** Off, Notify. **Friends online:** Off, In the game, Notif
 - Web Push with VAPID keys made by a script, the private one as a secret of the Worker. Send **without content** and let the service worker fetch what is new with the device's key: then nothing has to be encrypted within the 10 ms. Every push must show a notification, or the iPhone takes the permission away. Remove addresses that answer 404 or 410
 - Everybody on Sunday: in small groups one after the other with an alarm, not all in one request
 
+**How it is built:** who is told what is in `src/profile/push.ts`, what is shown in `public/sw.js`, the settings in `src/ui/profile/notify.ts` and `NotifySettings.tsx`. The alarm is the one of the list of open tables. Each device says for itself and for each of its profiles what it wants, so Notify on the phone changes nothing on the computer. Without the secret `PUSH` nothing is sent and everything else goes on
+
 ## Tests
 - Two people take the same username at the same moment: one gets it
 - A profile made before this update, with cards, decks, tickets and stats: nothing is missing afterwards, also if the step is broken off in the middle

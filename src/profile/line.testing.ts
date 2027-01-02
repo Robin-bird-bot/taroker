@@ -2,7 +2,7 @@ import { Lines, type FromLine, type Presence, type Socket, type Tag, type ToLine
 import type { Base } from '../online/base'
 
 /** Everybody's line with the same rules as at Cloudflare, kept only as long as a test runs. The alarm has to be rung by hand. */
-export function newStreet(db: Base, now: () => number) {
+export function newStreet(db: Base, now: () => number, missed?: (to: string, username: string) => void) {
   const houses = new Map<string, ReturnType<typeof newHouse>>()
   /** How often one profile has spoken to another. At Cloudflare each time counts as a request. */
   const calls = { count: 0 }
@@ -21,6 +21,7 @@ export function newStreet(db: Base, now: () => number) {
       save: (presence) => void ((kept.presence = structuredClone(presence)), kept.writes++),
       wakeAt: (time) => void ((kept.alarm = time), kept.writes++),
       now,
+      missed,
     })
     return { lines, kept, open, sockets }
   }

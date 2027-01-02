@@ -67,7 +67,8 @@ export interface Presence {
 }
 /** The line of another profile. */
 export interface Neighbor {
-  greeted(by: Somebody & Stand): Promise<Stand>
+  /** `to`: the number of this profile, which does not know it while nobody is there. */
+  greeted(by: Somebody & Stand, to: string): Promise<Stand>
   left(by: Somebody & Stand): Promise<void>
   looked(by: string | null): Promise<Stand>
   /** False if nobody is looking any more. */
@@ -80,6 +81,8 @@ export interface Wires {
   load(): Promise<Presence | undefined>
   save(presence: Presence): void
   wakeAt(time: number): void
+  /** A friend has come, and nobody of this profile has the game open. */
+  missed?(to: string, username: string): void
   now(): number
 }
 
@@ -143,13 +146,13 @@ export class Lines {
     return { username: row?.username ?? '', face: faceOf(row?.face ?? null) }
   }
   /** Everybody, and how they stand. `ask` is how each of them is asked. */
-  private async listFor(id: string, ask: (one: Neighbor) => Promise<Stand>): Promise<FriendList> {
+  private async listFor(id: string, ask: (one: Neighbor, id: string) => Promise<Stand>): Promise<FriendList> {
     const { db, other, now } = this.wires
     const { friends, ...rest } = await rowsOf(db, id, now())
     const all = await Promise.all(
       friends.map(async (row): Promise<Friend> => {
         // One that cannot be asked right now is shown as if they were not there.
-        const stand = await ask(other(row.other)).catch((): Stand => ({ isOnline: false, doing: null, seen: null }))
+        const stand = await ask(other(row.other), row.other).catch((): Stand => ({ isOnline: false, doing: null, seen: null }))
         return { username: row.username, face: faceOf(row.face), bell: row.bell === 1, ...stand }
       }),
     )
@@ -186,7 +189,7 @@ export class Lines {
     socket.keep({ ...socket.tag, doing, at: now() })
     if (!wasHere || presence?.goneAt !== null) save({ id, username, isOnline: true, goneAt: null })
     const me: Somebody & Stand = { ...(await this.myself(id)), isOnline: true, doing: shown(doing), seen: null }
-    socket.say({ type: 'friends', list: await this.listFor(id, (one) => (wasHere ? one.looked(null) : one.greeted(me))) })
+    socket.say({ type: 'friends', list: await this.listFor(id, (one, to) => (wasHere ? one.looked(null) : one.greeted(me, to))) })
   }
   /** An app was closed, or lost its line. */
   async closed({ tag }: Socket) {
@@ -227,7 +230,8 @@ export class Lines {
 
   private sayAll = (message: FromLine, to = this.alive()) => to.forEach((each) => each.say(message))
 
-  async greeted(by: Somebody & Stand): Promise<Stand> {
+  async greeted(by: Somebody & Stand, to: string): Promise<Stand> {
+    if (this.alive().length === 0) this.wires.missed?.(to, by.username)
     this.sayAll({ type: 'friend', how: 'come', friend: by })
     return this.stand()
   }

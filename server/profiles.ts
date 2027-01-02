@@ -8,6 +8,7 @@ import { dressed } from '../src/profile/colors'
 import { pagesOf } from '../src/profile/page'
 import type { Answer, Ask } from '../src/profile/profile'
 import { Lines, MOST_LINES, SIGNED_OUT, type Presence, type Socket, type Tag } from '../src/profile/line'
+import { tellFriend, type PushTools } from '../src/profile/push'
 import { lockOf } from '../src/profile/safe'
 import { LINE, type Home } from '../src/profile/signing'
 import { Pace, shut, tell } from './sockets'
@@ -25,6 +26,8 @@ export interface ProfileEnv {
   DB: Base
   /** Made by `npm run secrets`, and known to nobody. */
   SAFE?: string
+  /** The same for notifications. */
+  PUSH?: string
 }
 
 /** Who opens a line, from the Worker to the profile. */
@@ -33,6 +36,8 @@ export const WHO = 'X-Who'
 const LONGEST_WORD = 500
 const MOST_WORDS = 10
 const OPEN = 1
+
+export const pushFrom = (env: ProfileEnv): PushTools => ({ db: env.DB, secret: env.PUSH, fetch: (address, letter) => fetch(address, { ...letter, signal: AbortSignal.timeout(8_000) }), now: Date.now() })
 
 /** From 0 up to, but not including, 1, from real luck. */
 const chance = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
@@ -49,6 +54,8 @@ export class Profile extends DurableObject<ProfileEnv> implements Home {
     save: (presence) => void this.ctx.storage.put('presence', presence),
     wakeAt: (time) => void this.ctx.storage.setAlarm(time),
     now: () => Date.now(),
+    // The friend does not wait for it.
+    missed: (to, username) => this.ctx.waitUntil(tellFriend(pushFrom(this.env), to, username).catch(() => {})),
   })
   private readonly closing = new WeakSet<WebSocket>()
   private readonly pace = new Pace(MOST_WORDS)
@@ -142,8 +149,8 @@ export class Profile extends DurableObject<ProfileEnv> implements Home {
   }
 
   // Other profiles can only call what is written as a method.
-  async greeted(by: Somebody & Stand) {
-    return this.lines.greeted(by)
+  async greeted(by: Somebody & Stand, to: string) {
+    return this.lines.greeted(by, to)
   }
   async left(by: Somebody & Stand) {
     return this.lines.left(by)

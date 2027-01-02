@@ -4,6 +4,7 @@ import type { FromLobby } from '../online/messages'
 import { isKey, LONGEST_LETTER, readLetter, type Reply } from './account'
 import type { Pages } from './page'
 import { friendsAt, type Near } from './friends'
+import { movePush, newsFor, publicKey, setPush } from './push'
 import { newRecovery, readRecovery } from './recovery'
 import { anyKey, isSame, lockOf, safeWith, type Safe } from './safe'
 import { cleared, counted, FOR_A_NAME, FOR_AN_ADDRESS, uncounted } from './tries'
@@ -32,6 +33,10 @@ export interface Tools {
   db: Base
   /** The server's secret. Without it nobody can choose a passcode or use one. Everything else goes on. */
   secret: string | undefined
+  /** The key for notifications. Without it there are none. */
+  push?: string | undefined
+  /** The next new week has to be announced at this time, or earlier. */
+  wakeBy?(time: number): Promise<void>
   home(id: string): Home
   /** Knocks at a table, wherever it is on the list. */
   visit(room: string, password: unknown): Promise<FromLobby>
@@ -153,6 +158,7 @@ class Desk {
     if (path === '/free') return isUsername(from.username) ? this.isFree(from.username) : { no: 'name' }
     if (path === '/face') return this.face(from)
     if (path === '/page') return this.page(from)
+    if (path.startsWith('/push/')) return this.push(path.slice('/push'.length), from)
     if (path.startsWith('/friends/')) return this.friends(path.slice('/friends'.length), from)
     if (!this.tools.secret) return says(503, 'There are no passcodes here yet')
     if (path === '/username') return this.username(from)
@@ -177,7 +183,7 @@ class Desk {
   /** What a device asks first: which profiles it has. `bring`: those it had before there were cookies, or a new one it has made up. `drop`: an empty one that nobody needs. */
   private async here({ bring, drop }: Record<string, unknown>) {
     // One that never got a name makes room for somebody who has come to this device.
-    if (this.isKnown && isKey(drop)) await this.db.prepare('DELETE FROM devices WHERE key = ?1 AND profile = ?2 AND profile IN (SELECT profile FROM people WHERE username IS NULL)').bind(this.device, drop).run()
+    if (this.isKnown && isKey(drop)) await this.db.batch([['devices', 'key'], ['pushes', 'device']].map(([table, device]) => this.db.prepare(`DELETE FROM ${table} WHERE ${device} = ?1 AND profile = ?2 AND profile IN (SELECT profile FROM people WHERE username IS NULL)`).bind(this.device, drop)))
     const list = await this.mine()
     for (const one of Array.isArray(bring) ? bring.slice(0, MOST_HERE) : []) {
       const { id, secret } = (one ?? {}) as Record<string, unknown>
@@ -244,6 +250,21 @@ class Desk {
     if (!row?.username) return says(403, 'Not yours')
     const { db, home, visit } = this.tools
     return (await friendsAt(path, from, { ...row, username: row.username }, { db, home, visit, now: this.now })) ?? says(404, 'Not found')
+  }
+  /** Notifications on this device. Only the first needs a profile: what is new, and where the device lives, belongs to the device. */
+  private async push(path: string, from: Record<string, unknown>) {
+    const { db, push: key, wakeBy } = this.tools
+    if (!key) return says(503, 'There are no notifications here yet')
+    if (path === '/key') return { key: publicKey(key) }
+    if (!this.isKnown) return says(403, 'Not yours')
+    if (path === '/news') return { news: await newsFor(db, this.device, this.now) }
+    if (path === '/moved') return (await movePush(db, this.device, from), {})
+    if (path !== '/set') return says(404, 'Not found')
+    const row = await this.opened(from)
+    if (!row) return says(403, 'Not yours')
+    const next = await setPush({ db, now: this.now }, this.device, row.profile, from)
+    if (next !== null) await wakeBy?.(next)
+    return {}
   }
   /** Whoever opens a line to their profile, if this device may. */
   async line(id: string, pass: string): Promise<{ id: string; username: string; device: string } | null> {
@@ -339,6 +360,7 @@ class Desk {
     await this.db.batch([
       this.db.prepare('UPDATE people SET salt = ?2, passcode = ?3, recovery = coalesce(?4, recovery), old_key = 0 WHERE profile = ?1').bind(row.profile, salt, mark, recovery && (await this.safe.seal(recovery, row.profile))),
       this.db.prepare('DELETE FROM devices WHERE profile = ?1 AND key <> ?2').bind(row.profile, this.device),
+      this.db.prepare('DELETE FROM pushes WHERE profile = ?1 AND device <> ?2').bind(row.profile, this.device),
       this.db.prepare('DELETE FROM resets WHERE username = ?1').bind(row.username),
       cleared(this.db, `passcode ${row.username}`),
     ])

@@ -863,6 +863,9 @@ Small, easy to change. Wyatt has not been asked about them one by one.
 - **Friends, online:** everybody with a username who has the game open, also in a second window. What somebody does is only shown, never at which table
 - **Invite** from the menu opens a new table for Basic in the game you are in, because everybody can play that. At a table, Friends beside Copy Link invites to this one. An invitation stays for ten seconds; during a game with others a tap only closes it
 - **The ribbon** looks for a place at the top edge where no card lies, as near to the middle as it can. A tap closes it. Nobody is announced because a new version went online, or because they loaded the page again
+- **New week, notification:** on Sunday at ten in the morning by the clock of the device, not at midnight, when the bounties change. Two profiles on one device are told once. A phone that was off for more than half a day hears nothing of it
+- **Friends online, notification:** the bell beside a friend switches it off for that one. It is for each device and each profile of its own. Not shown any more a quarter of an hour later. Notify also shows the ribbon in the game
+- **A tap on a notification** during a game with others only brings the game to the front, so that nobody leaves it by mistake
 - **Names that are not available:** everything with "taroker", "warot", "wyatt", "admin" or "official" in it, single words such as mod or support, and the names of the shopkeepers (`src/profile/usernames.ts`)
 
 ## Open

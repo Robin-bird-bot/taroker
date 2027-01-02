@@ -6,10 +6,11 @@ import type { Moment } from '../src/online/reports'
 import { takeReport } from '../src/online/takeReport'
 import { isGame, isInGame, lettersFrom, momentOf, newRoom, step, type Debt, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 import { upToDate } from '../src/online/upToDate'
+import { tellWeek } from '../src/profile/push'
 import { lockOf } from '../src/profile/safe'
 import { lineOf, profilesAt, usernameOf, type Tools } from '../src/profile/signing'
 import { moving, newHome } from './moved'
-import { WHO, type ProfileEnv } from './profiles'
+import { pushFrom, WHO, type ProfileEnv } from './profiles'
 import { Pace, shut, tell } from './sockets'
 
 export { Code, Profile } from './profiles'
@@ -62,7 +63,7 @@ export default {
   },
 }
 
-const toolsOf = (env: Env): Tools => ({ db: env.DB, secret: env.SAFE, home: (id) => env.PROFILE.getByName(id), visit: (room, password) => lobbyOf(env).visit(room, password) })
+const toolsOf = (env: Env): Tools => ({ db: env.DB, secret: env.SAFE, push: env.PUSH, wakeBy: (time) => lobbyOf(env).wakeBy(time), home: (id) => env.PROFILE.getByName(id), visit: (room, password) => lobbyOf(env).visit(room, password) })
 /** An app wants to hear from the profile that it is signed in to. */
 async function openLine(request: Request, env: Env): Promise<Response> {
   const who = await lineOf(request, toolsOf(env))
@@ -302,6 +303,16 @@ export class Lobby extends DurableObject<Env> {
   /** A friend of somebody at this table. */
   async visit(id: string, password: unknown) {
     return visit(this.tables, id, password)
+  }
+
+  // Everybody who wants to hear of a new week is told from here, a few at a time.
+  async wakeBy(time: number) {
+    const set = await this.ctx.storage.getAlarm()
+    if (set === null || time < set) await this.ctx.storage.setAlarm(time)
+  }
+  async alarm() {
+    const next = await tellWeek(pushFrom(this.env))
+    if (next !== null) await this.wakeBy(next)
   }
 
   async fetch(request: Request): Promise<Response> {

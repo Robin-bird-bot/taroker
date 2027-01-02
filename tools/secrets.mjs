@@ -3,7 +3,7 @@
 //   npm run secrets -- --local      the same for trying things out on this computer, in .dev.vars, which git does not know
 // One that is there is never replaced: every passcode was marked with it, and none would be right any more. docs/ONLINE.md
 import { execFileSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -13,6 +13,11 @@ const wrangler = (args, input) => execFileSync('npx', ['wrangler', ...args], { c
 const SECRETS = {
   // Passcodes are marked and recovery codes are locked away with it.
   SAFE: () => randomBytes(32).toString('hex'),
+  // Notifications are signed with it (VAPID). Three numbers: the first two are what every browser is told, the last one is the secret.
+  PUSH: () => {
+    const { x, y, d } = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' })
+    return [x, y, d].join('.')
+  },
 }
 
 if (process.argv.includes('--local')) {

@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import type { Game } from '../../data'
 import { sound } from '../feel/sound'
+import { NotifySettings } from '../profile/NotifySettings'
+import { notify } from '../profile/notify'
 import { hasServer } from '../profile/server'
 import { goBack } from '../router'
 import { DEFAULTS, updateSettings, useSettings, type Settings as All } from '../settings'
@@ -61,6 +63,7 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
   const pick = <Name extends keyof All>(name: Name) => (value: All[Name]) => updateSettings({ [name]: value } as Partial<All>)
   const reset = () => {
     updateSettings(Object.fromEntries(shownIn(game).map((name) => [name, DEFAULTS[name]])))
+    void notify('week', false).then(() => notify('friends', false))
     sound.coin()
   }
   return (
@@ -82,7 +85,7 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
         <Pick label="Effects" choices={[['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']]} chosen={now.effects} onPick={pick('effects')} />
         <Pick label="Speed" choices={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]} chosen={now.speed} onPick={pick('speed')} />
         <Pick label="Bot reactions" choices={[['off', 'Off'], ['pictures', 'Pictures'], ['both', 'Both']]} chosen={now.botTalk} onPick={pick('botTalk')} />
-        {hasServer && <Pick label="Friends online" choices={[['off', 'Off'], ['game', 'In the Game']]} chosen={now.friendsOnline} onPick={pick('friendsOnline')} />}
+        {hasServer && <NotifySettings />}
         <Pick label="Your cards" choices={[[false, 'Fan'], [true, 'Row']]} chosen={now.straight} onPick={pick('straight')} />
         <Slide label="Card size" value={now.fanSize} ends={[SMALLEST, LARGEST]} onSlide={slide('fanSize')} />
         <Pick label="Text on Tarots" choices={[[true, 'On'], [false, 'Off']]} chosen={now.showCardText} onPick={pick('showCardText')} />

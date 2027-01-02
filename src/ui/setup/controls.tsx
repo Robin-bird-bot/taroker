@@ -1,16 +1,16 @@
 import { useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { kick } from '../feel/moves'
 import { sound } from '../feel/sound'
-import { HELP } from './help'
+import { HELP, type Help } from './help'
 import { QuestionMark } from './QuestionMark'
 
 /* The plain buttons of the setup pages. */
 
 /** What a setting is called, with a question mark when there is more to say about it. */
-export const Name = ({ of }: { of: string }) => (
+export const Name = ({ of, help = HELP[of] }: { of: string; help?: Help }) => (
   <span>
     {of}
-    {HELP[of] && <QuestionMark about={of} />}
+    {help && <QuestionMark about={of} help={help} />}
   </span>
 )
 
@@ -75,9 +75,9 @@ export function Choices<Value extends string | boolean | number>({ label, choice
   )
 }
 /** The same after its name. */
-export const Pick = <Value extends string | boolean | number>(props: PickProps<Value>) => (
+export const Pick = <Value extends string | boolean | number>({ help, ...props }: PickProps<Value> & { help?: Help }) => (
   <div className="setup-line wide">
-    <Name of={props.label} />
+    <Name of={props.label} help={help} />
     <Choices {...props} />
   </div>
 )

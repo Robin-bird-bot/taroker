@@ -61,9 +61,12 @@ export async function openChrome() {
   const open = new Map<number, { done: (result: any) => void; failed: (error: Error) => void }>()
   /** What went wrong in each tab. */
   const wrong = new Map<string, string[]>()
+  /** Who waits for the number of a page's service worker. */
+  const registrations = new Map<string, (id: string) => void>()
   socket.onmessage = ({ data }) => {
     const { id, result, error, method, params, sessionId } = JSON.parse(data as string)
     if (method === 'Runtime.exceptionThrown') wrong.get(sessionId)?.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
+    if (method === 'ServiceWorker.workerRegistrationUpdated') for (const { registrationId } of params.registrations) registrations.get(sessionId)?.(registrationId)
     if (error) open.get(id)?.failed(new Error(error.message))
     else open.get(id)?.done(result)
     open.delete(id)
@@ -82,7 +85,19 @@ export async function openChrome() {
       const errors: string[] = []
       wrong.set(sessionId, errors)
       const tab = await inTab((method, params) => ask(method, params, sessionId), size)
-      return { ...tab, errors, close: () => ask('Target.disposeBrowserContext', { browserContextId }) }
+      return {
+        ...tab,
+        errors,
+        close: () => ask('Target.disposeBrowserContext', { browserContextId }),
+        /** What the browser answers when a page asks. */
+        allow: (name: string, setting: 'granted' | 'denied') => ask('Browser.setPermission', { permission: { name }, setting, browserContextId }),
+        /** Something empty arrives for the service worker of a page. */
+        async push(address: string) {
+          const found = new Promise<string>((done) => registrations.set(sessionId, done))
+          await ask('ServiceWorker.enable', {}, sessionId)
+          await ask('ServiceWorker.deliverPushMessage', { origin: new URL(address).origin, registrationId: await found, data: '' }, sessionId)
+        },
+      }
     },
     async stop() {
       const gone = new Promise((done) => chrome.once('exit', done))
