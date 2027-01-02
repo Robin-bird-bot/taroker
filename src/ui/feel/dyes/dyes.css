@@ -1,0 +1,104 @@
+/* The special colours of a name. The pictures for them are painted in wardrobe.ts, which also writes a rule for each:
+   --tile, --way and --time for names and frames, --film and the like for what lies over a character. */
+
+/* ---------- Names and frames: a small pattern that moves on by whole pixels ---------- */
+.dyed {
+  background: var(--tile) 0 0 / 4.59em 3.96em;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  image-rendering: pixelated;
+  animation: var(--way) var(--time) steps(44) infinite;
+  filter: drop-shadow(0 0.06em 0 #05030a);
+}
+.dyed.edged { filter: drop-shadow(0.09em 0 0 #0a0508) drop-shadow(-0.09em 0 0 #0a0508) drop-shadow(0 0.09em 0 #0a0508) drop-shadow(0 -0.09em 0 #0a0508); }
+@keyframes dye-across { to { background-position: 4.59em 0; } }
+@keyframes dye-up { from { background-position: 0 3.96em; } to { background-position: 0 0; } }
+@keyframes dye-down { to { background-position: 4.59em 3.96em; } }
+
+/* The frame lies behind what is in it, and only its edge is seen */
+.framed { isolation: isolate; }
+.framed::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--b));
+  z-index: -1;
+  font-size: calc(2px / 0.09);
+  background: var(--tile) 0 0 / 4.59em 3.96em;
+  image-rendering: pixelated;
+  animation: var(--way) var(--time) steps(44) infinite;
+  pointer-events: none;
+}
+
+/* ---------- Over a character: a film, cut out with the parts that are in this colour ---------- */
+.coat {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mix-blend-mode: var(--blend);
+  mask: var(--part) 0 0 / 100% 400% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.coat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--film) 0 0 / var(--film-size);
+  image-rendering: pixelated;
+  animation: var(--film-way) var(--time) var(--beat) infinite;
+}
+@keyframes coat-film { to { background-position: 0 100%; } }
+@keyframes coat-across { to { background-position: 100% 0; } }
+.folk > i:nth-child(2) > .coat { mask-position: 0 33.3333%; }
+.folk > i:nth-child(3) > .coat { mask-position: 0 66.6667%; }
+.folk > i:nth-child(4) > .coat { mask-position: 0 100%; }
+/* The square pictures show a part of it, 48 of its pixels wide */
+.coat.on-square { mask-size: 100% 100%; }
+.coat.on-square::before {
+  left: calc(var(--x, 0) / -48 * 100%);
+  top: calc(var(--y, 0) / -48 * 100%);
+  width: calc(102 / 48 * 100%);
+  height: calc(88 / 48 * 100%);
+}
+.swatch { position: absolute; inset: 0; overflow: hidden; }
+.coat.on-button { mask: none; }
+.coat.on-button::before {
+  left: calc(var(--x, -8) * -1.25px - 10px);
+  top: calc(var(--y, -8) * -1.25px - 10px);
+  width: 127.5px;
+  height: 110px;
+}
+
+/* ---------- Eyes: twelve pictures side by side ---------- */
+.gaze {
+  position: absolute;
+  inset: 0;
+  background: var(--eyes) 0 0 / 1200% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: dyed-eyes 1.3s steps(12, jump-none) infinite;
+  pointer-events: none;
+}
+@keyframes dyed-eyes { to { background-position: 100% 0; } }
+.gaze.with-head { animation: dyed-eyes 1.3s steps(12, jump-none) infinite, folk-head 3.8s steps(1) var(--wait) infinite; }
+
+/* ---------- Around a character. The picture is a little larger than they are ---------- */
+.portrait > .aura {
+  position: absolute;
+  left: calc(-12 / 102 * 100%);
+  top: calc(-30 / 88 * 100%);
+  width: calc(126 / 102 * 100%);
+  height: calc(124 / 88 * 100%);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.own-banner {
+  display: block;
+  image-rendering: pixelated;
+}
