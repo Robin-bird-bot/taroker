@@ -15,6 +15,8 @@ import { newStats, withPlayed, type Stats } from './stats'
  */
 
 export const PROFILE_VERSION = 1
+/** Which look each card wears, such as `golden`. Cards that are not in it look the way they always do. */
+export type Worn = Partial<Record<CardKey, string>>
 export interface Profile {
   version: number
   /** When it was made. */
@@ -25,7 +27,7 @@ export interface Profile {
   /** Cards beyond those everybody begins with. */
   cards: Partial<Record<CardKey, number>>
   /** Every look they own, such as `golden:tarot:sun`, and which one a card wears, such as `golden`. */
-  looks: { own: string[]; worn: Partial<Record<CardKey, string>> }
+  looks: { own: string[]; worn: Worn }
   /** Special colours they own, and the one their name has now. */
   colors: string[]
   color: string | null

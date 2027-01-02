@@ -71,6 +71,21 @@ At the same difficulty every archetype is worth playing. Wins of a hundred again
 - At tables of four all six of Warot win 23 to 26 of 100 (±4, 25 is average). In Taroker Tactical and Builder win 28, Gambler 21
 - The goal was: Tactical ahead by 2 to 5 points, and nobody more than 5 below the average. The second half holds. **The first does not:** nobody is provably better than the others. Everybody on Hard thinks the same way, and an archetype only decides between moves that are about equally good
 
+## Their decks
+In the mode Decks computer players bring a deck as well: one for each difficulty and archetype, made once and kept in `src/data/bot-decks.json`. `npm run botdecks` makes them again, and `npm run botdecks -- --check` only measures them.
+
+- The rules are everybody's (`../DECKS.md`). A card is in a deck twice at most on Easy, three times on Normal and four times on Hard
+- What goes into them comes from the balance test (`../balance/`) and from what each archetype likes. Easy has more of everything, so that it draws less often what it wants. Hard is as small as the rules allow
+- Measured in Taroker with two players who think equally well, in 16 pairs of games each (±10 to 20), by how many of a hundred such a deck wins:
+
+| | Against the first deck | Against the best that can be made of the cards everybody begins with |
+|---|---|---|
+| Easy | 59 to 81 | 13 to 41 |
+| Normal | 88 to 100 | 47 to 69 |
+| Hard | 98 to 100 | about 98 |
+
+So whoever takes cards out of the first deck already does well against Easy and Normal, and Hard takes more copies. The two players think equally well in this test: an Easy bot with such a deck still plays like an Easy one.
+
 ## Random
 For both choices. What came out stays hidden and is shown **when the game ends,** with the result: "Moon: Hard Defensive". Finding out is part of the game. Chosen ones are shown there too.
 

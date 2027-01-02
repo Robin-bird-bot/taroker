@@ -66,6 +66,31 @@ export function problemIn(game: Game, deck: Deck, kind: Kind, has: Has): Problem
   if (kind === 'card' && game === 'warot' && strengthOf(deck) > MOST_STRENGTH) return { why: 'strength', count: strengthOf(deck) - MOST_STRENGTH }
   return null
 }
+/**
+ * Why one more of a card cannot go into a deck. `shop`: they have none of it. `four`: nobody can have more. `owned`: every copy they
+ * have is in it. `regular`: a Burden Tarot, and there are too few regular ones beside it.
+ */
+export type Refusal = 'shop' | 'four' | 'owned' | 'full' | 'regular' | 'strength'
+export function whyNot(game: Game, deck: Deck, key: CardKey, has: Has): Refusal | null {
+  const kind = kindIn(key)
+  const own = Math.min(COPIES, has(key))
+  if (own === 0) return 'shop'
+  if ((deck.cards[key] ?? 0) >= own) return own >= COPIES ? 'four' : 'owned'
+  const size = sizeOf(deck, kind)
+  if (size >= limitsOf(game, kind).max) return 'full'
+  const themed = themedIn(deck)
+  if (kind === 'tarot' && isThemed(key) && (themed + 1) * REGULAR_EACH > size - themed) return 'regular'
+  if (kind === 'card' && game === 'warot' && strengthOf(deck) + worthOf(key) > MOST_STRENGTH) return 'strength'
+  return null
+}
+/** The deck with one more or one less of a card. */
+export function withCard(deck: Deck, key: CardKey, by: 1 | -1): Deck {
+  const { [key]: copies = 0, ...cards } = deck.cards
+  return { ...deck, cards: copies + by > 0 ? { ...cards, [key]: copies + by } : cards }
+}
+/** The deck without anything in one of its parts. */
+export const emptied = (deck: Deck, kind: Kind): Deck => ({ ...deck, cards: Object.fromEntries(Object.entries(deck.cards).filter(([key]) => kindIn(key) !== kind)) as Deck['cards'] })
+
 export const isReady = (game: Game, deck: Deck, has: Has) => PARTS[game].every((kind) => problemIn(game, deck, kind, has) === null)
 
 const fromList = (keys: readonly CardKey[], copies: (key: CardKey) => number = () => 1) => Object.fromEntries(keys.map((key) => [key, copies(key)])) as Deck['cards']
@@ -128,7 +153,7 @@ export function filled(game: Game, deck: Deck, kind: Kind, has: Has, chance: () 
 
 // ---------- From a device ----------
 
-const MOST_DECKS = 60
+export const MOST_DECKS = 60
 export const LONGEST_NAME = 24
 function readDeck(game: Game, from: unknown): Deck[] {
   if (typeof from !== 'object' || from === null) return []

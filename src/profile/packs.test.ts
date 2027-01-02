@@ -3,7 +3,7 @@ import { GAMES } from '../data'
 import shop from '../data/shop.json'
 import { random } from '../engine/random'
 import { CARDS, COPIES, idIn, isThemed, KINDS, kindIn, PARTS, startOf, type CardKey, type Kind } from './cards'
-import { cardsIn, filled, isReady, limitsOf, problemIn, readDecks, startDeck, strengthOf, themedIn, worthOf, type Deck } from './decks'
+import { cardsIn, emptied, filled, isReady, limitsOf, problemIn, readDecks, startDeck, strengthOf, themedIn, whyNot, withCard, worthOf, type Deck, type Has } from './decks'
 import { burdenOf, drawPack, isEmpty, PACKS, packOf, shelfOf, type Drawn } from './packs'
 
 function luck(seed: number) {
@@ -157,6 +157,37 @@ describe('decks', () => {
       const some = (count: number) => problemIn('warot', only(startDeck('warot'), kind, ones(CARDS[kind].slice(0, count))), kind, plenty)
       expect([some(min), some(min - 1)]).toEqual([null, { why: 'few', count: 1 }])
     }
+  })
+  it('says why a card does not go in, just before a limit and at it', () => {
+    const no = (game: 'taroker' | 'warot', deck: Deck, key: CardKey, has: Has = plenty) => whyNot(game, deck, key, has)
+    const taroker = startDeck('taroker')
+    const warot = startDeck('warot')
+    // Who has none of a card is sent to the shop, and who has used up their own is told how many they have.
+    expect(no('taroker', taroker, themed[0], startOf)).toBe('shop')
+    expect(no('taroker', taroker, 'tarot:sun', startOf)).toBe('owned')
+    expect(no('taroker', change(taroker, { 'tarot:sun': 3 }), 'tarot:sun')).toBeNull()
+    expect(no('taroker', change(taroker, { 'tarot:sun': 4 }), 'tarot:sun')).toBe('four')
+    // A Burden Tarot needs two regular ones of its own: with fourteen there is room for seven.
+    const burdens = (count: number) => only(taroker, 'tarot', [...ones(regular.slice(0, 14)), ...ones(themed.slice(0, count))])
+    expect([6, 7].map((count) => no('taroker', burdens(count), themed[9]))).toEqual([null, 'regular'])
+    expect(no('taroker', burdens(7), regular[20])).toBeNull()
+    const tarots = (count: number) => only(taroker, 'tarot', [...regular.slice(0, 20).map((key): [CardKey, number] => [key, 2]), ...ones(regular.slice(20, 20 + count - 40))])
+    expect([41, 42].map((count) => no('taroker', tarots(count), 'tarot:fool'))).toEqual([null, 'full'])
+    // Strength stops at 230, and thirty cards are thirty.
+    const thirty = (cards: [CardKey, number][]) => only(warot, 'card', cards)
+    const strong = thirty([['card:cups-K', 4], ['card:swords-K', 4], ['card:wands-K', 4], ['card:pentagrams-K', 4], ['card:cups-4', 3]])
+    expect(strengthOf(strong)).toBe(220)
+    expect((['card:wands-10', 'card:wands-J'] as CardKey[]).map((key) => no('warot', strong, key))).toEqual([null, 'strength'])
+    const weak = (last: number) => thirty([['card:cups-2', 4], ['card:swords-2', 4], ['card:wands-2', 4], ['card:pentagrams-2', 4], ['card:cups-3', 4], ['card:swords-3', 4], ['card:wands-3', 4], ['card:pentagrams-3', last]])
+    expect([1, 2].map((last) => no('warot', weak(last), 'card:cups-4'))).toEqual([null, 'full'])
+  })
+  it('a card goes in and out, and a part can be emptied', () => {
+    const deck: Deck = { name: 'Mine', cards: { 'tarot:sun': 1, 'ritual:58': 2 } }
+    expect(withCard(deck, 'tarot:sun', 1).cards).toEqual({ 'tarot:sun': 2, 'ritual:58': 2 })
+    expect(withCard(deck, 'tarot:sun', -1).cards).toEqual({ 'ritual:58': 2 })
+    expect(withCard(deck, 'tarot:moon', -1).cards).toEqual(deck.cards)
+    expect(emptied(deck, 'ritual')).toEqual({ name: 'Mine', cards: { 'tarot:sun': 1 } })
+    expect(deck.cards).toEqual({ 'tarot:sun': 1, 'ritual:58': 2 })
   })
   it('never more copies than somebody has', () => {
     const deck = change(startDeck('taroker'), { [CARDS.ritual[0]]: 3 })

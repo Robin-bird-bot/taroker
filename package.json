@@ -9,6 +9,7 @@
     "test": "vitest run",
     "balance": "node tools/balance/run.mjs",
     "train": "node tools/train.mjs",
+    "botdecks": "node tools/bot-decks.mjs",
     "badmoves": "node tools/bad-moves.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p server",
     "build": "npm run check && vite build",

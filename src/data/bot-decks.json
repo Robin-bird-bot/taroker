@@ -1,0 +1,79 @@
+{
+ "taroker": {
+  "easy tactical": {
+   "tarot": "corrupted-hanged-man wheel-of-fortune*2 tower*2 temperance*2 fool*2 strength justice corrupted-hierophant death chariot emperor lovers star hierophant hermit empress magician moon judgement hanged-man high-priestess sun world devil",
+   "ritual": "39 40 41 42 43 47 48 49 50 51 52 53 54 55 56 57*2 58*2 59 60 61 62 63 64 65 66 67 68*2 69 70 71 72 73*2 75 77 78 79*2 80 81 82 83 84 85 86 87 88 89 90*2 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 206 207 208 209 210 211 212 213 217 218 219 220*2 223 235 236 237 238 239 240*2 241 242 243 244 245",
+   "card": "joker*2 pentagrams-K*2 cups-K*2 swords-K*2 wands-K*2 pentagrams-Q cups-Q swords-Q wands-Q pentagrams-A pentagrams-J cups-A cups-J swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4 wands-4 pentagrams-3 cups-3 swords-3 wands-3 pentagrams-2 cups-2 swords-2 wands-2"
+  },
+  "easy gambler": {
+   "tarot": "wheel-of-fortune*2 tower*2 fiery-chariot star*2 hierophant*2 fiery-sun temperance fool strength justice death chariot emperor lovers hermit empress magician moon judgement hanged-man high-priestess sun world devil",
+   "ritual": "39 40 41 42 43 47 48 49 50 51 52 53 54 55 56 57*2 58*2 59 60 61 62 63 64 65 66 67 68*2 69 70 71 72 73*2 75 77 78 79*2 80 81 82 83 84 85 86*2 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 206 207 208 209 210 211 212 213 217 218 219 220*2 223 235 236 237 238 239 240*2 241 242 243 244 245",
+   "card": "joker*2 wands-K*2 wands-10*2 wands-9*2 wands-Q*2 wands-A wands-J wands-8 swords-10 swords-K swords-9 swords-Q swords-A swords-8 swords-J wands-7 wands-6 wands-5 swords-7 wands-4 swords-6 wands-3 pentagrams-10 pentagrams-K cups-10 cups-K swords-5 wands-2 pentagrams-Q cups-Q pentagrams-9 cups-9 swords-4 pentagrams-A pentagrams-8 pentagrams-J cups-A cups-8 cups-J swords-3 swords-2 pentagrams-7 cups-7 pentagrams-6 cups-6 pentagrams-5 cups-5 pentagrams-4 cups-4 pentagrams-3 cups-3 pentagrams-2 cups-2"
+  },
+  "easy steady": {
+   "tarot": "strength*2 death*2 plagued-hermit wheel-of-fortune*2 plagued-death magician*2 high-priestess tower temperance fool justice chariot emperor lovers star hierophant hermit empress moon judgement hanged-man sun world devil",
+   "ritual": "39 40 41 42 43 47 48 49 50 51 52 53 54 55 56 57 58*2 59 60 61 62*2 63 64 65 66 67 68*2 69 70 71 72 73*2 75 77 78 79*2 80 81 82 83 84 85 86 87 88 89*2 90 91 92 93 94 95 96*2 97 98 99 100 101 102 103 104 105 106 107 206 207 208 209 210 211 212 213 217 218 219 220*2 223 235 236 237 238 239 240 241 242 243 244 245",
+   "card": "joker*2 pentagrams-K*2 cups-K*2 swords-K*2 wands-K*2 pentagrams-Q cups-Q swords-Q wands-Q pentagrams-A pentagrams-J cups-A cups-J swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4 wands-4 pentagrams-3 cups-3 swords-3 wands-3 pentagrams-2 cups-2 swords-2 wands-2"
+  },
+  "easy hostile": {
+   "tarot": "corrupted-hanged-man temperance*2 justice*2 corrupted-strength wheel-of-fortune*2 moon*2 judgement hanged-man sun tower fool devil strength death chariot emperor lovers star hierophant hermit empress magician high-priestess world",
+   "ritual": "39 40 41 42 43 47 48 49 50 51 52 53 54 55 56 57*2 58*2 59 60 61 62 63 64 65 66 67 68*2 69 70 71 72 73*2 75 77 78 79*2 80 81 82 83*2 84 85 86 87 88 89 90 91 92 93 94 95 96 97*2 98 99 100 101 102 103 104 105 106 107 206 207 208 209 210 211 212 213 217 218 219 220*2 223 235 236 237 238 239 240 241 242 243 244 245",
+   "card": "joker*2 pentagrams-K*2 cups-K*2 swords-K*2 wands-K*2 pentagrams-Q cups-Q swords-Q wands-Q pentagrams-J cups-J swords-J wands-J pentagrams-A cups-A swords-A wands-A pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4 wands-4 pentagrams-3 cups-3 swords-3 wands-3 pentagrams-2 cups-2 swords-2 wands-2"
+  },
+  "easy builder": {
+   "tarot": "celestial-hermit celestial-fool wheel-of-fortune*2 chariot*2 lovers*2 empress*2 tower temperance fool strength justice death emperor star hierophant hermit magician moon judgement hanged-man high-priestess sun world devil",
+   "ritual": "39 40 41 42 43 47 48*2 49 50 51 52 53 54 55 56 57 58*2 59 60 61 62 63 64 65 66 67 68*2 69 70 71 72*2 73*2 75 77 78 79*2 80 81 82 83 84 85 86 87 88 89 90*2 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 206 207 208 209 210 211 212 213 217 218 219 220*2 223 235 236 237 238 239 240 241 242 243 244 245",
+   "card": "joker*2 pentagrams-K*2 cups-K*2 pentagrams-Q*2 cups-Q*2 pentagrams-A pentagrams-J cups-A cups-J pentagrams-10 cups-10 pentagrams-9 cups-9 pentagrams-8 cups-8 pentagrams-7 cups-7 swords-K wands-K pentagrams-6 cups-6 swords-Q wands-Q pentagrams-5 cups-5 swords-A swords-J wands-A wands-J pentagrams-4 cups-4 swords-10 wands-10 pentagrams-3 cups-3 swords-9 wands-9 pentagrams-2 cups-2 swords-8 wands-8 swords-7 wands-7 swords-6 wands-6 swords-5 wands-5 swords-4 wands-4 swords-3 wands-3 swords-2 wands-2"
+  },
+  "normal tactical": {
+   "tarot": "corrupted-hanged-man*3 wheel-of-fortune*2 tower*2 temperance fool strength justice corrupted-hierophant death chariot emperor lovers star hierophant hermit empress magician moon judgement hanged-man high-priestess sun",
+   "ritual": "48 49 51 53 54 55 57*2 58*3 59 62 63 64 65 67 68*3 70 72 73*3 75 79*3 81 82 83 84*2 85 86 87 88 89 90 91 94 96 98 106 207 209 210 211 218 220*3 235 236 238 239 240 242 244",
+   "card": "joker*3 pentagrams-K cups-K swords-K wands-K pentagrams-Q cups-Q swords-Q wands-Q pentagrams-A pentagrams-J cups-A cups-J swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4 wands-4 pentagrams-3 cups-3 swords-3"
+  },
+  "normal gambler": {
+   "tarot": "wheel-of-fortune*3 tower*2 fiery-chariot*2 star*2 hierophant fiery-sun temperance fool fiery-wheel strength justice death chariot emperor lovers hermit empress magician moon judgement hanged-man",
+   "ritual": "48 49 51 53 54 55 57*2 58*3 59 62 63 64 65 67 68*2 70 72 73*2 75 79*2 81 83 84 85 86*2 87*2 88 89 90 91 92 94 95 96 98 99 100 106 207 210 211 218 220*2 235 236 238 239 240*2 242 244",
+   "card": "joker*3 wands-K*2 wands-10*2 wands-Q*2 wands-9*2 wands-A*2 wands-J wands-8 swords-K swords-10 swords-Q swords-9 swords-A swords-J swords-8 wands-7 wands-6 wands-5 swords-7 wands-4 pentagrams-K cups-K pentagrams-10 cups-10 swords-6 wands-3 pentagrams-Q cups-Q pentagrams-9 cups-9 swords-5 wands-2 pentagrams-A pentagrams-J cups-A cups-J pentagrams-8 cups-8 swords-4 swords-3 swords-2 pentagrams-7 cups-7"
+  },
+  "normal steady": {
+   "tarot": "strength*2 death*2 plagued-hermit*2 wheel-of-fortune*2 plagued-death magician high-priestess tower temperance fool justice chariot emperor lovers star hierophant hermit plagued-priestess empress moon judgement hanged-man",
+   "ritual": "48 49 51 53 54 55 57*2 58*3 59 60 62*2 63 64 65 67 68*2 70 72 73*2 75 79*2 80 81 82 83 84 85 86 87 88 89*2 90 91 94 96*2 98 106 207 209 210 211 218 220*2 235 236 238 239 240 242 244",
+   "card": "joker*3 pentagrams-K*2 cups-K*2 swords-K*2 wands-K*2 pentagrams-Q cups-Q swords-Q wands-Q pentagrams-A pentagrams-J cups-A cups-J swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4"
+  },
+  "normal hostile": {
+   "tarot": "corrupted-hanged-man*2 temperance*2 justice*2 wheel-of-fortune*2 corrupted-strength hexed-fool moon judgement hanged-man tower sun fool devil strength death chariot emperor lovers star hierophant hermit empress",
+   "ritual": "48 49 51 53 54 55 56 57*2 58*3 59 62 63 64 65 67 68*2 70 72 73*2 75 79*2 81 83 84 85 86 87 88 89 90 91 94 96 97 98 104 106 206 207 209 210 211 218 220*2 223 235 236 237 238 239 240 242 244",
+   "card": "joker*3 pentagrams-K*2 cups-K*2 swords-K*2 wands-K pentagrams-Q cups-Q swords-Q wands-Q pentagrams-J cups-J swords-J wands-J pentagrams-A cups-A swords-A wands-A pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9 pentagrams-8 cups-8 swords-8 wands-8 pentagrams-7 cups-7 swords-7 wands-7 pentagrams-6 cups-6 swords-6 wands-6 pentagrams-5 cups-5 swords-5 wands-5 pentagrams-4 cups-4 swords-4 wands-4"
+  },
+  "normal builder": {
+   "tarot": "celestial-hermit*2 celestial-fool*2 wheel-of-fortune*2 chariot*2 lovers*2 empress tower temperance fool strength justice death emperor star hierophant hermit magician moon judgement hanged-man high-priestess",
+   "ritual": "48*2 49*2 50 51 53 54 55 57*2 58*3 59*2 62 63 67 68*2 70 72*2 73*3 75 79*2 81 83 84 85 86 87 88*2 89 90*2 91 94 96 98 106 207 208 209 210 211 220*2 236*2 238 239 240 242 244",
+   "card": "joker*3 pentagrams-K*2 cups-K*2 pentagrams-Q cups-Q pentagrams-A pentagrams-J cups-A cups-J pentagrams-10 cups-10 pentagrams-9 cups-9 pentagrams-8 cups-8 swords-K wands-K pentagrams-7 cups-7 swords-Q wands-Q pentagrams-6 cups-6 swords-A swords-J wands-A wands-J pentagrams-5 cups-5 swords-10 wands-10 pentagrams-4 cups-4 swords-9 wands-9 pentagrams-3 cups-3 swords-8 wands-8 pentagrams-2 cups-2 swords-7 wands-7 swords-6 wands-6 swords-5"
+  },
+  "hard tactical": {
+   "tarot": "corrupted-hanged-man*4 wheel-of-fortune*4 tower*3 temperance*3 fool*3 strength justice corrupted-hierophant death",
+   "ritual": "55 57*3 58*4 68*4 73*4 79*4 84*4 220*4 240 244",
+   "card": "joker*4 pentagrams-K*2 cups-K*2 swords-K*2 wands-K*2 pentagrams-Q*2 cups-Q*2 swords-Q*2 wands-Q*2 pentagrams-A*2 pentagrams-J*2 cups-A*2 cups-J*2 swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10 pentagrams-9 cups-9 swords-9 wands-9"
+  },
+  "hard gambler": {
+   "tarot": "wheel-of-fortune*4 tower*4 fiery-chariot*4 star*2 hierophant*2 fiery-sun*2 temperance*2 fool",
+   "ritual": "55 57*4 58*4 68*4 73*3 79*3 84*2 86*2 220*4 240*3",
+   "card": "wands-K*3 joker*4 wands-10*3 wands-Q*3 swords-K*3 wands-A*3 wands-9*2 wands-J*2 swords-10*2 swords-Q*2 wands-8*2 swords-A*2 swords-9*2 swords-J*2 swords-8 wands-7 pentagrams-K cups-K wands-6"
+  },
+  "hard steady": {
+   "tarot": "wheel-of-fortune*4 strength*4 death*3 plagued-hermit*3 plagued-death*2 tower temperance magician fool high-priestess",
+   "ritual": "55 57*2 58*4 62 68*4 73*4 79*4 84*2 89*2 96 220*4 244",
+   "card": "joker*4 pentagrams-K*3 cups-K*3 swords-K*3 wands-K*3 pentagrams-Q*2 cups-Q*2 swords-Q*2 wands-Q*2 pentagrams-A*2 pentagrams-J*2 cups-A*2 cups-J*2 swords-A swords-J wands-A wands-J pentagrams-10 cups-10 swords-10 wands-10"
+  },
+  "hard hostile": {
+   "tarot": "corrupted-hanged-man*4 temperance*4 wheel-of-fortune*4 justice*3 corrupted-strength*2 tower fool moon judgement",
+   "ritual": "55*3 57*2 58*4 68*4 73*4 79*4 83 84*2 220*4 240 244",
+   "card": "joker*4 pentagrams-K*3 cups-K*3 swords-K*3 wands-K*3 pentagrams-Q*2 cups-Q*2 swords-Q*2 wands-Q*2 pentagrams-J*2 cups-J*2 swords-J*2 wands-J*2 pentagrams-A cups-A swords-A wands-A pentagrams-10 cups-10 swords-10 wands-10"
+  },
+  "hard builder": {
+   "tarot": "celestial-hermit*4 celestial-fool*2 wheel-of-fortune*4 chariot*2 lovers*2 tower*2 temperance*2 empress*2 fool",
+   "ritual": "48*2 49 57 58*4 59 68*4 72*2 73*4 79*3 84*2 90*2 220*3 236",
+   "card": "joker*4 pentagrams-K*3 cups-K*3 pentagrams-Q*3 cups-Q*3 pentagrams-A*2 pentagrams-J*2 cups-A*2 cups-J*2 pentagrams-10*2 cups-10*2 pentagrams-9 cups-9 swords-K wands-K pentagrams-8 cups-8 swords-Q wands-Q pentagrams-7 cups-7 swords-A swords-J"
+  }
+ }
+}
