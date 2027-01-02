@@ -3,6 +3,8 @@ import { EmberSpace } from '../door/Backdrop'
 import { useMusic } from '../feel/music'
 import { stopShows } from '../feel/run'
 import { personAt, useAtTable, withNames } from '../table/people'
+import { useTelling } from '../report/atTable'
+import { useIsReporting } from '../report/store'
 import { Reactions } from '../table/Reactions'
 import { useScreen, type Screen } from '../table/screen'
 import { useShow } from '../table/useShow'
@@ -13,6 +15,7 @@ import { PerkScreen } from './between/PerkScreen'
 import { Duel } from './Duel'
 // The table layout. To swap it, change this one line to another component from ./layouts.
 import { WarotTable as Table } from './layouts/WarotTable'
+import { movesTold } from './logData'
 import { meetingOf } from './meeting'
 import { TablePanel } from './Panels'
 import type { Other } from './pieces/Doing'
@@ -61,7 +64,9 @@ export function Playing({ source, others }: { source: WarotSource; others: (rest
   const isReading = latest.pending?.type === 'look' && latest.pending.why === 'fight' && latest.pending.seats.includes(latest.you) && !latest.watching
   const wasShown = view.pending === null
   const hasRead = useEffectEvent(() => source.act({ type: 'seen', seat: latest.you }))
-  const isStopped = open !== null && source.waits
+  const isReporting = useIsReporting()
+  const isStopped = (open !== null || isReporting) && source.waits
+  useTelling((moves) => movesTold(view, moves))
   useEffect(() => {
     if (isStopped || busy || !isReading) return
     let timer = window.setTimeout(function tell() {

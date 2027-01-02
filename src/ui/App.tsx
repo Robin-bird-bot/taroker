@@ -14,6 +14,7 @@ import { enter, leaveRoom } from './online'
 import { Bounties } from './profile/Bounties'
 import { Decks } from './profile/Decks'
 import { Stats } from './profile/Stats'
+import { ReportFlag, ReportWindow } from './report/Report'
 import { goBack, useRoute } from './router'
 import { TarokerGame } from './taroker/TarokerGame'
 import { WarotGame } from './warot/WarotGame'
@@ -78,6 +79,8 @@ export function App() {
     <div className="app">
       <Backdrop />
       <Screen />
+      <ReportFlag />
+      <ReportWindow />
     </div>
   )
 }

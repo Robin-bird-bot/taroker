@@ -121,10 +121,8 @@ Wyatt: pictures and words. A small bubble beside the portrait, a pixel picture a
 It can be read, and that is wanted (Wyatt). **Easy and Normal:** longer when the choice is hard, honestly. **Hard:** the time says nothing, and sometimes it lies: a long pause before an easy move. How long the computer really calculates must never show.
 
 ## Bad move
-**Since A 1.0 part of the reports, for everybody:** `REPORTS.md`, tab "Bot Move". What is kept and what happens with it stays as it is here.
-
-For testing. A small red flag beside Log. It opens the last moves of the computer players; pick one, **write what was wrong with it,** Send.
-- Only on devices that were switched to testing: open the address once with `?test`, `?test=off` ends it. Ordinary players never see it
-- Kept on the server: the settings, the seed, every action up to now, which move, the words, what the bot knew then, and the five moves it thought best with their worth. No names of people. Without a connection it waits on the device
-- `npm run badmoves` fetches new ones into `docs/bots/bad-moves/`. **Each becomes a position that is played again in the tests:** the bot must not make that move there any more, or there is a written reason why it was right after all. Wyatt gets the reason
+Part of the reports since A 1.0, for everybody: `REPORTS.md`, tab "Bot Move". It opens the last six moves of the computer players; pick one and **write what was wrong with it,** Send. Without words it can be sent too.
+- Kept on the server: how the game began and every action up to now, which move, the words, what the bot knew then, and the moves it thought best with their worth. No names of people
+- At a table with friends only the server knows what the computer player was thinking. A device is told that there was a move, never what was behind it
+- `npm run reports` puts new ones into `docs/bots/bad-moves/`. **Each becomes a position that is played again in the tests:** write "fixed" as its `verdict`, and the bot must not make that move there any more, or write the reason why it was right after all. Wyatt gets the reason
 - Look for the cause, never write an exception for one position

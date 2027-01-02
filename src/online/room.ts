@@ -5,8 +5,9 @@ import { COLOR_NAMES, freeColor, nameOf, readPerson, REAPER, type Person } from 
 import { random, randomBelow, type Seed } from '../engine/random'
 import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
-import { badMove, keep, type BadMove, type Kept } from './badMoves'
 import { lucky, ONLINE, play as playOne, type SentAction } from './games'
+import { began, keptMove, moved, type BotMove, type History } from './history'
+import { momentIn, type Moment } from './reports'
 import { isKey } from '../profile/account'
 import { botDeck } from '../profile/botDecks'
 import type { Brings, Cards } from '../profile/brings'
@@ -42,8 +43,6 @@ interface Sitting {
   hasLeft?: true
   /** In a tournament, the round they look into while they wait. The game says whether they may. */
   watches?: number | null
-  /** They look for bad moves of computer players. */
-  tests?: true
   /** Where what they earn goes, and how many minutes their clock is behind that of the world. Nobody else is ever told. */
   account?: { profile: string; zone: number }
   /** What their profile says they bring. It is looked up there, never taken from a device. Null: their deck is not ready. */
@@ -57,7 +56,7 @@ interface Sitting {
   chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
-interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account' | 'deck' | 'worn' | 'dyes' | 'takesStart'> {
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'account' | 'deck' | 'worn' | 'dyes' | 'takesStart'> {
   link: string
   /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
   sent: number
@@ -90,8 +89,8 @@ interface Play {
   /** Nothing goes on until everyone is ready. `from` is the number of the state they are asked about. */
   meeting: { from: number; ready: boolean[] } | null
   luck: Seed
-  /** The last moves of the computer players, as long as somebody here looks for bad ones. */
-  kept?: Kept[]
+  /** Every move of this game, so that a report can show how it came to where it is. Games from before there were reports have none until the next move. */
+  history?: History
   /** When a computer player last said something. */
   saidAt?: number
   /** What everybody with a profile has done in this game so far, and what they have earned with it. By seat. */
@@ -159,8 +158,6 @@ export interface Step {
   wakeAt: number | null
   /** How it stands on the list of open tables. Null: it does not. */
   listing: Listing | null
-  /** Bad moves that somebody has pointed at, to be kept somewhere. The version is still missing. */
-  reports?: BadMove[]
   /** To be stored together with the room, and to be passed on. */
   debts?: Debt[]
   /** Somebody, by the key of their seat, whose profile has to be asked what they bring. */
@@ -343,7 +340,6 @@ const isWord = (value: unknown, longest: number): value is string => typeof valu
 export function step(before: Room | null, input: Input, now: number, chance: Chance): Step {
   const send: Step['send'] = []
   const close: Step['close'] = []
-  const reports: BadMove[] = []
   const debts: Debt[] = []
   const lookups: NonNullable<Step['lookups']> = []
   if (!before) {
@@ -426,6 +422,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       return
     }
   }
+  /** Keeps what is about to be done. */
+  function record(play: Play, moves: SentAction[], bot?: Parameters<typeof moved>[2]) {
+    play.history = moved(play.history ?? began(play.state), moves, bot)
+  }
   /** Whether everyone has to be ready before anything else happens. */
   function meet(play: Play) {
     play.meeting = rules.meets(play.state) && { from: play.number, ready: room!.seats.map(() => false) }
@@ -439,6 +439,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     const next = rules.meets(play.state)?.then
     const result = next && rules.apply(play.state, next)
     if (!result?.ok) return void (play.movedAt = play.movedAt.map(() => now))
+    record(play, [next!])
     change(play, result.state)
     notice(play)
   }
@@ -449,8 +450,9 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     for (const i of everyone(play)) {
       if (!isComputer(i)) continue
       // Whoever has just taken over a seat reads up on the game so far.
-      const { state, memory } = rules.notice(play.state, i, (play.memories[i] ?? { memory: rules.newMemory(play.state, play.luck ^ i, brainOf(play, i)) }).memory)
+      const { state, memory, did = [] } = rules.notice(play.state, i, (play.memories[i] ?? { memory: rules.newMemory(play.state, play.luck ^ i, brainOf(play, i)) }).memory)
       play.memories = put(play.memories, i, { memory })
+      if (did.length > 0) record(play, did)
       play.state = state
     }
   }
@@ -512,6 +514,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         if (now < looksUntil(play)) return looksUntil(play)
         const result = rules.apply(play.state, nextRound)
         if (!result.ok) return null
+        record(play, [nextRound])
         change(play, result.state)
         notice(play)
         continue
@@ -573,11 +576,9 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         ]
         const wasSeen = seenNow()
         const before = { state: play.state, memory: play.memories[seat]!.memory }
-        const { state, memory, action } = playOne(rules, before.state, seat, before.memory, play.luck)
-        if (isTested()) {
-          const linesIn = (one: unknown) => rules.viewFor(one, seat, null).log.length
-          play.kept = keep(play.kept ?? [], { ...before, seat, action, from: linesIn(before.state), to: linesIn(state) })
-        }
+        const { state, memory, actions } = playOne(rules, before.state, seat, before.memory, play.luck)
+        const linesIn = (one: unknown) => rules.viewFor(one, seat, null).log.length
+        record(play, actions, { seat, from: linesIn(before.state), to: linesIn(state), memory: before.memory })
         luckFrom(play)
         play.memories = put(play.memories, seat, { memory })
         play.thinking = put(play.thinking, seat, null)
@@ -595,6 +596,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         const result = action && rules.apply(play.state, action)
         play.clocks = play.clocks.with(seat, null)
         if (!result?.ok) return next
+        record(play, [action!])
         change(play, result.state, { by: seat })
         notice(play)
         continue
@@ -602,14 +604,6 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       return next
     }
     throw new Error('The computer players never stop')
-  }
-
-  const isTested = () => [...room!.seats, ...room!.watchers].some(({ link, tests }) => link && tests)
-  /** The last moves of computer players that somebody could see: those in their own round, or in the one they look into. */
-  function keptFor(seat: number, watches: number | null = null): Kept[] {
-    const { play } = room!
-    const seen = play ? rules.watches(play.state, seat, watches) : []
-    return (play?.kept ?? []).filter((one) => seen.includes(one.seat) || (seat >= 0 && rules.together(play!.state, seat).includes(one.seat)))
   }
 
   function act(link: string, seat: number, message: Record<string, unknown>) {
@@ -631,6 +625,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     }
     if (!result?.ok) return refuse(link, 'move', result?.reason)
     const hadShown = play.shown[seat] >= play.sent[seat]
+    record(play, [action!])
     change(play, result.state, { by: seat, isQuiet })
     // There is nothing to look at when someone sorts their own cards.
     if (isQuiet && hadShown) play.shown = play.shown.with(seat, play.number)
@@ -713,7 +708,6 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     welcome(link)
     const who = [...seats, ...room!.watchers].find((each) => each.link === link)
     if (!who) return
-    who.tests = message.tests === true ? true : undefined
     const { profile, zone } = message
     if (isKey(profile) && Number.isInteger(zone) && Math.abs(zone as number) <= FARTHEST_ZONE) {
       who.account = { profile, zone: zone as number }
@@ -888,14 +882,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         blink((each) => each === link)
         return closeIfEmpty()
       case 'moves':
-        send.push({ link, message: { type: 'moves', moves: keptFor(seat < 0 ? WATCHER : seat, (seats[seat] ?? watchers[eye]).watches).map(({ id, seat: by, from, to }) => ({ id, seat: by, from, to })).reverse() } })
+        send.push({ link, message: { type: 'moves', moves: seenMoves(room!, seat < 0 ? WATCHER : seat, (seats[seat] ?? watchers[eye]).watches).map(keptMove).reverse() } })
         return
-      case 'badMove': {
-        const kept = keptFor(seat < 0 ? WATCHER : seat, (seats[seat] ?? watchers[eye]).watches).find(({ id }) => id === message.id)
-        if (!kept || !(seats[seat] ?? watchers[eye]).tests) return refuse(link, 'move')
-        reports.push(badMove(room!.game, kept, rules.best(kept.state, kept.seat, kept.memory), message.words, '', new Date(now).toISOString()))
-        return
-      }
       case 'pong':
         return
       default:
@@ -1012,12 +1000,28 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       if (answer && link && fresh.has(link)) send.push({ link, message: { type: 'earned', game: room!.games, answer } })
     })
   }
-  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now), ...(reports.length > 0 && { reports }), ...owed() }
+  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now), ...owed() }
 }
 
 /** Whether somebody with this key has a seat in a game that is going on. */
 export const isInGame = (room: Room, key: string): boolean =>
   room.play !== null && !ONLINE[room.game].isOver(room.play.state) && room.seats.some((seat) => seat.kind === 'person' && seat.key === key)
+
+/** The last moves of computer players that somebody could see: those in their own round, or in the one they look into. */
+function seenMoves({ game, play }: Room, seat: number, watches: number | null = null): BotMove[] {
+  if (!play) return []
+  const rules = ONLINE[game]
+  const seen = [...rules.watches(play.state, seat, watches), ...(seat >= 0 ? rules.together(play.state, seat) : [])]
+  return (play.history?.lately ?? []).filter((one) => seen.includes(one.seat))
+}
+/** For a report of somebody at this table: how the game stands, and how it came to that. Only the server ever reads it. `move`: the one of a computer player it is about. */
+export function momentOf(room: Room, key: string, move: number | null): Moment | null {
+  const seat = room.seats.findIndex((each) => each.kind === 'person' && each.key === key)
+  const who = room.seats[seat] ?? room.watchers.find((each) => each.key === key)
+  if (!who || !room.play) return null
+  const { state, history } = room.play
+  return momentIn(room.game, state, history ?? began(state), seat < 0 ? WATCHER : seat, who.watches ?? null, seenMoves(room, seat < 0 ? WATCHER : seat, who.watches).find(({ id }) => id === move) ?? null)
+}
 
 /** Some letters that nobody can guess. */
 export function lettersFrom(seed: Seed, letters: string, length: number): string {

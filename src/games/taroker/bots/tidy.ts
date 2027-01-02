@@ -2,7 +2,7 @@ import { isJoker } from '../../../engine/cards'
 import type { Seat } from '../../../engine/turns'
 import { burdenOf } from '../burdens'
 import { keyOf, type TableCard } from '../cards'
-import { taroker } from '../rules'
+import { taroker, type TarokerAction } from '../rules'
 import type { TarokerState } from '../state'
 import type { TarokerView } from '../view'
 import { cardWorth } from './judge'
@@ -38,12 +38,19 @@ const matters = ({ players }: TarokerState, seat: Seat) => {
   return hand.length > 1 && (burdens.some(({ id }) => id === 'corrupted') || hand.some(isSick))
 }
 /** These players put their cards in order. A person would do that while the others play. */
-export function tidyUp(state: TarokerState, seats: readonly Seat[]): TarokerState {
+export const tidyUp = (state: TarokerState, seats: readonly Seat[]): TarokerState => tidied(state, seats).state
+/** The same, with the moves they made for it. */
+export function tidied(state: TarokerState, seats: readonly Seat[]): { state: TarokerState; moves: TarokerAction[] } {
+  const moves: TarokerAction[] = []
   for (const seat of seats) {
     if (!matters(state, seat)) continue
     const order = tidy(taroker.viewFor(state, seat))
-    const result = order && taroker.applyAction(state, { type: 'arrange', seat, order })
-    if (result && result.ok) state = result.state
+    if (!order) continue
+    const move: TarokerAction = { type: 'arrange', seat, order }
+    const result = taroker.applyAction(state, move)
+    if (!result.ok) continue
+    state = result.state
+    moves.push(move)
   }
-  return state
+  return { state, moves }
 }

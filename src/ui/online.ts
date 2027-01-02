@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { KeptMove } from '../online/history'
 import type { Game } from '../data'
 import { Connection, type Line, type Sight, type Status } from '../online/connection'
 import { isRoomId, RAISED_EVERY, type Refusal, type RoomNews, type ToRoom } from '../online/messages'
@@ -11,7 +12,6 @@ import type { Answer } from '../profile/profile'
 import type { Mode } from './mode'
 import { myPeople, sitDown } from './table/people'
 import { hear } from './table/reacting'
-import { hearMoves, isTesting } from './table/testing'
 
 /*
  * The room this device is in, if any: what it knows of it, and what of the game is on the table. The rules run on the
@@ -161,7 +161,6 @@ export function enter(id: string) {
       person: () => myPeople()[0],
       tab: thisTab(),
       version: version(),
-      tests: isTesting,
       account,
       // The window's own seat first. A new window has none, and tries the last one of this device.
       keyFor: (of) => (['sessionStorage', 'localStorage'] as const).flatMap(keysOf).find(([each]) => each === of)?.[1] ?? null,
@@ -188,7 +187,7 @@ export function enter(id: string) {
         tell()
       },
       onSight,
-      onMoves: hearMoves,
+      onMoves: (moves) => whenMoves?.(moves),
       onReaction: hear,
       onEarned: (game, answer) => {
         // The balance comes first, so that there is something for the tickets to fly into.
@@ -295,6 +294,20 @@ export function goOnFromResult() {
   tell()
 }
 /** Ready for what comes next. The room goes on once everybody is. */
+/** For a report: what the computer players at this table did last. False when there is no table. */
+export function askMoves(then: (moves: KeptMove[]) => void): boolean {
+  if (!table) return false
+  whenMoves = then
+  say({ type: 'moves' })
+  return true
+}
+let whenMoves: ((moves: KeptMove[]) => void) | null = null
+/** For a report: which seat this device has at a table where a game is going on. */
+export function seatHere(): { room: string; key: string } | null {
+  const key = table && connection && (['sessionStorage', 'localStorage'] as const).flatMap(keysOf).find(([id]) => id === connection!.id)?.[1]
+  return key ? { room: connection!.id, key } : null
+}
+
 export const sayReady = () => table !== null && say({ type: 'ready', number: table.sight.number })
 /** The table has shown everything up to here. */
 export const hasShown = (number: number) => say({ type: 'shown', number })

@@ -7,7 +7,7 @@ The game runs on Cloudflare's free plan. Every room is one Durable Object, a tin
 | Worker | File | What it does |
 |---|---|---|
 | `multiplayer` | `wrangler.address.jsonc`, `server/address.ts` | The address people open. Holds the app, and passes everything for rooms on to the other one |
-| `taroker` | `wrangler.jsonc`, `server/index.ts` | The rooms, the list of open tables, the profiles (`server/profiles.ts`) and the reported bad moves. Its own address, `https://taroker.taroker.workers.dev`, was the address of the game before |
+| `taroker` | `wrangler.jsonc`, `server/index.ts` | The rooms, the list of open tables, the profiles (`server/profiles.ts`) and the reports (`src/online/takeReport.ts`). Its own address, `https://taroker.taroker.workers.dev`, was the address of the game before |
 
 - The rooms stayed where they were, so nothing was lost by moving
 - The old address sends everybody on, to the same table. What the browser kept there (settings, shop, saved games, seats) comes along, once for each device: `server/moved.ts` and `public/move-in.html`. Somebody who opens the new address first, without the old one, starts with an empty shop; opening the old address once after that still brings what is missing
@@ -52,7 +52,7 @@ As read on 29 December 2026, `wrangler.jsonc` looks like this:
 ```
 The free plan only has the SQLite kind of storage. Older guides use a `migrations` list in place of `exports`.
 
-Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts both Workers online (`npm run release` does only the last part). The app goes first: whoever has the game open loads it again when the rooms have changed, and has to find the new one then.
+Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts both Workers online (`npm run release` does only the last part). Before that it brings the tables of the database up to date (`server/migrations/`); a file there that has been online is never changed, a new one is added. The app goes first: whoever has the game open loads it again when the rooms have changed, and has to find the new one then.
 
 ## The free plan
 | What | Per day |
@@ -60,6 +60,10 @@ Scripts: `npm run online` builds and runs everything on this computer (`wrangler
 | Requests | 100,000. Twenty messages from a player count as one, messages to players are free |
 | Time a room is awake | 13,000 GB-seconds, about 28 hours for one room |
 | Rows written | 100,000 |
+| D1, the database: rows read and written | 5 million and 100,000, counted apart from those of the rooms |
+| D1: space | 500 MB for one database, 2 MB for one row |
+
+A report is one row and two more for its indexes, with a picture of up to 210 KB and the game so far, mostly 30 KB. With more than 350 MB in the database, pictures and games are left out and only the words are kept.
 
 A profile is a Durable Object of its own, small and asleep nearly all the time. It is written once after a game, once after a purchase, and once on the first visit of a day; a visit that changes nothing writes nothing. At a table the room writes twice more: what it still owes each profile, and that it is paid.
 
@@ -77,13 +81,10 @@ So: let a room sleep whenever nobody is acting (WebSocket hibernation), never po
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
 
-## Reporting a bad move of a computer player
-Only for testing. Nobody else ever sees the button.
-1. Open `https://multiplayer.taroker.workers.dev/?test` once on the device. From then on a small red flag is beside Log. `?test=off` takes it away again
-2. Click the flag during a game, pick the move, write what was wrong with it, Send. Without a connection the report waits on the device
-3. Claude Code fetches new ones with `npm run badmoves`. They land in `docs/bots/bad-moves/`, and the tests play each of these positions again
+## Reports
+What people write with the red flag or B (`REPORTS.md`) is in the D1 database `taroker`, in the table `reports`. `npm run reports` fetches the new ones into `docs/reports/`, with the sign-in to Cloudflare of this computer. Nobody can read them from outside.
 
-The reports are in a free key-value store at Cloudflare named `BAD_MOVES`. Wrangler made it by itself when the first version that needs it was put online. They stay for 120 days, at most 60 are taken in an hour, and nobody can read them from outside. They hold the position and the words, never a name.
+Until A 1.0 there was a store named `BAD_MOVES` for the bad moves from testing. Everything in it was fetched; it is not used any more and can be deleted in the dashboard under Storage & Databases, KV. It costs nothing if it stays.
 
 ## Without Cloudflare: this computer as the server
 For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run wifi` builds the game, prints an address such as `http://192.168.1.20:8787`, and serves the app and the rooms from this computer.

@@ -22,7 +22,7 @@ const SLOW = 12_000
 /** How often it tries again, as long as something waits. */
 const RETRY = 45_000
 /** The page on GitHub has no server, and neither has the app while it is being built. There the device answers by itself. */
-const hasServer = typeof location !== 'undefined' && !import.meta.env.DEV && !location.hostname.endsWith('.github.io')
+export const hasServer = typeof location !== 'undefined' && !import.meta.env.DEV && !location.hostname.endsWith('.github.io')
 
 const anyText = (length: number) => [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => 'abcdefghijklmnopqrstuvwxyz012345'[byte % 32]).join('')
 const fresh = () => newKept(anyText(32), anyText(32), anyText(8), Date.now(), today())

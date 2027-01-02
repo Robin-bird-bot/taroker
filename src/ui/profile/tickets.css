@@ -21,6 +21,8 @@
 /* ---------- The board ---------- */
 .setup .setup-box.bounty-box { width: min(96vw, calc(122 * var(--u))); }
 .setup.sideways .setup-box.bounty-box { max-height: 98%; }
+/* The red flag has the corner. */
+.setup.sideways .bounty-box > header > :last-child { margin-right: calc(3.4 * var(--u)); }
 .bounty-boards { display: grid; align-content: start; gap: calc(2.4 * var(--u)); min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 .bounty-board {
   display: grid;

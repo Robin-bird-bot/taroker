@@ -95,7 +95,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
     { name: 'Multiplayer', onClick: () => toModes('friends') },
   ]
   return (
-    <div className="menu" style={{ '--c': lineOf(you) } as CSSProperties}>
+    <div className="menu" data-flag="beside" style={{ '--c': lineOf(you) } as CSSProperties}>
       <VersionTag game={game} />
       <BackButton onBack={onBack} />
       <span className="logo-place" style={{ left: '50%', top: units(title.top) }}>

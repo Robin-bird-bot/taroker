@@ -848,6 +848,9 @@ Small, easy to change. Wyatt has not been asked about them one by one.
 - **Daily page:** a single card is never golden. The three packs are counted by day for both games together. A page left open past midnight sells nothing from yesterday and says so
 - **Golden Tarots:** one that was won and never worn has the red "!" until it is put on once. The switch is gone from the deck editor; what was golden stays golden
 - **Righty's greeting after many games** comes after five finished games since the last visit, of both games together
+- **Red flag:** it has the corner at the top right, so what was there (tickets, Bounties) stands a little further in. In the main menu of a phone held sideways it stands beside the list, at a table beside Log. Not on the GitHub page and not without a server: nothing could receive a report there
+- **Reports:** in a game alone the computer players wait while the window is open. "Sent" closes it after a moment. Without a connection, and over the limit of a day, it says "Saved", and the report goes out by itself later. A bot move can be sent without words
+- **Reports, playing again:** of a game that was running before A 1.0 reached it, only what happened after that can be played again. What the sender could see is worked out from the game when a report is fetched, not sent along
 - **Red "!" on Bounties:** every new day and every Sunday, until the board was opened
 
 ## Open

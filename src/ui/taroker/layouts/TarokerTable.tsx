@@ -8,7 +8,7 @@ import { middle, stage, useStage, type Spot } from '../../feel/stage'
 import { sound } from '../../feel/sound'
 import { useSettings } from '../../settings'
 import { Confirm } from '../../table/Confirm'
-import { FlagButton } from '../../table/BadMove'
+import { TableFlag } from '../../report/Report'
 import { Eyes } from '../../table/Eyes'
 import { Ending } from '../../table/Ending'
 import { LOW } from '../../table/fanLayout'
@@ -316,7 +316,7 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
       <button className="tb quiet log-button" onClick={() => open('log')}>
         Log
       </button>
-      <FlagButton onClick={() => open('badMove')} />
+      <TableFlag />
       <button className="tb quiet menu-button" onClick={() => open('menu')}>
         Menu
       </button>

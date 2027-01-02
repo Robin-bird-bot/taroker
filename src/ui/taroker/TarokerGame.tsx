@@ -15,6 +15,8 @@ import { vividness } from '../feel/sky'
 import { raiseTheirs } from './effects/theirs'
 import { fetchThemePictures } from './effects/themeShow'
 import { goOnFromResult, hasShown, onRaised, sayRaised, sendMove, type OnTable } from '../online'
+import { useTelling } from '../report/atTable'
+import { useIsReporting } from '../report/store'
 import { go, goOn, type SetupPage } from '../router'
 import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
 import { EarnedAlone } from '../profile/Earned'
@@ -31,6 +33,7 @@ import { TablePanel } from './Panels'
 import { burdenArt, skyArt } from './pieces'
 import { Setup } from './setup/Setup'
 import { isRearranged, playTaroker } from './shows'
+import { movesSaid } from './said'
 import { sceneOf, undealt } from './sight'
 import type { TarokerSource } from './source'
 import { act, arrangeHand, beginToThink, botMove, hesitation, isUnseen, newGame, runOut, seen, turnOver, useTaroker, YOU } from './store'
@@ -111,7 +114,9 @@ function OnThisDevice({ id, state, order, closed }: Kept & { id: number; state: 
 }
 
 /** The computer players of this device. They wait until everything has been shown, and while something covers the table, so no move is missed. */
-function Bots({ state, isBusy, isCovered, scene }: Rest & { state: TarokerState }) {
+function Bots({ state, isBusy, isCovered: hasWindow, scene }: Rest & { state: TarokerState }) {
+  const isReporting = useIsReporting()
+  const isCovered = hasWindow || isReporting
   // Putting your hand in another order does not make them think any longer.
   const thinking = useRef<{ about: unknown[]; until: number }>({ about: [], until: 0 })
   useEffect(() => {
@@ -227,6 +232,7 @@ function Playing({ source, others }: { source: TarokerSource; others: (rest: Res
     if (places !== null) lastPlaces.current = places
   }, [places, raise])
   useEffect(() => (raise ? onRaised(raiseTheirs) : undefined), [raise])
+  useTelling((moves) => movesSaid(view, moves))
   useMusic('table-taroker')
   // It has already changed if the Constellation has just arrived.
   const tier = data.sky?.tier

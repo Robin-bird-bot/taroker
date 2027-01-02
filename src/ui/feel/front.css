@@ -294,7 +294,8 @@
 .menu-purse {
   position: absolute;
   z-index: 6;
-  right: max(calc(2 * var(--u)), env(safe-area-inset-right));
+  /* The red flag has the corner. */
+  right: calc(max(1 * var(--u), env(safe-area-inset-right)) + 5.6 * var(--u));
   top: max(calc(2 * var(--u)), env(safe-area-inset-top));
   display: flex;
   align-items: center;
@@ -324,7 +325,7 @@
 .sideways .menu-purse > * { justify-content: center; min-width: calc(12.4 * var(--u)); }
 .sideways .menu-purse button { padding: calc(0.8 * var(--f)); font-size: calc(1.35 * var(--f)); }
 .sideways .menu-purse .tickets { padding: calc(0.6 * var(--f)) calc(0.8 * var(--f)); font-size: calc(1.4 * var(--f)); }
-.upright .menu-purse { top: max(calc(8 * var(--u)), calc(env(safe-area-inset-top) + 7 * var(--u))); align-items: stretch; gap: calc(0.9 * var(--u)); }
+.upright .menu-purse { right: calc(2 * var(--u)); top: max(calc(8 * var(--u)), calc(env(safe-area-inset-top) + 7 * var(--u))); align-items: stretch; gap: calc(0.9 * var(--u)); }
 .upright .menu-purse button { padding: calc(0.7 * var(--f)) calc(0.75 * var(--f)); font-size: calc(1.4 * var(--f)); }
 .upright .menu-purse .tickets { padding: calc(0.7 * var(--f)) var(--f); font-size: calc(1.5 * var(--f)); }
 

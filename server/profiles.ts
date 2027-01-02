@@ -20,7 +20,7 @@ const says = (status: number, text: string) => new Response(text, { status })
 const chance = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const today = (now: number) => Math.floor(now / 864e5)
 /** Nobody can find out a secret from this. */
-async function lockOf(secret: string): Promise<string> {
+export async function lockOf(secret: string): Promise<string> {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }

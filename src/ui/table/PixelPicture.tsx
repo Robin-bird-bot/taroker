@@ -19,6 +19,12 @@ const PICTURES = {
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
   moon: ['...XXX...', '..XXX....', '.XXX.....', '.XXX.....', '.XXX.....', '.XXX....X', '..XXX..XX', '...XXXXX.', '....XXX..'],
   more: ['XX.....XX', 'XXX...XXX', '.XXX.XXX.', '..XXXXX..', '...XXX...', '....X....'],
+  // The window of the red flag
+  flag: ['X......', 'XXXXX..', 'XXXXXXX', 'XXXXX..', 'X......', 'X......', 'X......'],
+  cam: ['..XXX....', 'XXXXXXXXX', 'XX.....XX', 'X..XXX..X', 'X..XXX..X', 'XX.....XX', 'XXXXXXXXX'],
+  bug: ['X..X..X', '.XXXXX.', 'XX.X.XX', '.XX.XX.', 'XXX.XXX', '.XXXXX.', 'X.....X'],
+  ask: ['.XXX.', 'XX.XX', '...XX', '..XX.', '..X..', '.....', '..X..'],
+  idea: ['.XXX.', 'XXXXX', 'XXXXX', '.XXX.', '.XXX.', '.....', '.XXX.'],
   // What computer players feel
   bang: ['..XX..', '..XX..', '..XX..', '..XX..', '..XX..', '......', '..XX..', '..XX..'],
   rage: ['.X..X.', '.X..X.', 'XX..XX', '......', 'XX..XX', '.X..X.', '.X..X.'],

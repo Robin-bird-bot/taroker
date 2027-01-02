@@ -14,7 +14,8 @@
   position: absolute;
   z-index: 9;
   left: max(calc(2 * var(--u)), env(safe-area-inset-left));
-  right: max(calc(2 * var(--u)), env(safe-area-inset-right));
+  /* The red flag has the corner. */
+  right: calc(max(1 * var(--u), env(safe-area-inset-right)) + 5.2 * var(--u));
   top: max(calc(1.6 * var(--u)), env(safe-area-inset-top));
   display: flex;
   align-items: center;
@@ -307,7 +308,7 @@
 .sideways .shop-empty > i { --plank-grain: 1.33px; }
 
 /* ---------- A phone held upright ---------- */
-.upright .shop-top { left: calc(1.4 * var(--u)); right: calc(1.4 * var(--u)); top: max(calc(1.4 * var(--u)), env(safe-area-inset-top)); }
+.upright .shop-top { left: calc(1.4 * var(--u)); right: calc(6 * var(--u)); top: max(calc(1.4 * var(--u)), env(safe-area-inset-top)); }
 .upright .shop-signs { --grain: 1.67px; top: calc(7.4 * var(--u) + env(safe-area-inset-top)); gap: calc(1 * var(--u)); }
 .setup.upright .shop-signs > button { margin-top: 0; font-size: calc(2 * var(--f)); }
 .upright .shop-says {

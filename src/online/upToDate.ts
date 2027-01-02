@@ -13,6 +13,8 @@ export function upToDate(older: Room): Room {
   const stored = (older.watchers as unknown) ? older : { ...older, watchers: [] }
   const { play } = stored
   if (!play) return stored
+  // Until 2 January 2027 whole positions were kept for whoever looked for bad moves.
+  if ('kept' in play) delete play.kept
   let { state, movedAt, memories } = play
   if (memories.some((each) => each && each.memory === null)) memories = memories.map((each) => each && { memory: each.memory ?? newMemory(play.luck) })
   if (!Array.isArray(movedAt)) {

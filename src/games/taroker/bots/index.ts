@@ -21,7 +21,7 @@ import { worthTossing } from './tossing'
 
 export { GOOD_ENOUGH, worthKeeping } from './judge'
 export { chooseThemes } from './themes'
-export { tidyUp } from './tidy'
+export { tidied, tidyUp } from './tidy'
 
 /**
  * How many turns more than usual a bot is willing to draw out a round. Under Crux Ascended a Death that comes back every

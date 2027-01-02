@@ -6,6 +6,8 @@ import { withDecks } from '../../../games/warot/decks'
 import { createTournament, tournament, watchedBy, type TournamentAction, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
 import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
 import { ONLINE, play, type OnlineGame } from '../../../online/games'
+import { began, keptMove, moved, type History } from '../../../online/history'
+import { momentIn } from '../../../online/reports'
 import { lasting } from '../../feel/run'
 import { forWarot } from '../../../profile/brings'
 import { countAlone, startCount } from '../../profile/alone'
@@ -15,7 +17,6 @@ import { thinkAhead, thoughtUp } from '../../table/ahead'
 import { settleBots, wordsFor } from '../../table/bots'
 import { guestsHere, seatComputers, setBrains, sitAlone, sitDown } from '../../table/people'
 import { feel } from '../../table/reacting'
-import { isTesting, keepMove } from '../../table/testing'
 import type { Rest } from '../Playing'
 import { chosen } from '../setup/chosen'
 import { leaveGame, newGame, YOU } from '../store'
@@ -35,6 +36,8 @@ interface Saved {
   memories: Memory[]
   /** How you keep your hand in this round, as card keys. Only how it is shown. */
   hand: { round: number; order: string[] }
+  /** How it came to where it is, for a report. Tournaments from before there were reports begin with where they were then. */
+  history?: History
 }
 const SAVE_VERSION = 1
 
@@ -44,6 +47,7 @@ export interface AloneTournament extends Saved {
   /** The round you look into while you wait. */
   watched: number | null
   view: TournamentView
+  history: History
 }
 
 const saved = readSave<Saved>('tournament', SAVE_VERSION, ({ state, memories, hand }) => {
@@ -51,7 +55,7 @@ const saved = readSave<Saved>('tournament', SAVE_VERSION, ({ state, memories, ha
   everyone(state).forEach((seat) => rules.notice(state, seat, memories[seat]))
   if (!Array.isArray(hand.order)) throw new Error('No order')
 })
-let table: AloneTournament | null = saved && { ...saved, id: 0, watched: null, view: tournament.viewFor(saved.state, YOU) }
+let table: AloneTournament | null = saved && { ...saved, id: 0, history: saved.history ?? began(saved.state), watched: null, view: tournament.viewFor(saved.state, YOU) }
 /** What everybody was like is shown when it is over. Your own place and the Reaper's are left out. */
 const reveal = (memories: Memory[]) => setBrains('warot', memories.slice(1, -1).map(({ duel }) => wordsFor('warot', duel.brain ?? MASTER)))
 let games = 0
@@ -72,10 +76,10 @@ function tell() {
   if (isOpen) sitDown(table && guestsHere(), YOU, table?.view.seats)
   listeners.forEach((listener) => listener())
 }
-function set(next: (Saved & { id: number; watched: number | null }) | null) {
+function set(next: Omit<AloneTournament, 'view'> | null) {
   table = next && { ...next, view: tournament.viewFor(next.state, YOU, next.watched) }
   if (!table || table.state.phase === 'over') clearSave('tournament')
-  else writeSave('tournament', SAVE_VERSION, { state: table.state, memories: table.memories, hand: table.hand } satisfies Saved)
+  else writeSave('tournament', SAVE_VERSION, { state: table.state, memories: table.memories, hand: table.hand, history: table.history } satisfies Saved)
   if (table) countAlone('tournament', table.state, YOU, (seat) => table?.memories[seat]?.duel.brain ?? MASTER)
   else startCount('tournament')
   tell()
@@ -90,14 +94,15 @@ const isWatched = ({ state, watched }: AloneTournament, seat: Seat) => watchedBy
 const UNSEEN = 250
 
 /** They take in how things stand now. What takes no time is done at once: a pause would tell you that something was asked. */
-function settle({ state, memories, ...rest }: AloneTournament): AloneTournament {
+function settle({ state, memories, history, ...rest }: AloneTournament): AloneTournament {
   for (;;) {
     for (const seat of everyone(state)) memories = memories.with(seat, rules.notice(state, seat, memories[seat]).memory)
-    const now = { ...rest, state, memories }
+    const now = { ...rest, state, memories, history }
     const quick = tournament.waitingFor(state).find((seat) => seat !== YOU && !isWatched(now, seat) && rules.thought(state, seat, memories[seat], !isMine(state, seat))?.isQuick)
     if (quick === undefined) return now
     const done = play(rules, state, quick, memories[quick], 0)
     ;({ state } = done)
+    history = moved(history, done.actions)
     memories = memories.with(quick, done.memory)
   }
 }
@@ -116,8 +121,8 @@ function move(seat: Seat) {
     const isSeen = isMine(state, seat) || isWatched(table, seat)
     const done = play(rules, state, seat, memories[seat], 0, thoughtUp('many', 'warot', state, seat, memories[seat]))
     const linesIn = (one: TournamentState) => rules.viewFor(one, seat, null).log.length
-    if (isSeen && isTesting()) keepMove(`many ${table.id}`, { seat, state, memory: memories[seat], action: done.action, from: linesIn(state), to: linesIn(done.state) })
-    set(settle({ ...table, state: done.state, memories: memories.with(seat, done.memory) }))
+    const history = moved(table.history, done.actions, isSeen ? { seat, memory: memories[seat], from: linesIn(state), to: linesIn(done.state) } : undefined)
+    set(settle({ ...table, history, state: done.state, memories: memories.with(seat, done.memory) }))
     talk(state)
     if (!isSeen || JSON.stringify(table.view) !== before) return
   }
@@ -165,7 +170,7 @@ export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random(
   const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat, brains[seat - 1] ?? MASTER))
   reveal(memories)
   startCount('tournament')
-  set(settle({ state, memories, hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
+  set(settle({ state, memories, history: began(state), hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
 }
 /** It is on the screen now. */
 export function openTournament() {
@@ -190,10 +195,11 @@ export function report(now: Rest) {
 /** Every move goes through the rules. A refused one changes nothing. */
 export function act(action: { type: string }): boolean {
   if (!table) return false
-  const result = tournament.applyAction(table.state, { ...action, seat: YOU } as TournamentAction)
+  const move = { ...action, seat: YOU }
+  const result = tournament.applyAction(table.state, move as TournamentAction)
   if (!result.ok) return false
   const before = table.state
-  set(settle({ ...table, state: result.state }))
+  set(settle({ ...table, state: result.state, history: moved(table.history, [move]) }))
   talk(before)
   return true
 }
@@ -203,6 +209,11 @@ export function lookInto(round: number | null) {
 export function arrangeHand(order: string[]) {
   if (table) set({ ...table, hand: { round: table.state.round, order } })
 }
+
+/** For a report: what the computer players did last, the newest first, and how everything stands. `move`: which of these it is about. */
+export const lastMoves = () => (table?.history.lately ?? []).map(keptMove).reverse()
+export const momentNow = (move: number | null) => table && momentIn('warot', table.state, table.history, YOU, table.watched, table.history.lately.find(({ id }) => id === move) ?? null)
+export const isTournamentOpen = () => isOpen
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)

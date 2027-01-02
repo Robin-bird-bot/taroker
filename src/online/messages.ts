@@ -4,7 +4,7 @@ import type { Person } from '../engine/people'
 import type { Reaction } from '../engine/reactions'
 import type { Brings } from '../profile/brings'
 import type { Answer } from '../profile/profile'
-import type { KeptMove } from './badMoves'
+import type { KeptMove } from './history'
 
 /*
  * What devices and the room say to each other. Every message is one small JSON object with a `type`.
@@ -61,9 +61,8 @@ export type ToRoom =
   /** The game is over: back to the room. */
   | { type: 'again' }
   | { type: 'leave' }
-  /** Which moves did the computer players make last? And: this one was bad, for this reason. */
+  /** Which moves did the computer players make last? For a report. */
   | { type: 'moves' }
-  | { type: 'badMove'; id: number; words: string }
   | { type: 'pong' }
 
 export interface RoomSeat {

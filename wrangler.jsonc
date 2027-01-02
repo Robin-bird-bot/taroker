@@ -22,8 +22,8 @@
       { "name": "CODE", "class_name": "Code" }
     ]
   },
-  // Bad moves of computer players that somebody has pointed at while testing. `npm run badmoves` fetches them. Made by itself the first time it is put online.
-  "kv_namespaces": [{ "binding": "BAD_MOVES" }],
+  // What people write with the red flag. `npm run reports` fetches it. The tables are in server/migrations/. The long number only says which database it is: nobody can open it with that.
+  "d1_databases": [{ "binding": "DB", "database_name": "taroker", "database_id": "3a81bd15-1963-4a50-9873-9fd402891fec", "migrations_dir": "server/migrations" }],
   "exports": {
     "Room": { "type": "durable-object", "storage": "sqlite" },
     "Lobby": { "type": "durable-object", "storage": "sqlite" },

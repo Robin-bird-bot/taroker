@@ -254,7 +254,7 @@ export interface TableData {
   confirm: { side: Side; lane: Lane } | null
 }
 
-export type PanelName = 'menu' | 'log' | 'yourLost' | 'theirLost' | 'test' | 'badMove'
+export type PanelName = 'menu' | 'log' | 'yourLost' | 'theirLost' | 'test'
 
 export interface TableActions {
   /** Picks a card in your hand, or puts it back. While opening cards are placed, it goes to the next lane. */

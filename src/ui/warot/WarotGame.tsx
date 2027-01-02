@@ -10,6 +10,7 @@ import { useDeckImages } from '../cards/looks'
 import { Alone } from '../door/Alone'
 import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
+import { useIsReporting } from '../report/store'
 import { go, goOn as goOnTo, type Route, type WarotPage } from '../router'
 import { EarnedAlone } from '../profile/Earned'
 import { sitAlone } from '../table/people'
@@ -106,13 +107,17 @@ function TournamentHere({ view, hand }: alone.AloneTournament) {
   return <Tournament source={source} />
 }
 /** Tells the computer players what is going on at the table. */
-function Telling({ isBusy, isCovered }: Rest) {
+function Telling({ isBusy, isCovered: hasWindow }: Rest) {
+  const isReporting = useIsReporting()
+  const isCovered = hasWindow || isReporting
   useEffect(() => alone.report({ isBusy, isCovered }), [isBusy, isCovered])
   return null
 }
 
 /** The computer player of this device. It waits until everything has been shown, and while something covers the table, so no move is missed. */
-function Bot({ state, view, isBusy, isCovered }: Rest & { state: WarotState; view: WarotView }) {
+function Bot({ state, view, isBusy, isCovered: hasWindow }: Rest & { state: WarotState; view: WarotView }) {
+  const isReporting = useIsReporting()
+  const isCovered = hasWindow || isReporting
   const { phase } = state
   // It waits for nobody with its opening cards, but takes its time while you still have some to put down.
   const isBeside = phase === 'placing' && warot.waitingFor(state).includes(YOU)

@@ -188,7 +188,7 @@ See `docs/phases/update-a1-0.md`.
 - [x] Balance changes, four new perks
 - [x] Version and change log
 - [x] Daily page, name colors harder, weekly bounties, shop music
-- [ ] Reports with the red flag
+- [x] Reports with the red flag
 - [ ] Profiles with username and passcode, three on a device
 - [ ] Friends, notifications
 

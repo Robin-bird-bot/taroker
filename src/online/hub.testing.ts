@@ -9,7 +9,7 @@ import * as warotBots from '../games/warot/bots'
 import { roundId, type TournamentView } from '../games/warot/tournament'
 import * as tournamentBots from '../games/warot/tournamentBots'
 import type { WarotView } from '../games/warot/view'
-import type { BadMove, KeptMove } from './badMoves'
+import type { KeptMove } from './history'
 import { ONLINE } from './games'
 import { eyeAt, QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
 import { bringsOf } from '../profile/brings'
@@ -95,8 +95,6 @@ export class Device {
   number = 0
   view: { log: unknown[] } | null = null
   refusals: string[] = []
-  /** It looks for bad moves of computer players. */
-  tests = false
   moves: KeptMove[] | null = null
   hasLeft = false
   /** The number of the last view it has made a move for. */
@@ -136,8 +134,6 @@ export class Hub {
   /** How the table stands on the list of open tables. */
   listing: Listing | null = null
   steps = 0
-  /** The bad moves that were sent in. */
-  reports: BadMove[] = []
   /** What profiles have to hear of. */
   debts: Debt[] = []
   devices: Device[] = []
@@ -177,11 +173,10 @@ export class Hub {
     this.steps++
     // Now and then the room falls asleep, and only what can be written down is left of it.
     if (this.luck() < 0.05) this.room = JSON.parse(JSON.stringify(this.room)) as Room | null
-    const { room, send, close, wakeAt, listing, reports, debts, lookups } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
+    const { room, send, close, wakeAt, listing, debts, lookups } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
     this.room = room
     this.wakeAt = wakeAt
     this.listing = listing
-    this.reports.push(...(reports ?? []))
     this.debts.push(...(debts ?? []))
     for (const { key, profile } of lookups ?? []) {
       this.lookedUp++
@@ -211,16 +206,15 @@ export class Hub {
     this.heardAt.set(link, this.now)
     this.step({ type: 'message', link, message: JSON.parse(JSON.stringify(message)) })
   }
-  join(tab: string, person: Partial<Person> = {}, brain: Brain = () => null, tests = false): Device {
+  join(tab: string, person: Partial<Person> = {}, brain: Brain = () => null): Device {
     const device = new Device(tab, { ...NEWCOMER, name: tab, ...person }, brain)
-    device.tests = tests
     this.devices.push(device)
     this.connect(device)
     return device
   }
   connect(device: Device, isWatching = false) {
     device.link = `link-${++this.links}`
-    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '', ...(isWatching && { watch: true }), ...(device.tests && { tests: true }), profile: device.profile, zone: 0 })
+    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '', ...(isWatching && { watch: true }), profile: device.profile, zone: 0 })
   }
   cut(device: Device, isSilent = false) {
     const { link } = device

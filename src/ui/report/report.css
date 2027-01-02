@@ -1,0 +1,117 @@
+/* ---------- The red flag, and its window over everything ---------- */
+.report .pixel-picture { width: auto; height: 1em; }
+.report-flag {
+  position: fixed;
+  z-index: 80;
+  right: max(calc(1 * var(--flag)), env(safe-area-inset-right));
+  top: max(calc(1 * var(--flag)), env(safe-area-inset-top));
+  /* One unit of the screens that are as large as the window */
+  --flag: min(100vw / 144, 100vh / 90);
+  display: grid;
+  place-items: center;
+  width: calc(4.2 * var(--flag));
+  height: calc(4.2 * var(--flag));
+  padding: calc(0.9 * var(--flag));
+  background: #14080c;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--flag)) #7a1f22;
+  color: #ff4a3e;
+}
+.report-flag .pixel-picture { width: 100%; height: 100%; }
+.report-flag span {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6 * var(--flag));
+  padding: calc(0.7 * var(--flag)) calc(1 * var(--flag));
+  background: #0d0a18;
+  color: #fff6e6;
+  font: max(13px, calc(1.6 * var(--flag))) / 1 DotGothic, monospace;
+  white-space: nowrap;
+}
+.report-flag kbd { color: #ffcf4a; font: inherit; }
+@media (hover: hover) {
+  .report-flag:hover { background: #3a1014; }
+  .report-flag:hover span { display: block; }
+}
+.report-flag:focus-visible span { display: block; }
+@media (pointer: coarse) {
+  .report-flag span, .report-flag:focus-visible span { display: none; }
+}
+@media (max-height: 559px) and (orientation: landscape) { .report-flag { --flag: min(100vw / 108, 100vh / 50); } }
+@media (orientation: portrait) { .report-flag { --flag: min(100vw / 52, 100vh / 86); } }
+/* In the main menu of a phone held sideways the corner is taken: it goes beside the list. */
+@media (max-height: 559px) and (orientation: landscape) { body:has([data-flag='beside']) .report-flag { right: calc(max(1 * var(--flag), env(safe-area-inset-right)) + 15 * var(--flag)); } }
+/* A table has its own, beside Log. */
+body:has(.flag-button) .report-flag { display: none; }
+
+.tb.flag-button { display: grid; place-items: center; color: #ff8a78; }
+.flag-button .pixel-picture { width: auto; height: 55%; }
+
+.report-veil {
+  position: fixed;
+  z-index: 95;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000a;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.report-box {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--u));
+  width: min(calc(64 * var(--u)), 94vw);
+  max-height: 96vh;
+  padding: calc(2.2 * var(--u));
+  overflow: auto;
+  background: #160c12;
+  box-shadow: inset 0 0 0 calc(0.35 * var(--u)) #a8282c, 0 calc(0.8 * var(--u)) 0 #0008;
+  color: #fff6e6;
+}
+.report-box, .report-box:focus-visible { outline: 0; }
+.report-box header { display: flex; justify-content: space-between; align-items: center; }
+.report-box h2 { display: flex; gap: calc(1.2 * var(--u)); align-items: center; margin: 0; font: 400 calc(3.4 * var(--f)) / 1 Alagard, serif; }
+.report-box h2 .pixel-picture { color: #ff4a3e; }
+.report-box h2[role='status'] .pixel-picture { color: #6fe06a; }
+.report-box p { font: calc(1.8 * var(--f)) / 1.3 DotGothic, monospace; }
+.report-box button {
+  display: flex;
+  gap: calc(0.9 * var(--u));
+  justify-content: center;
+  align-items: center;
+  padding: calc(1 * var(--u)) calc(1.4 * var(--u));
+  background: #34100f;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #8a2c1a;
+  color: #fff6e6;
+  font: calc(1.9 * var(--f)) / 1 DotGothic, monospace;
+  text-transform: uppercase;
+}
+.report-box header button { text-transform: none; }
+.report-kinds { display: flex; flex-wrap: wrap; gap: calc(0.7 * var(--u)); }
+.report-kinds button { flex: 1; white-space: nowrap; }
+.report-box .report-kinds [aria-pressed='true'] { background: #d9402e; box-shadow: none; }
+.report-moves { display: flex; flex-direction: column; gap: calc(0.5 * var(--u)); max-height: calc(20 * var(--u)); overflow: auto; }
+.report-box .report-moves button { flex: none; justify-content: flex-start; line-height: 1.2; text-align: left; text-transform: none; }
+.report-moves b { color: var(--c); font-weight: 400; }
+.report-box .report-moves [aria-pressed='true'] { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) #ffcf4a; }
+.report-box textarea {
+  flex: none;
+  padding: calc(1.3 * var(--u));
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: #07050c;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #6e6270;
+  color: #fff6e6;
+  /* Anything smaller, and a phone zooms in */
+  font: max(16px, calc(1.9 * var(--f))) / 1.35 DotGothic, monospace;
+  resize: none;
+}
+.report-box textarea:focus { box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #ffcf4a; }
+.report-end { display: flex; gap: calc(1 * var(--u)); }
+.report-box .report-picture { flex: 1; justify-content: flex-start; }
+.report-picture i { display: grid; place-items: center; width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); margin-left: auto; background: #07050c; color: #6fe06a; }
+.report-box .report-send { padding-inline: calc(3.4 * var(--u)); background: #2f8f5b; box-shadow: none; }
+:is(.sideways, .upright) .report-box button { min-height: 34px; }
+.sideways .report-box { gap: calc(1 * var(--u)); padding: calc(1.6 * var(--u)); }

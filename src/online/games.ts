@@ -100,8 +100,8 @@ export interface OnlineGame<State, Memory> {
   /** What somebody might feel about what has just happened, going by nothing but what everybody can see. `at`: their place in their round. */
   feels(before: State, after: State, seat: Seat): Feeling[]
   newMemory(state: State, seed: Seed, brain: Brain): Memory
-  /** A computer player takes in how things stand now, and does what takes no time. */
-  notice(state: State, seat: Seat, memory: Memory): { state: State; memory: Memory }
+  /** A computer player takes in how things stand now, and does what takes no time: `did`, if it was anything. */
+  notice(state: State, seat: Seat, memory: Memory): { state: State; memory: Memory; did?: SentAction[] }
 
   /** Seconds for each turn, or 0. */
   timer(settings: unknown): number
@@ -183,8 +183,8 @@ const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
   newMemory: (_, seed, brain) => tarokerMind.newMemory(seed, brain),
   // They sort their cards while the others play, like anyone would.
   notice(before, seat, memory) {
-    const state = tarokerBots.tidyUp(before, [seat])
-    return { state, memory: surely(() => tarokerMind.watch(memory, taroker.viewFor(state, seat)), () => tarokerMind.newMemory(memory.seed + 1, memory.brain)) }
+    const { state, moves } = tarokerBots.tidied(before, [seat])
+    return { state, did: moves as SentAction[], memory: surely(() => tarokerMind.watch(memory, taroker.viewFor(state, seat)), () => tarokerMind.newMemory(memory.seed + 1, memory.brain)) }
   },
 
   timer: (settings) => (settings as GameSettings).timer,
@@ -394,7 +394,7 @@ export const ONLINE: Record<Game, OnlineGame<any, any>> = { taroker: tarokerOnli
 
 /** A computer player does what it has thought up, or what it thinks up now. */
 export function play<State, Memory>(rules: OnlineGame<State, Memory>, before: State, seat: Seat, knew: Memory, luck: Seed, { actions, memory } = rules.moves(before, seat, knew, luck)) {
-  return { state: actions.reduce((state, action) => mustBeAllowed(rules.apply(state, action)), before), memory, action: actions.at(-1)! }
+  return { state: actions.reduce((state, action) => mustBeAllowed(rules.apply(state, action)), before), memory, actions }
 }
 
 /** A number from 0 to 1, and the next seed. */

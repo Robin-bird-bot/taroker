@@ -35,6 +35,7 @@ export async function serveBuilt(plugins: Plugin[] = []) {
   }
 }
 
+const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowRight: 39 }
 /** Otherwise Chrome 159 and later draws nothing in a tab that it believes to be covered by another one. */
 const ALWAYS_DRAW = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
 
@@ -182,6 +183,14 @@ async function inTab(send: (method: string, params?: object) => Promise<any>, { 
         await wait(16)
       }
       if (!hold) await (isPhone ? touch('touchEnd', 1) : mouse('mouseReleased', 1))
+    },
+    /** Writes with the keyboard, wherever the cursor is. */
+    async type(text: string) {
+      for (const key of text) for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, ...(type === 'keyDown' && { text: key }) })
+    },
+    /** Presses one key that is no letter, such as Tab. */
+    async key(key: keyof typeof KEYS) {
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: KEYS[key], ...(key === 'Enter' && type === 'keyDown' && { text: '\r' }) })
     },
     /** Moves the mouse over something. */
     async point(selector: string) {
