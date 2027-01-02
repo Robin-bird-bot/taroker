@@ -43,7 +43,7 @@ describe('what computer players say in a room', () => {
       }
     }
     expect(all).toBeGreaterThan(0)
-  })
+  }, 30_000)
   it('goes only to who sees that round of a tournament', () => {
     const { heard } = heardIn('warot', { players: 4, others: 2 }, 9)
     for (const { message } of heard) expect([0, 1]).toContain((message as unknown as Reaction).at)

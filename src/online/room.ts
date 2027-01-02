@@ -7,6 +7,9 @@ import { WATCHER } from '../engine/turns'
 import { badMove, keep, type BadMove, type Kept } from './badMoves'
 import { lucky, ONLINE, play as playOne, type SentAction } from './games'
 import { isKey } from '../profile/account'
+import { botDeck } from '../profile/botDecks'
+import type { Brings, Cards } from '../profile/brings'
+import { startDeck } from '../profile/decks'
 import type { Played, Who } from '../profile/played'
 import type { Answer } from '../profile/profile'
 import { NO_TALLY, tallied, toReport, type Tally } from '../profile/tally'
@@ -41,11 +44,16 @@ interface Sitting {
   tests?: true
   /** Where what they earn goes, and how many minutes their clock is behind that of the world. Nobody else is ever told. */
   account?: { profile: string; zone: number }
+  /** What their profile says they bring. It is looked up there, never taken from a device. Null: their deck is not ready. */
+  deck?: Cards | null
+  worn?: Brings['worn']
+  /** They take the deck that everybody begins with, as long as their own one is not ready. */
+  takesStart?: true
   /** A computer player: what the host has chosen for it. Rooms from before there was a choice have none. */
   chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
-interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account'> {
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account' | 'deck' | 'worn' | 'takesStart'> {
   link: string
   /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
   sent: number
@@ -100,6 +108,8 @@ export interface Room {
   game: Game
   seats: Sitting[]
   watchers: Watching[]
+  /** Everyone brings a deck of their own. Without it everyone has the same cards. It never changes. */
+  mode?: 'decks'
   settings: unknown
   /** For whoever comes by the list of open tables. Empty: there is none. */
   password: string
@@ -123,6 +133,8 @@ export type Input =
   | { type: 'awake'; links: string[] }
   /** One of the debts has arrived, and this is what came of it. */
   | { type: 'paid'; report: string; key: string; answer: Answer }
+  /** This is what somebody brings. Null: their profile could not be asked. */
+  | { type: 'brings'; key: string; brings: Brings | null }
 /** What cannot be guessed. It comes from outside, new every time. */
 export interface Chance {
   seed: Seed
@@ -147,6 +159,8 @@ export interface Step {
   reports?: BadMove[]
   /** To be stored together with the room, and to be passed on. */
   debts?: Debt[]
+  /** Somebody, by the key of their seat, whose profile has to be asked what they bring. */
+  lookups?: { key: string; profile: string }[]
 }
 
 /** So long can a connection be gone before the computer plays on. */
@@ -168,9 +182,10 @@ const FARTHEST_ZONE = 14 * 60
 const MANY = 300
 
 /** `bots`: what the one who makes the room has chosen for its computer players. */
-export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed, bots?: unknown): Room => ({
+export const newRoom = (id: string, game: Game, settings: unknown, now: number, seed: Seed, bots?: unknown, mode?: unknown): Room => ({
   id,
   game,
+  ...(mode === 'decks' && { mode }),
   seats: Array.from({ length: ONLINE[game].computers }).reduce<Sitting[]>(
     (seats) => [...seats, { ...spareComputer(game, seats, chances(seed ^ seats.length)), ...(Array.isArray(bots) && bots[seats.length] && { chosen: readChosen(bots[seats.length], BOT_KINDS[game]) }) }],
     [],
@@ -201,12 +216,20 @@ function hostOf({ seats, watchers }: Room, now: number): number | null {
   return people[0]?.place ?? null
 }
 
+/** Their deck, as far as the others may know it: how many cards it has. Whoever has no profile plays with the deck that everybody begins with. */
+function deckOf({ deck, account }: Sitting): RoomSeat['deck'] {
+  if (deck === null) return 'unready'
+  return deck ? { cards: countOf(deck) } : account ? 'asked' : { cards: 0 }
+}
+const countOf = (deck: Cards) => Object.values(deck).reduce<number>((sum, count = 0) => sum + count, 0)
+
 function newsOf(room: Room, now: number): RoomNews {
-  const { id, game, settings, play, password, watchers } = room
+  const { id, game, mode, settings, play, password, watchers } = room
   const isPlaying = play !== null && !ONLINE[game].isOver(play.state)
   return {
     id,
     game,
+    ...(mode && { mode }),
     settings,
     isPlaying,
     isLocked: password !== '',
@@ -220,6 +243,8 @@ function newsOf(room: Room, now: number): RoomNews {
       person: seat.person,
       kind: seat.kind,
       away: seat.hasLeft || isGone(seat, now) ? 'played' : seat.lostAt !== null ? 'lost' : null,
+      ...(room.mode === 'decks' && seat.kind === 'person' && { deck: deckOf(seat) }),
+      ...(seat.worn && Object.keys(seat.worn).length > 0 && { worn: seat.worn }),
       ...(seat.kind === 'computer' && !seat.hasLeft && { chosen: seat.chosen ?? USUAL, ...(play && !isPlaying && play.brains?.[i] && { brain: play.brains[i] }) }),
     })),
   }
@@ -264,7 +289,7 @@ function settleCharacters({ seats }: Room, luck: () => number) {
  * seat. While its game goes on it can be watched. Between the two, when a game is over and not everybody is back, it is neither.
  */
 function listingOf(room: Room, now: number): Listing | null {
-  const { game, seats, play, password, watchers } = room
+  const { game, mode, seats, play, password, watchers } = room
   const size = play ? seats.length : ONLINE[game].seats[1]
   const people = seats.filter((seat) => seat.kind === 'person' && !isGone(seat, now))
   const at = hostOf(room, now)
@@ -274,7 +299,7 @@ function listingOf(room: Room, now: number): Listing | null {
   const faceOf = ({ person: { character, color, wears } }: Pick<Sitting, 'person'>) => ({ character, color, ...(wears !== undefined && { wears }) })
   // The host first, if they play, and then as they came.
   const inOrder = people.sort((a, b) => Number(b === host) - Number(a === host) || a.joined - b.joined)
-  return { game, host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password, ...(play && { isPlayed: true as const }) }
+  return { game, ...(mode && { mode }), host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password, ...(play && { isPlayed: true as const }) }
 }
 
 /** The log of a view from the first line that is new or not the same as before. */
@@ -311,6 +336,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   const close: Step['close'] = []
   const reports: BadMove[] = []
   const debts: Debt[] = []
+  const lookups: NonNullable<Step['lookups']> = []
   if (!before) {
     if (input.type === 'message') {
       send.push({ link: input.link, message: { type: 'refused', why: 'no-room' } })
@@ -420,14 +446,16 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     }
   }
   const begin = () => {
-    const { seats, settings } = room!
-    const state = rules.create(seats.map(({ person }) => nameOf(person)), chance.seed, settings)
+    const { seats, settings, game, mode } = room!
+    const brains = seats.map(({ kind, chosen }, i) => (kind === 'computer' ? settleBrain(chosen, BOT_KINDS[game], (chance.seed ^ 0x3c6ef3) + i * 7919) : null))
+    const decks = mode === 'decks' ? seats.map(({ deck }, i) => (brains[i] ? botDeck(game, brains[i]) : (deck ?? startDeck(game).cards))) : undefined
+    const state = rules.create(seats.map(({ person }) => nameOf(person)), chance.seed, settings, decks)
     const each = <T,>(value: T) => seats.map(() => value)
     room!.games++
     for (const seat of seats) delete seat.watches
     room!.play = {
       state, number: 1, since: each(1), sent: each(1), shown: each(0), movedAt: each(now), memories: each(null), thinking: each(null), clocks: each(null), meeting: null,
-      brains: seats.map(({ kind, chosen }, i) => (kind === 'computer' ? settleBrain(chosen, BOT_KINDS[room!.game], (chance.seed ^ 0x3c6ef3) + i * 7919) : null)),
+      brains,
       // Not the seed of the game: what a computer player does must say nothing about the cards.
       luck: randomBelow(2 ** 31, chance.seed ^ 0x2f6b1c)[1],
     }
@@ -678,7 +706,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     if (!who) return
     who.tests = message.tests === true ? true : undefined
     const { profile, zone } = message
-    if (isKey(profile) && Number.isInteger(zone) && Math.abs(zone as number) <= FARTHEST_ZONE) who.account = { profile, zone: zone as number }
+    if (isKey(profile) && Number.isInteger(zone) && Math.abs(zone as number) <= FARTHEST_ZONE) {
+      who.account = { profile, zone: zone as number }
+      lookups.push({ key: who.key, profile })
+    }
   }
   /** They are told everything. */
   function welcome(link: string) {
@@ -701,7 +732,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   function leave(seat: number) {
     const { seats } = room!
     settleUp(seat, true)
-    if (isPlaying()) Object.assign(seats[seat], { kind: 'computer', key: '', tab: '', link: null, lostAt: null, hasLeft: true, account: undefined })
+    if (isPlaying()) Object.assign(seats[seat], { kind: 'computer', key: '', tab: '', link: null, lostAt: null, hasLeft: true, account: undefined, deck: undefined, worn: undefined, takesStart: undefined })
     else {
       seats[seat] = room!.play ? { ...computer(seats[seat].person), hasLeft: true } : spare()
       if (!room!.play) settle()
@@ -713,6 +744,9 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   function closeIfEmpty() {
     if (room!.watchers.length === 0 && !room!.seats.some(({ kind }) => kind === 'person')) room = null
   }
+
+  /** Whether nobody has to wait for the deck of this one. */
+  const hasDeck = (seat: Sitting) => room!.mode !== 'decks' || seat.kind === 'computer' || isGone(seat, now) || typeof deckOf(seat) === 'object'
 
   function receive(link: string, message: unknown) {
     if (!isObject(message)) return refuse(link, 'move')
@@ -737,8 +771,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       }
       case 'stand': {
         if (!isWaiting || seat < 0 || watchers.length >= MOST_WATCHERS) return refuse(link, 'move')
-        const { person, wanted, key, tab, joined, account } = seats[seat]
-        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0, ...(account && { account }) })
+        const { person, wanted, key, tab, joined, account, deck, worn, takesStart } = seats[seat]
+        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0, ...(account && { account }), deck, worn, takesStart })
         seats[seat] = spare()
         settle()
         isChanged = true
@@ -747,8 +781,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       case 'sit': {
         const place = isWaiting && seat < 0 ? placeFor() : -1
         if (place < 0) return refuse(link, 'move')
-        const [{ person, key, tab, joined, account }] = watchers.splice(eye, 1)
-        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined, ...(account && { account }) }
+        const [{ person, key, tab, joined, account, deck, worn, takesStart }] = watchers.splice(eye, 1)
+        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined, ...(account && { account }), deck, worn, takesStart }
         settle()
         isChanged = true
         return
@@ -778,13 +812,25 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         room!.settings = rules.readSettings(message.settings)
         isChanged = true
         return
+      case 'deck': {
+        // Theirs has changed, or they take the one that everybody begins with. In a game it is too late for that.
+        const who = seats[seat] ?? watchers[eye]
+        if (message.start === true && isWaiting) {
+          Object.assign(who, { deck: startDeck(room!.game).cards, takesStart: true })
+          isChanged = true
+        } else if (who.account) {
+          who.takesStart = undefined
+          lookups.push({ key: who.key, profile: who.account.profile })
+        }
+        return
+      }
       case 'password':
         if (!isHost || !isWaiting || typeof message.password !== 'string') return refuse(link, 'move')
         room!.password = typedPassword(message.password)
         isChanged = true
         return
       case 'start':
-        if (!isHost || !isWaiting || seats.length < rules.seats[0]) return refuse(link, 'move')
+        if (!isHost || !isWaiting || seats.length < rules.seats[0] || !seats.every(hasDeck)) return refuse(link, 'move')
         return begin()
       case 'action':
         return seat < 0 ? refuse(link, 'move') : act(link, seat, message)
@@ -865,6 +911,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       const { link } = room.seats[seat]
       if (link && !fresh.has(link)) send.push({ link, message: { type: 'earned', game: room.games, answer: input.answer } })
     }
+  } else if (input.type === 'brings') {
+    const who = [...room.seats.filter(({ kind }) => kind === 'person'), ...room.watchers].find(({ key }) => key === input.key)
+    if (who) {
+      const { deck = null, worn } = input.brings ?? {}
+      if (room.mode === 'decks') who.deck = deck ?? (who.takesStart ? startDeck(room.game).cards : null)
+      if (worn) who.worn = worn
+      isChanged = true
+    }
   } else {
     for (const { link, heardAt } of input.quiet) {
       close.push({ link, code: CLOSED_FOR_NOW })
@@ -879,7 +933,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       room = null
     }
   }
-  const owed = () => debts.length > 0 && { debts }
+  const owed = () => ({ ...(debts.length > 0 && { debts }), ...(lookups.length > 0 && { lookups }) })
   if (!room) return { room, isChanged: true, send, close, wakeAt: null, listing: null, ...owed() }
 
   const wakes: number[] = [room.usedAt + FORGOTTEN]

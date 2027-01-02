@@ -2,6 +2,7 @@ import type { Game } from '../data'
 import type { Brain, Chosen } from '../engine/brains'
 import type { Person } from '../engine/people'
 import type { Reaction } from '../engine/reactions'
+import type { Brings } from '../profile/brings'
 import type { Answer } from '../profile/profile'
 import type { KeptMove } from './badMoves'
 
@@ -39,6 +40,8 @@ export type ToRoom =
   | { type: 'stand' }
   | { type: 'sit' }
   | { type: 'settings'; settings: unknown }
+  /** They have another deck, or other looks on their cards: the room looks it up in their profile. With `start` they take the deck that everybody begins with. */
+  | { type: 'deck'; start?: true }
   /** The host sets one for the list of open tables, or takes it away. */
   | { type: 'password'; password: string }
   | { type: 'start' }
@@ -68,6 +71,10 @@ export interface RoomSeat {
   kind: 'person' | 'computer'
   /** No connection right now, or gone so long that the computer plays on for them. Someone who left stays `played`. */
   away: 'lost' | 'played' | null
+  /** A person at a table where everyone brings a deck: how many cards are in it. What they are is never told to anybody. */
+  deck?: { cards: number } | 'unready' | 'asked'
+  /** The looks their cards wear. */
+  worn?: Brings['worn']
   /** A computer player: what the host has chosen for it. */
   chosen?: Chosen
   /** What it really was, for everybody, once the game is over and never before. */
@@ -77,6 +84,8 @@ export interface RoomSeat {
 export interface RoomNews {
   id: string
   game: Game
+  /** Everyone brings a deck of their own. */
+  mode?: 'decks'
   seats: RoomSeat[]
   /** Who looks on without a seat. Empty during a game: then nobody is told more than how many there are. */
   watchers: Person[]
@@ -151,6 +160,7 @@ export interface OpenTable {
   /** Whoever wants in knocks here. It says nothing about the address of the table. */
   door: string
   game: Game
+  mode?: 'decks'
   host: Face & { name: string }
   /** The people who sit there, and how many could in all. */
   people: Face[]

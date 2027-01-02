@@ -1,4 +1,5 @@
 import type { Game } from '../data'
+import { forTaroker, type Cards } from '../profile/brings'
 import type { Brain } from '../engine/brains'
 import type { Outcome } from '../engine/game'
 import { COMPUTER_COLORS } from '../engine/people'
@@ -7,6 +8,7 @@ import type { Feeling } from '../engine/reactions'
 import { bidding, browsing, choosing, placing, placingBeside, pondering, thinking } from '../engine/thinking'
 import { WATCHER, type Seat } from '../engine/turns'
 import { freePlaces } from '../games/taroker/altar'
+import { withDecks } from '../games/taroker/decks'
 import * as tarokerBots from '../games/taroker/bots'
 import * as tarokerMind from '../games/taroker/bots/mind'
 import { feelingsAbout as tarokerFeelings } from '../games/taroker/feelings'
@@ -56,7 +58,8 @@ export interface OnlineGame<State, Memory> {
   /** The colour of a new computer player, out of those that no other one wants. `luck` is a number from 0 to 1. */
   computerColor(free: number[], luck: number): number
   readSettings(from: unknown): unknown
-  create(names: string[], seed: Seed, settings: unknown): State
+  /** `decks`: what each of them brings, when everyone has a deck of their own. */
+  create(names: string[], seed: Seed, settings: unknown, decks?: Cards[]): State
   apply(state: State, action: SentAction): Outcome<State>
   /** `seat` can be `WATCHER`. `watched` is the round of a tournament that this person looks into, if they may. */
   viewFor(state: State, seat: Seat, watched: number | null): { log: unknown[] }
@@ -132,7 +135,8 @@ const tarokerOnline: OnlineGame<TarokerState, tarokerMind.Memory> = {
   computers: MAX_PLAYERS - 1,
   computerColor: (free) => COMPUTER_COLORS.find((color) => free.includes(color)) ?? COMPUTER_COLORS[0],
   readSettings,
-  create: (names, seed, settings) => createTaroker(names, seed, settings as GameSettings),
+  create: (names, seed, settings, decks) =>
+    decks ? createTaroker(names, seed, withDecks(settings as GameSettings), [], decks.map(forTaroker)) : createTaroker(names, seed, settings as GameSettings),
   apply: (state, action) => taroker.applyAction(state, action as TarokerAction),
   viewFor: (state, seat) => taroker.viewFor(state, seat),
   watches: ({ players }, seat) => (seat === WATCHER ? players.map((_, i) => i) : []),

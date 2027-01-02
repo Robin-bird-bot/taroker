@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { answered, isKey, LONGEST_LETTER, newAccount, readLetter, reported, upToDate, type Account } from '../src/profile/account'
 import { CODE_LENGTH, CODE_TIME, mayTry, newCode, readCode, tried, worthOf, type Worth } from '../src/profile/move'
 import type { Answer, Ask } from '../src/profile/profile'
-import type { Deck } from '../src/profile/decks'
+import { bringsOf, type Brings } from '../src/profile/brings'
 import type { Game } from '../src/data'
 
 /*
@@ -67,12 +67,9 @@ export class Profile extends DurableObject<ProfileEnv> {
     return { answer }
   }
 
-  /** From a room: the deck somebody plays with, and how many copies of each card they have beyond the first ones. */
-  async deck(game: Game): Promise<{ deck: Deck | null; cards: Account['profile']['cards'] } | null> {
-    if (!this.account) return null
-    const { decks, cards } = this.account.profile
-    const box = decks[game]
-    return { deck: box?.decks[box.at] ?? null, cards }
+  /** From a room: the deck somebody plays with, if it is ready, and the looks of their cards. Null if there is no such profile. */
+  async brings(game: Game): Promise<Brings | null> {
+    return this.account && bringsOf(this.account.profile, game)
   }
 
   // ---------- Another device ----------

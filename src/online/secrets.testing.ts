@@ -30,7 +30,7 @@ export function markTaroker(state: TarokerState, seat: number): TarokerState {
   const players = state.players.map((player, whose): Player => {
     const mine = whose === seat
     const draw = player.draw.map((card, i) => (i < shownOf(whose) || (mine && asked) ? card : mine && player.active.length > 0 && i < 8 ? card : marked('draw pile', card)))
-    const common = { draw, played: played(player, whose), tarotDeck: player.tarotDeck.map((id) => `${id}${MARK} deck` as typeof id) }
+    const common = { draw, played: played(player, whose), tarotDeck: player.tarotDeck.map((id) => `${id}${MARK} deck` as typeof id), ...(player.deck && !mine && { deck: { ...player.deck, tarots: { [`${MARK} own deck`]: 1 } as never } }) }
     if (mine) return { ...player, ...common, hand: player.hand.map((card) => (card.marks?.blind ? marked('blind', card) : card)), aside: all('own aside', player.aside), away: all('own away', player.away) }
     return {
       ...player,

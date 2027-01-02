@@ -89,7 +89,7 @@ async function takeBadMove(request: Request, env: Env): Promise<Response> {
 
 async function makeRoom(request: Request, env: Env): Promise<Response> {
   const text = await request.text()
-  let wanted: { game?: unknown; settings?: unknown; bots?: unknown } | null = null
+  let wanted: { game?: unknown; settings?: unknown; bots?: unknown; mode?: unknown } | null = null
   try {
     if (text.length <= LARGEST) wanted = JSON.parse(text)
   } catch {
@@ -98,7 +98,7 @@ async function makeRoom(request: Request, env: Env): Promise<Response> {
   if (!isGame(wanted?.game)) return says(400, 'Which game?')
   for (let i = 0; i < 3; i++) {
     const id = `${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}${lettersFrom(anySeed(), ID_LETTERS, ID_LENGTH / 2)}`
-    if (await env.ROOM.getByName(id).make(id, wanted.game, wanted.settings, wanted.bots)) return Response.json({ id })
+    if (await env.ROOM.getByName(id).make(id, wanted.game, wanted.settings, wanted.bots, wanted.mode)) return Response.json({ id })
   }
   return says(503, 'No room is free')
 }
@@ -136,9 +136,9 @@ export class Room extends DurableObject<Env> {
   }
 
   /** False if there is a room with this name already. */
-  async make(id: string, game: Game, settings: unknown, bots?: unknown): Promise<boolean> {
+  async make(id: string, game: Game, settings: unknown, bots?: unknown, mode?: unknown): Promise<boolean> {
     if (this.room) return false
-    this.room = newRoom(id, game, settings, Date.now(), anySeed(), bots)
+    this.room = newRoom(id, game, settings, Date.now(), anySeed(), bots, mode)
     await this.ctx.storage.put('room', this.room)
     // Nobody may ever come.
     await this.happens({ type: 'time', quiet: [] })
@@ -207,7 +207,7 @@ export class Room extends DurableObject<Env> {
       if (input.type !== 'message') await storage.setAlarm(Date.now() + 5000)
       return
     }
-    const { room, isChanged, send, close, wakeAt, listing, reports = [], debts = [] } = next
+    const { room, isChanged, send, close, wakeAt, listing, reports = [], debts = [], lookups = [] } = next
     for (const one of reports) this.ctx.waitUntil(this.versionNow().then((version) => keepBadMove({ ...one, version }, this.env)).catch((error: unknown) => console.error(this.room?.id, 'bad move', error)))
     const id = this.room?.id
     this.room = room
@@ -230,6 +230,15 @@ export class Room extends DurableObject<Env> {
     for (const { link, code } of close) shut(sockets.get(link), code)
     if (id) this.list(id, listing)
     if (this.debts.length > 0) this.ctx.waitUntil(this.pay())
+    if (room) for (const { key, profile } of lookups) this.ctx.waitUntil(this.ask(key, profile, room.game))
+  }
+  /** Asks a profile what somebody brings to this table. */
+  private async ask(key: string, profile: string, game: Game) {
+    const brings = await this.env.PROFILE.getByName(profile).brings(game).catch((error: unknown) => {
+      console.error(this.room?.id, 'brings', error)
+      return null
+    })
+    await this.happens({ type: 'brings', key, brings })
   }
   /** Tells each profile what somebody has done here. What does not arrive is tried again with the next thing that happens. */
   private async pay() {

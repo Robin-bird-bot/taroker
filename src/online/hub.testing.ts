@@ -12,7 +12,8 @@ import type { WarotView } from '../games/warot/view'
 import type { BadMove, KeptMove } from './badMoves'
 import { ONLINE } from './games'
 import { eyeAt, QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
-import type { Answer } from '../profile/profile'
+import { bringsOf } from '../profile/brings'
+import { newProfile, type Answer, type Profile } from '../profile/profile'
 import { newRoom, step, type Debt, type Listing, type Room } from './room'
 
 /** What the table is called in its address. */
@@ -140,6 +141,10 @@ export class Hub {
   /** What profiles have to hear of. */
   debts: Debt[] = []
   devices: Device[] = []
+  /** What the server knows about everybody, by the name of their profile. Who is not here has never done anything. */
+  profiles: Record<string, Profile> = {}
+  /** How often somebody's profile was asked. */
+  lookedUp = 0
   /** Every message that was sent to anyone. */
   onSent: (device: Device, message: FromRoom) => void = () => {}
   private heardAt = new Map<string, number>()
@@ -152,9 +157,10 @@ export class Hub {
     seed: Seed,
     settings: unknown = undefined,
     readonly weather = FINE,
+    mode?: 'decks',
   ) {
     this.seed = seed
-    this.room = newRoom(ID, game, settings, this.now, seed)
+    this.room = newRoom(ID, game, settings, this.now, seed, undefined, mode)
   }
 
   luck(): number {
@@ -171,12 +177,16 @@ export class Hub {
     this.steps++
     // Now and then the room falls asleep, and only what can be written down is left of it.
     if (this.luck() < 0.05) this.room = JSON.parse(JSON.stringify(this.room)) as Room | null
-    const { room, send, close, wakeAt, listing, reports, debts } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
+    const { room, send, close, wakeAt, listing, reports, debts, lookups } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
     this.room = room
     this.wakeAt = wakeAt
     this.listing = listing
     this.reports.push(...(reports ?? []))
     this.debts.push(...(debts ?? []))
+    for (const { key, profile } of lookups ?? []) {
+      this.lookedUp++
+      this.in(20, () => this.room && this.step({ type: 'brings', key, brings: bringsOf(this.profiles[profile] ?? newProfile(0, 0), this.room.game) }))
+    }
     for (const { link, message } of send) {
       const device = this.deviceOn(link)
       // Everything travels as text.
