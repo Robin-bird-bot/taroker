@@ -84,6 +84,13 @@ describe('the last moves', () => {
     expect(history.lately.map(({ id, count }) => [id, count])).toEqual([10, 13, 16, 19, 22, 25].map((id) => [id, 2]))
     expect(moved(history, [])).toBe(history)
   })
+  it('sorting the same hand again and again is one move', () => {
+    const sorting = (seat: number, ...order: string[]) => ({ type: 'arrange', seat, order })
+    let history = moved(began({}), [{ type: 'hand', seat: 0 }])
+    for (const order of [['a', 'b'], ['b', 'a'], ['a', 'b']]) history = moved(history, [sorting(0, ...order)])
+    history = moved(history, [sorting(1, 'c')])
+    expect(history.moves).toEqual([{ type: 'hand', seat: 0 }, sorting(0, 'a', 'b'), sorting(1, 'c')])
+  })
   it('a move that cannot be made any more, because a rule has changed, ends it', () => {
     const { hub } = inGame('warot', { players: 2 }, 60)
     const { start, moves } = hub.room!.play!.history!

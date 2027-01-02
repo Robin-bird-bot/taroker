@@ -35,12 +35,17 @@ export const began = (start: unknown): History => ({ start, moves: [], lately: [
 /** `bot`: a computer player did this. */
 export function moved(history: History, moves: SentAction[], bot?: Omit<BotMove, 'id' | 'count'>): History {
   if (moves.length === 0) return history
+  const before = history.moves
+  // Whoever sorts their hand again and again has sorted it once.
+  const isAgain = isSorting(before.at(-1)) && isSorting(moves[0]) && before.at(-1)!.seat === moves[0].seat
+  const kept = isAgain ? before.slice(0, -1) : before
   return {
     ...history,
-    moves: [...history.moves, ...moves],
-    lately: bot ? [...history.lately, { id: history.moves.length, count: moves.length, ...bot }].slice(-MOST_LATELY) : history.lately,
+    moves: [...kept, ...moves],
+    lately: bot ? [...history.lately, { id: kept.length, count: moves.length, ...bot }].slice(-MOST_LATELY) : history.lately,
   }
 }
+const isSorting = (move: SentAction | undefined) => move?.type === 'arrange'
 export const keptMove = ({ id, seat, from, to }: BotMove): KeptMove => ({ id, seat, from, to })
 
 /** The position after so many moves, or after all of them. Null if a rule has changed since and they cannot be made any more. */

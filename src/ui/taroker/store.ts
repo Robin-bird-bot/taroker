@@ -93,7 +93,8 @@ export function arrangeHand(order: string[]) {
   if (!table) return
   const move: TarokerAction = { type: 'arrange', seat: YOU, order: orderFor(yours(table.state), order) }
   const result = taroker.applyAction(table.state, move)
-  set({ ...table, ...(result.ok && { state: result.state, history: moved(table.history, [move as SentAction]) }), order: stillHeld(yours(table.state), order) })
+  const isOther = result.ok && JSON.stringify(result.state.players[YOU].hand) !== JSON.stringify(table.state.players[YOU].hand)
+  set({ ...table, ...(isOther && { state: result.state, history: moved(table.history, [move as SentAction]) }), order: stillHeld(yours(table.state), order) })
 }
 const yours = (state: TarokerState) => taroker.viewFor(state, YOU)
 export function turnOver(ritual: RitualId) {
