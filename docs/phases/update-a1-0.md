@@ -48,7 +48,7 @@ All approved by Wyatt. Numbers belong into the data, texts are there already.
 
 Details **[assumed]** where Wyatt did not say:
 - Hunter and Doomsayer show the card **only to their owner, for as long as the perk's card lives** (Wyatt). It is turned over on the owner's screen only, with a small eye in the perk's color. The server sends it to nobody else; the other player is not told. When the perk's card leaves, those cards are closed again, unless something else keeps them open
-- Hunter looks when it enters play, and again when the card it shows is gone. It does not jump to another card when numbers change, or it would tell too much. With equal defense: chance. Doomsayer always looks: whatever reaches 13 is shown from then on
+- Hunter looks when it enters play, and again when the card it shows is gone. **It moves to a new card with lower defense as soon as that enters the field** (Wyatt, 1 January 2027, while this was built). It does not move when the defense of cards already in play changes. With equal defense: chance. Doomsayer always looks: whatever reaches 13 is shown from then on
 - Cards hidden by grass or smoke are not shown, and Jokers do not count
 - Spellsword: your own spell counts until the end of this turn, a rival's spell until the end of your next turn, because attack is only of use on your turn. Once, not for each spell. Sparks on the card while it works
 - Parry: with equal attack all of them count. Before the attack the game must not say that a closed card is the strongest. It shows in the fight and in the log, as with Mage Hunter

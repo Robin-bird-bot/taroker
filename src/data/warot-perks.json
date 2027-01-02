@@ -78,6 +78,14 @@
     "full": "+6 attack when it attacks a Jack, Queen or King."
   },
   {
+    "id": "hunter",
+    "name": "Hunter",
+    "suit": "swords",
+    "ranks": "4-10",
+    "short": "In play: you see the rival card with the lowest defense.",
+    "full": "While in play, you see the rival card with the lowest defense. Only you see it, for as long as this card lives. It stays on that card until it is gone, or until a new rival card with lower defense enters play."
+  },
+  {
     "id": "sturdy",
     "name": "Sturdy",
     "suit": "cups",
@@ -156,6 +164,14 @@
     "ranks": "4-10",
     "short": "+6 defense against face cards.",
     "full": "+6 defense when a Jack, Queen or King attacks it."
+  },
+  {
+    "id": "doomsayer",
+    "name": "Doomsayer",
+    "suit": "cups",
+    "ranks": "4-10",
+    "short": "In play: you see rival cards with 13 or more attack.",
+    "full": "While in play, you see every rival card with 13 or more attack. Only you see them, for as long as this card lives."
   },
   {
     "id": "curse",
@@ -246,6 +262,14 @@
     "full": "+6 attack when it attacks a card with a perk, or one changed by another card's perk."
   },
   {
+    "id": "spellsword",
+    "name": "Spellsword",
+    "suit": "wands",
+    "ranks": "4-10",
+    "short": "+4 attack on a turn a spell is used, also by a rival.",
+    "full": "+4 attack on a turn in which a spell was used. A rival’s spell counts for your next turn."
+  },
+  {
     "id": "scout",
     "name": "Scout",
     "suit": "pentagrams",
@@ -331,6 +355,14 @@
     "ranks": "4-10",
     "short": "+5 attack for the round after you lose one.",
     "full": "If you lost the last round, +5 attack for this whole round."
+  },
+  {
+    "id": "parry",
+    "name": "Parry",
+    "suit": "pentagrams",
+    "ranks": "4-10",
+    "short": "+3 attack against the rival card with the highest attack.",
+    "full": "+3 attack when it attacks the rival card with the highest attack."
   },
   {
     "id": "kamikaze",
@@ -496,8 +528,8 @@
     "name": "Intel",
     "suit": "wands",
     "ranks": "2",
-    "short": "When a 2 changes, look at a rival card.",
-    "full": "When a 2 changes, look at a rival card of your choice for a moment."
+    "short": "When using a 2, look at 2 random cards and pick the one it becomes.",
+    "full": "When you use a 2, look at two random cards and pick the one it becomes."
   },
   {
     "id": "swift-shift",

@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 import { LivePicture } from '../../feel/LivePicture'
+import { PixelPicture } from '../../table/PixelPicture'
 import { art, maskOf, SUIT_LINES } from './art'
 import type { CardLook } from './looks'
-import { BURNING, SCENT } from '../fields/films'
+import { BURNING, SCENT, SPARKING } from '../fields/films'
 import './pieces.css'
 import '../../feel/spells.css'
 import '../../feel/warItems.css'
@@ -11,7 +12,7 @@ const change = (now: number, start: number) => (now > start ? 'more' : now < sta
 export const Icon = ({ name }: { name: string }) => <i className="shape" style={{ '--m': maskOf(name) } as CSSProperties} />
 
 /** What lies over a card, in the lanes and in the hand: a perk's film, fire, its numbers, a shield, small marks, and a lamb or a bomb. */
-export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isBurning, isScented, isWinded } }: { look: CardLook }) {
+export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed, isSeen, isTaunting, isLamb, isBomb, wounds, isFrozen, isRaging, isBurning, isScented, isWinded, spiedBy, isSparking } }: { look: CardLook }) {
   return (
     <>
       {isGlowing && <LivePicture kind="sun" className="corona" />}
@@ -50,6 +51,7 @@ export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed
       {isRaging && <i className="rage-edge" />}
       {isScented && <LivePicture kind={SCENT} className="item-aura" />}
       {isBurning && <LivePicture kind={BURNING} className="item-aura" />}
+      {isSparking && <LivePicture kind={SPARKING} className="item-aura" />}
       {isScented && (
         <i className="item-scent">
           <img className="px" src={art('items/signs/aroma')} alt="" draggable={false} />
@@ -61,6 +63,11 @@ export function Look({ look: { film, isGlowing, stats, shield, isHidden, isArmed
       {isArmed && <img className="px card-mark on-left" src={art('m-mine')} alt="" draggable={false} />}
       {isTaunting && <img className={`px card-mark on-left ${isArmed ? 'below' : ''}`} src={art('m-taunt')} alt="" draggable={false} />}
       {(isHidden || isSeen) && <img className="px card-mark" src={art(isHidden ? 'm-moon' : 'm-eye')} alt="" draggable={false} />}
+      {spiedBy && (
+        <span className="card-mark spying" style={{ '--m': maskOf('m-eye'), '--sc': SUIT_LINES[spiedBy] } as CSSProperties}>
+          <PixelPicture name="eye" />
+        </span>
+      )}
     </>
   )
 }

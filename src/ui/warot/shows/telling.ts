@@ -56,11 +56,14 @@ const earned = (news: LogEntry[], seat: number): Color[] =>
 
 export const FACE_DOWN: SeenCard = {
   card: null, numbers: null, perks: [], open: false, glowing: false, taunting: false, bomb: false, hidden: false, armed: false, lamb: false, was: null, two: null, shield: 0, shieldFrom: null,
-  wounds: 0, frozen: 0, burning: false, scented: false, charged: false, raging: false, silent: false,
+  wounds: 0, frozen: 0, burning: false, scented: false, charged: false, raging: false, silent: false, shownBy: null,
 }
 /** A card in your hand before the Sun or the Moon has shown which one it picked. Of some ranks an orb shows every card, which has been seen already. */
 export const unmarked = (held: HeldCard, lit: Rank[] = []): HeldCard =>
   (held.open && (isJoker(held.card) || !lit.includes(held.card.rank))) || held.hidden ? { ...held, open: false, hidden: false, numbers: null } : held
+
+/** A card of theirs as it lies there for someone who cannot see it. */
+const closed = (held: SeenCard): SeenCard => ({ ...held, card: null, numbers: null, perks: [], open: false, glowing: false, shownBy: null })
 
 /** What happens by itself at the end of a turn: the smoke and the weather. The cards stay as they were until it is shown. */
 type Nature = Extract<LogEntry, { type: 'weather' | 'shuffled' }>
@@ -181,6 +184,11 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
         const gone = from.hand.find((held) => !has.has(held.key) && isSame(held.card, swapped.to))
         const came = next.hand.find((held) => !had.has(held.key) && isSame(held.card, swapped.from))
         next = { ...next, hand: [...next.hand.filter((held) => held !== came), ...(gone ? [gone] : [])] }
+      } else if (now && item === 'holy') {
+        // Until the light falls on it a card of theirs lies face down, and yours has not been seen.
+        const isKnown = isMine(seat) || (old !== null && old.card !== null)
+        const before = { ...now, open: false, glowing: false, numbers: withoutItem(now.numbers, old?.numbers ?? null, item), shownBy: old?.shownBy ?? null }
+        next = withLane(next, seat, lane, isKnown ? before : closed(before))
       } else if (now) {
         const was = old && isSame(old.card, now.card) ? old : null
         next = withLane(next, seat, lane, { ...now, numbers: withoutItem(now.numbers, was?.numbers ?? null, item), frozen: was?.frozen ?? 0, burning: was?.burning ?? false, charged: was?.charged ?? false })
@@ -205,8 +213,31 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
     if (entry.type === 'fight' && entry.shield) shields[keyOf(entry.sides[1].seat, entry.sides[1].lane as Lane)] = entry.shield.value
   }
 
+  /** Cards of theirs that one of your perks has found. They lie face down until they turn over, which only you see. */
+  const found = new Set(
+    to.players.flatMap(({ lanes }, seat) => lanes.flatMap((held, lane) => (held?.shownBy && !isSame(held.card, from.players[seat].lanes[lane]?.card ?? null) ? [keyOf(seat, lane)] : []))),
+  )
+  /** A card that Hunter has just left for another one. It stays open until that one turns over, and then they turn together. */
+  const left = new Map(
+    found.size === 0 || news.some(({ type }) => !['play', 'turn', 'mana', 'perk'].includes(type))
+      ? []
+      : to.players.flatMap(({ lanes }, seat) =>
+          lanes.flatMap((held, lane): [string, SeenCard][] => {
+            const old = from.players[seat].lanes[lane]
+            return old?.shownBy && held && !held.card && !news.some((entry) => 'lane' in entry && entry.seat === seat && entry.lane === lane) ? [[keyOf(seat, lane), old]] : []
+          }),
+        ),
+  )
+  const asSpied = (held: SeenCard, key: string): SeenCard => {
+    const old = left.get(key)
+    if (old) return { ...held, card: old.card, numbers: old.numbers, perks: old.perks, shownBy: old.shownBy }
+    return held.shownBy && found.has(key) ? closed(held) : held
+  }
+  const beforeFound = (view: WarotScene): WarotScene =>
+    found.size === 0 ? view : { ...view, players: view.players.map((player, seat) => ({ ...player, lanes: player.lanes.map((held, lane) => held && asSpied(held, keyOf(seat, lane))) })) }
+
   /** How things now stand, apart from what is still to come. */
-  const outcome = (more: Partial<WarotScene> = {}): WarotScene => ({ ...beforeNature(beforeBlows(withPurses(last))), shields, say: '', actions: [], pending: null, ...more })
+  const outcome = (more: Partial<WarotScene> = {}): WarotScene => ({ ...beforeFound(beforeNature(beforeBlows(withPurses(last)))), shields, say: '', actions: [], pending: null, ...more })
   const change = (more: Partial<WarotScene>) => show({ ...scene, ...more })
   return {
     from,
@@ -238,6 +269,14 @@ export function tell(from: WarotScene, to: WarotScene, set: (scene: WarotScene) 
       return (last.players[seat].lanes[lane]?.shield ?? 0) > shields[key] ? [{ seat, lane }] : []
     }),
     outcome,
+    /** The cards that your perks have found turn over now, and the one they have left. Says which they are. */
+    spot: () => {
+      const spots = [...found, ...left.keys()].map((key) => key.split('-').map(Number)).map(([seat, lane]) => ({ seat, lane }))
+      found.clear()
+      left.clear()
+      if (spots.length > 0) change({ players: outcome().players })
+      return spots
+    },
     /** This fight or blast, or what the weather did, has been shown. */
     done: (entry: LogEntry) => {
       if (isBlow(entry)) waiting.delete(entry)

@@ -7,6 +7,7 @@ import { deal } from '../../games/warot/rounds'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import { NORMAL } from '../../games/warot/settings'
 import type { WarotState } from '../../games/warot/state'
+import { shownBy } from '../../games/warot/eyes'
 import { isOpen } from '../../games/warot/cards'
 import { act, attack, card, choose, playCard, seen, table, use, useHand, useTarot } from '../../games/warot/testing'
 import { playingCardName } from '../cards/catalogue'
@@ -348,19 +349,18 @@ describe('what stays hidden on the Warot table', () => {
           deck: seesDeck ? them.deck : them.deck.map(other),
           // A War item can have opened some of them.
           hand: them.hand.map((held) => (isOpen(held) ? held : other(held))),
-          lanes: them.lanes.map((held, lane) => (held && !isOpen(held) && !up.has(lane) ? other(held) : held)),
+          // Your Hunter or your Doomsayer can show you one.
+          lanes: them.lanes.map((held, lane) => (held && !isOpen(held) && !up.has(lane) && !shownBy(state, 0, lane) ? other(held) : held)),
           lost: them.lost.map((held) => (held.marks?.hidden ? other(held) : held)),
         },
       ],
     }
   }
   const expectSame = (state: WarotState) => {
-    const [real, other] = [state, twin(state)].map((each) => {
-      const view = warot.viewFor(each, 0)
-      return JSON.stringify([tableData(view, NOTHING, [], false), warLog(view)])
-    })
+    const views = [state, twin(state)].map((each) => warot.viewFor(each, 0))
+    const [real, other] = views.map((view) => JSON.stringify([tableData(view, NOTHING, [], false), warLog(view)]))
     // A perk of a card you cannot see may work on one that you can. Its number says so on purpose, and names it "unseen".
-    if ([real, other].some((seen) => seen.includes('"by":"unseen"'))) return 0
+    if (views.some((view) => JSON.stringify(view).includes('"by":"unseen"'))) return 0
     expect(other).toBe(real)
     return 1
   }

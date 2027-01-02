@@ -199,7 +199,6 @@ function perkLine(view: WarotView, { seat, perk, lane, cards, amount = 0 }: Perk
     'shield-pack': `${first ? `${capital(your)} ${bare(first)}` : `${capital(your)} card${place}`} got a shield of ${amount}`,
     commander: first ? `${capital(your)} ${bare(first)} attacks as well` : `${who} sent another card to attack`,
     organize: `All of ${your} cards attack`,
-    intel: `${who} looked at one of ${isYours(view, 1 - seat) ? 'your' : ownerOf(view.players[1 - seat].name)} cards`,
   }
   return { kind: 'line', text: texts[perk.id] ?? `${who} used ${info.name}`, perk: info, ...(seen.length > 0 && { cards: seen }) }
 }

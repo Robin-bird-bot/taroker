@@ -27,10 +27,10 @@ export type TarotId = (typeof TAROT_IDS)[number]
 /** The perks. Their words are in src/data/warot-perks.json, what they do is in perks.ts, and which can turn up in settings.ts. */
 export const PERK_IDS = [
   // For one, two or three ranks from 4 to 10.
-  'strong', 'bloodthirsty', 'glass-cannon', 'armor-piercing', 'rallying-cry', 'mine', 'ranged', 'ambush', 'revolutionary',
-  'sturdy', 'hefty', 'shield', 'guardian', 'bolster', 'tank', 'linked', 'bodyguard', 'trap', 'unyielding',
-  'curse', 'transmute', 'lash-out', 'counter', 'backup', 'shapeshifter', 'trickster', 'theft', 'mage-hunter', 'shrug-off',
-  'scout', 'infinite', 'overcharge', 'necromancer', 'leech', 'avenger', 'warm-up', 'manic', 'lamb', 'sore-loser',
+  'strong', 'bloodthirsty', 'glass-cannon', 'armor-piercing', 'rallying-cry', 'mine', 'ranged', 'ambush', 'revolutionary', 'hunter',
+  'sturdy', 'hefty', 'shield', 'guardian', 'bolster', 'tank', 'linked', 'bodyguard', 'trap', 'unyielding', 'doomsayer',
+  'curse', 'transmute', 'lash-out', 'counter', 'backup', 'shapeshifter', 'trickster', 'theft', 'mage-hunter', 'shrug-off', 'spellsword',
+  'scout', 'infinite', 'overcharge', 'necromancer', 'leech', 'avenger', 'warm-up', 'manic', 'lamb', 'sore-loser', 'parry',
   // For one rank: Ace, Jack, Queen, King, 2 and 3.
   'kamikaze', 'cautious', 'subterfuge', 'poisoner',
   'relentless', 'commander', 'devouring', 'sanguine',
@@ -253,6 +253,8 @@ export interface Player {
   scent?: string
   /** This player has attacked in this round, as far as a banner wants to know. */
   struck?: true
+  /** A spell was used, by anybody, since this player's last turn ended. A Spellsword is stronger until the end of their turn. */
+  sparks?: true
 }
 
 /** Where an attacker is: its lane, the top of the discard pile, the hand, or dead already. */
@@ -320,7 +322,8 @@ export type Task =
   /** What a card in play is used for. */
   | { do: 'shapeshifter' | 'devouring'; seat: Seat; lane: Lane; perk: Perk }
   | { do: 'organize'; seat: Seat; cards: { lane: Lane; key: string }[] }
-  | { do: 'intel'; seat: Seat; perk: Perk }
+  /** A 2 that can become either of these. Without them it is from a game saved before A 1.0, where Intel was something else. */
+  | { do: 'intel'; seat: Seat; perk: Perk; lane?: Lane; cards?: PlayingCard[] }
   | { do: 'time-bomb'; seat: Seat; key: string }
   /** The Chariot, once at the end of a turn. */
   | { do: 'chariot'; seat: Seat }
@@ -345,9 +348,10 @@ export type Pending =
   /**
    * A perk asks its owner to pick a card, or none if it may be skipped. That can also be during the other
    * player's turn. `about` is the lane of their card that it is about: the one that would die, the one that
-   * attacks, or the one that changes. `shown` are the cards that both can see meanwhile.
+   * attacks, or the one that changes. `shown` are the cards that both can see meanwhile. With `offer` it is one of
+   * `cards`, which only whoever picks can see, and each option is a place among them.
    */
-  | { type: 'choice'; seat: Seat; what: PerkId | 'windbolt'; on: 'mine' | 'theirs' | 'hand'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[]; task: Task }
+  | { type: 'choice'; seat: Seat; what: PerkId | 'windbolt'; on: 'mine' | 'theirs' | 'hand' | 'offer'; about: Lane | null; options: Aim[]; canSkip: boolean; shown: Shown[]; cards?: PlayingCard[]; task: Task }
   /** The Chariot: shuffle your cards in play, or not. */
   | { type: 'shuffle'; seat: Seat }
   /** Pick what a Tarot is used on. It has not been paid for yet and can still be cancelled. */

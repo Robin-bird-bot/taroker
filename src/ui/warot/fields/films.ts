@@ -164,6 +164,30 @@ export const BURNING = aura(
   },
   0.8,
 )
+const SPARKS = ['#ffffff', '#f0c0ff', '#c88aff', '#8a4ae0']
+/** Sparks jump off a card, sway and go out: a spell has just been used, and the card is stronger for it. */
+export const SPARKING: Film = {
+  size: ROUND,
+  draw({ cx }, _, now) {
+    cx.clearRect(0, 0, ...ROUND)
+    const s = now / 1000
+    for (let i = 0; i < 46; i++) {
+      const own = (k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1
+      const speed = 0.35 + own(1) * 0.55
+      const age = (s * speed + own(2)) % 1
+      // Each time it starts somewhere else on the edge: more of them at the sides and above than below.
+      const turn = Math.floor(s * speed + own(2))
+      const along = Math.abs(Math.sin((i + 1) * 7.13 + turn * 3.7) * 9301.7) % 1
+      const isBeside = i % 3 > 0
+      const x = isBeside ? (i % 2 ? LEFT : RIGHT) + (i % 2 ? -1 : 1) * age * 12 : LEFT + along * (RIGHT - LEFT)
+      const y = isBeside ? TOP + 10 + along * (BOTTOM - TOP - 10) - age * 26 : TOP + 2 - age * 28
+      if (Math.sin(s * 21 + i * 5) < -0.6) continue
+      const big = age < 0.45 && i % 2 ? 3 : 2
+      cx.fillStyle = SPARKS[Math.min(SPARKS.length - 1, Math.floor(age * 4.4))]
+      cx.fillRect(Math.round(x + Math.sin(s * 3 + i) * 3 * age), Math.round(y), big, big)
+    }
+  },
+}
 /** A purple smell that rises from a card. */
 export const SCENT = aura(
   [[70, 18, 92], [128, 44, 160], [190, 84, 220], [236, 170, 252]],

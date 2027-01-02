@@ -12,6 +12,8 @@ export interface CardLook {
   isArmed: boolean
   /** The other player can see this card of yours for the rest of the round. */
   isSeen: boolean
+  /** The suit of your perk that shows you this card of theirs, while they think it lies face down. */
+  spiedBy: Suit | null
   isTaunting: boolean
   isLamb: boolean
   isBomb: boolean
@@ -27,10 +29,12 @@ export interface CardLook {
   isCharged: boolean
   /** Blown back to your hand, where it has to wait. */
   isWinded: boolean
+  /** A perk on it waits for a spell, and one has been used: see Spellsword. */
+  isSparking: boolean
 }
 export const PLAIN: CardLook = {
-  film: null, isGlowing: false, stats: null, shield: 0, isHidden: false, isArmed: false, isSeen: false, isTaunting: false, isLamb: false, isBomb: false, wounds: 0, isFrozen: false,
-  isRaging: false, isBurning: false, isScented: false, isCharged: false, isWinded: false,
+  film: null, isGlowing: false, stats: null, shield: 0, isHidden: false, isArmed: false, isSeen: false, spiedBy: null, isTaunting: false, isLamb: false, isBomb: false, wounds: 0, isFrozen: false,
+  isRaging: false, isBurning: false, isScented: false, isCharged: false, isWinded: false, isSparking: false,
 }
 
 /** What lies over a card, for someone who cannot see it. */

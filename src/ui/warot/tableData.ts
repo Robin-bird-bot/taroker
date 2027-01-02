@@ -238,6 +238,8 @@ export interface TableData {
   canDraw: boolean
   /** You have to pick a card in your hand. The others go dark. */
   picksCard: boolean
+  /** Two cards to pick one from, in front of the table. */
+  offer: { title: string; cards: { id: string; item: AnyCard }[] } | null
   /** The Battlefield, and the War items you can choose before the round begins. */
   ground: GroundInfo | null
   arming: ArmingInfo | null
@@ -407,16 +409,17 @@ export const attackAction = (view: WarotView, from: Lane, side: Side, target: La
 const awakeIn = ({ tarots, asleep }: Pick<SeenPlayer, 'tarots' | 'asleep'>) => ({ tarots: tarots.filter(({ id }) => id !== asleep) })
 
 /** A card face up, with everything that lies over it. */
-function faceUp(player: Pick<SeenPlayer, 'tarots' | 'asleep'>, card: PlayingCard, numbers: Numbers | null, more: Partial<CardLook> = {}, { shieldFrom, was, silent }: Partial<Pick<SeenCard, 'shieldFrom' | 'was' | 'silent'>> = {}): TableCard {
+function faceUp(player: Pick<SeenPlayer, 'tarots' | 'asleep' | 'sparks'>, card: PlayingCard, numbers: Numbers | null, more: Partial<CardLook> = {}, { shieldFrom, was, silent, shownBy }: Partial<Pick<SeenCard, 'shownBy' | 'shieldFrom' | 'was' | 'silent'>> = {}): TableCard {
   const item = asItem(card)
   const perks = silent ? [] : perksOf(awakeIn(player), { card })
   const isChanged = numbers !== null && (numbers.attack !== numbers.start || numbers.defense !== numbers.start)
-  const look: CardLook = { ...PLAIN, film: perks.length > 0 ? perkInfo(perks[0]).suit : null, stats: isChanged ? numbers : null, ...more, wounds: 0 }
+  const look: CardLook = { ...PLAIN, film: perks.length > 0 ? perkInfo(perks[0]).suit : null, isSparking: player.sparks && perks.some(({ id }) => id === 'spellsword'), stats: isChanged ? numbers : null, ...more, wounds: 0 }
   const why = (numbers?.changes ?? []).map(changeInfo)
   // A perk that does not change the numbers right now is still worth reading about.
   for (const other of [...perks, shieldFrom]) {
     if (other && !why.some((change) => change.perk?.key === other.key)) why.push({ perk: perkInfo(other), name: perkInfo(other).name, attack: 0, defense: 0 })
   }
+  if (shownBy) why.push({ name: `Only you see it: ${perkInfo(shownBy).name}`, attack: 0, defense: 0 })
   if (was) why.push({ name: `Turns back into ${theCard(was)}`, attack: 0, defense: 0 })
   return { item, name: [cardName(item), lookText(look)].filter(Boolean).join(', '), look, why }
 }
@@ -424,10 +427,11 @@ const faceDown = (seat: number, look: Partial<CardLook> = {}): TableCard => {
   const full = { ...PLAIN, ...look }
   return { item: backOf(seat), name: [look.isHidden ? 'Hidden card' : 'Face-down card', lookText({ ...full, isHidden: false })].filter(Boolean).join(', '), look: full, why: [] }
 }
-const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed, frozen, raging, wounds, burning, scented, charged }: SeenCard, isYours: boolean) => ({
+const seenLook = ({ open, glowing, taunting, bomb, lamb, shield, hidden, armed, frozen, raging, wounds, burning, scented, charged, shownBy }: SeenCard, isYours: boolean) => ({
   wounds, isCharged: charged, isFrozen: frozen > 0, isRaging: raging, isBurning: burning, isScented: scented, isGlowing: glowing, shield, isHidden: hidden, isArmed: armed, isTaunting: taunting, isBomb: bomb, isLamb: lamb,
   // A Glowing card says so itself.
   isSeen: isYours && open && !glowing,
+  spiedBy: shownBy && perkInfo(shownBy).suit,
 })
 
 /** A card in a lane: as you see it, or as it is being shown to you right now. */
@@ -562,6 +566,7 @@ export function tableData(view: WarotScene, selection: Selection, order: string[
     isBusy: busy,
     canDraw: now.actions.some(({ type }) => type === 'draw'),
     picksCard,
+    offer: !busy && asked?.cards && asked.what !== null ? { title: 'What your 2 becomes', cards: asked.cards.map((card, i) => ({ id: String(i), item: asItem(card) })) } : null,
     ground: groundOn(view),
     arming: busy ? null : armingOf(view),
     turned: view.turned ? turnedInfo(view, view.turned) : null,
@@ -714,6 +719,8 @@ function message(view: WarotScene, selection: Selection, busy: boolean): Message
     case 'choice':
       // What the other player has to pick is a secret: it could be a Lamb.
       if (!isMine || pending.what === null) return say(`${rival} is thinking`)
+      // These cards lie in the middle of the table, where the message is.
+      if (pending.on === 'offer') return say('')
       return say(pending.what === 'windbolt' ? 'Put down a card' : perkName(pending.what), { answers: pending.canSkip ? [{ id: 'skip', label: pending.what !== 'windbolt' && FREE.includes(pending.what) ? 'Cancel' : 'Skip' }] : [] })
     case 'aim':
       return isMine ? say(tarotName(pending.tarot), { answers: [{ id: 'cancel', label: 'Cancel' }] }) : say(`${rival} is thinking`)

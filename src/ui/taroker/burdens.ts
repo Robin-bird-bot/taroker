@@ -1,5 +1,5 @@
 import { isJoker, type Suit } from '../../engine/cards'
-import { burdenOf, chanceOf, drainOf, spreadOf } from '../../games/taroker/burdens'
+import { burdenOf, byStacks, chanceOf, drainOf, MOST_BLIND, spreadOf } from '../../games/taroker/burdens'
 import { isBlind, type TableCard } from '../../games/taroker/cards'
 import { isSafe, worksOf } from '../../games/taroker/rituals'
 import { changeByBurdens } from '../../games/taroker/scoring'
@@ -90,7 +90,7 @@ export function burdenLines({ burdens }: Pick<Owner, 'burdens'>): BurdenLine[] {
     const chance = percent(chanceOf(id, stacks))
     const says: Record<Theme, () => string> = {
       fiery: () => `Every turn, each card in hand has a ${chance} chance to catch fire. It is worth 2 more, but burns up if it isn't played that turn.`,
-      celestial: () => `Every turn, each card in hand has a ${chance} chance to go blind until the turn is over.`,
+      celestial: () => `Every turn, each card in hand has a ${chance} chance to go blind until the turn is over. Never more than ${byStacks(MOST_BLIND, stacks) === 1 ? '1 card' : `${byStacks(MOST_BLIND, stacks)} cards`}.`,
       corrupted: () => `Every turn, ${suitName(suit)} take ${drainOf(burden)} from cards of other suits next to them. In a played hand they do it only once.`,
       plagued: () => `Every turn, each card in hand has a ${chance} chance to be infected, and infected cards have a ${percent(spreadOf(burden))} chance to spread it.`,
       hexed: () => `Every turn, each card in hand has a ${chance} chance to change into another card, worth 1 less each time.`,

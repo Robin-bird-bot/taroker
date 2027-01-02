@@ -1,11 +1,12 @@
-import { isJoker, type Rank } from '../../engine/cards'
+import { isJoker, type PlayingCard, type Rank } from '../../engine/cards'
 import type { Seat } from '../../engine/turns'
-import { addEffect, giveShield, isFrozen, isHidden, isNumber, isOpen, isWinded, leaveTable, mark, strength, type Held } from './cards'
+import { addEffect, giveShield, isFrozen, isNumber, isOpen, isWinded, leaveTable, mark, strength, type Held } from './cards'
+import { changeTwo } from './abilities'
 import { arrive } from './entering'
+import { lookOut } from './eyes'
 import { attack, chainOf, doom, facesOf, finish, lashOutFaces, mayShuffle, originOf, strikeTen } from './fights'
 import { namedOf, perkEntry, type LogEntry, type Shown } from './log'
 import { canPay, pay, type Cost } from './mana'
-import { numbers } from './numbers'
 import { COMMAND_COST, KNIGHT_COST } from './perks'
 import { checkRound, endTurn, startTurn } from './rounds'
 import {
@@ -36,10 +37,11 @@ interface Ask {
   /** Cannot be skipped. */
   isFirm?: true
   shown?: Shown[]
+  cards?: PlayingCard[]
 }
 /** Asks a player to pick something. When there is nothing to pick from, it is as if they skipped it. */
-const ask = (state: WarotState, seat: Seat, task: Task, { what, on, about = null, options, isFirm, shown = [] }: Ask): WarotState =>
-  options.length === 0 ? state : { ...state, pending: { type: 'choice', seat, what, on, about, options, canSkip: !isFirm, shown, task } }
+const ask = (state: WarotState, seat: Seat, task: Task, { what, on, about = null, options, isFirm, shown = [], cards }: Ask): WarotState =>
+  options.length === 0 ? state : { ...state, pending: { type: 'choice', seat, what, on, about, options, canSkip: !isFirm, shown, ...(cards && { cards }), task } }
 
 const lanes = (list: Lane[]): Aim[] => list.map((lane) => ({ lane }))
 const cards = (list: Held[]): Aim[] => list.map(({ key }) => ({ card: key }))
@@ -234,18 +236,8 @@ const organize: TaskRule<Of<'organize'>> = {
   },
 }
 const intel: TaskRule<Of<'intel'>> = {
-  run(state, task) {
-    const them = state.players[other(task.seat)]
-    const unknown = filled(them).filter((lane) => !isHidden(them.lanes[lane]!) && !isOpen(them.lanes[lane]!))
-    return ask(state, task.seat, task, { what: 'intel', on: 'theirs', options: lanes(unknown) })
-  },
-  chosen(state, { seat, perk }, at) {
-    if (!at) return state
-    const [them, lane] = [other(seat), laneOf(at)]
-    const held = state.players[them].lanes[lane]!
-    const shown: Shown[] = [{ seat: them, lane, card: held.card, lost: false, numbers: numbers(state.players, them, held, lane) }]
-    return { ...note(state, perkEntry(seat, perk, null)), pending: { type: 'look', seats: [seat], why: 'intel', shown } }
-  },
+  run: (state, task) => (task.cards ? ask(state, task.seat, task, { what: 'intel', on: 'offer', about: task.lane, options: task.cards.map((_, i) => ({ card: String(i) })), isFirm: true, cards: task.cards }) : state),
+  chosen: (state, { seat, lane, cards }, at) => (at && cards ? changeTwo(state, seat, lane!, cards[Number(keyOf(at))]) : state),
 }
 /** It hits every card of the other player at the same time, and is gone. It was not killed by anything. */
 const timeBomb: TaskRule<Of<'time-bomb'>> = {
@@ -301,10 +293,10 @@ const TASKS: { [Name in Task['do']]: TaskRule<Extract<Task, { do: Name }>> } = {
 
 /** Does what still has to happen, until something has to be answered or there is nothing left. */
 export function goOn(state: WarotState): WarotState {
-  let next = lit(state)
+  let next = lookOut(lit(state))
   while (!next.pending && next.phase === 'playing' && next.tasks.length > 0) {
     const [task, ...tasks] = next.tasks
-    next = lit((TASKS[task.do] as TaskRule<Task>).run({ ...next, tasks }, task))
+    next = lookOut(lit((TASKS[task.do] as TaskRule<Task>).run({ ...next, tasks }, task)))
   }
   return next
 }

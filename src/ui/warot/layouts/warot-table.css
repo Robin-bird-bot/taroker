@@ -594,3 +594,34 @@ button.wpile::after {
 .window-item { text-align: center; }
 .window-item h3 { margin-bottom: calc(0.8 * var(--u)); }
 .window-item p + p { margin-top: calc(0.7 * var(--u)); }
+
+/* Two cards to pick one from: Intel. The table behind them is dark, and nothing in it can be used meanwhile */
+.offered {
+  position: absolute;
+  inset: 0;
+  z-index: 68;
+}
+.offered::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: #0a0410b8;
+}
+.offered-row {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  translate: -50% -50%;
+}
+.offered > .offered-row:is(:focus, :focus-visible) { outline: none; }
+.offered-row button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.offered-row button:is(:hover, :focus-visible) {
+  outline: calc(0.5 * var(--u)) solid #ffd35a;
+  filter: brightness(1.08);
+}

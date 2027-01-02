@@ -95,6 +95,24 @@
   right: auto;
   left: -6%;
 }
+/* Only you see this card of theirs: an eye in the colour of the perk that shows it */
+.card-mark.spying {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: var(--sc);
+}
+.card-mark.spying::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #150d1f;
+  mask: var(--m) 50% / 100% 100% no-repeat;
+}
+.card-mark.spying .pixel-picture {
+  position: relative;
+  width: 68%;
+}
 /* Two marks on the same side */
 .card-mark.below { top: 20%; }
 /* A lamb that breathes, or a bomb with a lit fuse */

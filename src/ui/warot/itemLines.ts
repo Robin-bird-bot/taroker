@@ -27,7 +27,7 @@ export function wareName(ware: Ware): string {
   return 'each' in ware ? KINDS[ware.each] : offerTitle(offerInfo(ware))
 }
 /** What the weather did to a card, by its Battlefield. Any other just changed it. */
-const STRUCK: Record<string, string> = { storm: 'Lightning struck', icy: 'Ice froze', void: 'The Void changed', windy: 'The wind swapped' }
+const STRUCK: Record<string, string> = { storm: 'Lightning struck', icy: 'Ice froze', void: 'The Void changed', windy: 'The wind swapped', holy: 'The holy light opened' }
 
 export function itemLine(view: WarotView, entry: ItemEntry): LogLine {
   const line = (text: string, more: Partial<LogLine> = {}): LogLine => ({ kind: 'line', text: capital(text), ...more })

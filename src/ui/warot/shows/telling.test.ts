@@ -34,6 +34,7 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
       if (isEnded(to)) return
       const t = tell(from, to, () => {})
       for (const entry of t.news) t.done(entry)
+      t.spot()
       const { players, hand } = t.outcome()
       expect(players.map(({ lanes, lost, cardsInHand, cardsInDeck }) => ({ lanes, lost, cardsInHand, cardsInDeck }))).toEqual(to.players.map(({ lanes, lost, cardsInHand, cardsInDeck }) => ({ lanes, lost, cardsInHand, cardsInDeck })))
       expect(hand).toEqual(to.hand)
@@ -43,7 +44,7 @@ describe('telling a move on the Warot table', { timeout: 60_000 }, () => {
   })
   it('keeps what the weather does for when it is shown', () => {
     const seen = new Set<string>()
-    const weathers = ['storm', 'fiery', 'icy', 'void', 'windy']
+    const weathers = ['storm', 'fiery', 'icy', 'void', 'windy', 'holy']
     // Until every weather has been there, which depends on who plays what.
     for (let seed = 41; seed < 120 && !weathers.every((id) => seen.has(id)); seed++) everyMove([seed], (from, to) => {
       if (isEnded(to)) return

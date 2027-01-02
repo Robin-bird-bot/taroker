@@ -823,15 +823,25 @@ Details: `PROFILES.md`, `REPORTS.md`, `SHOP.md`, `NAME-COLORS.md`, `MENUS.md`, `
 | Daily page | Four cards, and the day's Alternates, three packs a day |
 | Mystery Pack | Off the shelf until it is made anew |
 | Cards tab | How cards look is chosen under You, not under Decks |
+| Hunter | It stays on the card it found until that card is gone, or until a new card with lower defense enters the field. Then it moves to the new one. It does not move when the defense of cards already in play changes (Wyatt, 1 January 2027) |
+| Signing in | Each profile's sign-in is kept in a secure HttpOnly cookie that the server sets, not in localStorage: Safari clears that after seven days without a visit (Wyatt, 1 January 2027) |
 | Balance | Intel, Holy, two banners, Blind, Corrupted Hanged Man; Hunter, Doomsayer, Spellsword, Parry |
 
 ### A 1.0: assumptions while building
 Small, easy to change. Wyatt has not been asked about them one by one.
 - **What a bot says** stays its whole time, also when something else moves on the table. Whatever happens meanwhile only delays the next one. A bubble with only a picture stays 2.6 seconds
-- **Characters:** in Taroker's settings only characters of its difficulty can be picked for a bot, and another difficulty takes a picked one away. A bot that has to be somebody's double says its color, a person never does. The one who was there first keeps the character
+- **Characters:** in Taroker's settings only characters of its difficulty can be picked for a bot, and another difficulty takes a picked one away. A bot that has to be somebody's double says its color, a person never does. One that somebody picked keeps its character, and whoever else had it makes way. Otherwise the one who was there first keeps it
 - **Long names** such as "Yellow Hanged Man" get smaller, and break into two lines before they are too small to read
 - **Tome of Martyrs** is a power of its own, as settled in phase 6a: pick one King and press its button, which now says "+1 hand" or "+1 discard". A King that goes with the normal Discard button gives nothing extra. Under Sagittarius Ascended every hand is free until somebody has 100; what a King gave comes on top of the last turn then, also for whoever has the 100
 - **What Is New:** "New version" takes the place of the version in the corner. The app looks for one when a menu opens, every ten minutes at most
+- **Intel:** the two cards are never the same one. Whoever plays has to take one of them, and while they think the other player only reads "is thinking", as with any choice
+- **Hunter** also counts cards that are open already: if one of those has the lowest defense, it shows nothing new. It looks again when the smoke that was in the way has gone. A new card is compared with the defense its card has at that moment, and with the same defense it stays. A 2 that turns into something else is not a new card
+- **Doomsayer** goes on showing a card whose attack and defense have dropped below 13 again
+- **Smoke** (Smoke Screen and the Smoky Battlefield) and Hidden cards: neither perk shows anything there
+- **Spellsword:** the +4 already counts while the card is in the hand, so the number is right before it is played
+- **Parry** does not count when Mind Control makes two cards of one player fight
+- **Holy** does nothing before the first turn, like every other weather. A Joker only opens, as it has no defense. A card gets its +2 once, also if smoke closes it again
+- **Blind:** the limit counts all the cards somebody holds that are blind at that moment. If more are struck, it is chance which ones
 
 ## Open
 - Needed before star levels are added: Taroker question 7

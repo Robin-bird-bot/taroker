@@ -41,7 +41,7 @@ export interface Numbers {
 }
 
 /** What there is to know about a player to work out their cards. */
-export type Owner = Pick<Player, 'tarots' | 'lanes' | 'hand' | 'mana' | 'tower' | 'rally' | 'sore' | 'plans' | 'ground' | 'goods' | 'struck'>
+export type Owner = Pick<Player, 'tarots' | 'lanes' | 'hand' | 'mana' | 'tower' | 'rally' | 'sore' | 'plans' | 'ground' | 'goods' | 'struck' | 'sparks'>
 
 /** A card while its numbers are being worked out. */
 export interface Subject {
@@ -67,6 +67,8 @@ interface Known {
   hasNear: boolean
   hasFar: boolean
   hasQueens: boolean
+  /** Whether there is any that shows cards of the other player. */
+  hasEyes: boolean
 }
 const KNOWN = new WeakMap<HasTarots['tarots'], Known>()
 /** Perks that work from the hand, for cards in play. */
@@ -79,6 +81,7 @@ function knownOf(tarots: HasTarots['tarots']): Known {
     ranks: {},
     changing: tarots.map(({ id }) => id).sort((a, b) => (TAROTS[a].order ?? 0) - (TAROTS[b].order ?? 0)).filter((id) => TAROTS[id].numbers),
     hasNear: perks.some((id) => PERKS[id].nextToIt), hasFar: perks.some((id) => PERKS[id].toOthers), hasQueens: perks.some((id) => QUEENS.some((one) => one === id)),
+    hasEyes: perks.some((id) => PERKS[id].watches),
   }
   KNOWN.set(tarots, known)
   return known
@@ -89,6 +92,8 @@ function perksFor(tarots: HasTarots['tarots'], rank: Rank): Perk[] {
 }
 /** Whether somebody has a perk that changes the cards of both sides, wherever they are. */
 export const reachesAll = ({ tarots }: HasTarots) => knownOf(tarots).hasFar
+/** Whether somebody has a perk that shows them cards of the other player. */
+export const watchesAll = ({ tarots }: HasTarots) => knownOf(tarots).hasEyes
 /** The perks that change a card, wherever it is. Only a Queen can have more than one, on The Lovers. Holy Light turns them off. */
 export const perksOf = ({ tarots }: HasTarots, { card, marks }: Card): Perk[] => (isJoker(card) || marks?.noPerks ? NO_PERKS : perksFor(tarots, card.rank))
 /** The perk of a card that does something, if it has one. */

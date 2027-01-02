@@ -24,9 +24,9 @@ import { cast, crack, smoke, thaw } from './spells'
 import { closeBooks } from '../spells/cast'
 import { backToTwos, perk, spin, turnReal } from './perks'
 import { arm, chariot, entrance, lantern, magician, marked, priestess, pullDown, raise, sacrifice, star, tide, tower, world } from './tarots'
-import { rise, smokeSwap, sniff, weather } from './battlefields'
+import { smokeSwap, sniff, weather } from './battlefields'
 import { avenge, bannersFall, handGoes, litRanks, morphed, planPulse, turnItems } from './warItems'
-import { cardIn, FACE_DOWN, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, unmarked, type Telling } from './telling'
+import { cardIn, handPose, inFan, isEnded, laneOf, light, sideColor, ownedTarot, pileOf, portraitOf, tableMiddle, tell, theirCards, theirHand, unmarked, type Telling } from './telling'
 
 /*
  * What happened in Warot, played out on the table. Each show gets the view from before a move and the one after it,
@@ -81,9 +81,22 @@ async function play(t: Telling): Promise<WarotScene | void> {
     await lantern(t)
   }
   if (await startOfTurn(t, next)) rest = t.outcome()
+  if ((await spot(t)) && rest) rest = t.outcome()
   if (isLocked(to)) return lockUp(t)
   if (isEnded(to) && !isEnded(from)) return endRound(t)
   return rest
+}
+
+/** Your Hunter or Doomsayer has found a card of theirs: it turns over, for nobody but you. True if there was one. */
+async function spot(t: Telling): Promise<boolean> {
+  const spots = t.spot()
+  if (spots.length === 0) return false
+  await inSecret(async () => {
+    sound.flick()
+    for (const { seat, lane } of spots) flip(laneOf(t.sideOf(seat), lane), true)
+    await nap(level() ? 330 : 0)
+  })
+  return true
 }
 
 /** Something is about to kill a card, but someone has to choose first: about a tie, or whether a Lamb dies instead. */
@@ -366,16 +379,11 @@ async function draw(t: Telling, seat: number, count: number) {
 async function placeOpening(t: Telling, news: LogEntry[]) {
   const { from, to } = t
   const both = [['you', to.you], ['them', 1 - to.you]] as const
-  /** On a Holy field their cards only turn up once both sides are ready. */
-  const covered = (): WarotScene => {
-    const now = t.outcome()
-    return { ...now, players: now.players.map((player, seat) => (to.players[seat].ground === 'holy' && !t.isMine(seat) ? { ...player, lanes: player.lanes.map((held) => held && FACE_DOWN) } : player)) }
-  }
   for (const [side, seat] of both) {
     const lane = to.players[seat].lanes.findIndex((held, i) => held && !from.players[seat].lanes[i])
     if (lane < 0) continue
     const pose = t.isMine(seat) ? handPose(t) : theirHand(side)
-    t.show(to.phase === 'playing' ? covered() : to)
+    t.show(to.phase === 'playing' ? t.outcome() : to)
     begin(putDown(laneOf(side, lane), pose, sideColor(side)))
   }
   if (to.phase !== 'playing') return
@@ -397,7 +405,6 @@ async function placeOpening(t: Telling, news: LogEntry[]) {
   }
   ring(tableMiddle(), sideColor('you'), 90, 2)
   await nap(200)
-  if (to.players.some(({ ground }) => ground === 'holy')) await rise(t, () => t.show(t.outcome()))
   if (!to.watching) await entrance(t, lanes)
   const turn = news.findIndex(({ type }) => type === 'turn')
   for (const entry of turn < 0 ? news : news.slice(0, turn)) if (['perk', 'weather', 'felled'].includes(entry.type)) await perform(t, entry)

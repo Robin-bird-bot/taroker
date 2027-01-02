@@ -66,7 +66,7 @@ export function imaginer(view: WarotView, memory: Memory, reads = mindOf(memory)
     name: '', ...tarotsOf(seen), spare: seen.spare, mana: seen.mana, tower: seen.tower, used: [], begun: begun[seat], rally: null, sore: seen.sore, asksDraw: false, todo: [],
     goods: { gems: [], tomes: [], items: [], spoils: [], draws: 0, owed: [], banners: seen.banners },
     ...(seen.plans.length > 0 && { plans: seen.plans }), ...(seen.ground && { ground: seen.ground }), ...(seen.smoke && { smoke: true }),
-    ...(struck[seat] && { struck: true }),
+    ...(struck[seat] && { struck: true }), ...(seen.sparks && { sparks: true }),
   })
   const mine = side(you, me)
   mine.goods = { ...mine.goods!, tomes: view.goods.tomes, items: view.goods.items }

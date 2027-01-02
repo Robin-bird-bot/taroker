@@ -2,6 +2,7 @@ import { RANKS, type PlayingCard } from '../../engine/cards'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { ABILITIES, abilitiesOf, abilityProblem, takesTurn } from './abilities'
 import { isHidden, isOpen, type Held, type Origin } from './cards'
+import { shownBy } from './eyes'
 import { minimumFor, spoilAims, spoilProblem, type SpoilAim } from './auction'
 import type { OwnCards } from './decks'
 import { planOf } from './fights'
@@ -31,6 +32,8 @@ export interface SeenCard {
   perks: Perk[]
   /** Its owner's rival can see it: it is Glowing, or something turned it up for the round. */
   open: boolean
+  /** The perk of yours that shows it to you. Its owner is not told, and never sees this. */
+  shownBy: Perk | null
   glowing: boolean
   /** Everyone sees these two. */
   taunting: boolean
@@ -71,11 +74,13 @@ export interface SeenChoice {
   type: 'choice'
   seat: Seat
   what: Extract<Pending, { type: 'choice' }>['what'] | null
-  on: 'mine' | 'theirs' | 'hand'
+  on: 'mine' | 'theirs' | 'hand' | 'offer'
   about: Lane | null
   options: Aim[]
   canSkip: boolean
   shown: Shown[]
+  /** What there is to pick from, with `offer`. */
+  cards?: PlayingCard[]
   /** What would kill the card that a Lamb can die for. It has not happened yet. Only its owner is told. */
   during: { by: Cause['by']; from: { seat: Seat; lane: From; target: Lane; own?: true } | null } | null
 }
@@ -113,6 +118,8 @@ export interface SeenPlayer {
   mana: Mana
   tower: Lane | null
   sore: boolean
+  /** A spell was used, and a Spellsword of theirs is stronger until their next turn is over. */
+  sparks: boolean
   asksDraw: boolean
   /** One of their Tarots that Null has put to sleep for this round. */
   asleep: TarotId | null
@@ -240,15 +247,16 @@ const nameable = (origin: Origin | undefined, you: Seat) => (origin && !isUnseen
 function seen(state: WarotState, seat: Seat, held: Held, lane: Lane | null, you: Seat): SeenCard {
   const { marks, card } = held
   const isMine = seat === you
+  const shown = !isMine && !isOpen(held) && lane !== null && you !== WATCHER ? shownBy(state, you, lane) : null
   const base = {
-    shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
+    shownBy: shown, shield: marks?.shield ?? 0, shieldFrom: nameable(marks?.shieldFrom, you),
     wounds: marks?.wounds ?? 0, frozen: marks?.frozen ?? 0, burning: marks?.burning === true, scented: lane !== null && state.players[other(seat)]?.scent === held.key,
     silent: marks?.noPerks === true,
     charged: marks?.effects?.some(({ item }) => item === 'storm') === true,
     raging: lane !== null && marks?.effects?.some(({ forces }) => forces) === true,
     taunting: marks?.taunting === true, bomb: marks?.bomb !== undefined, open: false, glowing: false, hidden: false, armed: false, lamb: false, was: null, two: null,
   }
-  if (!isMine && !isOpen(held)) return { card: null, numbers: null, perks: [], ...base }
+  if (!isMine && !isOpen(held) && !shown) return { card: null, numbers: null, perks: [], ...base }
   const now = numbers(state.players, seat, held, lane)
   return {
     card,
@@ -349,9 +357,9 @@ function duringOf(cause: Cause): NonNullable<SeenChoice['during']> {
 /** Someone else's choice says nothing about what it is: a Lamb is a secret. */
 function seenPending(pending: Pending | null, you: Seat, showing: (shown: Shown[]) => Shown[]): SeenPending | null {
   if (pending?.type === 'choice') {
-    const { seat, what, on, about, options, canSkip, shown, task } = pending
+    const { seat, what, on, about, options, canSkip, shown, cards, task } = pending
     if (seat !== you) return { type: 'choice', seat, what: null, on: 'mine', about: null, options: [], canSkip: false, shown: showing(shown), during: null }
-    return { type: 'choice', seat, what, on, about, options, canSkip, shown: showing(shown), during: task.do === 'die' ? duringOf(task.cause) : null }
+    return { type: 'choice', seat, what, on, about, options, canSkip, shown: showing(shown), ...(cards && { cards }), during: task.do === 'die' ? duringOf(task.cause) : null }
   }
   if (!pending || !('shown' in pending)) return pending
   const shown = showing(pending.shown)
@@ -396,7 +404,7 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
     arming: me && phase === 'arming' && !me.chosen ? { most: settingsOf(state).wper, choices: allChoices(state, you) } : null,
     morph: me && planOf(me, 'morphing') ? { reason: isTheirTurn(state, you) ? morphProblem(state, you) : 'It is not your turn.' } : null,
     auction: seenAuction(state, you),
-    players: state.players.map(({ name, deck, hand, lanes, lost, tarots, spare, mana, tower, sore, asksDraw, asleep, slots = [], plans = [], ground = null, smoke, goods }, seat) => ({
+    players: state.players.map(({ name, deck, hand, lanes, lost, tarots, spare, mana, tower, sore, sparks, asksDraw, asleep, slots = [], plans = [], ground = null, smoke, goods }, seat) => ({
       name,
       cardsInDeck: deck.length,
       cardsInHand: hand.length,
@@ -409,6 +417,7 @@ export function viewFor(state: WarotState, you: Seat, actions: WarotAction[]): W
       mana,
       tower,
       sore,
+      sparks: sparks === true,
       asksDraw,
       asleep: asleep?.tarot.id ?? null,
       pouches: (goods?.gems.length ?? 0) + (state.auction && state.auction.stage !== 'over' ? state.auction.bidders[seat].fakes : 0),

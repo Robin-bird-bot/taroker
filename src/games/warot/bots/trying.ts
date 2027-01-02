@@ -30,8 +30,9 @@ function answersTo(state: WarotState, pending: Pending): WarotAction[] {
 
 /** What both have seen in a fight, and what nobody can tell any more after cards changed places. */
 function learnt(state: WarotState, known: Known): Known {
-  if (state.log.length === 0) return known
   const now = [[...known[0]], [...known[1]]]
+  // What a Hunter or a Doomsayer shows.
+  for (const [seat, { lanes }] of state.players.entries()) for (const held of lanes) for (const key of held?.marks?.sees ?? []) if (!now[seat].includes(key)) now[seat].push(key)
   for (const entry of state.log) {
     if (entry.type === 'shuffled') {
       const keys = state.players[entry.seat].lanes.map((held) => held?.key)

@@ -27,7 +27,8 @@ describe('choosing War items', () => {
   })
   it('is over for you as soon as you have chosen, and the other one is not told what', () => {
     const state = choosing('holy')
-    const done = act(state, { type: 'arm', seat: 0, items: [{ item: 'holy' }] })
+    expect(armingOf(warot.viewFor(state, 0))!.cards.map(({ asks }) => asks)).toEqual(['side'])
+    const done = act(state, { type: 'arm', seat: 0, items: [{ item: 'holy', side: 0 }] })
     if (done.phase !== 'arming') return
     expect(armingOf(warot.viewFor(done, 0))).toBeNull()
     expect(JSON.stringify(warot.viewFor(done, 1))).not.toContain('holy')

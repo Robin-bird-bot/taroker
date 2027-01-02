@@ -14,7 +14,7 @@ import { giveBack } from './underSky'
 /* Most turns have one hand. These say when there can be another, and what happens after each. */
 
 /** How many hands Corrupted Hanged Man makes of a turn. */
-const CHAIN = 3
+const CHAIN = 2
 /** How many cards Fiery Chariot draws between its two hands. */
 const BETWEEN = 3
 

@@ -491,7 +491,9 @@ export function cast(state: WarotState, seat: Seat, key: string, { at = [], card
   const left = spent ? minus(player.mana, spent) : payFor(player.mana, costFor(spell, at))
   if (!left) return refused('You need more mana.')
 
-  const paid = withPlayer(useUp(state, seat, tome), seat, { mana: left, used: [...player.used, 'spell'] })
+  // It is felt by every Spellsword, on both sides.
+  const used = withPlayer(useUp(state, seat, tome), seat, { mana: left, used: [...player.used, 'spell'] })
+  const paid = { ...used, players: used.players.map((one) => ({ ...one, sparks: true as const })) }
   const { state: done, hits = [], shrugged = [], changed = [] } = effect.cast(paid, { seat, spell, at, cards, mana: spent ?? NO_MANA })
   const next = note(done, {
     type: 'cast', seat, spell: spell.id, mana: minus(player.mana, left), at, hits,

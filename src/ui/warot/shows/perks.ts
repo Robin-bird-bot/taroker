@@ -190,15 +190,6 @@ const SHOWS: Partial<Record<PerkId, Show>> = {
     t.show(t.outcome())
     if (element) undress(element)
   },
-  async intel(t, entry, isYou) {
-    if (!isYou) return tell(t, entry)
-    const { pending } = t.to
-    t.show(t.outcome({ pending }))
-    if (pending?.type !== 'look') return
-    for (const { seat, lane } of pending.shown) if (typeof lane === 'number') flip(laneOf(t.sideOf(seat), lane), true)
-    sound.flick()
-    await nap(330)
-  },
 }
 
 /** A perk that was used, or did something on its own. */

@@ -2,6 +2,7 @@ import type { Brain } from '../../../engine/brains'
 import { isJoker, RANKS, type PlayingCard, type Rank } from '../../../engine/cards'
 import { random, type Seed } from '../../../engine/random'
 import type { Seat } from '../../../engine/turns'
+import { changeTwo } from '../abilities'
 import { fight, isFace, strength } from '../cards'
 import { LASH_OUT } from '../fights'
 import { manaHeld } from '../mana'
@@ -11,13 +12,14 @@ import { createGame, warot, type WarotAction } from '../rules'
 import { other, QUIET_TURNS, type Lane, type Offer, type Perk, type TarotId, type WarotState } from '../state'
 import { costOf } from '../tasks'
 import type { Aim } from '../uses'
-import type { SeenPlayer, WarotView } from '../view'
+import type { SeenChoice, SeenPlayer, WarotView } from '../view'
 import { newMemory, watch, type Memory } from './memory'
 import { chosenItems, openingCard } from './before'
 import { mindOf, quickly, type Mind } from './mind'
 import { auctionMove, packMove } from './bidding'
 import { worthAfter, worthAnswered } from './rollout'
 import type { Guess } from './imagine'
+import { worthOf } from './position'
 import { guessesOf, judge, mean, worthNow, type Judged } from './trying'
 import { valueOf } from './strength'
 import { alive, charm, softened, traitsOf } from './style'
@@ -117,6 +119,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
     // A card next to the one it attacks that it does not know is an average one.
     const beside = [lane - 1, lane + 1].filter((at) => them.lanes[at]).map((at) => knownAt(at)?.now?.[borrows ?? 'attack'] ?? 7)
     const lent = borrows && beside.length > 0 ? beside.reduce((sum, value) => sum + value, 0) / beside.length : null
+    const others = Math.max(0, ...them.lanes.flatMap((held, at) => (held && at !== lane ? [knownAt(at)?.now?.attack ?? 7] : [])))
     const count = { attacker: 0, tie: 0, defender: 0 }
     const against = cardsAt(lane)
     for (const theirCard of against) {
@@ -124,7 +127,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
       const [mineIs, theirsIs] = [isJoker(card) ? null : card.rank, isJoker(theirCard.card) ? null : theirCard.card.rank]
       let [a, d] = [borrows === 'attack' && lent !== null ? lent : attack, borrows === 'defense' && lent !== null ? lent : (theirCard.now?.defense ?? 0)]
       if (mineIs && theirsIs) {
-        a += effects.reduce((sum, { attacking }) => sum + (attacking?.({ rank: theirsIs, isChanged: own.length > 0 }) ?? 0), 0)
+        a += effects.reduce((sum, { attacking }) => sum + (attacking?.({ rank: theirsIs, isChanged: own.length > 0, isStrongest: (theirCard.now?.attack ?? 0) >= others }) ?? 0), 0)
         d += own.reduce((sum, { defending }) => sum + (defending?.(mineIs) ?? 0), 0)
       }
       const { winner } = fight(card, a, theirCard.card, d)
@@ -369,6 +372,7 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
     const draw = actions.find((action) => action.type === 'askDraw' && action.on === wantsDraw())
     return playTurn(view, memory, draw ? [draw] : actions.filter(({ type }) => type !== 'askDraw'), mind)
   }
+  if (pending?.type === 'choice' && pending.cards) return changeFor(view, memory, pending, mind)
   if (step?.type === 'auction') return auctionMove(view, memory, mind)
   if (step?.type === 'pack') return packMove(view, memory, mind)
   if (view.arming) return chosenItems(view, memory, Math.ceil(care / 2))
@@ -383,6 +387,15 @@ export function chooseMove(view: WarotView, memory: Memory, mind: Mind = mindOf(
     if (total > best.score) best = { action, score: total }
   }
   return { action: best.action, memory: { ...memory, seed } }
+}
+
+/** What its 2 had better become: whichever leaves it better off in what it imagines of the table. */
+function changeFor(view: WarotView, memory: Memory, { about, cards = [] }: SeenChoice, mind: Mind): { action: WarotAction; memory: Memory } {
+  const { you } = view
+  const guesses = guessesOf(view, memory, mind.care, mind.reads)
+  // Using a 2 takes the turn, so the other one is next.
+  const worths = cards.map((card) => mean(guesses.map(({ state, known }) => worthOf({ ...changeTwo(state, you, about!, card), turn: other(you) }, you, known))))
+  return { action: { type: 'choose', seat: you, at: { card: String(worths.indexOf(Math.max(...worths))) } }, memory: { ...memory, seed: memory.seed + 1 } }
 }
 
 /** Which of these Tarots it would rather have, before there is a game to look at: its place in the list. */

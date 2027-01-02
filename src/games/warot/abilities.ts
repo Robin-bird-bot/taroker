@@ -60,6 +60,15 @@ const showing = (id: 'taunt' | 'time-bomb', marked: (perk: Perk) => Marks) =>
 /** How many cards in the hand have the suit of this card. */
 const ofItsSuit = ({ hand }: Player, { card }: Held) => hand.filter((held) => !isJoker(held.card) && !isJoker(card) && held.card.suit === card.suit).length
 
+/** A 2 becomes this card. It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of. A copy of a 2 is no 2 of its own. */
+export function changeTwo(state: WarotState, seat: Seat, lane: Lane, card: PlayingCard): WarotState {
+  const held = state.players[seat].lanes[lane]!
+  const perk = (['changes', 'choosesChange', 'changesFree'] as const).map((does) => perkWith(state.players[seat], held, does)).find((one) => one !== null)
+  const changed = held.marks?.was ? held : mark(held, { two: held.card })
+  const next = note(withLane(state, seat, lane, { ...changed, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
+  return perksOf(state.players[seat], held).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
+}
+
 export const ABILITIES: Record<string, Ability> = {
   joker: {
     name: 'Use',
@@ -78,12 +87,11 @@ export const ABILITIES: Record<string, Ability> = {
     takesTurn: true,
     resolve(state, { seat, lane, held }) {
       const [pick, seed] = randomBelow(AFTER_TWO.length, state.seed)
-      const card = AFTER_TWO[pick]
-      const perk = perkWith(state.players[seat], held, 'changes') ?? perkWith(state.players[seat], held, 'changesFree')
-      // It keeps everything that was done to it: Glowing, Hidden, a shield, and the card it is a copy of. A copy of a 2 is no 2 of its own.
-      const changed = held.marks?.was ? held : mark(held, { two: held.card })
-      const next = note(withLane({ ...state, seed }, seat, lane, { ...changed, card }), { type: 'ability', seat, lane, ability: 'two', card: held.card, became: card, ...(perk && { perk }) })
-      return perksOf(state.players[seat], held).reduce((now, one) => PERKS[one.id].changes?.(now, { seat, key: held.key, origin: originOf(one, held, seat) }) ?? now, next)
+      const perk = perkWith(state.players[seat], held, 'choosesChange')
+      if (!perk) return changeTwo({ ...state, seed }, seat, lane, AFTER_TWO[pick])
+      // The second one is drawn in the same way, but never the same card again: there would be nothing to choose.
+      const [more, then] = randomBelow(AFTER_TWO.length - 1, seed)
+      return first({ ...state, seed: then }, { do: 'intel', seat, perk, lane, cards: [AFTER_TWO[pick], AFTER_TWO.toSpliced(pick, 1)[more]] })
     },
   },
   mine: fromPerk('mine', {

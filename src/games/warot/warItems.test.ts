@@ -60,15 +60,15 @@ describe('choosing War items', () => {
     expect(play('scavenge', 'dimensions', 'morphing')).toBe('allowed')
     expect(play('scavenge', 'dimensions', 'morphing', 'tactics')).toBe('You can use 3 War items in one round.')
     expect(play('battle', 'battle')).toBe('Each has to be a different one.')
-    expect(play('holy', 'golden')).toBe('There can only be one Battlefield.')
+    expect(refuse(state, arm(0, { item: 'holy', side: 1 }, { item: 'golden' }))).toBe('There can only be one Battlefield.')
     expect(play('necrosis')).toBe('You cannot use that now.')
   })
   it('need what they ask for: a side, a rank or a Tarot', () => {
-    const state = round(items('storm', 'corruption', 'rejuvenation', 'holy'))
+    const state = round(items('storm', 'corruption', 'rejuvenation', 'holy', 'golden'))
     const play = (choice: ItemChoice) => refuse(state, arm(0, choice)) === 'allowed'
     expect([play({ item: 'storm' }), play({ item: 'storm', side: 2 }), play({ item: 'storm', side: 0 }), play({ item: 'storm', side: 1 })]).toEqual([false, false, true, true])
     expect([play({ item: 'corruption' }), play({ item: 'corruption', rank: 'A' }), play({ item: 'rejuvenation', rank: '10' }), play({ item: 'rejuvenation', rank: 'J' })]).toEqual([false, true, true, false])
-    expect([play({ item: 'holy' }), play({ item: 'holy', side: 0 })]).toEqual([true, false])
+    expect([play({ item: 'golden' }), play({ item: 'golden', side: 0 }), play({ item: 'holy' }), play({ item: 'holy', side: 0 })]).toEqual([true, false, false, true])
   })
   it('do not exist when they are switched off', () => {
     const state = round(items('scavenge'), {}, { settings: { field: 0 } })
@@ -90,8 +90,8 @@ describe('choosing War items', () => {
     expect(new Set(Array.from({ length: 30 }, (_, seed) => play(null, seed + 1).players.find(({ ground }) => ground)!.ground))).toEqual(new Set(['storm', 'icy']))
   })
   it('are in the log for both, and nothing of it is left after the round', () => {
-    const state = act(round(items('corruption', 'holy')), arm(0, { item: 'corruption', rank: '9' }, { item: 'holy' }))
-    expect(warot.viewFor(state, 1).log.filter(({ type }) => type === 'item')).toEqual([{ type: 'item', seat: 0, item: 'corruption', rank: '9' }, { type: 'item', seat: 0, item: 'holy' }])
+    const state = act(round(items('corruption', 'golden')), arm(0, { item: 'corruption', rank: '9' }, { item: 'golden' }))
+    expect(warot.viewFor(state, 1).log.filter(({ type }) => type === 'item')).toEqual([{ type: 'item', seat: 0, item: 'corruption', rank: '9' }, { type: 'item', seat: 0, item: 'golden' }])
     const over = seen(act(during({ lanes: ['KS'] }, { lanes: ['3C'] }, { plans: [[{ id: 'corruption', rank: '5' }], []], ground: ['holy', 'holy'] }), attack(0, 0)))
     expect([over.phase, over.players.map(({ plans, ground }) => [plans, ground])]).toEqual(['roundEnd', [[undefined, undefined], [undefined, undefined]]])
   })
@@ -300,7 +300,7 @@ describe('Battlefields', () => {
     }
   })
   it('the others do nothing before the first turn', () => {
-    for (const id of ['storm', 'fiery', 'icy', 'windy']) {
+    for (const id of ['storm', 'fiery', 'icy', 'windy', 'holy']) {
       const state = during({ ...NINES, hand: ['5S'] }, NINES, { ground: [id, id] })
       for (const after of often(state, 30, true)) expect(after.players).toEqual(state.players)
     }
@@ -311,14 +311,26 @@ describe('Battlefields', () => {
     expect(share(all, (state) => lanesOf(state, 1).includes('cups-5'))).toBe(0)
     for (const state of often(during(NINES, NINES, { ground: ['windy'] }), 30)) expect(lanesOf(state, 0)).toEqual(['swords-9', 'cups-9', 'wands-9'])
   })
-  it('Holy: all cards in play are open, from when both have placed theirs', () => {
-    let state = act(round(items('holy')), arm(0, { item: 'holy' }))
-    const open = () => [0, 1].flatMap((seat) => state.players[seat].lanes.flatMap((held) => (held ? [isOpen(held)] : [])))
-    for (const seat of [0, 1]) for (const lane of [0, 1, 2]) {
-      expect(open()).not.toContain(true)
-      state = act(state, { ...playCard(state.players[seat].hand[0].key, lane, seat) })
+  it('Holy: each card of its side has a 15% chance, each its own, to be open for good with 2 more defense', () => {
+    const all = often(during(NINES, NINES, { ground: [undefined, 'holy'] }), 600)
+    const opened = (state: WarotState, seat = 1) => state.players[seat].lanes.filter((held) => held && isOpen(held)).length
+    for (const count of [0, 1, 2]) expect(Math.abs(share(all, (state) => opened(state) === count) - [0.614, 0.325, 0.057][count])).toBeLessThan(0.06)
+    for (const state of all) {
+      expect(opened(state, 0)).toBe(0)
+      for (const lane of [0, 1, 2]) expect(pair(state, 1, lane)).toEqual(isOpen(state.players[1].lanes[lane]!) ? [9, 11] : [9, 9])
+      // Both are told, and whoever looks on.
+      if (opened(state) > 0) expect(warot.viewFor(state, 0).log.at(-1)).toMatchObject({ type: 'weather', item: 'holy' })
     }
-    expect(open()).toEqual(Array(6).fill(true))
+  })
+  it('Holy: a card gets it once, one that is open already gets nothing, a Joker only opens, and nothing opens a Hidden one', () => {
+    const after = (them: Side, turns = 60) => Array.from({ length: turns }).reduce<WarotState>((now) => weatherTurn(now, false), during(NINES, them, { ground: [undefined, 'holy'] }))
+    const long = after({ lanes: ['9S', 'J1', '9W'], marks: [{}, {}, { revealed: true }] })
+    expect([pair(long, 1, 0), isOpen(long.players[1].lanes[1]!), pair(long, 1, 2)]).toEqual([[9, 11], true, [9, 9]])
+    expect(marks(after({ lanes: ['9S'], marks: [{ hidden: true }] }), 1, 0)).toEqual({ hidden: true })
+    // Smoke closes it again, and the next time it is only opened.
+    const closed = withPlayer(long, 1, { lanes: long.players[1].lanes.map((held) => held && { ...held, marks: { ...held.marks, revealed: undefined } }) })
+    const again = Array.from({ length: 60 }).reduce<WarotState>((now) => weatherTurn(now, false), closed)
+    expect([isOpen(again.players[1].lanes[0]!), pair(again, 1, 0)]).toEqual([true, [9, 11]])
   })
   it('Golden: both get their gems twice for this round, and it is not in a game without auctions', () => {
     const state = seen(act(during({ lanes: ['KS'] }, { lanes: ['3C'] }, { ground: ['golden', 'golden'] }), attack(0, 0)))
@@ -345,11 +357,11 @@ describe('banners', () => {
   it.each([['bswords', '9S', '9C'], ['bcups', '9C', '9W'], ['bwands', '9W', '9P'], ['bpentagrams', '9P', '9S']])('%s: 2 more for one suit', (id, its, other) => {
     expect([plus(id, { lanes: [its] }, 0), plus(id, { lanes: [other] }, 0)]).toEqual([[2, 2], [0, 0]])
   })
-  it('Numbers: 3 more for 2 to 10', () => {
-    expect(['2S', '10S', 'JS', 'AS'].map((name) => plus('bnumbers', { lanes: [name] }, 0)[0])).toEqual([3, 3, 0, 0])
+  it('Numbers: 1 more for 2 to 10', () => {
+    expect(['2S', '10S', 'JS', 'AS'].map((name) => plus('bnumbers', { lanes: [name] }, 0)[0])).toEqual([1, 1, 0, 0])
   })
-  it('Middle Lane: 3 more in the second lane', () => {
-    expect([0, 1, 2].map((lane) => plus('bmiddle', NINES, lane)[1])).toEqual([0, 3, 0])
+  it('Middle Lane: 2 more in the second lane', () => {
+    expect([0, 1, 2].map((lane) => plus('bmiddle', NINES, lane)[1])).toEqual([0, 2, 0])
   })
   it('Inspiring: 5 more for the first attack of the round', () => {
     const state = during({ lanes: ['9S', '8S'] }, { lanes: ['KC', 'QC'] }, { banners: [['binspiring'], []] })

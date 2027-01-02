@@ -436,7 +436,27 @@ const wind: Show = async (t, hits, land, { changed = [] }) => {
   )
 }
 
-const SHOWS: Record<string, Show> = { storm: storms, fiery: fire, icy: ice, void: nothingness, windy: wind }
+/** A ring of light falls on one card after the other. It opens, and then there is what it gains. */
+const holy: Show = async (t, hits, land, entry) => {
+  sound.magic()
+  sound.star(5, 9)
+  t.done(entry)
+  const { players } = t.outcome()
+  for (const hit of hits) {
+    const { element, seat, lane } = hit
+    const isClosed = !t.scene().players[seat].lanes[lane]?.card
+    t.lane(seat, lane, players[seat].lanes[lane])
+    if (isClosed) flip(element, true)
+    ring(middle(element), '#ffe9a8', 60, 3)
+    puffOf(element, ['#fff6d8', '#ffd35a', '#bd9a4c'], 26)
+    later(180, () => tellChange(hit))
+    await nap(180)
+  }
+  land()
+  await nap(600)
+}
+
+const SHOWS: Record<string, Show> = { holy, storm: storms, fiery: fire, icy: ice, void: nothingness, windy: wind }
 /** What the Battlefield does as a turn begins. */
 export async function weather(t: Telling, entry: Weather) {
   t.change({ say: '', actions: [], pending: null })
@@ -508,26 +528,6 @@ export async function smokeSwap(t: Telling, entry: Extract<LogEntry, { type: 'sh
   t.show(t.outcome())
   for (const element of elements) settle(element)
   await nap(level() ? 120 : 500)
-}
-
-/** On a Holy field the first cards turn face up. `open` puts them on the table that way. */
-export async function rise(t: Telling, open: () => void) {
-  const sides = [0, 1].flatMap((seat) => (t.to.players[seat].ground && !t.isMine(seat) ? [seat] : []))
-  const cards = sides.flatMap((seat) => t.to.players[seat].lanes.flatMap((held, lane) => (held?.card ? [laneOf(t.sideOf(seat), lane)] : [])))
-  if (cards.length === 0) return open()
-  sound.magic()
-  sound.star(5, 9)
-  open()
-  cards.forEach((element, i) => {
-    dress(cardIn(element), { visibility: 'hidden' })
-    later(i * 120, () => {
-      settle(element)
-      flip(element, true)
-      ring(middle(element), '#ffe9a8', 60, 3)
-      puffOf(element, ['#fff6d8', '#ffd35a', '#bd9a4c'], 26)
-    })
-  })
-  await nap(300 + cards.length * 120)
 }
 
 /** Aroma finds the rival card with the most defense, and marks it. Nobody waits for it. */

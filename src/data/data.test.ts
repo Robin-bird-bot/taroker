@@ -33,11 +33,11 @@ describe.each(GAMES)('%s tarots', (game) => {
 })
 
 describe('Warot’s perks', () => {
-  it('are 63 different ones: one of every suit for each rank from Ace to 3 and Jack to King, and the rest for 4 to 10', () => {
-    expect(new Set(PERKS.map(({ id }) => id)).size).toBe(63)
-    // Thaw stays out. With it every suit would have 10.
+  it('are 67 different ones: one of every suit for each rank from Ace to 3 and Jack to King, and the rest for 4 to 10', () => {
+    expect(new Set(PERKS.map(({ id }) => id)).size).toBe(67)
+    // Thaw stays out. With it every suit would have 11.
     const wild = SUITS.map((suit) => PERKS.filter((perk) => perk.ranks === '4-10' && perk.suit === suit).length)
-    expect(wild).toEqual(SUITS.map((suit) => (suit === 'swords' ? 9 : 10)))
+    expect(wild).toEqual(SUITS.map((suit) => (suit === 'swords' ? 10 : 11)))
     for (const rank of ['A', '2', '3', 'J', 'Q', 'K']) expect(PERKS.filter(({ ranks }) => ranks === rank).map(({ suit }) => suit).sort()).toEqual([...SUITS].sort())
   })
   it.each(PERKS.map((perk) => [perk.name, perk] as const))('%s has text that fits its card, and numbers it can be made for', (_, perk) => {

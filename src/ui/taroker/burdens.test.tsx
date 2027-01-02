@@ -131,9 +131,9 @@ describe('what Burdens did to a card', () => {
   })
   it('says the odds this player really has', () => {
     const says = (stacks: number) => burdenLines({ burdens: THEMES.map((id) => ({ id, stacks, ...(id === 'corrupted' && { suit: 'wands' as const }) })) }).map(({ amount, text }) => [amount, ...(text.match(/\d+%|take \d/g) ?? [])])
-    expect(says(1)).toEqual([['', '18%'], ['', '10%'], ['', 'take 1'], ['', '8%', '25%'], ['', '20%']])
-    expect(says(3)).toEqual([['x3', '42%'], ['x3', '24%'], ['x3', 'take 3'], ['x3', '19%', '35%'], ['x3', '48%']])
-    expect(says(7)).toEqual([['x7', '65%'], ['x7', '36%'], ['x7', 'take 5'], ['x7', '29%', '45%'], ['x7', '60%']])
+    expect(says(1)).toEqual([['', '18%'], ['', '8%'], ['', 'take 1'], ['', '8%', '25%'], ['', '20%']])
+    expect(says(3)).toEqual([['x3', '42%'], ['x3', '16%'], ['x3', 'take 3'], ['x3', '19%', '35%'], ['x3', '48%']])
+    expect(says(7)).toEqual([['x7', '65%'], ['x7', '24%'], ['x7', 'take 5'], ['x7', '29%', '45%'], ['x7', '60%']])
   })
   it('is drawn', () => {
     const html = renderToStaticMarkup(<><OnCard look={look('9c', { fire: true, cursed: 1 })} /><BurdenLines why={look('9c', { fire: true, cursed: 1 })!.why} /></>)

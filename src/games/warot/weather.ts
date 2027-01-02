@@ -2,7 +2,7 @@ import type { WarItemText } from '../../data'
 import { isJoker, type Rank } from '../../engine/cards'
 import { random, randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
-import { isFrozen, isWinded, mark, reveal, type Effect, type Held } from './cards'
+import { isFrozen, isHidden, isOpen, isWinded, mark, reveal, type Effect, type Held } from './cards'
 import { canBurn, doom, grow, ignite } from './fights'
 import { itemText, pickOne } from './goods'
 import type { Changed } from './log'
@@ -64,6 +64,24 @@ const all = (state: WarotState, seats: Seat[], able: (held: Held) => boolean) =>
 const isPlain = ({ card }: Held) => !isJoker(card) && card.rank !== 'A'
 
 const WEATHER: Record<string, Weather> = {
+  holy: {
+    // A card that is open already gets nothing, so each of them gets it once. Nothing opens a Hidden one.
+    turn(state, seats, { id, chance = 0, defense = 0 }) {
+      const struck: Struck[] = []
+      let next = state
+      for (const target of all(next, seats, (held) => !isOpen(held) && !isHidden(held))) {
+        let luck: number
+        ;[luck, next] = roll(next)
+        if (luck >= chance) continue
+        const held = reveal(heldAt(next, target))
+        // Smoke can close it again. What it got it keeps, and there is no more.
+        const gets = !isJoker(held.card) && !held.marks?.effects?.some(({ item }) => item === id)
+        next = withLane(next, target.seat, target.lane, gets ? grow(held, { item: id, attack: 0, defense }) : held)
+        struck.push({ ...target, attack: 0, defense: gets ? defense : 0 })
+      }
+      return { state: next, struck }
+    },
+  },
   storm: {
     turn(state, seats, { id, chance = 0, attack = 0, defense = 0 }) {
       let [luck, next] = roll(state)
@@ -189,17 +207,16 @@ export function smokeTurn(state: WarotState, seat: Seat): WarotState {
 
 /** The ranks an orb shows everywhere, in the hands too. */
 export const litRanks = ({ players }: WarotState): Rank[] => players.flatMap(({ plans = [] }) => plans.flatMap(({ id, rank }) => (id === 'revelation' && rank ? [rank] : [])))
-/** Everything that keeps cards open for both: a Holy field, and an orb for one rank, which also opens them in the hand. */
+/** What keeps cards open for both: an orb for one rank, which also opens them in the hand. */
 export function lit(state: WarotState): WarotState {
   const ranks = litRanks(state)
-  const isHoly = state.phase === 'playing' && groundOf(state)?.id === 'holy'
-  if (ranks.length === 0 && !isHoly) return state
+  if (ranks.length === 0) return state
   const isLit = (held: Held) => held.marks?.revealed !== true && !isJoker(held.card) && ranks.includes(held.card.rank)
   let next = state
   for (const seat of [0, 1]) {
     const { hand } = next.players[seat]
     if (hand.some(isLit)) next = withPlayer(next, seat, { hand: hand.map((held) => (isLit(held) ? reveal(held) : held)) })
-    if (next.players[seat].lanes.some((held) => held && held.marks?.revealed !== true && (isHoly || isLit(held)))) next = eachInPlay(next, seat, (held) => (isHoly || isLit(held) ? reveal(held) : held))
+    if (next.players[seat].lanes.some((held) => held && isLit(held))) next = eachInPlay(next, seat, (held) => (isLit(held) ? reveal(held) : held))
   }
   return next
 }

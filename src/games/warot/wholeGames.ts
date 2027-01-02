@@ -2,13 +2,14 @@
 import { expect } from 'vitest'
 import { playBotGame, WILD } from './bots'
 import { isOpen } from './cards'
+import { shownBy } from './eyes'
 import type { FightEntry, LogEntry } from './log'
 import { manaHeld } from './mana'
 import { shuffle } from '../../engine/random'
 import { fits, newTarot, ranksFor } from './picks'
 import { createGame, legalActions, warot } from './rules'
 import { CARDS_ONLY, perksIn, tarotsIn } from './settings'
-import { withPlayer, type WarotState } from './state'
+import { filled, withPlayer, type WarotState } from './state'
 import { everyCard } from './testing'
 
 const [TAROTS, PERKS] = [tarotsIn(CARDS_ONLY), perksIn(CARDS_ONLY)]
@@ -64,10 +65,10 @@ function checkNumbers({ sides, shield, winner, why }: FightEntry) {
   if (shield && attacker) expect(shield.broke).toBe(attacker.attack >= shield.value)
 }
 
-/** Whether a card of theirs may show in numbers that this player can see: on a card of theirs that lies open, or, with a Tyrant, on any. */
-export function shows({ players }: WarotState, you: number): boolean {
-  const { lanes, tarots } = players[1 - you]
-  return lanes.some((held) => held && isOpen(held)) || tarots.some(({ perks }) => perks.some((perk) => perk?.id === 'tyrant'))
+/** Whether a card of theirs may show in numbers that this player can see: on a card of theirs that lies open or that Hunter or Doomsayer shows, or, with a Tyrant, on any. */
+export function shows(state: WarotState, you: number): boolean {
+  const { lanes, tarots } = state.players[1 - you]
+  return lanes.some((held, lane) => held && (isOpen(held) || shownBy(state, you, lane))) || tarots.some(({ perks }) => perks.some((perk) => perk?.id === 'tyrant'))
 }
 
 /** The same game, but with something else for every card of theirs that this player may not see. */
@@ -119,8 +120,8 @@ const doneIn = (log: LogEntry[]) =>
 const EVERYTHING = [
   ...TAROTS, ...PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
   'attack', 'justice', 'lash-out', 'ranged', 'counter', 'shield hit', 'mine exploded', 'scout lived', 'came back', 'lamb died',
-  'kamikaze', 'missed', 'cautious',
-  ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'intel', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
+  'kamikaze', 'missed', 'cautious', 'hunter shows', 'doomsayer shows', 'asked intel',
+  ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
 ]
 
 /** Plays these games. They all finish, nothing is ever wrong on the way, and everything in the game is used. */
@@ -138,7 +139,12 @@ export function checkGames(from: number, to: number) {
       for (const { mana } of state.players) if (Math.min(...Object.values(mana)) < 0 || manaHeld(mana) > CARDS_ONLY.mana) throw new Error(`Wrong mana: ${JSON.stringify(mana)}`)
       for (const entry of state.log.slice(read)) if (entry.type === 'fight') checkNumbers(entry)
       read = state.log.length
+      if (state.pending?.type === 'choice') used.add(`asked ${state.pending.what}`)
       for (const seat of [0, 1]) {
+        for (const lane of filled(state.players[1 - seat])) {
+          const by = shownBy(state, seat, lane)
+          if (by) used.add(`${by.id} shows`)
+        }
         const keys = everyCard(state, seat).map(({ key }) => key)
         if (keys.length !== CARDS_ONLY.deck || new Set(keys).size !== CARDS_ONLY.deck) throw new Error(`Player ${seat} has ${keys.length} cards`)
         // A 2 that was used is only something else while the round goes on.

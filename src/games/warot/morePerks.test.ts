@@ -528,15 +528,6 @@ describe('twos', () => {
   })
   it('Prepared gives it a 5 shield', () => expect(change('prepared').players[0].lanes[0]!.marks).toMatchObject({ shield: 5 }))
   it('Swift Shift does not take the turn', () => expect([change('swift-shift').turn, change('strong').turn]).toEqual([0, 1]))
-  it('Intel shows a card of your choice, only to you', () => {
-    const asking = change('intel')
-    expect(asked(asking)).toEqual([0, 'intel', [0, 1]])
-    const looking = act(asking, choose(0))
-    expect(warot.viewFor(looking, 0).pending).toMatchObject({ type: 'look', why: 'intel', shown: [{ seat: 1, lane: 0, card: card('KC') }] })
-    expect(warot.viewFor(looking, 1).pending).toMatchObject({ type: 'look', shown: [] })
-    expect(seen(looking).turn).toBe(1)
-    expect(act(asking, choose(null)).turn).toBe(1)
-  })
   it('stay Glowing or Hidden, and keep a shield', () => {
     expect(change('strong', { marks: [{ glowing: true, shield: 4 }] }).players[0].lanes[0]!.marks).toEqual({ glowing: true, shield: 4, two: card('2S') })
     expect(change('strong', { marks: [{ hidden: true }] }).players[0].lanes[0]!.marks).toEqual({ hidden: true, two: card('2S') })

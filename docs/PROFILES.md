@@ -28,7 +28,7 @@ Six digits are few. So:
 - Somebody who is locked out by others can still play on devices that are signed in
 - **Never keep or log a passcode.** Keep an HMAC-SHA-256 of it with a salt for each profile and a secret of the server. Slow hashing does not fit into the free plan's time for each request, and would not help much against a million possibilities; the secret does. The recovery code is kept encrypted with the same secret, because it has to be shown again
 - A script makes the secrets and hands them to `wrangler secret put` without showing them. **Never ask Wyatt for one, never print one, never write one into a file that git knows**
-- A device gets a long random key for the profile; the server keeps only its hash. A new passcode signs out all other devices **[assumed]**
+- A device gets a long random key for the profile; the server keeps only its hash. **The key is in a secure HttpOnly cookie that the server sets, never in localStorage** (Wyatt, 1 January 2027): Safari clears localStorage after seven days without a visit, and no script on the page can read such a cookie. It is renewed at every visit. Whoever has the cookie but an empty localStorage finds their profiles again: which ones there are on this device is asked from the server, and not only kept in the browser. A new passcode signs out all other devices **[assumed]**
 - Whoever asks for a profile gets only what that person shows. Test this with the raw answers, not with the screen
 
 ### Where it is kept

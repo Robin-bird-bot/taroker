@@ -10,7 +10,7 @@ import type { BurdenEffect } from './effect'
 
 /** More stacks than this only make a Burden last longer. */
 export const MOST_STACKS = 5
-const byStacks = (list: readonly number[], stacks: number) => list[Math.min(stacks, MOST_STACKS) - 1]
+export const byStacks = (list: readonly number[], stacks: number) => list[Math.min(stacks, MOST_STACKS) - 1]
 
 /** How likely infected cards are to infect each card beside them, every turn. */
 const SPREAD = [0.25, 0.3, 0.35, 0.4, 0.45]
@@ -98,7 +98,7 @@ export const BURDENS: Record<Theme, BurdenEffect> = {
     // A fire in the hand goes out before it can burn the card. One that was played has paid already.
     heals: (card, lies) => mark(card, { burnt: undefined, ...(!lies && { fire: undefined }) }),
   },
-  /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.1, 0.17, 0.24, 0.3, 0.36], heals: open },
+  /* Blind works while cards are drawn: see `goBlind`. */ celestial: { odds: [0.08, 0.12, 0.16, 0.2, 0.24], heals: open },
   /* Sanguine */ corrupted: {
     strikes(before, seat, burden) {
       const state = feast(before, seat)
@@ -185,6 +185,8 @@ export function healAll(state: TarokerState, seat: Seat, cured: readonly Theme[]
 /** A player can see all their cards again. */
 export const openEyes = (state: TarokerState, seat: Seat): TarokerState => withPlayer(state, seat, ({ hand }) => ({ hand: hand.map(open) }))
 
+/** So many cards can be blind at once, with one stack to five. */
+export const MOST_BLIND = [1, 1, 2, 2, 2]
 /**
  * Some of a Blind player's cards cannot be seen until their next turn is over. This happens while cards are drawn, so
  * nobody sees a new card first. Cards they held already `trade` places with each other in the dark.
@@ -193,12 +195,16 @@ export function goBlind(state: TarokerState, seat: Seat, which: (card: TableCard
   const { burdens, handsLeft, hand } = state.players[seat]
   const burden = burdenOf(burdens, 'celestial')
   if (!burden || handsLeft === 0) return state
-  const struck = strike(state, seat, chanceOf('celestial', burden.stacks), which, (card, seed) => [mark(card, { blind: 1 }), seed])
-  const now = struck.players[seat].hand
-  const places = now.flatMap((card, i) => (isBlind(card) && !isBlind(hand[i]) ? [i] : []))
-  if (places.length === 0) return struck
-  let there = places.map((i) => now[i])
+  const struck = strike(state, seat, chanceOf('celestial', burden.stacks), (card) => !isBlind(card) && which(card), (card, seed) => [mark(card, { blind: 1 }), seed])
+  const room = Math.max(0, byStacks(MOST_BLIND, burden.stacks) - hand.filter(isBlind).length)
+  const went = struck.players[seat].hand.flatMap((card, i) => (isBlind(card) && !isBlind(hand[i]) ? [i] : []))
+  if (went.length === 0) return struck
   let { seed } = struck
+  let places = went
+  if (went.length > room) [places, seed] = shuffle(went, seed)
+  places = places.slice(0, room).sort((a, b) => a - b)
+  const now = struck.players[seat].hand.map((card, i) => (went.includes(i) && !places.includes(i) ? hand[i] : card))
+  let there = places.map((i) => now[i])
   if (trade) [there, seed] = shuffle(there, seed)
   // They are numbered as they lie there, and no number comes back later in the game.
   const first = Math.max(state.log.length * 100, ...hand.map(({ marks }) => (marks?.blind ?? 0) + 1))

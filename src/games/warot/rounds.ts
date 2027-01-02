@@ -125,6 +125,7 @@ export function endTurn(state: WarotState): WarotState {
   next = smokeTurn([0, 1].reduce(melt, next), state.turn)
   // A Rallying Cry works for one turn. One that began during this turn is still to come.
   if (next.players[state.turn].rally?.now) next = withPlayer(next, state.turn, { rally: null })
+  if (next.players[state.turn].sparks) next = withPlayer(next, state.turn, { sparks: undefined })
   const over = checkRound(next)
   if (over) return over
   // With no cards left to draw or play, a round could go on for ever.
@@ -162,7 +163,7 @@ export function endRound(before: WarotState, winner: Seat | null, draw?: 'asked'
 }
 
 /** Gone with the round: the spells that were dealt, plans, orbs, the Battlefield and everything else that lasts for one round. */
-const OVER: Partial<Player> = { slots: undefined, chosen: undefined, plans: undefined, ground: undefined, asleep: undefined, smoke: undefined, scent: undefined, struck: undefined }
+const OVER: Partial<Player> = { slots: undefined, chosen: undefined, plans: undefined, ground: undefined, asleep: undefined, smoke: undefined, scent: undefined, struck: undefined, sparks: undefined }
 /** A Tarot that was put to sleep is back in its place. */
 export const awake = ({ tarots, asleep }: Pick<Player, 'tarots' | 'asleep'>): Pick<Player, 'tarots'> => ({ tarots: asleep ? tarots.toSpliced(asleep.at, 0, asleep.tarot) : tarots })
 

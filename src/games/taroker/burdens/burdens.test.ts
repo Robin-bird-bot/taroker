@@ -35,10 +35,20 @@ describe('the odds', () => {
     }
   })
   it('Blind strikes while cards are drawn, as often as the table says', () => {
-    for (const [stacks, percent] of [[1, 10], [3, 24], [5, 36], [7, 36]]) {
-      const hands = RUNS.map((n) => held(goBlind(ready(cards(HAND), [{ id: 'celestial', stacks }], n), 0, () => true, true)))
+    for (const [stacks, percent] of [[1, 8], [2, 12], [3, 16], [4, 20], [5, 24], [7, 24]]) {
+      // One card at a time, so that the limit does not get in the way.
+      const hands = Array.from({ length: 2000 }, (_, n) => held(goBlind(ready(cards('9c'), [{ id: 'celestial', stacks }], n + 1), 0, () => true, true)))
       expect(Math.abs(share(hands, isBlind) * 100 - percent)).toBeLessThan(3)
     }
+  })
+  it('Blind never takes more than one card with 1 or 2 stacks, and never more than two with more', () => {
+    for (const [stacks, most] of [[1, 1], [2, 1], [3, 2], [5, 2], [7, 2]]) {
+      const counts = RUNS.map((n) => held(goBlind(ready(cards(HAND), [{ id: 'celestial', stacks }], n), 0, () => true, true)).filter(isBlind).length)
+      expect(Math.max(...counts)).toBe(most)
+    }
+    // A card that is blind already counts too, and whichever could not be taken stays as it was.
+    const blind = cards(HAND).map((card, i) => (i < 2 ? { ...card, marks: { blind: 500 + i } } : card))
+    for (const n of RUNS.slice(0, 60)) expect(held(goBlind(ready(blind, [{ id: 'celestial', stacks: 5 }], n), 0, () => true, true))).toEqual(blind)
   })
   it('spreads and drains by the table too', () => {
     expect([1, 2, 3, 4, 5, 7].map((stacks) => spreadOf({ id: 'plagued', stacks }))).toEqual([0.25, 0.3, 0.35, 0.4, 0.45, 0.45])
@@ -226,10 +236,10 @@ describe('Blind', () => {
   })
   it('lets cards they held trade places, so nobody can tell which is which', () => {
     const orders = new Set(RUNS.flatMap((n) => {
-      const hand = held(goBlind(ready(cards('Ks 9c 4p'), [blind], n), 0, () => true, true))
+      const hand = held(goBlind(ready(cards('Ks 9c'), [blind], n), 0, () => true, true))
       return hand.every(isBlind) ? [text(hand)] : []
     }))
-    expect(orders.size).toBe(6)
+    expect(orders.size).toBe(2)
   })
   it('shows its player nothing of the card: not in the hand, not in what it is called', () => {
     const state = ready(dark(HAND, 1, 2), [blind])

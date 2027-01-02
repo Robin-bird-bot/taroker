@@ -26,6 +26,8 @@ interface Fighter {
   effects: PerkEffect[]
   isFrozen: boolean
   shield: number
+  /** No other card on its side has more attack. */
+  isStrongest: boolean
   isKnown: boolean
 }
 
@@ -45,7 +47,7 @@ interface Worked {
   /** What the numbers of their cards depend on besides themselves. */
   plans: Player['plans']
   lanes: Player['lanes'] | null
-  fighters: (Omit<Fighter, 'isKnown'> & { key: string; isOpen: boolean })[]
+  fighters: (Omit<Fighter, 'isKnown' | 'isStrongest'> & { key: string; isOpen: boolean })[]
   /** How strong the cards in the hand are, the strongest first. */
   strengths: number[]
 }
@@ -73,15 +75,18 @@ function worked(state: WarotState, seat: Seat): Worked {
   WORKED.set(player, now)
   return now
 }
-const fightersOf = (state: WarotState, seat: Seat, known: readonly string[]): Fighter[] =>
-  worked(state, seat).fighters.map(({ lane, card, attack, defense, effects, isFrozen, shield, key, isOpen }) => ({ lane, card, attack, defense, effects, isFrozen, shield, isKnown: isOpen || known.includes(key) }))
+const fightersOf = (state: WarotState, seat: Seat, known: readonly string[]): Fighter[] => {
+  const { fighters } = worked(state, seat)
+  const highest = most(fighters.map(({ attack }) => attack))
+  return fighters.map(({ lane, card, attack, defense, effects, isFrozen, shield, key, isOpen }) => ({ lane, card, attack, defense, effects, isFrozen, shield, isStrongest: attack >= highest, isKnown: isOpen || known.includes(key) }))
+}
 /** How likely one card is to beat another. A tie is worth a little, because the attacker decides what becomes of it. */
 function chance(mine: Fighter, theirs: Fighter): number {
   if (mine.isFrozen || theirs.isFrozen) return 0
   if (theirs.shield > 0 && !mine.effects.some(({ pierces }) => pierces)) return 0
   let [attack, defense, hits] = [mine.attack, theirs.defense, 1]
   if (!isJoker(mine.card) && !isJoker(theirs.card)) {
-    for (const { attacking } of mine.effects) attack += attacking?.({ rank: theirs.card.rank, isChanged: theirs.effects.length > 0 }) ?? 0
+    for (const { attacking } of mine.effects) attack += attacking?.({ rank: theirs.card.rank, isChanged: theirs.effects.length > 0, isStrongest: theirs.isStrongest }) ?? 0
     for (const { defending, dodges, safeFrom } of theirs.effects) {
       defense += defending?.(mine.card.rank) ?? 0
       if (dodges) hits = 0.5

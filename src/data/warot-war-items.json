@@ -188,12 +188,14 @@
   "id": "holy",
   "name": "Holy",
   "kind": "battlefield",
-  "side": "both",
-  "textOnTable": "All cards in play are open, on both sides.",
-  "text": "All cards in play are open, on both sides.",
+  "side": "its player picks",
+  "textOnTable": "Every turn, each card here has a 15% chance to be open for good, with +2 defense.",
+  "text": "Pick a side. Every turn, each card there has a 15% chance to be open for good, with +2 defense.",
   "minimumBid": 25,
   "weight": 1.2,
-  "botValue": 45
+  "botValue": 45,
+  "chance": 0.15,
+  "defense": 2
  },
  {
   "id": "smoky",
@@ -296,9 +298,9 @@
   "name": "Numbers Banner",
   "kind": "banner",
   "rounds": 3,
-  "text": "For 3 rounds, your cards from 2 to 10 have +3 strength.",
+  "text": "For 3 rounds, your cards from 2 to 10 have +1 strength.",
   "ranks": "2-10",
-  "strength": 3,
+  "strength": 1,
   "minimumBid": 75,
   "weight": 0.8,
   "botValue": 105
@@ -308,9 +310,9 @@
   "name": "Middle Lane Banner",
   "kind": "banner",
   "rounds": 3,
-  "text": "For 3 rounds, your card in the middle lane has +3 strength.",
+  "text": "For 3 rounds, your card in the middle lane has +2 strength.",
   "lane": 1,
-  "strength": 3,
+  "strength": 2,
   "minimumBid": 50,
   "weight": 0.9,
   "botValue": 85

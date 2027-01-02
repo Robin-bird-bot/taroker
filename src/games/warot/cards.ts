@@ -72,6 +72,10 @@ export interface Marks {
   noPerks?: true
   /** It is Hidden only because it lies in tall grass. */
   grass?: true
+  /** The keys of the rival cards it shows to its owner. Only its owner knows. */
+  sees?: string[]
+  /** For Hunter: the keys of all rival cards that were in play when it last looked. Any other one has come since. */
+  met?: string[]
 }
 
 /**

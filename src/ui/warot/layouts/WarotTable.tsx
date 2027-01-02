@@ -37,6 +37,7 @@ import { Arming } from './Arming'
 import { Ground, GroundName } from './Ground'
 import { Signs } from './Signs'
 import { OpenedTome, SpellShelf, tomeTip, YourSpells } from './Spells'
+import { Offered } from './Offered'
 import { Turned } from './Turned'
 import { useWindow } from './useWindow'
 import { Window } from './Window'
@@ -420,6 +421,7 @@ export function WarotTable({ data, actions, covered, screen, wayOut, clock = { l
         </OwnedBy>
       )}
       {data.arming && !isWatching && <Arming arming={data.arming} places={places} screen={screen} colors={[them.color, you.color]} onArm={actions.arm} />}
+      {data.offer && !isWatching && <Offered offer={data.offer} screen={screen} middle={(places.top + screen.height - places.bottom) / 2} onPick={actions.pick} />}
       {data.turned && <Turned key={`${data.turned.color} ${data.turned.id}`} turned={data.turned} />}
       {data.ending && <Ending {...data.ending} screen={screen} y={places.middle} covered={covered} onDone={actions.next} />}
     </div>

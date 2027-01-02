@@ -39,7 +39,7 @@ export interface PerkEffect {
   /** Attacks go straight past a shield. */
   pierces?: true
   /** Attack it gains against the card it attacks. A shield is not a card. */
-  attacking?: (target: { rank: Rank; isChanged: boolean }) => number
+  attacking?: (target: { rank: Rank; isChanged: boolean; isStrongest: boolean }) => number
   /** Defense it gains against the card that attacks it. */
   defending?: (attacker: Rank) => number
   /** It uses a card next to the one it attacks: that card's attack as its own, or its defense as the other card's. */
@@ -58,6 +58,8 @@ export interface PerkEffect {
 
   /** No spell does anything to it. */
   immune?: true
+  /** In play it shows its owner the rival card with the lowest defense, or every one with at least so much attack. */
+  watches?: 'weakest' | number
 
   // Dying.
   /** It never dies while attacking. Losing only marks it. */
@@ -85,6 +87,8 @@ export interface PerkEffect {
   follows?: 'relentless' | 'commander'
   /** What a 2 gives to the card it becomes. */
   changes?: (state: WarotState, two: { seat: Seat; key: string; origin: Origin }) => WarotState
+  /** Two cards come up, and its owner picks the one the 2 becomes. */
+  choosesChange?: true
   /** Changing the 2 does not take the turn. */
   changesFree?: true
   /** Something to use it for while it is in play: an entry in `ABILITIES`. */
@@ -109,6 +113,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
   ranged: { handUse: 'ranged' },
   ambush: { numbers: ({ held }) => [held.marks?.sprung ? 0 : 3, 0], attacked: spring },
   revolutionary: { attacking: ({ rank }) => (isFace(rank) ? 6 : 0) },
+  hunter: { watches: 'weakest' },
 
   sturdy: { numbers: always(0, 2) },
   hefty: { numbers: always(-2, 4) },
@@ -122,6 +127,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
   bodyguard: { arrives: 'bodyguard' },
   trap: { numbers: ({ held }) => [0, held.marks?.sprung ? -5 : 5], wasAttacked: spring },
   unyielding: { defending: (rank) => (isFace(rank) ? 6 : 0) },
+  doomsayer: { watches: 13 },
 
   curse: { died: (state, { killer, origin }) => (killer ? withHeld(state, killer.seat, killer.key, (held) => addEffect(held, { ...origin, attack: -4, defense: 0 })) : state) },
   transmute: { whiteMana: true },
@@ -133,6 +139,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
   theft: { borrows: 'attack' },
   'shrug-off': { immune: true },
   'mage-hunter': { attacking: ({ isChanged }) => (isChanged ? 6 : 0) },
+  spellsword: { numbers: ({ owner }) => [owner.sparks ? 4 : 0, 0] },
 
   scout: { survivesAttacking: true, numbers: ({ held: { marks } }) => [-(marks?.losses ?? 0), -2 * (marks?.losses ?? 0)] },
   infinite: { comesBack: true, numbers: ({ held: { marks } }) => [-2 * (marks?.deaths ?? 0), -2 * (marks?.deaths ?? 0)] },
@@ -159,6 +166,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
   manic: { numbers: ({ owner }) => [owner.mana.white, 0] },
   lamb: { ability: 'lamb' },
   'sore-loser': { numbers: ({ owner }) => [owner.sore ? 5 : 0, 0] },
+  parry: { attacking: ({ isStrongest }) => (isStrongest ? 3 : 0) },
 
   kamikaze: { takesAlong: true },
   cautious: { safeFrom: ['8', '9', '10'] },
@@ -185,9 +193,7 @@ export const PERKS: Record<PerkId, PerkEffect> = {
 
   surprise: { changes: (state, { seat, key, origin }) => withHeld(state, seat, key, (held) => addEffect(held, { ...origin, attack: 2, defense: 0, turns: 2 })) },
   prepared: { changes: (state, { seat, key, origin }) => withHeld(state, seat, key, (held) => giveShield(held, 5, origin)) },
-  intel: {
-    changes: (state, { seat, origin }) => ({ ...state, tasks: [{ do: 'intel', seat, perk: origin.perk }, ...state.tasks] }),
-  },
+  intel: { choosesChange: true },
   'swift-shift': { changesFree: true },
 
   'time-bomb': { ability: 'time-bomb' },

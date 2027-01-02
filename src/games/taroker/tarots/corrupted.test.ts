@@ -32,15 +32,15 @@ describe('Corrupted Priestess', () => {
 })
 
 describe('Corrupted Hanged Man', () => {
-  it('draws up after a hand and lets you play two more of other types for free', () => {
+  it('draws up after a hand and lets you play one more of another type for free', () => {
     let state = act(useTarot(hold(myTurn(), ME, 'Kc Ks 5p', ['corrupted-hanged-man']), 'corrupted-hanged-man'), playAction(ME, cards('Kc Ks')))
     expect([state.turn, mine(state).hand.length, mine(state).handsLeft]).toEqual([ME, 7, 2])
     expect(refusal(hold(state, ME, '9c 9s 5p'), playAction(ME, cards('9c 9s')))).toBe('Play another kind of hand.')
-    state = act(hold(state, ME, '9c 9s 5p 5w'), playAction(ME, cards('5p')))
     state = act(hold(state, ME, '9c 9s 5w 5c'), playAction(ME, cards('9c 9s 5w 5c')))
-    expect([state.turn, mine(state).played.length, mine(state).handsLeft, mine(state).hand.length]).toEqual([ASH, 3, 2, 7])
+    // Two hands, and the turn is over.
+    expect([state.turn, mine(state).played.length, mine(state).handsLeft, mine(state).hand.length]).toEqual([ASH, 2, 2, 7])
   })
-  it('can end after any of them, at no cost', () => {
+  it('can end after the first, at no cost', () => {
     const state = act(act(useTarot(hold(myTurn(), ME, 'Kc Ks 5p', ['corrupted-hanged-man']), 'corrupted-hanged-man'), playAction(ME, cards('Kc Ks'))), { type: 'done', seat: ME })
     expect([state.turn, mine(state).handsLeft]).toEqual([ASH, 2])
   })

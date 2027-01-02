@@ -157,7 +157,9 @@ function sidesOf(state: WarotState, move: Fight, { roll, near }: Chance): [Side,
     if (PERKS[borrower.id].borrows === 'defense' && defense && !isCovered) defense = against(defense, borrower, 0, lender.defense - defense.defense)
   }
   if (!isJoker(mine.card) && !isJoker(theirs.card) && attack && defense && !isCovered) {
-    const target = { rank: theirs.card.rank, isChanged: isChanged(rival, theirs, numbers(state.players, them, theirs, move.target)) }
+    const strongest = (now: Numbers) => filled(rival).every((lane) => (numbers(state.players, them, rival.lanes[lane]!, lane)?.attack ?? 0) <= now.attack)
+    const plain = numbers(state.players, them, theirs, move.target)!
+    const target = { rank: theirs.card.rank, isChanged: isChanged(rival, theirs, plain), isStrongest: !move.own && strongest(plain) }
     for (const perk of perksOf(me, mine)) attack = against(attack, perk, PERKS[perk.id].attacking?.(target) ?? 0, 0)
     for (const perk of perksOf(rival, theirs)) defense = against(defense, perk, 0, PERKS[perk.id].defending?.(mine.card.rank) ?? 0)
   }
