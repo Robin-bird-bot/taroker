@@ -172,8 +172,8 @@ See `docs/phases/phase-7b.md`.
 ## Phase 9: tickets, shop, packs, decks, name colors, stats
 See `docs/phases/phase-9.md`.
 - [x] Reaction lines by character; choosing colors with names and a wheel
-- [ ] A profile on the server, moving it to another device with a code
-- [ ] Stats, with Warot's lanes
+- [x] A profile on the server, moving it to another device with a code
+- [x] Stats, with Warot's lanes
 - [ ] Main menu with five buttons, modes
 - [ ] Tickets and the bounty board
 - [ ] Decks in both games, and bots with decks

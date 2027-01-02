@@ -8,6 +8,7 @@ import { Shop } from './door/Shop'
 import { Tables } from './door/Tables'
 import { You } from './door/You'
 import { enter, leaveRoom } from './online'
+import { Stats } from './profile/Stats'
 import { useRoute } from './router'
 import { TarokerGame } from './taroker/TarokerGame'
 import { WarotGame } from './warot/WarotGame'
@@ -50,6 +51,8 @@ function Screen() {
       return <Settings game={route.game} />
     case 'shop':
       return <Shop game={route.game} />
+    case 'stats':
+      return <Stats game={route.game} />
     case 'room':
       return <Room id={route.id} page={route.page} />
   }

@@ -24,7 +24,7 @@ export type Route =
   /** The open tables of a game. With `door`, the password of one of them is asked for. */
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
-  | { screen: 'settings' | 'shop'; game: Game }
+  | { screen: 'settings' | 'shop' | 'stats'; game: Game }
   /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot, whose settings open from there. */
   | { screen: 'play'; game: 'taroker'; setup?: SetupPage | 'all' }
   | { screen: 'play'; game: 'warot'; setup?: WarotPage | 'settings' | 'all' }
@@ -39,7 +39,7 @@ const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 type Screen = Exclude<Route, { screen: 'room' }>
 export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
-  if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop') && isGame(game)) return { screen, game }
+  if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop' || screen === 'stats') && isGame(game)) return { screen, game }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
   if (screen === 'play' && game === 'taroker') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) ? card : 'all' }) }
   if (screen === 'play' && game === 'warot') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) || card === 'settings' ? card : 'all' }) }

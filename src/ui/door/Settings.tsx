@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Game } from '../../data'
 import { sound } from '../feel/sound'
+import { MoveBox } from '../profile/MoveBox'
 import { goBack } from '../router'
 import { DEFAULTS, updateSettings, useSettings, type Settings as All } from '../settings'
 import { SMALLEST } from '../table/fanLayout'
@@ -49,8 +50,8 @@ function Slide({ label, value, ends: [least, most] = [0, 100], onSlide }: SlideP
   )
 }
 
-/** The window itself, in front of the sky or over a table. Every change counts at once. */
-export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }) {
+/** The window itself, in front of the sky or over a table. Every change counts at once. `onMove`: to another device. That is not for the middle of a game. */
+export function SettingsBox({ game, onBack, onMove }: { game: Game; onBack: () => void; onMove?: () => void }) {
   const now = useSettings()
   /** Sets a slider, with a tick that is higher the further it is. */
   const slide = (name: 'sound' | 'fanSize' | 'solidHands') => (value: number) => {
@@ -91,6 +92,11 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
             <Pick label="Planets" choices={[['turning', 'Turning'], ['still', 'Still']]} chosen={now.planets} onPick={pick('planets')} />
           </>
         )}
+        {onMove && (
+          <button className="setting-move" onClick={onMove}>
+            Use on another device
+          </button>
+        )}
       </div>
     </PageBox>
   )
@@ -99,9 +105,10 @@ export function SettingsBox({ game, onBack }: { game: Game; onBack: () => void }
 /** From a main menu. */
 export function Settings({ game }: { game: Game }) {
   const back = () => goBack({ screen: 'game', game })
+  const [isMoving, setMoving] = useState(false)
   return (
-    <Night title="Settings" game={game} onBack={back}>
-      {() => <SettingsBox game={game} onBack={back} />}
+    <Night title="Settings" game={game} onBack={isMoving ? () => setMoving(false) : back}>
+      {() => (isMoving ? <MoveBox game={game} onBack={() => setMoving(false)} /> : <SettingsBox game={game} onBack={back} onMove={() => setMoving(true)} />)}
     </Night>
   )
 }

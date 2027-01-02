@@ -72,4 +72,7 @@ Wyatt, 30 December 2026. Both games.
 - When nobody is connected the room waits. It is deleted 24 hours after the last action
 
 ## Not now
-Accounts, friends lists, matching with strangers, sitting down in the middle of a game, chat, reactions, and carrying coins or decks online.
+Accounts, friends lists, matching with strangers, sitting down in the middle of a game, chat, reactions, and carrying coins online.
+
+## What is earned at a table
+The room counts the rounds and the game for everybody who sits there, and reports them to each one's profile when the game is over (`docs/SHOP.md`). Somebody who leaves before the end still has the finished rounds in their stats, and no tickets. Nobody is told what another has earned, or which profile is theirs.

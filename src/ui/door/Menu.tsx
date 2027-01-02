@@ -23,8 +23,9 @@ import { BackButton } from './Night'
 /** Moon and Sun, Death and Chariot. */
 const CARDS: Record<Game, [alone: number, together: number]> = { taroker: [18, 19], warot: [13, 7] }
 
-const MORE: { name: string; picture: 'gallery' | 'bag' | 'gear'; to: (game: Game) => Route }[] = [
+const MORE: { name: string; picture: 'gallery' | 'stats' | 'bag' | 'gear'; to: (game: Game) => Route }[] = [
   { name: 'Gallery', picture: 'gallery', to: (game) => ({ screen: 'cards', game, set: 'tarots' }) },
+  { name: 'Stats', picture: 'stats', to: (game) => ({ screen: 'stats', game }) },
   { name: 'Shop', picture: 'bag', to: (game) => ({ screen: 'shop', game }) },
   { name: 'Settings', picture: 'gear', to: (game) => ({ screen: 'settings', game }) },
 ]

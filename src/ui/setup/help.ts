@@ -54,4 +54,14 @@ export const HELP: Record<string, Help> = {
   'War items': { what: 'Plans, banners and battlefields. They are used once, before cards are placed.' },
   'War items at the start': { what: 'How many random War items everyone begins with.' },
   'War items each round': { what: 'How many War items you can play in one round.' },
+
+  // ---------- The stats ----------
+  'Win rate': {
+    what: 'How many of the rounds you used it in were won.',
+    choices: [['The line', 'Your average over all rounds.'], ['Faded', 'Used fewer than 10 times, so it says little yet.'], ['Best win rate', 'The more rounds behind a rate, the more it counts for the order.']],
+  },
+  Lanes: {
+    what: 'Where you put your cards.',
+    choices: [['How often', 'Where each card goes. A row adds up to 100%.'], ['Win rate', 'Rounds won with that card in that lane. Orange is above your average, blue below.']],
+  },
 }

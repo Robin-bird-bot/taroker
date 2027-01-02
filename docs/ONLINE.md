@@ -7,7 +7,7 @@ The game runs on Cloudflare's free plan. Every room is one Durable Object, a tin
 | Worker | File | What it does |
 |---|---|---|
 | `multiplayer` | `wrangler.address.jsonc`, `server/address.ts` | The address people open. Holds the app, and passes everything for rooms on to the other one |
-| `taroker` | `wrangler.jsonc`, `server/index.ts` | The rooms, the list of open tables and the reported bad moves. Its own address, `https://taroker.taroker.workers.dev`, was the address of the game before |
+| `taroker` | `wrangler.jsonc`, `server/index.ts` | The rooms, the list of open tables, the profiles (`server/profiles.ts`) and the reported bad moves. Its own address, `https://taroker.taroker.workers.dev`, was the address of the game before |
 
 - The rooms stayed where they were, so nothing was lost by moving
 - The old address sends everybody on, to the same table. What the browser kept there (settings, shop, saved games, seats) comes along, once for each device: `server/moved.ts` and `public/move-in.html`. Somebody who opens the new address first, without the old one, starts with an empty shop; opening the old address once after that still brings what is missing
@@ -58,6 +58,8 @@ Scripts: `npm run online` builds and runs everything on this computer (`wrangler
 | Time a room is awake | 13,000 GB-seconds, about 28 hours for one room |
 | Rows written | 100,000 |
 
+A profile is a Durable Object of its own, small and asleep nearly all the time. It is written once after a game, once after a purchase, and once on the first visit of a day; a visit that changes nothing writes nothing. At a table the room writes twice more: what it still owes each profile, and that it is paid.
+
 They start again at midnight UTC, which is 4 in the afternoon in California in winter. Over a limit, rooms stop working until then; nothing is charged. Files: at most 20,000, each up to 25 MB.
 
 So: let a room sleep whenever nobody is acting (WebSocket hibernation), never poll, and save once per action, not once per effect.
@@ -65,6 +67,7 @@ So: let a room sleep whenever nobody is acting (WebSocket hibernation), never po
 ## What was learned
 - `npm run deploy` puts a new version online, whenever a step is done and everything passes (`CLAUDE.md`). It cuts connections for a moment; everybody comes back into the same game by themselves
 - **Back to the last working version:** `npx wrangler deployments list --name multiplayer` shows the versions of the app, the newest last, and `--name taroker` those of the rooms. `npx wrangler rollback <version id> --name multiplayer` puts an older one back within seconds, and the same with `--name taroker`. Always put back both, or a device is told again and again that its version is not the right one. Rooms keep what they have stored, so a version that cannot read what a newer one wrote needs care
+- **Not across a new kind of Durable Object.** Cloudflare refuses to go back to a version of `taroker` from before a class was added, as `Profile` and `Code` were on 1 January 2027. Then go back in git instead: take the older commit, keep `exports`, the bindings and both classes as they are now, and put that online with `npm run release`. Never delete a class to get around it: everything stored in it would be gone for good
 - A game can still be stored from before. If what a room or a game writes down changes, `src/online/upToDate.ts` has to bring the old form into the new one, or those games are stuck. Try it with games made by the version that is online
 - An alarm at Cloudflare can ring one or two milliseconds early, and one that is set again for that same moment never rings. On Wyatt's own computer it is always on time. `src/online/server.test.ts` imitates the real thing
 - A new address opens a few minutes after it was made, once Cloudflare has a certificate for it
@@ -83,3 +86,10 @@ For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run w
 - If the Mac asks whether `node` may accept incoming connections: Allow
 - It works for as long as the command runs and the computer is awake. Ctrl+C ends it
 - Phones do not keep their screen lit here, because browsers only allow that at `https` addresses
+
+## Profiles
+What somebody owns, earned and did: `SHOP.md`, "Where things are kept". The rules are plain code in `src/profile/`, and `server/profiles.ts` only keeps them at Cloudflare.
+- Who a profile belongs to is a long random number with a secret, both made by the device. Cloudflare only keeps a fingerprint of the secret. Nobody else is ever sent the number, not even at the same table
+- The device numbers everything it asks for. The same number gives the same answer, so nothing is paid or bought twice, and a report that could not be sent waits on the device (`src/profile/sync.ts`)
+- At a table the room counts the game and reports it. If a profile cannot be reached, the room tries again every minute, even after everybody has left
+- On the page at GitHub, and while the app is being built, there is no server. There the device answers by itself

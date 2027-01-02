@@ -1,0 +1,21 @@
+/* Anything a player can own, as a small picture in a square of --thumb. */
+
+.thumb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  overflow: hidden;
+}
+.thumb > :is(img, .thumb-field) { width: 100%; height: 100%; object-fit: contain; }
+.thumb > .thumb-field { width: 72%; }
+.thumb-square {
+  display: block;
+  width: 94%;
+  height: 94%;
+  padding: 7%;
+  background-size: 100% 100%;
+}
+.thumb-square > img { display: block; width: 100%; height: 100%; object-fit: contain; }

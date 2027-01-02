@@ -62,6 +62,8 @@ src/ui/table/        shared by both tables: the edge, the fan, portraits, panels
 src/ui/taroker/      Taroker table
 src/ui/warot/        Warot table. Its settings are in setup/, and auction/, spells/ and fields/ hold what their names say
 src/online/          a room as plain code, and the app's side of the connection
+src/profile/         what a player owns, earns and has done, as plain code: both the server and the app use it
+src/ui/profile/      the app's side of that: stats, another device
 server/              the thin Cloudflare part, nothing else
 src/data/            card text and numbers
 ```

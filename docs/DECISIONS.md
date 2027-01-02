@@ -753,6 +753,26 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | Looks | Next update. New looks on the current cards, single cards cheap and whole decks dear, chosen card by card under Decks, seen in every mode. Backs come finished. Suits one at a time. The Daily page stays out of stock until then |
 | Prices | First guesses, for playtesting |
 
+**Assumed while building phase 9**, all easy to change:
+| | |
+|---|---|
+| The Reaper | Has lines of his own as well. Playing against him counts as against a Hard bot |
+| Hands | Count by the name they had when played: Two Pair is not a Pair as well |
+| "Beat 3 cards with the same card" | In one round |
+| "Win with 5 cards or fewer left" | A game won that way. A round would be easier |
+| "Win a game without a Ritual" | Also counts where Rituals are switched off |
+| "Turn 8" | The number on the screen, which counts both players' turns |
+| "Beat a Normal bot" | Win a game in which a Normal one sits at the table. Easy and Hard ones do not count for it |
+| "With a Fiery Tarot in play" | One that you played yourself |
+| Several wins in a row | Go on in the next game of the same day |
+| A short round of Warot | 12 turns or fewer, of both together |
+| Gold, "earn tickets" | The 100 from the beginning are not earned |
+| Out of a tournament | Your game is over then and is paid, also if the others still play |
+| Away for good | Rounds the computer finished for you still count when you come back, and otherwise not |
+| A pack when you have nearly everything | Gives what is left, for the full price. A War Chest leaves out a kind you have all of |
+| Another device | Your name, character and colors come along once. After that each device has its own |
+| What stands out | A habit is a card that goes to one lane more than half of the time |
+
 ## Open
 - Needed before star levels are added: Taroker question 7
 - Balance: W1 to W20 and T1 to T11 in `docs/balance/2027-01-01-report.md`. Nothing is changed before Wyatt says yes
