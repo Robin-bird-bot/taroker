@@ -792,6 +792,12 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | A golden card in a pack | Says "Golden" where the others say how many of them you have |
 | Names of decks | Up to 24 letters, and up to 60 decks for each game |
 | Tickets on the last screen | On a phone held sideways in the corner at the bottom right, because there is no room under the words. In a tournament on the board once you are out, and on the victory screen |
+| A player color while a special one is worn | Takes the special one off. Only the Champion stays, because it takes the player color |
+| Victory banners | On both sides of whoever has won, for everybody: in the special color, or else in the player color. If several have won, one behind each. In Warot beside the crown when you win |
+| The Champion's crown on a victory screen | Left out, because the winner's crown lands there |
+| The banner under You | Only there while you wear a special color |
+| A special color at a table with others | Can be changed at any time, also in the middle of a game. Everybody sees it at once |
+| Computer players | Never have a special color |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

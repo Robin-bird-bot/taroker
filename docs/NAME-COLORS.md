@@ -38,7 +38,7 @@ In the shop under **Unlocks:** first the tasks, then the price. Both bars show h
 - Nothing is ever drawn below the character's own lower edge
 - **Champion takes the player color** you have chosen, in everything, and is the only one that leaves the eight player colors lit. When that color changes, its nine shades change at once in the palette, in your five colors and on the character (`champUp`), each for the one in the same place
 - **The Champion's eye flames** lie over everything, also wings and arms. Only the Hierophant holds his staff in front of them. Out of both eyes, away from each other: Magician, High Priestess, Empress, Emperor, Hierophant, Lovers, Chariot, Sun, Judgement. Out of one eye for everybody else; for Fool, Justice and World across the face, for the rest outward (`CHBOTH`, `CHBACK`, `eyeLays`)
-- Eyes: where they are for each of the 22 is in `public/art/portraits/eyes.json`, for the table portrait and the square one
+- Eyes: where they are for each of the 22 is in `src/ui/feel/dyes/eyes.json`, for the table portrait and the square one
 
 ## Where they are seen
 - **Everywhere you are:** name, frame, eyes, shades of the character. In the menu, at tables, in the log, on the board. Others see yours and you see theirs: the color's name goes with the seat, like portrait and colors do now
@@ -54,3 +54,12 @@ Under You, **Colors** (`design/feel/color-picker.js`, pictures `design/phase-9/y
 - **Color Wheel:** a second page with a wheel and a slider for brightness. Also with the arrow keys. A mixed color says "Near" and the closest name
 - Below the palette, a row of nine for each special color you own. Those shades move on the character. Saved as `#color~name`
 - On an upright phone your character, the player colors and the tabs stay on top while the rest scrolls
+
+## As built
+- `src/data/name-colors.json`: names, tasks, prices, shades and the plain color of each. `src/profile/colors.ts`: what counts for the tasks, and `dressed`, which says what others see of somebody
+- `src/ui/feel/dyes/`: everything that is drawn. `patterns.ts` names and frames, `films.ts` what moves over a character, `eyes.ts`, `around.ts`, `banner.ts`. `wardrobe.ts` paints each of them once, when it is first needed, and `Dyed.tsx` has the pieces the screens use: `Dyed` for a name, `Around`, `Banner`, `Swatch`. In the code a special color is called a dye, because "color" is the player color
+- A table never believes a device about a special color. It looks it up in the profile, and a shade that somebody does not own stands still on them. Tests: `src/online/dyes.test.ts`, `src/profile/colors.test.ts`, and `src/browser/colors.test.ts` with a real browser
+- A player color takes off a special one, except for the Champion **[assumed]**
+- The banners hang on both sides of whoever has won. If several have won together, each has one behind the head. In Warot they hang on both sides of the crown when you win, and behind the picture of the other when they do. In the hall at the end of a tournament all five are the winner's. Somebody without a special color has banners in their player color **[assumed]**
+- On the victory screen the Champion's own crown is left out, because the winner's crown lands there **[assumed]**
+- Measured on a phone with a slow processor (four times slower than this computer): 60 pictures a second with two special colors in a head to head, and on the page Unlocks

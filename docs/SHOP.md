@@ -44,7 +44,7 @@ A tent at night, a counter with candles, and one of three who sell. Three signs 
 - `boughtSpecial` is for the special name colors under Unlocks
 
 **Daily is out of stock in this update.** Empty shelves and a swinging sign, "Out of Stock". It opens with the looks, which are still being designed. The code for the full page is in the prototype: leave it out, but keep a switch (`open.daily` in `shop.json`).
-**Unlocks** has the special name colors: `NAME-COLORS.md`. Nothing else yet (`open.looks`).
+**Unlocks** has the special name colors: `NAME-COLORS.md`. Nothing else yet (`open.looks`). First the five of that game, then Gold and Prismatic, then the three for Ranked. A check: yours. A price: the tasks are done. A lock: not yet, and a click says how far you are.
 **Packs:** below. The Mystery pack hangs there dark with "Sold Out", because it holds looks.
 
 - Everything can be bought with one click on the thing and one on Buy. The shopkeeper's speech bubble says what it is and holds the button. Too few tickets: the button is dead
