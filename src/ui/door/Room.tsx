@@ -27,6 +27,7 @@ import { BotWindow } from './BotWindow'
 import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
 import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
+import { EarnedHere } from '../profile/Earned'
 import { becauseOf } from './Tables'
 import { You } from './You'
 
@@ -67,7 +68,7 @@ export function Room({ id, page }: { id: string; page?: RoomPage }) {
   const { status, news, table } = online
   return (
     <>
-      {table ? <Game table={table} isWatching={online.you < 0} /> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
+      {table ? <EarnedHere value={online.earned}><Game table={table} isWatching={online.you < 0} /></EarnedHere> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
       {status === 'lost' && <Reconnecting />}
     </>
   )

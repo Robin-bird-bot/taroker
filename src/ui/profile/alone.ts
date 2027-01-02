@@ -69,6 +69,16 @@ export function startCount(slot: Slot) {
   keep(slot, null)
   if (rest) tellServer({ do: 'played', played: rest })
 }
+/** The rounds of a game that still goes on are told at once, because something is asked for that depends on them. */
+export function tellRounds() {
+  for (const slot of SLOTS) {
+    const count = counts[slot]
+    const so = count && toReport(count, gameOf(slot), count.day, true)
+    if (!so) continue
+    keep(slot, { ...count, sent: count.rounds.length })
+    tellServer({ do: 'played', played: so })
+  }
+}
 /** Looks at the game after every change. */
 export function countAlone(slot: Slot, state: unknown, you: number, who: Who) {
   let count: Count = counts[slot] ?? { ...NO_TALLY, day: today() }

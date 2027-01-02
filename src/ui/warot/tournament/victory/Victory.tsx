@@ -9,6 +9,7 @@ import { sound } from '../../../feel/sound'
 import { middle } from '../../../feel/stage'
 import { COLORS, type Guest } from '../../../table/people'
 import { PixelPicture } from '../../../table/PixelPicture'
+import { Earned } from '../../../profile/Earned'
 import { Sitter } from '../../../table/Portrait'
 import { screenStyle, type Screen } from '../../../table/screen'
 import { tarotInfo } from '../../info'
@@ -290,6 +291,7 @@ export function Victory({ board, you, people, screen, goesOn, onDone }: Props) {
         </div>
       </div>
       {!isPlain && <div className="victory-flash" />}
+      {isDone && <div className="earned-corner"><Earned /></div>}
       {isDone && !goesOn && <button className="victory-go">{isTouch ? 'Tap' : 'Click'} to continue</button>}
     </div>
   )

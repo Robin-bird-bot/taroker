@@ -101,16 +101,22 @@ async function post(path: string, body: unknown): Promise<unknown> {
   return response.json()
 }
 
-let isSending = false
+let sending: Promise<void> | null = null
 let isNewsWanted = false
 let retry: ReturnType<typeof setTimeout> | undefined
 /** Only one window at a time, so that no number is given twice. */
 const inTurn = <T,>(work: () => Promise<T>): Promise<T> => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request(KEY, work) : work())
 /** Sends everything that waits. What does not arrive is tried again later. */
-async function send() {
-  if (isSending) return
-  isSending = true
+function send(): Promise<void> {
+  return (sending ??= sendAll().finally(() => {
+    sending = null
+    // Something may have come just as the last one was done.
+    if (!retry && kept.queue.length > 0) void send()
+  }))
+}
+async function sendAll() {
   clearTimeout(retry)
+  retry = undefined
   try {
     await inTurn(async () => {
       for (;;) {
@@ -138,12 +144,7 @@ async function send() {
     giveUp()
     if (error instanceof Nonsense) change((now) => ({ ...now, sent: [] }))
     retry = setTimeout(() => void send(), RETRY)
-    isSending = false
-    return
   }
-  isSending = false
-  // Something may have come just as the last one was done.
-  if (kept.queue.length > 0) void send()
 }
 /** Nobody waits any longer for what has to be decided by the server. */
 function giveUp() {
@@ -183,9 +184,9 @@ export function askServer(ask: Ask): Promise<Answer | null> {
   return answer
 }
 /** A game at a table with others has changed something. */
-export function getNews() {
+export function getNews(): Promise<void> {
   isNewsWanted = true
-  void send()
+  return send()
 }
 
 /** From now on: a visit at the beginning, one on every new day, and whatever had to wait for a connection. */

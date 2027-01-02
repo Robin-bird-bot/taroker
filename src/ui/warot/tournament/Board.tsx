@@ -7,6 +7,7 @@ import { Card } from '../../cards/Card'
 import { sound } from '../../feel/sound'
 import { level } from '../../feel/run'
 import { COLORS, THE_REAPER, useEveryone, type Guest } from '../../table/people'
+import { Earned } from '../../profile/Earned'
 import { PixelPicture } from '../../table/PixelPicture'
 import { Portrait } from '../../table/Portrait'
 import type { Screen, Shape } from '../../table/screen'
@@ -216,6 +217,7 @@ export function Picture({ board, you, people: atTable, screen, isArmed, onGoOn, 
           )
         })}
       </ol>
+      {(board.stage === 'over' || board.rows[you]?.isOut) && <div className="earned-corner brief"><Earned /></div>}
       <div className="board-foot">
         {board.pairs.length > 0 && (
           <div className={`meets ${board.pairs.length > 1 ? 'two' : ''}`} style={{ '--fits': isMany ? 1 : fitting(board.pairs, name, shape) } as CSSProperties}>

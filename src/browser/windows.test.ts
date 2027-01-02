@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { GAMES, type Game } from '../data'
+import { bountiesOf } from '../profile/bounties'
+import { newKept } from '../profile/sync'
 import { tabsOf } from '../ui/door/exhibits'
 import { SETUP_PAGES } from '../ui/router'
 import { openChrome, serveBuilt, type Chrome, type Size, type Tab } from './chrome.testing'
@@ -19,7 +21,8 @@ beforeAll(async () => void ([site, chrome] = await Promise.all([serveBuilt(), op
 afterAll(() => Promise.all([chrome?.stop(), site?.stop()]))
 
 const at = (tab: Tab, hash: string) => tab.until(`location.hash === '${hash}'`, `the address becomes ${hash}`)
-const inMenu = (name: 'Gallery' | 'Shop' | 'Settings') => `.menu-more button:nth-child(${['Gallery', 'Shop', 'Settings'].indexOf(name) + 1})`
+const MENU = ['Gallery', 'Decks', 'Stats', 'Shop', 'Settings'] as const
+const inMenu = (name: (typeof MENU)[number]) => `.menu-more button:nth-child(${MENU.indexOf(name) + 1})`
 const isPicked = (tab: Tab, selector: string, isIt = true) => tab.until(`document.querySelector('${selector}').getAttribute('aria-pressed') === '${isIt}'`)
 async function goBack(tab: Tab, game: Game) {
   await tab.press('.setup-back')
@@ -119,6 +122,8 @@ async function tables(tab: Tab, game: Game) {
 async function alone(tab: Tab) {
   const seats = (count: number) => tab.until(`document.querySelectorAll('.room-seat:not(.add)').length === ${count}`, `there are ${count} at the table`)
   await tab.press('.menu-card')
+  await at(tab, '#/modes/warot/alone')
+  await tab.press('.mode-card')
   await at(tab, '#/play/warot/setup')
   await seats(2)
   for (const count of [3, 4, 5, 6, 7, 8]) {
@@ -200,6 +205,7 @@ async function rules(tab: Tab, game: Game, isPhone: boolean) {
 /** Into a game and out again, on the same page, so that whatever the game leaves behind is still there. */
 async function afterGame(tab: Tab, game: Game) {
   await tab.press('.menu-card')
+  await tab.press('.mode-card')
   await tab.press(game === 'taroker' ? '.setup-window.ready' : '.room-start')
   await tab.until(`document.querySelector('.${game}-table')`, 'the game starts')
   await tab.run(`new Promise((done) => setTimeout(done, 1500))`)
@@ -207,10 +213,44 @@ async function afterGame(tab: Tab, game: Game) {
   await gallery(tab, game)
 }
 
+/** A finished bounty is collected on the board, after which its number in the menu is gone. */
+async function bounties(tab: Tab, game: Game) {
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)
+  const { id, times, pay } = bountiesOf(day)[0]
+  const kept = newKept('p'.repeat(32), 's'.repeat(32), 'd'.repeat(8), Date.now(), day)
+  kept.copy.board.counts = { [id]: times }
+  await tab.run(`localStorage.setItem('taroker.profile', ${JSON.stringify(JSON.stringify(kept))}), location.reload()`)
+  await tab.until(`document.querySelector('.menu-purse em')?.textContent === '1'`, 'one is ready in the menu')
+  const balance = `+document.querySelector('.tickets.mine b').textContent`
+  const before = await tab.run<number>(balance)
+  await tab.press('.menu-purse button')
+  await at(tab, `#/bounties/${game}`)
+  await tab.press('.bounty-foot button')
+  await tab.until(`document.querySelector('.bounty-stamp')`, 'it is paid')
+  expect(await tab.run(balance)).toBe(before + pay)
+  await goBack(tab, game)
+  await tab.until(`!document.querySelector('.menu-purse em')`, 'nothing is left to collect')
+  await tab.press('.menu-purse button:nth-child(2)')
+  await at(tab, `#/leaders/${game}`)
+  await goBack(tab, game)
+}
+/** Both choices of modes. What comes later does nothing. */
+async function modes(tab: Tab, game: Game) {
+  for (const [card, who] of [['.menu-card', 'alone'], ['.menu-card + .menu-card', 'friends']] as const) {
+    await tab.press(card)
+    await at(tab, `#/modes/${game}/${who}`)
+    await tab.press('.mode-card:nth-child(3)')
+    await at(tab, `#/modes/${game}/${who}`)
+    await goBack(tab, game)
+  }
+}
+
 const WALKS: [string, (tab: Tab, game: Game) => Promise<void>][] = [
   ['the gallery: every tab, a card and the next one', gallery],
   ['the settings: one changed, and reset', settings],
   ['the shop: the sign', shop],
+  ['the bounty board: one collected', bounties],
+  ['the modes, alone and with friends', modes],
   ['the character picker: a character and a color', you],
   ['the open tables: a new one', tables],
   ['the gallery again after a game', afterGame],

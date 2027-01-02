@@ -24,7 +24,9 @@ export type Route =
   /** The open tables of a game. With `door`, the password of one of them is asked for. */
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
-  | { screen: 'settings' | 'shop' | 'stats'; game: Game }
+  | { screen: 'settings' | 'shop' | 'stats' | 'bounties' | 'leaders' | 'decks'; game: Game }
+  /** What to play, before a game alone or with friends. */
+  | { screen: 'modes'; game: Game; who: 'alone' | 'friends' }
   /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot, whose settings open from there. */
   | { screen: 'play'; game: 'taroker'; setup?: SetupPage | 'all' }
   | { screen: 'play'; game: 'warot'; setup?: WarotPage | 'settings' | 'all' }
@@ -37,9 +39,12 @@ export type RoomPage = 'you' | 'all' | Exclude<SetupPage, 'players'> | WarotPage
 const isGame = (value?: string): value is Game => GAMES.includes(value as Game)
 
 type Screen = Exclude<Route, { screen: 'room' }>
+/** Pages of which each game has one, with nothing more to say about them. */
+const PLAIN = ['game', 'you', 'settings', 'shop', 'stats', 'bounties', 'leaders', 'decks'] as const
 export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
-  if ((screen === 'game' || screen === 'you' || screen === 'settings' || screen === 'shop' || screen === 'stats') && isGame(game)) return { screen, game }
+  if (isGame(game)) for (const each of PLAIN) if (screen === each) return { screen: each, game }
+  if (screen === 'modes' && isGame(game)) return { screen, game, who: set === 'friends' ? set : 'alone' }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
   if (screen === 'play' && game === 'taroker') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) ? card : 'all' }) }
   if (screen === 'play' && game === 'warot') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) || card === 'settings' ? card : 'all' }) }
@@ -69,6 +74,7 @@ export const addressOf = (route: Route) =>
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'
+  if (route.screen === 'modes') return `#/modes/${route.game}/${route.who}`
   if (route.screen === 'tables') return ['#/tables', route.game, route.door].filter(Boolean).join('/')
   if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')
   if (route.screen !== 'cards') return `#/${route.screen}/${route.game}`

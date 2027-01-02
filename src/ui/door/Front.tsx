@@ -133,7 +133,7 @@ export function Front({ game }: { game: Game | null }) {
       setTimeout(() => sound.land(0.6), 760 + i * 110)
     })
     void fly(find('.plate'), [{ transform: 'scale(1, 0)' }, { transform: 'none' }], 140, { delay: 640, easing: 'steps(4)' })
-    for (const each of ['.menu > .setup-back', '.menu-more']) void fly(find(each), [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 700, easing: 'steps(3)' })
+    for (const each of ['.menu > .setup-back', '.menu-more', '.menu-purse', '.menu-face']) void fly(find(each), [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 700, easing: 'steps(3)' })
     await pause(960)
   }
 
@@ -144,7 +144,7 @@ export function Front({ game }: { game: Game | null }) {
     const stays = { stays: true }
     root.current?.querySelectorAll('.menu-card').forEach((card, i) => void fly(card, [{ transform: 'none' }, { transform: `translate(${i ? 70 : -70}vw, -10vh) rotate(${i ? 40 : -40}deg)` }], 260, stays))
     void fly(find('.hero'), SINK, 240, stays)
-    for (const each of ['.plate', '.menu > .setup-back', '.menu-more']) void fly(find(each), [{ opacity: 1 }, { opacity: 0 }], 90, stays)
+    for (const each of ['.plate', '.menu > .setup-back', '.menu-more', '.menu-purse', '.menu-face']) void fly(find(each), [{ opacity: 1 }, { opacity: 0 }], 90, stays)
     void world.go('ring', 0, 260)
     void world.go('base', 1, 340)
     await fly(find('.menu-table'), SINK, 320, stays)

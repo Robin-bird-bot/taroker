@@ -215,7 +215,6 @@
   text-align: center;
   white-space: nowrap;
 }
-.menu-card.busy b { opacity: 0.55; }
 .menu-note {
   position: absolute;
   z-index: 5;
@@ -227,57 +226,121 @@
   font: calc(1.65 * var(--f)) / 1.35 DotGothic, monospace;
   text-align: center;
 }
-/* Gallery, Shop and Settings: under the table, on the right on a sideways phone, along the bottom on an upright one */
+/* Gallery, Decks, Stats, Shop and Settings, each in a colour of its own: along the bottom, or on the right on a sideways phone */
 .menu-more {
   position: absolute;
   z-index: 4;
   left: 50%;
-  bottom: calc(3.4 * var(--u));
+  bottom: calc(2.6 * var(--u));
   translate: -50% 0;
   display: flex;
-  gap: calc(1.4 * var(--u));
+  gap: calc(2.6 * var(--u));
 }
 .menu-more button {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: calc(1.1 * var(--u));
-  padding: calc(1.5 * var(--f)) calc(2.1 * var(--f));
-  background: var(--fl2);
-  box-shadow: inset 0 0 0 calc(0.22 * var(--u)) var(--kd);
-  font: calc(1.75 * var(--f)) / 1 EditUndo, DotGothic, monospace;
-  text-transform: uppercase;
+  gap: calc(1.4 * var(--u));
+  padding: var(--u) calc(2 * var(--u)) var(--u) calc(1.5 * var(--u));
+  background: color-mix(in srgb, var(--own) 24%, var(--fl2));
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #07050f, 0 0 0 calc(0.65 * var(--u)) color-mix(in srgb, var(--own) 50%, var(--kd)), 0 0 0 var(--u) #07050f;
+  color: #f1e8f8;
+  font: calc(2.45 * var(--f)) / 1 Alagard, DotGothic, serif;
   white-space: nowrap;
 }
+.menu-more i {
+  flex: none;
+  width: calc(26 * var(--tab));
+  height: calc(22 * var(--tab));
+  background: var(--tabs) 0 0 / 500% 100%;
+  image-rendering: pixelated;
+}
 /* They can be tapped anywhere in 44 pixels */
-.menu-more button::after {
+:is(.menu-more, .menu-purse) button::after {
   content: '';
   position: absolute;
   inset: min(0px, calc((100% - 44px) / 2)) 0;
 }
-.menu-more .pixel-picture { height: calc(2.2 * var(--f)); color: var(--k); }
-.menu-more button:focus-visible { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--k); outline: 0; }
+:is(.menu-more, .menu-purse) button:focus-visible { outline: calc(0.35 * var(--u)) solid var(--paper); outline-offset: calc(0.35 * var(--u)); }
 .sideways .menu-more {
   left: auto;
-  right: var(--u);
+  right: max(calc(0.9 * var(--u)), env(safe-area-inset-right));
   bottom: auto;
-  top: calc(2 * var(--u));
+  top: calc(1.8 * var(--u));
   translate: none;
   flex-direction: column;
-  gap: var(--u);
+  gap: calc(1.7 * var(--u));
 }
-.sideways .menu-more button { justify-content: flex-start; padding: calc(0.95 * var(--f)) var(--f); font-size: calc(1.4 * var(--f)); }
-.sideways .menu-more .pixel-picture { width: calc(2.3 * var(--f)); height: calc(1.7 * var(--f)); }
+.sideways .menu-more button {
+  justify-content: flex-start;
+  gap: calc(0.5 * var(--u));
+  width: calc(13.4 * var(--u));
+  padding: calc(0.5 * var(--u)) calc(0.3 * var(--u)) calc(0.5 * var(--u)) calc(0.5 * var(--u));
+  font-size: calc(1.6 * var(--f));
+}
 .upright .menu-more {
   left: calc(2 * var(--u));
   right: calc(2 * var(--u));
-  bottom: calc(2 * var(--u));
+  bottom: calc(1.8 * var(--u));
   translate: none;
-  gap: calc(1.2 * var(--u));
+  gap: calc(1.6 * var(--u));
 }
-.upright .menu-more button { flex: 1; padding: calc(1.35 * var(--f)) 0; font-size: calc(1.5 * var(--f)); }
-.upright .menu-more .pixel-picture { height: calc(1.9 * var(--f)); }
+.upright .menu-more button { flex: 1 1 0; flex-direction: column; gap: calc(0.7 * var(--u)); min-width: 0; padding: calc(0.9 * var(--u)) 0 var(--u); font-size: calc(1.5 * var(--f)); }
+
+/* Bounties, Leaderboard and the tickets: top right, and under Back on a sideways phone */
+.menu-purse {
+  position: absolute;
+  z-index: 6;
+  right: max(calc(2 * var(--u)), env(safe-area-inset-right));
+  top: max(calc(2 * var(--u)), env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+}
+.menu-purse button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  padding: var(--f) calc(1.2 * var(--f));
+  background: var(--fl2);
+  box-shadow: inset 0 0 0 calc(0.22 * var(--u)) var(--kd);
+  font: calc(1.6 * var(--f)) / 1 EditUndo, DotGothic, monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.menu-purse em { margin: calc(-0.3 * var(--f)) 0; padding: 0.25em 0.5em; background: #3a8a4e; color: #fff; }
+.sideways .menu-purse {
+  right: auto;
+  left: max(calc(2 * var(--u)), env(safe-area-inset-left));
+  top: max(calc(7.4 * var(--u)), calc(env(safe-area-inset-top) + 5.4 * var(--u)));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(0.7 * var(--u));
+}
+.sideways .menu-purse > * { justify-content: center; min-width: calc(12.4 * var(--u)); }
+.sideways .menu-purse button { padding: calc(0.8 * var(--f)); font-size: calc(1.35 * var(--f)); }
+.sideways .menu-purse .tickets { padding: calc(0.6 * var(--f)) calc(0.8 * var(--f)); font-size: calc(1.4 * var(--f)); }
+.upright .menu-purse { top: max(calc(1.9 * var(--u)), env(safe-area-inset-top)); align-items: stretch; gap: calc(0.9 * var(--u)); }
+.upright .menu-purse button { padding: calc(0.7 * var(--f)) calc(0.75 * var(--f)); font-size: calc(1.4 * var(--f)); }
+.upright .menu-purse .tickets { padding: calc(0.7 * var(--f)) var(--f); font-size: calc(1.5 * var(--f)); }
+
+/* The square picture over the head of the character, or beside the name on a sideways phone */
+.menu-face {
+  position: absolute;
+  z-index: 4;
+  width: calc(9.8 * var(--u));
+  height: calc(9.8 * var(--u));
+  padding: calc(0.55 * var(--u));
+  translate: -50% 0;
+  background: var(--c);
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) #07050f, 0 calc(0.9 * var(--u)) 0 #05030a;
+}
+.menu-face .portrait { --size: 100%; width: 100%; height: 100%; }
+.menu-face:focus-visible { outline: calc(0.4 * var(--u)) solid #fbf1de; outline-offset: calc(0.35 * var(--u)); }
+.upright .menu-face { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+.sideways .menu-face { left: max(calc(2.2 * var(--u)), env(safe-area-inset-left)); bottom: calc(3 * var(--u)); width: calc(10.4 * var(--u)); height: calc(10.4 * var(--u)); translate: none; }
 .sideways .menu-note { bottom: calc(1.2 * var(--u)); }
 .upright .menu-note { bottom: calc(8 * var(--u)); }
 .menu-card:focus-visible { animation: none; translate: 0 calc(-1.6 * var(--u)); }
@@ -291,7 +354,9 @@
   .menu-card:hover b { color: var(--k); filter: brightness(1.35); }
   .plate:hover { background: color-mix(in srgb, var(--c) 26%, #0d0a18); }
   .menu .setup-back:hover { filter: brightness(1.18); }
-  .menu-more button:hover { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--k); }
+  .menu-more button:hover { translate: 0 calc(-0.5 * var(--u)); background: color-mix(in srgb, var(--own) 44%, var(--fl2)); }
+  .menu-purse button:hover { box-shadow: inset 0 0 0 calc(0.35 * var(--u)) var(--k); }
+  .menu-face:hover { outline: calc(0.4 * var(--u)) solid #fbf1de; outline-offset: calc(0.35 * var(--u)); }
 }
 .sideways .menu-card b { padding: calc(0.8 * var(--u)) 0 calc(0.9 * var(--u)); font-size: calc(2.4 * var(--f)); }
 .sideways .plate { padding: calc(0.8 * var(--u)) calc(2 * var(--u)); }

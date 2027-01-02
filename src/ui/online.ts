@@ -190,9 +190,11 @@ export function enter(id: string) {
       onMoves: hearMoves,
       onReaction: hear,
       onEarned: (game, answer) => {
-        earned = { game, answer }
-        getNews()
-        tell()
+        // The balance comes first, so that there is something for the tickets to fly into.
+        void getNews().then(() => {
+          earned = { game, answer }
+          tell()
+        })
       },
       onRaised: (seat, places) => raising.forEach((tellOf) => tellOf(seat, places)),
       onRefused: () => {

@@ -15,8 +15,9 @@ import { vividness } from '../feel/sky'
 import { raiseTheirs } from './effects/theirs'
 import { fetchThemePictures } from './effects/themeShow'
 import { goOnFromResult, hasShown, onRaised, sayRaised, sendMove, type OnTable } from '../online'
-import { go, goBack, type SetupPage } from '../router'
+import { go, goOn, type SetupPage } from '../router'
 import { rollComputers, sitAlone, useAtTable, withNames } from '../table/people'
+import { EarnedAlone } from '../profile/Earned'
 import { Reactions } from '../table/Reactions'
 import { useScreen } from '../table/screen'
 import { useShow } from '../table/useShow'
@@ -78,7 +79,9 @@ export function TarokerGame({ setup }: { setup?: SetupPage | 'all' }) {
   // A game that is going on waits while the settings for a new one are open.
   return game && !setup ? (
     <>
-      <OnThisDevice key={game.id} {...game} />
+      <EarnedAlone slot="taroker">
+        <OnThisDevice key={game.id} {...game} />
+      </EarnedAlone>
       <Wardrobe />
     </>
   ) : (
@@ -102,7 +105,7 @@ function OnThisDevice({ id, state, order, closed }: Kept & { id: number; state: 
       rollComputers()
       go({ screen: 'play', game: 'taroker', setup: 'all' })
     },
-    leave: () => goBack({ screen: 'game', game: 'taroker' }),
+    leave: () => goOn({ screen: 'game', game: 'taroker' }),
   }
   return <Playing source={source} others={(rest) => <Bots state={state} {...rest} />} />
 }

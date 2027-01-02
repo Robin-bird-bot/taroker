@@ -174,8 +174,8 @@ See `docs/phases/phase-9.md`.
 - [x] Reaction lines by character; choosing colors with names and a wheel
 - [x] A profile on the server, moving it to another device with a code
 - [x] Stats, with Warot's lanes
-- [ ] Main menu with five buttons, modes
-- [ ] Tickets and the bounty board
+- [x] Main menu with five buttons, modes
+- [x] Tickets and the bounty board
 - [ ] Decks in both games, and bots with decks
 - [ ] The shop with its three shopkeepers, 26 packs, golden Tarots
 - [ ] 15 special name colors, 12 of them to earn

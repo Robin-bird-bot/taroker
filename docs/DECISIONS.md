@@ -772,6 +772,9 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | A pack when you have nearly everything | Gives what is left, for the full price. A War Chest leaves out a kind you have all of |
 | Another device | Your name, character and colors come along once. After that each device has its own |
 | What stands out | A habit is a card that goes to one lane more than half of the time |
+| Leaving a game | Leads to the main menu, not back to the choice of modes |
+| A game alone that still goes on | Singleplayer asks "Continue" or "New Game" first, and only New Game leads to the modes |
+| Tickets on the last screen | On a phone held sideways in the corner at the bottom right, because there is no room under the words. In a tournament on the board once you are out, and on the victory screen |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

@@ -7,6 +7,7 @@ import { burst, confetti, emblemRain, paperRain, ring, rise, twinkles, WHITE } f
 import { begin, dress, drop, frames, hold, later, level, mix, move, nap, soft, speed, undress } from '../feel/run'
 import { duckMusic } from '../feel/music'
 import { sound } from '../feel/sound'
+import { Earned } from '../profile/Earned'
 import { COLORS, useAtTable } from './people'
 import { comeUp, Podium } from './Podium'
 import type { Screen } from './screen'
@@ -310,8 +311,11 @@ export function Ending({ won, isGame, isNobody, note, who, winners = [], champio
         )}
       </h2>
       {won && isGame && !isUp && <img className="ending-crown" src={asset('art/effects/crown.png')} alt="" />}
+      {/* Under the words there is no room for it on a sideways phone. */}
+      {isGame && screen.shape === 'sideways' && <div className="ending-corner"><Earned /></div>}
       <div className="ending-foot">
         <p>{note}</p>
+        {isGame && screen.shape !== 'sideways' && <Earned />}
         {isGame && <Brains />}
         {winners.length > 0 && (
           <ul className="ending-winners">

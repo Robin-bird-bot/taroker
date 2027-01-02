@@ -10,7 +10,8 @@ import { useDeckImages } from '../cards/looks'
 import { Alone } from '../door/Alone'
 import { fetchPictures } from '../feel/shapes'
 import { goOnFromResult, say, sayReady, sendMove, type OnTable } from '../online'
-import { go, goBack, goOn as goOnTo, type Route, type WarotPage } from '../router'
+import { go, goOn as goOnTo, type Route, type WarotPage } from '../router'
+import { EarnedAlone } from '../profile/Earned'
 import { sitAlone } from '../table/people'
 import { biddingTime, browsingTime, placingTime } from '../table/think'
 import { tarotInfo } from './info'
@@ -58,7 +59,9 @@ export function WarotGame({ setup }: { setup?: WarotPage | 'settings' | 'all' })
   if (setup || (!game && !tournament)) return <Alone />
   return (
     <>
-      {tournament ? <TournamentHere key={`many ${tournament.id}`} {...tournament} /> : <OnThisDevice key={game!.id} state={game!.state} order={game!.order} haveMet={game!.haveMet} />}
+      <EarnedAlone slot={tournament ? 'tournament' : 'warot'}>
+        {tournament ? <TournamentHere key={`many ${tournament.id}`} {...tournament} /> : <OnThisDevice key={game!.id} state={game!.state} order={game!.order} haveMet={game!.haveMet} />}
+      </EarnedAlone>
       <Wardrobe />
     </>
   )
@@ -75,7 +78,7 @@ function OnThisDevice({ state, order, haveMet }: { state: WarotState; order: str
     ready: !haveMet || state.phase === 'roundEnd' ? [false, true] : null,
     goOn,
     newGame: toTable,
-    leave: () => goBack(MENU),
+    leave: () => goOnTo(MENU),
   }
   return <Playing source={source} others={(rest) => <Bot state={state} view={view} {...rest} />} />
 }
@@ -97,7 +100,7 @@ function TournamentHere({ view, hand }: alone.AloneTournament) {
     waits: true,
     hand: { order: hand.round === view.round ? hand.order : [], arrange: alone.arrangeHand },
     newGame: toTable,
-    leave: () => goBack(MENU),
+    leave: () => goOnTo(MENU),
     others: (rest) => <Telling {...rest} />,
   }
   return <Tournament source={source} />

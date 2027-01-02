@@ -2,12 +2,15 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Backdrop } from './door/Backdrop'
 import { Front } from './door/Front'
 import { Gallery } from './door/Gallery'
+import { Modes } from './door/Modes'
 import { Room } from './door/Room'
 import { Settings } from './door/Settings'
 import { Shop } from './door/Shop'
+import { Soon } from './door/Soon'
 import { Tables } from './door/Tables'
 import { You } from './door/You'
 import { enter, leaveRoom } from './online'
+import { Bounties } from './profile/Bounties'
 import { Stats } from './profile/Stats'
 import { useRoute } from './router'
 import { TarokerGame } from './taroker/TarokerGame'
@@ -51,6 +54,14 @@ function Screen() {
       return <Settings game={route.game} />
     case 'shop':
       return <Shop game={route.game} />
+    case 'modes':
+      return <Modes game={route.game} who={route.who} />
+    case 'bounties':
+      return <Bounties game={route.game} />
+    case 'leaders':
+      return <Soon game={route.game} name="Leaderboard" picture="crown" note="Opens with Ranked" />
+    case 'decks':
+      return <Soon game={route.game} name="Decks" picture="gallery" note="Opens soon" />
     case 'stats':
       return <Stats game={route.game} />
     case 'room':

@@ -1,6 +1,7 @@
 /** Small pictures in big pixels, in the colour of the words around them. */
 const PICTURES = {
   stats: ['......XX', '......XX', '...XX.XX', '...XX.XX', 'XX.XX.XX', 'XX.XX.XX', 'XX.XX.XX'],
+  ticket: ['XXXXXXXXXXX', 'X.........X', 'X..XX.XX..X', '...XX.XX...', 'X..XX.XX..X', 'X.........X', 'XXXXXXXXXXX'],
   crown: ['X...X...X', 'XX.XXX.XX', 'XXXXXXXXX', 'XXXXXXXXX', '.........', 'XXXXXXXXX'],
   chip: ['.X.X.X.', 'XXXXXXX', '.X...X.', 'XX.X.XX', '.X...X.', 'XXXXXXX', '.X.X.X.'],
   plug: ['..X.X..', '..X.X..', '.XXXXX.', '.XXXXX.', '..XXX..', '...X...', '...X...'],
