@@ -182,3 +182,7 @@ Card lists are in `source/warot-notebook-2026-12.md`.
 - **Devil:** a Jack, Queen or King gives 4 red mana instead of 2. Still once per turn, and it does not take the turn
 - **Four new perks for 4 to 10**, so every suit has 10: Revolutionary (Swords, +6 attack against face cards), Unyielding (Cups, +6 defense against face cards), Mage Hunter (Wands, +6 attack against cards changed by a perk), Sore Loser (Pentagrams, +5 attack for the round after a lost one). *Assumed:* face cards are Jack, Queen and King, not Ace. These do nothing against a shield. A round nobody wins does not count as lost for Sore Loser
 - **Devouring:** the Jack gets half the strength of the card it devours, rounded up, as attack and defense for the rest of the round. A 4 gives 2, a 10 gives 5, a King 7. A Joker gives 1. Still 1 red mana, once per turn, and it takes no turn
+
+**Changes from Wyatt, 1 January 2027 (A 1.0):**
+- **Four new perks for 4 to 10,** so every suit has 11, 67 in all: **Hunter** (Swords: you see the rival card with the lowest defense), **Doomsayer** (Cups: you see every rival card with 13 or more attack), **Spellsword** (Wands: +4 attack on a turn in which a spell was used, also a rival's), **Parry** (Pentagrams: +3 attack against the rival card with the highest attack). Hunter and Doomsayer show the card only to their owner, for as long as the perk's card lives. Details: `../phases/update-a1-0.md`
+- **Intel:** using a 2 shows two random cards, and you pick the one it becomes

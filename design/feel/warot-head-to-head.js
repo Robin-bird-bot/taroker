@@ -2,7 +2,7 @@
 // ================= HEAD TO HEAD: BEFORE A GAME OF WAROT AND BETWEEN ITS ROUNDS =================
 // both characters across from each other, the rounds each has won, and how many cards each has left. The cards decide the game; the score is only for show
 // it never changes the game. It gets the numbers from before and after, and answers when everybody is ready to go on
-const COATN=c=>c===RC?'black':COATS[Math.max(0,coatRow(c)-1)][0].toLowerCase(),backOf=s=>PLAY('warot/back-'+COATN(s?FOE.c:PL[3][1]));
+const COATN=c=>c===RC?'black':COATS[Math.max(0,coatRow(c)-1)][0].toLowerCase(),backOf=s=>!s&&DRS_()?.back||PLAY('warot/back-'+COATN(s?FOE.c:PL[3][1]));
 const DFLIP=[[0,7,14],[17,21]],DUELC={};   // who looks away from the middle on the left, and on the right: they are turned round
 const duelPal=c=>{const q=rgb_(c===RC?'#5b5474':c),k=[7,4,11],hx=v=>'#'+v.map(x=>Math.round(Math.min(255,x)).toString(16).padStart(2,'0')).join('');return[.05,.11,.18,.26,.35,.45,.57,.7].map(t=>hx(q.map((v,i)=>k[i]+(v-k[i])*t)))};
 // one half: a dark sky in the player's colour that gets brighter towards the line, and the line itself

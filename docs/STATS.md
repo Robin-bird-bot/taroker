@@ -26,6 +26,6 @@ Also: games and rounds won and lost, the last 24 rounds, best streak, won by dif
 - **Under ten uses a win rate says little:** faded, and sorted last. For the order twelve average rounds are mixed in, so that 9 of 10 does not beat 60 of 80 (`sRows`)
 - **Lanes:** how often, or win rate; first, second, third card or all. Orange is above your average, blue below
 - With nothing yet: "No rounds yet". The two question marks have their texts in `question-marks.js`
-- Nobody else sees them
+- Others see the parts of them that are on your profile page, unless you hide them: `PROFILES.md`
 
 **Leaderboard:** a button in the menu and an empty page, "Opens with Ranked".

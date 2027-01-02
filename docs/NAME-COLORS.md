@@ -3,18 +3,20 @@
 Decided with Wyatt, 1 January 2027. Fifteen of them. Each changes your **name, the frame of your picture, your victory banner, your eyes, something around your character,** and gives **nine shades** to color the character with. They work in the prototype: main menu, your character, and the squares under the eight player colors. Code: `design/feel/name-colors.js`, `name-colors-warot.js`, `.css`. All at once: `design/phase-9/name-colors-all.jpg`. Data: `src/data/name-colors.json`.
 
 ## How to get them
-In the shop under **Unlocks:** first the tasks, then the price. Both bars show how far you are.
+In the shop under **Unlocks:** first the tasks, then the price. Each task has a bar. Harder since A 1.0 (Wyatt): three tasks each.
 
 | | Earned in | Tasks | Tickets |
 |---|---|---|---|
-| Fiery, Corrupted, Plagued, Hexed, Celestial | Taroker | 20 Tarots of that Burden played in rounds you win, and 10 rounds won with one in play | 3,000 |
-| Pentagrams, Cups, Swords, Wands | Warot | 250 cards killed with that suit | 3,000 |
-| Champion | Warot | 50 rounds won against Hard bots, and 20 rounds of 1v1 won against Hard bots | 5,000 |
+| Fiery, Corrupted, Plagued, Hexed, Celestial | Taroker | 50 Alternates of that kind played in rounds you win; 20 rounds won with one of them in play; 30 rounds won while you have that Burden | 3,000 |
+| Pentagrams, Cups, Swords, Wands | Warot | 250 cards killed with that suit; 50 times put a perk of that suit on a card; 30 rounds won with a card of that suit still alive in play | 3,000 |
+| Champion | Warot | 100 rounds won against Hard Tactical bots; 25 rounds of 1v1 won against Hard bots; 25 rounds won in tournaments of 4 or more against Hard bots | 5,000 |
 | Gold | either | 10,000 tickets earned in all | 5,000 |
-| Prismatic | either | Own the other eleven | 10,000 |
+| Prismatic | either | **All five of Taroker's, or all five of Warot's** | 10,000 |
 | Diamond, Pink Diamond, Blue Diamond | | A prize for Ranked. Shown with a lock, not for sale | |
 
-- For the five Burdens **Easy bots do not count,** for the Champion only Hard ones do. People count for the Burdens and the suits
+- **Only rounds and games where every opponent is a Hard bot count,** for every one of these tasks (Wyatt). People do not count, so that nobody can lose on purpose for a friend. **Once there is Ranked, games there above a certain Elo will count.** Keep "does this round count?" in one function
+- Prismatic is bought on the side where the five were earned, and worn on both
+- Whoever has a color already keeps it
 - Once yours, a color can be worn in both games
 - The page of each game shows its own, then Gold and Prismatic, then the three for Ranked
 - Under You, a square for each one you own, below the eight player colors. A click puts it on, another takes it off

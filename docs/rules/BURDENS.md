@@ -13,7 +13,7 @@ Changed by Wyatt on 28 December 2026. These replace the Burden cards from April.
 | Burden (theme) | What it does | 1 stack | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | Burned (Fiery) | Chance per card in hand each turn to catch fire. +2, but burnt and worth 0 if not played that turn | 18% | 30% | 42% | 54% | 65% |
-| Blind (Celestial) | Chance per card to be blind until the end of the turn. It can be played unseen | 10% | 17% | 24% | 30% | 36% |
+| Blind (Celestial) | Chance per card to be blind until the end of the turn. It can be played unseen. At most 1 card with 1 or 2 stacks, 2 with more (Wyatt, 1 January 2027) | 8% | 12% | 16% | 20% | 24% |
 | Sanguine (Corrupted) | One random suit, chosen the first time and kept. Every turn its cards take from cards of other suits beside them, for good. In each played hand they do it once, then they are docile. They give nothing, and gain nothing (Wyatt, 31 December 2026) | -1 | -2 | -3 | -4 | -5 |
 | Infected (Plagued) | Chance per card in hand each turn to be infected. -1, and 1 more every turn, in the hand and on the table | 8% | 14% | 19% | 24% | 29% |
 | Infected: spreading | Chance to reach each card beside it, every turn | 25% | 30% | 35% | 40% | 45% |
@@ -46,7 +46,7 @@ Texts, stacks and how each is played: `src/data/taroker-themed.json`. Art: `publ
 
 Readings that the April texts left open, chosen in the prototype:
 - Plagued World and Plagued Death: the hand you give up may be played again.
-- Corrupted Hanged Man: the second and third hand do not use up a play.
+- Corrupted Hanged Man: up to 2 hands (3 until 1 January 2027). The second does not use up a play.
 - Celestial Hermit: the whole thing uses one play. Every kind of hand can be played once, a High Card too (Wyatt, 29 December). "Done" ends it and your own hand returns.
 - Fiery Lovers: the joined hand keeps both bonuses, all Tarots, and the name of the better hand.
 - Celestial Empress: a straight flush doubles its bonus, not its cards.

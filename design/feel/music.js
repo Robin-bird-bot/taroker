@@ -3,6 +3,7 @@
 // a piece is made of one or more parts (stems) that have the same length and always run together, so they can be faded in and out at any moment:
 //   first         the first screen. The two games' sounds lie softly beside it and come forward for the side you point at or pick
 //   menu-…        a main menu
+//   shop-…        a fairground tune over the menu's piece, which goes on far away: the same length, tempo and chords
 //   table-taroker the table, and three layers on top: a Rising constellation, an Ascended one, a Planet or an Anomaly
 //   table-warot   Warot's table, and table-auction for the auction in between
 // every file has a quarter second of its other end on each side, so jumping back is never heard. A browser only lets sound start after the first click or key
@@ -28,4 +29,5 @@ const MUSIC=(()=>{const LEN={first:48,'menu-taroker':64,'menu-warot':48,'table-t
   const duck=(s,v=.14)=>{if(!dk||!AC)return;fade(dk,v,.35);clearTimeout(duckT);duckT=setTimeout(()=>fade(dk,1,2.2),s*1000)};
   for(const e of['pointerup','keydown','click'])addEventListener(e,()=>{want&&!cur&&setTimeout(play,60)},true);
   document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume()});
-  return{to,auction,level,sky,game,duck,blend(m,s){mix_=m;blend(m,s)},side(g){to('first',!g?null:g==='warot'?{'first-base':.62,'first-warot':1.1,'first-taroker':.05}:{'first-base':.62,'first-taroker':.9,'first-warot':.05})},is:k=>RSND[k]&&/^(first|menu|table)-/.test(k),get now(){return cur&&{k:cur.k,parts:Object.keys(cur.st),mix:cur.mix}},get want(){return want}}})();
+  const shop=g=>to('menu-'+g,g==='warot'?{'menu-warot':.3,'shop-warot':.72}:{'menu-taroker':.3,'shop-taroker':.68});
+  return{to,shop,auction,level,sky,game,duck,blend(m,s){mix_=m;blend(m,s)},side(g){to('first',!g?null:g==='warot'?{'first-base':.62,'first-warot':1.1,'first-taroker':.05}:{'first-base':.62,'first-taroker':.9,'first-warot':.05})},is:k=>RSND[k]&&/^(first|menu|table|shop)-/.test(k),get now(){return cur&&{k:cur.k,parts:Object.keys(cur.st),mix:cur.mix}},get want(){return want}}})();

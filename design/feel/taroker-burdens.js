@@ -3,7 +3,7 @@
 // On a card: fire (alight), burnt, blind, inf (value lost to infection), cm (taken by Sanguine cards beside it), hxn (times it changed), cor/set (Sanguine when it was played; 2: it has had its bite in the played hand and is docile)
 const BURDEN={
 fiery:{n:'Burned',t:'Fiery',c:'#ff8a1e',odds:[.18,.3,.42,.54,.65]},
-celestial:{n:'Blind',t:'Celestial',c:'#f6cf78',odds:[.1,.17,.24,.3,.36]},
+celestial:{n:'Blind',t:'Celestial',c:'#f6cf78',odds:[.08,.12,.16,.2,.24],most:[1,1,2,2,2]},
 corrupted:{n:'Sanguine',t:'Corrupted',c:'#ff3a3a',loss:[1,2,3,4,5]},
 plagued:{n:'Infected',t:'Plagued',c:'#a8cc3a',odds:[.08,.14,.19,.24,.29],spread:[.25,.3,.35,.4,.45]},
 hexed:{n:'Cursed',t:'Hexed',c:'#c98aff',odds:[.2,.35,.48,.6,.6]}};
@@ -14,7 +14,7 @@ const bdParts=(c,p)=>[[c.fire?2:0,'Fiery'],[c.cm||0,'Sanguine neighbors'],[-(c.i
 const dead=(c,p)=>!!c.pf||!!c.burnt&&!keeps(p,c),bval=(v,c,p)=>dead(c,p)?0:Math.max(0,v+bdParts(c,p).reduce((a,x)=>a+x[0],0));
 const wipe=c=>{for(const k of['fire','burnt','blind','inf','cm','hxn','cor','set'])delete c[k]};
 // ---- how a card looks
-const fsrc=c=>c.blind||c.un?PLAY('taroker/back'):src(c.o||c),flabel=c=>c.blind?'A card you cannot see':c.un?'A face-down Joker':label(c.o||c);
+const fsrc=c=>c.blind||c.un?tBack():src(c.o||c),flabel=c=>c.blind?'A card you cannot see':c.un?'A face-down Joker':label(c.o||c);
 const looks=(c,p)=>c.blind?['blind']:c.un?['wild']:c.pf?['infected3']:[isCor(c,p)&&'corrupted'+(c.cor===2?' calm':''),c.hxn&&'hexed',c.inf&&'infected'+(c.inf<3?1:c.inf<5?2:3),c.burnt?'burnt':c.fire&&'fiery'].filter(Boolean);
 const bdChip=(c,p)=>{if(c.blind)return'';if(c.un&&!bdParts(c,p).length)return'<b class="bv un">Joker</b>';if(dead(c,p))return'<b class="bv dn">0</b>';const n=bdParts(c,p).reduce((a,x)=>a+x[0],0);return n?`<b class="bv ${n>0?'up':'dn'}">${n>0?'+':'−'}${Math.abs(n)}</b>`:''};
 const veil_=(c,p)=>c.tarot!=null||c.t!=null?'':looks(c,p).map(k=>`<i class="bdo b-${k}"></i>`).join('')+bdChip(c,p);
@@ -54,7 +54,7 @@ const mineOrder=p=>p.me?fan.cards.filter(c=>p.h.includes(c)):p.h;
 function tidy(p){if(p.me)return;const v=c=>c.j?10:bval(val(rk(c)),c,p);if(bdN(p,'corrupted'))p.h.sort((a,b)=>isCor(a,p)-isCor(b,p)||(isCor(a,p)?0:v(b)-v(a)));else if(p.h.some(c=>c.inf))p.h.sort((a,b)=>(b.inf||0)-(a.inf||0))}
 const hexTo=c=>{let q;do q={s:pickOne(S),r:pickOne(R)};while(q.s===c.s&&q.r===c.r);delete c.j;delete c.o;Object.assign(c,q);c.hxn=(c.hxn||0)+1;if(c.set)c.cor=0};
 // Blind is settled while cards are drawn, so a new card is never seen first. Blind cards trade places in the dark
-function blindRoll(p,force){p.h.forEach(c=>delete c.blind);const o=bdAt(p,'celestial');if(!o&&!force)return[];let l=p.h.filter(()=>Math.random()<o);if(force&&!l.length&&p.h.length)l=[pickOne(p.h)];l.forEach(c=>{c.blind=1;c.sel=false});
+function blindRoll(p,force){p.h.forEach(c=>delete c.blind);const o=bdAt(p,'celestial');if(!o&&!force)return[];let l=p.h.filter(()=>Math.random()<o);{const mx=BURDEN.celestial.most[Math.min(4,Math.max(0,bdN(p,'celestial')-1))];while(l.length>mx)l.splice(Math.random()*l.length|0,1)}if(force&&!l.length&&p.h.length)l=[pickOne(p.h)];l.forEach(c=>{c.blind=1;c.sel=false});
   if(p.me&&l.length>1){const at=fan.cards.map((c,i)=>l.includes(c)?i:-1).filter(i=>i>=0),m=shuffle(at.map(i=>fan.cards[i]));at.forEach((i,k)=>fan.cards[i]=m[k])}return l}
 // Sanguine cards in played hands: once for every hand, at the start of its player's next turn or when the round ends. After that they are docile
 async function feast(p){const loss=bdAt(p,'corrupted','loss'),link=[],hit=[];for(const[i,h]of p.hands.entries()){if(h.fed)continue;h.fed=1;const l=h.cards,see=!hidden(h,p);l.forEach((c,k)=>{if(!c.cor)return;if(loss)for(const j of[k-1,k+1]){const q=l[j];if(!q||q.cor||q.j&&c.j||keeps(p,q))continue;hit.push([q,i,j]);if(see)link.push([{el:cardAt(p,i,k)},{el:cardAt(p,i,j)},-loss])}});l.forEach(c=>{if(c.cor)c._fed=1})}

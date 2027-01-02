@@ -32,8 +32,19 @@ Three levels. A fourth, above Hard, was tried in Warot and is not there: thinkin
 | **Mistakes** | Often takes a move that only looks nearly as good | Sometimes | None on purpose |
 | **Tied to its archetype** | A lot | Leans that way | A little |
 
+**Each difficulty has characters of its own** (Wyatt, 1 January 2027): `src/data/bot-characters.json`.
+
+| | |
+|---|---|
+| Easy | Lovers, Moon, Wheel of Fortune, Temperance, Star, Sun, Tower |
+| Normal | Magician, High Priestess, Hierophant, Chariot, Strength, Justice, Hanged Man |
+| Hard | Empress, Emperor, Death, Devil, Judgement, World, Hermit |
+| Random | Fool |
+
+Two of the same at one table, people included: the bot gets its color in front of its name, "Red Fool". Otherwise never.
+
 ## Archetypes
-Found by training. An archetype is a list of numbers, **traits,** each from 0 to 1, with 0.5 for somebody who does not care: how readily it attacks, draws, holds back strong cards, saves mana, bluffs, protects, takes odds, spends gems, and what it likes to collect. It also decides what they pick and bid on. The numbers are apart from the code, **so that the campaigns can give any character its own** later. For now a character has nothing to do with how it plays.
+Found by training. An archetype is a list of numbers, **traits,** each from 0 to 1, with 0.5 for somebody who does not care: how readily it attacks, draws, holds back strong cards, saves mana, bluffs, protects, takes odds, spends gems, and what it likes to collect. It also decides what they pick and bid on. The numbers are apart from the code, **so that the campaigns can give any character its own** later. A character tells the difficulty, but nothing about the archetype.
 
 ### Warot
 | | How it plays | What you notice |
@@ -101,6 +112,7 @@ For both choices. What came out stays hidden and is shown **when the game ends,*
 
 ## Reactions
 Wyatt: pictures and words. A small bubble beside the portrait, a pixel picture and two to five words. **The words come from the character** (Wyatt, 1 January 2027), the same in both games, whatever its difficulty and archetype: `src/data/character-lines.json`, his to change. Setting "Bot reactions": Off, Pictures, Both.
+- **It stays for 2.6 seconds and 60 ms more for each letter,** whatever the speed
 - Rare: never two within seven seconds, and not at every chance. Never in the way of a click
 - **Only about what everybody can see,** or as a bluff. Never true information about a hidden card, unless it is meant to mislead. Hard ones may act scared of nothing
 - At tables with friends everybody sees the same
@@ -109,6 +121,8 @@ Wyatt: pictures and words. A small bubble beside the portrait, a pixel picture a
 It can be read, and that is wanted (Wyatt). **Easy and Normal:** longer when the choice is hard, honestly. **Hard:** the time says nothing, and sometimes it lies: a long pause before an easy move. How long the computer really calculates must never show.
 
 ## Bad move
+**Since A 1.0 part of the reports, for everybody:** `REPORTS.md`, tab "Bot Move". What is kept and what happens with it stays as it is here.
+
 For testing. A small red flag beside Log. It opens the last moves of the computer players; pick one, **write what was wrong with it,** Send.
 - Only on devices that were switched to testing: open the address once with `?test`, `?test=off` ends it. Ordinary players never see it
 - Kept on the server: the settings, the seed, every action up to now, which move, the words, what the bot knew then, and the five moves it thought best with their worth. No names of people. Without a connection it waits on the device

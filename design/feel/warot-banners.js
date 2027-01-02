@@ -7,8 +7,8 @@ Object.assign(WARS,{
   bcups:{n:'Cups Banner',bn:1,t:'For 3 rounds, your Cups have +2 strength.',min:50,v:70,w:.9,want:p=>.35+p.h.filter(c=>c.s==='cups').length*.15},
   bwands:{n:'Wands Banner',bn:1,t:'For 3 rounds, your Wands have +2 strength.',min:50,v:70,w:.9,want:p=>.35+p.h.filter(c=>c.s==='wands').length*.15},
   bpentagrams:{n:'Pentagrams Banner',bn:1,t:'For 3 rounds, your Pentagrams have +2 strength.',min:50,v:70,w:.9,want:p=>.35+p.h.filter(c=>c.s==='pentagrams').length*.15},
-  bnumbers:{n:'Numbers Banner',bn:1,t:`For 3 rounds, your cards from 2 to 10 have +3 strength.`,min:75,v:105,w:.8,want:()=>.8},
-  bmiddle:{n:'Middle Lane Banner',bn:1,t:'For 3 rounds, your card in the middle lane has +3 strength.',min:50,v:85,w:.9,want:()=>.7},
+  bnumbers:{n:'Numbers Banner',bn:1,t:`For 3 rounds, your cards from 2 to 10 have +1 strength.`,min:75,v:105,w:.8,want:()=>.8},
+  bmiddle:{n:'Middle Lane Banner',bn:1,t:'For 3 rounds, your card in the middle lane has +2 strength.',min:50,v:85,w:.9,want:()=>.7},
   binspiring:{n:'Inspiring Banner',bn:1,t:'For 3 rounds, your first attack of the round has +5 attack.',min:50,v:80,w:.9,want:()=>.7},
   bavenging:{n:'Avenging Banner',bn:1,t:'For 3 rounds, each time a card of yours dies, your others in play get +1 strength.',min:50,v:85,w:.9,want:()=>.7}});
 const BANIMG={};for(const k in BANART){BANIMG[k]=new Image;BANIMG[k].src=BANART[k]}
@@ -19,7 +19,7 @@ for(const k of Object.keys(WARS).filter(k=>WARS[k].bn))
     x.globalCompositeOperation='destination-over';x.drawImage(p,4,0);x.globalCompositeOperation='source-over';x.drawImage(p,0,0,64,20,4,0,64,20);return f.cv};
 const hasBan=(s,k)=>!!Q.s[s].ban?.some(b=>b.k===k),bansOf=s=>Q.s[s].ban??=[];
 // what the banners of a side do to one of its cards (called by stats)
-function banStats(s,c,i,by_){const B=Q.s[s].ban;if(!B?.length||c.j)return;if(hasBan(s,'b'+c.s))by_({w:'b'+c.s},2,2);if(hasBan(s,'bnumbers')&&isNumber(c))by_({w:'bnumbers'},3,3);if(i==null||i==='j')return;if(hasBan(s,'bmiddle')&&i===1)by_({w:'bmiddle'},3,3);if(hasBan(s,'binspiring')&&!Q.s[s].struck)by_({w:'binspiring'},5,0)}
+function banStats(s,c,i,by_){const B=Q.s[s].ban;if(!B?.length||c.j)return;if(hasBan(s,'b'+c.s))by_({w:'b'+c.s},2,2);if(hasBan(s,'bnumbers')&&isNumber(c))by_({w:'bnumbers'},1,1);if(i==null||i==='j')return;if(hasBan(s,'bmiddle')&&i===1)by_({w:'bmiddle'},2,2);if(hasBan(s,'binspiring')&&!Q.s[s].struck)by_({w:'binspiring'},5,0)}
 // a card of s died: the others in play take heart
 function avenge(s,c){if(!hasBan(s,'bavenging')||Q.over)return;const l=own_l(s).filter(i=>Q.s[s].l[i]!==c&&!Q.s[s].l[i].j);if(!l.length)return;l.forEach(i=>(Q.s[s].l[i].tb??=[]).push({w:'bavenging',a:1,d:1,left:99}));banPulse(s,'bavenging');l.forEach(i=>later1(()=>fxBurst(lane(s,i),['#ea5a50','#8a2038','#ffd0c0'],18,{up:1.6}),160))}
 // ---- where they stand: planted on both sides of their owner. The rival's rise next to the character and the cards in front of it, yours next to your cards and your hand. The first one to the left, the second to the right, the third behind the first. Upright, in the open ground between the two rows

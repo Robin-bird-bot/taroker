@@ -133,7 +133,7 @@ Changed by Wyatt on 29 December 2026: multiplayer and visual design come first, 
 1. Phase 10: Multiplayer, with the visual design of phase 8 (10 to 10f, done)
 2. Phase 7: Warot items and economy
 3. Phase 7b: computer players that think, both games
-4. Phase 9: tickets, shop, decks, name colors, stats; then 9b, the looks
+4. Phase 9: tickets, shop, decks, name colors, stats; then A 1.0 (profiles, friends, polish); then the cosmetics
 5. Phase 6d: Taroker's star levels, because the shop is where they are unlocked
 6. Phases 11 and 12: the campaigns
 
@@ -182,11 +182,21 @@ See `docs/phases/phase-9.md`.
 - [x] 15 special name colors, 12 of them to earn
 - [x] A table of how much is earned (`npm run economy`, `docs/balance/economy.md`), with suggestions for prices in the report
 
-### Phase 9b: looks
-Being designed with Wyatt. Suits, card designs, card backs and kill effects; chosen card by card under Decks, seen in every mode. Opens the Daily page and the Mystery pack.
+## A 1.0: New Faces
+See `docs/phases/update-a1-0.md`.
+- [ ] Bots: what they say stays, characters by difficulty, color names
+- [ ] Balance changes, four new perks
+- [ ] Version and change log
+- [ ] Daily page, name colors harder, weekly bounties, shop music
+- [ ] Reports with the red flag
+- [ ] Profiles with username and passcode, three on a device
+- [ ] Friends, notifications
+
+## Next: cosmetics
+Being designed with Wyatt. Card fronts, card backs, suits and kill effects, chosen under You, Cards. Fronts only for one game or the other; prices and odds; the Mystery Pack anew; new ones every Wednesday; a setting not to see those of others.
 
 ## Later: Ranked
-Its own rules, with phases of drafting Tarots and playing cards. Diamond colors and diamond Tarots are its prizes. Leaderboard.
+Its own rules, with phases of drafting Tarots and playing cards. Diamond colors and diamond Tarots are its prizes. Leaderboard. Games above a certain Elo then count for the tasks of the name colors.
 
 ## Phase 10: Multiplayer
 See `docs/phases/phase-10.md`. Each line is a checkpoint that is put online.

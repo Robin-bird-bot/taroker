@@ -3,13 +3,13 @@
 Decided with Wyatt, 1 January 2027. The editor works in `design/table-prototype.html`; code `design/feel/decks.js`, `.css`. Numbers: `src/data/deck-rules.json`. Pictures: `design/phase-9/deck-*`.
 
 ## What you have
-Everybody begins with **one of every normal card:** each Tarot, Ritual, perk, spell and War item, one of each playing card, two Jokers. No Burden Tarots. More copies come from packs. **Four of each at most.** Star levels come later (phase 6d).
+Everybody begins with **one of every normal card:** each Tarot, Ritual, perk, spell and War item, one of each playing card, two Jokers. No Alternates. More copies come from packs. **Four of each at most.** Star levels come later (phase 6d).
 
 ## What a deck needs
 
 | Taroker | |
 |---|---|
-| Tarots | 21 to 42. Burden Tarots count, and **each one needs two regular ones** beside it |
+| Tarots | 21 to 42. Alternates count, and **each one needs two regular ones** beside it |
 | Rituals | at least 30 |
 | Playing cards | 40 to 60 |
 
@@ -28,9 +28,9 @@ Main menu, **Decks.** As many decks as you like for each game, each with a name;
 - **Overview** shows all parts at once, and what is missing in each
 - In a part: the deck on top, in the middle the card you chose with its text and minus and plus, below everything you own. Filters, "Not in Deck", **Fill** (adds fitting cards until the part is valid) and **Empty**
 - A tab is green when its part is ready, else red. A deck that is not ready has a "!"
-- When something does not go, the words say why ("Every Burden Tarot needs two regular ones.")
-- **Golden:** a Tarot whose golden picture you have won shows a small star. Choose it and a button **Golden** switches it on or off, for this card. Off at first. **It is not part of a deck:** switched on, it is seen wherever you have that card, in every mode, also in Basic, and the others see it too. Golden means the same drawing in shades of gold: `#goldf` in `design/feel/shop.js` says which gray becomes which gold. Work it out once for each card and keep the picture; a live filter over moving cards is too slow
-- **Keep room for more.** The next update brings looks for cards: paper, ink, backs, suits. They will be chosen here, **card by card,** and seen in every mode, just like the golden ones. So save it as "which look does this card wear", with golden as the first of them, not as a yes or no
+- When something does not go, the words say why ("Every Alternate needs two regular ones.")
+- **Golden Tarots are no longer switched on here,** but under You, in the new tab **Cards** (Wyatt, 1 January 2027): everything that only changes how cards look belongs there. All golden ones you have, a click puts one on or takes it off. **A red ! on each new one and on the tab, until it was chosen once.** Nothing there yet: "No Golden Tarots yet". A golden picture is still not part of a deck: once on, it is seen in every mode, also in Basic, and the others see it too. Golden means the same drawing in shades of gold: `#goldf` in `design/feel/shop.js`. Work it out once for each card and keep the picture
+- **Keep room for more in that tab.** Next come fronts for any choice of cards (single ones, several, suits, ranks, all), one back for all cards, and kill effects. So save "which look does this card wear", with golden as the first of them. The prototype shows how it will be
 
 ## Modes
 **Singleplayer** and **Multiplayer** lead to a choice of large cards first (`design/phase-9/modes-*`):

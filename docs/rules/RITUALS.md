@@ -33,7 +33,7 @@
 - 81 **Tome of Morphing**: Choose a Potion another player has active and copy its effects for yourself.
 - 82 **Tome of Nobility**: 9s and 10s have a 50% chance to turn into a random face card when you draw them.
 - 83 **Tome of Secrets**: Choose another player and copy one of their Tarots into your hand.
-- 84 **Tome of Martyrs**: Kings of Pentagrams and Wands may be discarded for another play turn. Kings of Swords and Cups may be discarded for another discard.
+- 84 **Tome of Martyrs**: Discard a King of Pentagrams or Wands to play 1 more hand this round, or a King of Swords or Cups to discard 1 more time. Both on top of the usual ones, as often as you have Kings.
 - 235 **Tome of Portals**: Choose a number rank. When you discard, one card of that rank from your draw pile is added to your hand.
 - 236 **Tome of Rituals**: After your first turn, swap this for one of three random Rituals from your deck.
 - 237 **Tome of Nightmares**: Choose one of three random ranks. It is gone from every player’s deck this round.

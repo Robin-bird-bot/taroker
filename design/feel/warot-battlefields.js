@@ -7,7 +7,7 @@ Object.assign(BF,{
   fiery:{name:'Fiery',side:'pick',hue:18,chance:.15,text:'Cards on this side can catch fire. Each turn, a burning card gains 1 attack and loses 1 defense. It sets fire to what it attacks.'},
   icy:{name:'Icy',side:'pick',hue:205,chance:.2,text:'Each turn, every card on this side has a 20% chance to freeze for 2 turns. It cannot act, and the ice takes one hit from anyone.'},
   grassy:{name:'Grassy',side:'pick',hue:110,text:'Cards on this side stay hidden when they are attacked, but have 2 less defense.'},
-  holy:{name:'Holy',side:'both',hue:45,text:'All cards in play are open, on both sides.'},
+  holy:{name:'Holy',side:'pick',chance:.15,hue:45,text:'Pick a side. Every turn, each card there has a 15% chance to be open for good, with +2 defense.',half:'Every turn, each card here has a 15% chance to be open for good, with +2 defense.'},
   smoky:{name:'Smoky',side:'pick',hue:270,text:'Cards on this side change places after every turn, but have 1 less attack.'},
   void:{name:'Void',side:'pick',hue:265,first:1,text:'Each turn, every card on this side gets a new bonus from −3 to +3 strength.'},
   golden:{name:'Golden',side:'both',hue:44,text:'Both sides get twice as many gems for this round.'},
@@ -18,19 +18,19 @@ Object.assign(WARS,{
   fiery:{n:'Fiery',bf:1,t:'Pick a side. Cards there can catch fire: +1 attack, −1 defense each turn.',min:50,v:70,w:1.2,want:()=>.6},
   icy:{n:'Icy',bf:1,t:'Pick a side. Each turn, cards there have a 20% chance to freeze for 2 turns.',min:50,v:65,w:1.2,want:()=>.6},
   grassy:{n:'Grassy',bf:1,t:'Pick a side. Cards there stay hidden when attacked, but have −2 defense.',min:50,v:60,w:1.2,want:()=>.5},
-  holy:{n:'Holy',bf:1,t:'All cards in play are open, on both sides.',min:25,v:45,w:1.2,want:()=>.4},
+  holy:{n:'Holy',bf:1,t:'Pick a side. Every turn, each card there has a 15% chance to be open for good, with +2 defense.',min:25,v:45,w:1.2,want:()=>.4},
   smoky:{n:'Smoky',bf:1,t:'Pick a side. Cards there change places after every turn and have −1 attack.',min:50,v:60,w:1.2,want:()=>.5},
   void:{n:'Void',bf:1,t:'Pick a side. Each turn, cards there get a new −3 to +3 strength.',min:25,v:50,w:1.2,want:()=>.5},
   golden:{n:'Golden',bf:1,t:'Both of you get twice as many gems for this round.',min:50,v:75,w:1.2,want:()=>.75},
   windy:{n:'Windy',bf:1,t:'Pick a side. Each turn, a card there may be swapped with one from its hand.',min:25,v:45,w:1.2,want:()=>.45}});
 // does Battlefield k lie under the cards of side s?
 const onField=(k,s)=>!!Q&&Q.bf===k&&(Q.bfs==null||Q.bfs===s),fieldSides=()=>[0,1].filter(s=>Q.bfs==null||Q.bfs===s);
-// Holy: once both have put down their first three
-const holyOpen=(s,c)=>Q?.bf==='holy'&&!Q.setup&&Q.s[s].l.includes(c);
+// Holy: a card it has opened stays open wherever it goes (rev)
+const holyOpen=()=>false;
 // Grassy: a card in the grass is hidden (hid 2). Out of it, it is not
 function grassSync(){if(!Q?.s)return;for(const s of[0,1]){const g=onField('grassy',s),p=Q.s[s];p.h.forEach(c=>{if(c.hid===2)delete c.hid});p.l.forEach(c=>{if(!c)return;if(g&&!c.hid&&!c.glow)c.hid=2;else if(!g&&c.hid===2)delete c.hid})}}
 // which side a computer player puts one on
-function botHalf(k){const P=Q.s[1],w=P.h.filter(c=>!c.j).map(pw),a=w.reduce((x,y)=>x+y,0)/(w.length||1);return k==='magical'?(a<7?1:0):k==='grassy'||k==='smoky'?Math.random()<.6?1:0:Math.random()<.68?0:1}
+function botHalf(k){const P=Q.s[1],w=P.h.filter(c=>!c.j).map(pw),a=w.reduce((x,y)=>x+y,0)/(w.length||1);return k==='magical'?(a<7?1:0):k==='grassy'||k==='smoky'||k==='holy'?Math.random()<.6?1:0:Math.random()<.68?0:1}
 const halfOf=(s,k,half)=>BF[k].side==='own'?s:BF[k].side==='both'?null:half??(s?botHalf(k):1);
 const burnable=c=>c&&!c.j&&c.r!=='A'&&!c.fz,burning_=s=>own_l(s).filter(i=>Q.s[s].l[i].fire);
 Object.assign(BFDUE,{
@@ -39,6 +39,7 @@ Object.assign(BFDUE,{
   // never everything a side has at once
   icy(){const l=fieldSides().flatMap(s=>{const free=own_l(s).filter(i=>!Q.s[s].l[i].fz);let hit=free.filter(()=>Math.random()<BF.icy.chance);if(hit.length>=free.length)hit=shuffle(hit).slice(0,free.length-1);return hit.map(i=>[s,i,Q.s[s].l[i]])});return l.length?l:null},
   void(){const l=fieldSides().flatMap(s=>own_l(s).filter(i=>!Q.s[s].l[i].j).map(i=>[s,i,Q.s[s].l[i]]));return l.length?l:null},
+  holy(){const l=fieldSides().flatMap(s=>own_l(s).filter(i=>{const c=Q.s[s].l[i];return!openCard(s,c)&&!c.hid&&Math.random()<BF.holy.chance}).map(i=>[s,i,Q.s[s].l[i]]));return l.length?l:null},
   smoky(){const l=fieldSides().filter(s=>own_l(s).length>1);return l.length?l:null},
   windy(){if(Math.random()>BF.windy.chance)return null;const l=fieldSides().flatMap(s=>freeHand(Q.s[s]).length?own_l(s).map(i=>[s,i,Q.s[s].l[i]]):[]);return l.length?pickOf(l):null}});
 const fxBurst=(e,C,n=30,o={})=>{if(!e||!fxLevel())return;const[x,y,r]=mid(e);burst(x,y,{n,colors:C,speed:2.6,up:1,life:38,spread:r.width*.8,...o})},whoseCards=l=>{const m=l.filter(d=>!d[0]).map(d=>label(d[2])),n=l.filter(d=>d[0]).length;return[m.length?`your ${m.join(' and ')}`:'',n?n>1?`${n} of ${poss(ASH)} cards`:`one of ${poss(ASH)} cards`:''].filter(Boolean).join(' and ')};
@@ -47,6 +48,7 @@ Object.assign(BFTURN,{
   async fiery({old,neu}){Q.busy=true;Q.pick=null;say(' ');if(old.length){SND.whoosh();const got=old.map(([s,i])=>weather(s,i,{a:1,d:-1}));field();old.forEach(([s,i],n)=>{fxBurst(lane(s,i),['#ffb02e','#ff5a1c','#fff6d8'],16,{up:2});stormNumbers(s,i,got[n])});await nap(620);await fieldDeaths(old,'burned up')}
     const l=neu.filter(([s,i,c])=>Q.s[s].l[i]===c);for(const[s,i]of l){ignite(s,i);await nap(150)}if(l.length){note(`${cap(whoseCards(l))} caught fire`,{b:'fiery',c:l.map(([s,,c])=>logCard(s,c))});field();await nap(420)}refresh()},
   async icy(l){Q.busy=true;Q.pick=null;say(' ');SND.gust();for(const[s,i,c]of l){const e=lane(s,i);if(e&&fxLevel()){e.animate([{translate:'0 0'},{translate:`${.4*U}px 0`},{translate:`${-.4*U}px 0`},{translate:'0 0'}],{duration:90,iterations:3});await nap(230)}c.fz=3;delete c.fire;SND.spark?.(.8);SND.clack?.(8);field();const q=lane(s,i);if(q&&fxLevel()){const[x,y]=mid(q);ring(x,y,'#c8f0ff',58,4);fxBurst(q,['#ffffff','#a4e2fb','#4aa4ec'],40,{speed:3});kick(q,1.1,240)}await nap(160)}note(`${cap(whoseCards(l))} froze`,{b:'icy',c:l.map(([s,,c])=>logCard(s,c))});await nap(260);refresh()},
+  async holy(l){Q.busy=true;Q.pick=null;say(' ');SND.magic();SND.star?.(5,9);for(const[s,i,c]of l){c.rev=1;c.hl=(c.hl||0)+2;const e=lane(s,i);if(s&&e)flip(e,true);if(e&&fxLevel()){const[x,y]=mid(e);ring(x,y,'#ffe9a8',60,3);fxBurst(e,['#fff6d8','#ffd35a','#bd9a4c'],26)}stormNumbers(s,i,{a:0,d:2});await nap(180)}field();note(`The holy light opened ${l.length>1?l.length+' cards':'a card'}`,{b:'holy',c:l.map(([s,,c])=>logCard(0,c))});await nap(420);refresh()},
   async void(l){Q.busy=true;Q.pick=null;say(' ');SND.omen?.();l.forEach(([s,i,c])=>{const v=Math.floor(Math.random()*7)-3;c.bf={a:v,d:v,n:1}});if(fxLevel()){l.forEach(([s,i])=>{const e=lane(s,i);if(!e)return;e.animate([{filter:'none',transform:'none'},{filter:'invert(1) hue-rotate(90deg)',transform:'skewX(9deg) scale(.95,1.05)',offset:.3},{filter:'hue-rotate(200deg) saturate(2)',transform:'skewX(-7deg) scale(1.05,.97)',offset:.6},{filter:'none',transform:'none'}],{duration:330/FEEL.speed,easing:'steps(6)'});fxBurst(e,['#b480f0','#5a2ca0','#ffffff'],12,{g:-.02})});await nap(230)}field();await nap(300);refresh()},
   async smoky(L){Q.busy=true;Q.pick=null;say(' ');for(const s of L)await smokeSwap(s);refresh()},
   async windy([s,i,c]){Q.busy=true;Q.pick=null;say(' ');SND.gust();SND.wind_();GUST.t=1;const p=Q.s[s],n=pickOf(freeHand(p)),e=lane(s,i),b=e?.getBoundingClientRect(),to=s?$('#foe .box'):null,hb=to?mid(to):[innerWidth/2,innerHeight-LW*U*.4],was=faceUp(s,c)?src(c):backOf(s),from=s?foeHand():pose(n);await nap(320);
@@ -135,4 +137,4 @@ async function revealAny(id){const b=BF[id],B=BFX[id];Q.bf=id;Q.bfSeen=null;note
     fieldTable();grassSync();field();st8(t,1,0,240);st8($('.dark',e),1,0,600);st8(cv,1,0,600);await nap(620)
   }finally{live.on=false;e.remove();mark.remove();FEEL.on=FEEL.skip=false;if(run===FEEL.run&&!$('#bfield'))fieldTable()}}
 // Holy: the moment the first cards are open
-async function holyRise(){if(Q.bf!=='holy')return;const l=own_l(1).filter(i=>!Q.s[1].l[i].hid);SND.magic();SND.star?.(5,9);l.forEach((i,n)=>later1(()=>{const e=lane(1,i);if(!e)return;flip(e,true);const[x,y]=mid(e);if(fxLevel()){ring(x,y,'#ffe9a8',60,3);fxBurst(e,['#fff6d8','#ffd35a','#bd9a4c'],26)}},n*120));await nap(300+l.length*120)}
+async function holyRise(){}

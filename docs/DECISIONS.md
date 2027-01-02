@@ -612,8 +612,8 @@ Rules: `rules/WAROT-ITEMS.md`.
 | Hierophant | One more spell slot, and 1 extra charge for every spell |
 | Wheel of Fortune | One more perk or Tarot to choose from at every free pick |
 | Shrug Off, Thaw | Shrug Off joins: immune to spells. Thaw does not |
-| Battlefields | Items that players play, for the side they pick. Holy and Golden for both. Never by themselves |
-| Banners | Three rounds, only for their owner. Numbers +3, Avenging +1 each time |
+| Battlefields | Items that players play, for the side they pick. Golden for both. Never by themselves. Holy for one side since A 1.0 |
+| Banners | Three rounds, only for their owner. Numbers +1 since A 1.0, Avenging +1 each time |
 | Revelation | The orb that was called Holy Light |
 | Ice Block | The same ice as on the Icy Battlefield |
 | The Star | Always draws 2 |
@@ -804,6 +804,26 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | The banner under You | Only there while you wear a special color |
 | A special color at a table with others | Can be changed at any time, also in the middle of a game. Everybody sees it at once |
 | Computer players | Never have a special color |
+
+## 1 January 2027: A 1.0, New Faces
+Details: `PROFILES.md`, `REPORTS.md`, `SHOP.md`, `NAME-COLORS.md`, `MENUS.md`, `bots/BOTS.md`, `phases/update-a1-0.md`.
+
+| | |
+|---|---|
+| Profiles | Username and a passcode of six digits that the player chooses. Three on a device. A device stays signed in, unless the account is set to ask always |
+| Forgotten passcode | New one from a device that is signed in, or the recovery code, or Wyatt |
+| Name in the game | Free and separate from the @username |
+| Friends | Requests, what they do, a ribbon when one comes online. Parts of a profile can be hidden |
+| Versions | Stage, major, minor. A major one has a name. Beta only when everything is ready |
+| Bots | Each difficulty has its characters, the Fool is Random. Color names only when there are two |
+| Reports | For everybody, from anywhere, with B. Claude Code reads them when Wyatt says so |
+| Alternates | The new name of the Burden Tarots. What they do is still a Burden |
+| Name colors | Three tasks each, only Hard bots. Later also Ranked above a certain Elo, so that nobody loses on purpose |
+| Bounties | Two weekly ones, new on Sunday, 400 tickets |
+| Daily page | Four cards, and the day's Alternates, three packs a day |
+| Mystery Pack | Off the shelf until it is made anew |
+| Cards tab | How cards look is chosen under You, not under Decks |
+| Balance | Intel, Holy, two banners, Blind, Corrupted Hanged Man; Hunter, Doomsayer, Spellsword, Parry |
 
 ## Open
 - Needed before star levels are added: Taroker question 7

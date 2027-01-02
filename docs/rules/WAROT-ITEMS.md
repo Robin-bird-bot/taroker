@@ -9,7 +9,7 @@ Words: a **lot** is something for sale. **Strength** is attack and defense toget
 2. Both draw 7 cards. The spell slots are dealt
 3. **War items:** both choose at the same time, then all of them are turned over and work
 4. Both place their first three cards. 30 seconds
-5. Holy opens the cards. Then everything that happens when a card enters play
+5. Everything that happens when a card enters play
 6. Who goes first: the loser of the last round picks. If both lost theirs, or neither did, a coin decides
 7. Turns. At the start of each turn except the first: what the Battlefield does (Void also before the first)
 8. The round ends. Changed cards become themselves again, see below. Plans, orbs and the Battlefield are gone; banners stay
@@ -184,8 +184,10 @@ Bought in the auction, used once, before a round. **Everybody starts the game wi
 | Smoky | pick | After every turn the cards there change places. −1 attack |
 | Void | pick | Every card there gets a new bonus from −3 to +3 strength |
 | Windy | pick | One time in three (35%) a card there is swapped with one from its hand |
-| Holy | both | Always: all cards in play are open, from when both have placed |
+| Holy | pick | Each card there that is not open has a 15% chance, each its own, to be **open for good,** with +2 defense |
 | Golden | both | At the end of the round both get their gems twice. Not in the game without auctions |
+
+**Holy** (Wyatt, 1 January 2027; before, it opened everything on both sides): open for good means for the rest of the round, wherever the card goes, like one revealed by Holy Bolt. The +2 stays just as long, and a card gets it only once **[assumed]**. On your own side it costs you the secret and gives you defense; on the other side you learn something and make it harder. Cards that are open already get nothing. Cards hidden by a perk or spell that says so stay hidden. Without cards to open it does nothing and the game does not wait. A ring of light, then the number.
 
 Weather never kills the last card a side has: its defense stays at 1 or more.
 
@@ -194,8 +196,8 @@ Weather never kills the last card a side has: its defense stays at 1 or more.
 | | |
 |---|---|
 | Swords, Cups, Wands, Pentagrams | +2 strength for that suit |
-| Numbers | +3 strength for 2 to 10 |
-| Middle Lane | +3 strength for your card there |
+| Numbers | +1 strength for 2 to 10 |
+| Middle Lane | +2 strength for your card there |
 | Inspiring | Your first attack of each round has +5 |
 | Avenging | Each time a card of yours dies, your others in play get +1 strength for the round. It adds up |
 

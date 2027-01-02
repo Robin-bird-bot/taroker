@@ -43,8 +43,11 @@ As read on 29 December 2026, `wrangler.jsonc` looks like this:
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } }
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  "exports": {
+    "Room": { "type": "durable-object", "storage": "sqlite" },
+    "Lobby": { "type": "durable-object", "storage": "sqlite" }
+  }
 }
 ```
 The free plan only has the SQLite kind of storage. Older guides use a `migrations` list in place of `exports`.
@@ -95,3 +98,6 @@ What somebody owns, earned and did: `SHOP.md`, "Where things are kept". The rule
 - The device numbers everything it asks for. The same number gives the same answer, so nothing is paid or bought twice, and a report that could not be sent waits on the device (`src/profile/sync.ts`)
 - At a table the room counts the game and reports it. If a profile cannot be reached, the room tries again every minute, even after everybody has left
 - On the page at GitHub, and while the app is being built, there is no server. There the device answers by itself
+
+## Since A 1.0
+A D1 database for usernames, device keys, friends and reports, and secrets for the server, all made by scripts: `PROFILES.md`, `REPORTS.md`. Wyatt does nothing for it except to allow Cloudflare's page if it asks again. Write D1's limits and the daily use into the table above.

@@ -39,7 +39,7 @@ function liveRound(pair){const r=FEEL.run,L={pair,done:false,win:null,view:null,
 const rv=c=>pw(c);
 
 function setFoe(i){const p=W_(i);newFoe({n:p.n,c:p.c,f:p.f});FOEIS={n:p.n,c:p.c,f:p.f,bot:!p.pal};Q.s[1]=p.side;TN.foe=i;FOE.brain=p.pal?null:p.brain||{g:'warot',d:'hard',a:'tactical'};Q.wins=[TN.p[0].w,p.w]}
-function tourney(){Q={s:[newSide(),newSide()],later_:[],mode:null,show:new Set(),pick:null,busy:true,over:false,wins:[0,0],items:[]};LOG=[{k:'pre',items:[]}];Q.round=1;fan.show={a:true,b:true};
+function tourney(){newGame();Q={s:[newSide(),newSide()],later_:[],mode:null,show:new Set(),pick:null,busy:true,over:false,wins:[0,0],items:[]};LOG=[{k:'pre',items:[]}];Q.round=1;fan.show={a:true,b:true};
   TN={p:TNSEATS.map(s=>({...s,w:0,x:0,st:null,side:newSide(),seen:{w:0,x:0,n:0}})),me:SPEC?-1:0,met:{},round:0,now:null,live:[],reap:null};TN.p.forEach((p,i)=>{if(i!==TN.me&&!p.pal)p.brain=brainOf('warot',Math.max(0,i-(SPEC?0:1)))});if(!SPEC)TN.p[0].side=Q.s[0];if(tarotStart())TN.p.slice(SPEC?0:1).forEach(p=>giveTarot(p.side));TIED=[];
   // a table that has been playing for a while
   if(SPEC?.late)for(let z=0;z<3;z++){const o=shuffle(TN.p),W=o[0],l=o[1];W.w++;l.x++;l.side.lost.push(...l.side.d.splice(0,4+Math.random()*3|0));W.side.lost.push(...W.side.d.splice(0,2));botPick(W.side,true);botPick(l.side,false);TN.sold=++TN.round}

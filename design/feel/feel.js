@@ -143,7 +143,7 @@ const frames=(f,n=18)=>Array.from({length:n+1},(_,i)=>f(i/n)),mix=(a,b,k)=>a+(b-
 // list: cards to bring in, each already in its place (el), leaning a and scaled sc. They start on the pile and come down into place
 async function drawIn(list,spot,each,gap=105){const on=fxLevel()&&spot,sp=FEEL.speed;
   if(on){const q=corners(spot),[px,py]=centre(q),pw=span(q);list.forEach((c,i)=>{const e=c.el;if(!e?.isConnected)return;e.style.visibility='';const tr=e.style.transition;e.style.transition='none';const[x,y]=mid(e),w=e.offsetWidth*(c.sc||1),a=-(c.a||0),sc=c.sc||1,X=((px-x)*Math.cos(a)-(py-y)*Math.sin(a))/sc,Y=((px-x)*Math.sin(a)+(py-y)*Math.cos(a))/sc;e.style.transition=tr;
-    const img=$('img',e),up=Math.min(Y,0)-(c.flat?6:15)*U/sc,s0=pw/w;let back=null;if(!c.flat){back=document.createElement('img');back.src=G==='warot'?backOf(0):PLAY(G+'/back');back.alt='';back.className='bkf';e.append(back)}
+    const img=$('img',e),up=Math.min(Y,0)-(c.flat?6:15)*U/sc,s0=pw/w;let back=null;if(!c.flat){back=document.createElement('img');back.src=G==='warot'?backOf(0):tBack();back.alt='';back.className='bkf';e.append(back)}
     const f=add=>k=>{const m=soft(k),turn=c.flat?0:180*(1-soft(Math.min(1,Math.max(0,(k-.12)/.5))));return{opacity:1,transform:`translate(${bez(X,X*.42,0,m)}px,${bez(Y,up,0,m)}px) perspective(${90*U}px) rotateX(${TILT.x*(1-soft(Math.min(1,k*2)))}deg) rotateZ(${mix(TILT.z,0,Math.min(1,k*1.6))}deg) rotateY(${turn+add}deg) scale(${mix(s0,1,m)+Math.sin(Math.PI*k)*.16})`}};
     const o={duration:540/sp,delay:i*gap/sp,fill:'backwards'},kf=add=>{const l=frames(f(add));l[0].opacity=0;l[0].offset=0;l.splice(1,0,{...l[0],opacity:1,offset:.001});return l};
     if(e.parentNode.id==='fan'){const z=e.style.zIndex}
