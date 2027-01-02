@@ -2,7 +2,7 @@ import { level, speed } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import { living, mottle, pixels, rgbOf, toneAt } from '../../feel/texture'
 import type { Screen } from '../../table/screen'
-import { candleAt, glowAt, type Candle } from './flames'
+import { candleAt, glowAt, type Candle } from '../../feel/flames'
 import { SIGN, type AuctionPlaces } from './places'
 
 /*

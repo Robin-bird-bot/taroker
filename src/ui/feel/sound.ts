@@ -73,7 +73,7 @@ export function play(source: AudioScheduledSourceNode, from: number, until: numb
 }
 
 type Tone = { type?: OscillatorType; v?: number; at?: number; to?: number; hold?: number }
-function tone(pitch: number, length: number, { type = 'square', v = 0.12, at = 0, to = 0, hold = 0 }: Tone = {}) {
+export function tone(pitch: number, length: number, { type = 'square', v = 0.12, at = 0, to = 0, hold = 0 }: Tone = {}) {
   const on = ready()
   if (!on) return
   const t = on.context.currentTime + at
@@ -91,7 +91,7 @@ function tone(pitch: number, length: number, { type = 'square', v = 0.12, at = 0
 }
 
 type Hiss = { f?: number; to?: number; v?: number; at?: number; kind?: BiquadFilterType }
-function hiss(length: number, { f = 1200, to = 0, v = 0.2, at = 0, kind = 'lowpass' }: Hiss = {}) {
+export function hiss(length: number, { f = 1200, to = 0, v = 0.2, at = 0, kind = 'lowpass' }: Hiss = {}) {
   const on = ready()
   if (!on) return
   if (!noise) {
@@ -185,7 +185,7 @@ export function quietly<Out>(make: () => Out, instead: Out): Out {
   }
 }
 type Sounds = Record<string, (...how: never[]) => void>
-const safe = <All extends Sounds>(all: All): { [Name in keyof All]: (...how: Parameters<All[Name]>) => void } =>
+export const safe = <All extends Sounds>(all: All): { [Name in keyof All]: (...how: Parameters<All[Name]>) => void } =>
   Object.fromEntries(Object.entries(all).map(([name, make]) => [name, (...how: never[]) => quietly(() => (isSilent() || asked.by?.(name, how), make(...how)), undefined)])) as All
 
 export const sound = safe({

@@ -8,6 +8,8 @@ import { RAGGED } from './sky'
 
 export type Rgb = [red: number, green: number, blue: number]
 export const rgbOf = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as Rgb
+/** A colour on its way to another: 0 is the first, 1 the second. */
+export const toneOf = (from: string, to: string, share: number) => `#${rgbOf(from).map((part, i) => Math.round(part + (rgbOf(to)[i] - part) * share).toString(16).padStart(2, '0')).join('')}`
 
 const SIZE = 256
 let marks: Float32Array | null = null

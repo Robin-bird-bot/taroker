@@ -1,4 +1,4 @@
-/* Fire in small squares, for the candles and braziers around an auction and for the lots that are fought over. */
+/* Fire in small squares: the candles and braziers around an auction, the lots that are fought over, and the candles in the shop. */
 
 type Pen = CanvasRenderingContext2D
 const FIRE = [[1, '#c23a0e'], [0.72, '#f58a22'], [0.45, '#ffd35a'], [0.2, '#fffbe0']] as const

@@ -17,6 +17,8 @@ const PICTURES = {
   gaze: ['....XXXXX....', '..XX.....XX..', '.X...XXX...X.', 'X...XXXXX...X', '.X...XXX...X.', '..XX.....XX..', '....XXXXX....'],
   eye: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X..XXX..X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   link: ['.XXX....', 'X...X...', 'X..XXXX.', 'X.X.X..X', '.XXXX..X', '...X...X', '....XXX.'],
+  moon: ['...XXX...', '..XXX....', '.XXX.....', '.XXX.....', '.XXX.....', '.XXX....X', '..XXX..XX', '...XXXXX.', '....XXX..'],
+  more: ['XX.....XX', 'XXX...XXX', '.XXX.XXX.', '..XXXXX..', '...XXX...', '....X....'],
   // What computer players feel
   bang: ['..XX..', '..XX..', '..XX..', '..XX..', '..XX..', '......', '..XX..', '..XX..'],
   rage: ['.X..X.', '.X..X.', 'XX..XX', '......', 'XX..XX', '.X..X.', '.X..X.'],

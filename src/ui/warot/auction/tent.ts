@@ -2,7 +2,7 @@ import { living, mottle, rgbOf } from '../../feel/texture'
 import { RAGGED } from '../../feel/sky'
 import type { Screen } from '../../table/screen'
 import { fitToWindow, pixelFor } from './cloth'
-import { flameAt } from './flames'
+import { flameAt } from '../../feel/flames'
 import type { AuctionPlaces } from './places'
 
 /*

@@ -237,7 +237,7 @@ function arrow(cx: Brush, width: number, height: number, id: number, near: numbe
   cx.globalAlpha = 1
 }
 /** Every few seconds a volley comes down across the sky, and a single arrow between two of them. */
-function volley(cx: Brush, width: number, height: number, shape: Shape, t: number, every: number) {
+export function volley(cx: Brush, width: number, height: number, shape: Shape, t: number, every: number) {
   const which = Math.floor(t / every)
   const now = t % every
   const shoot = (id: number, start: number, near: number) => {
