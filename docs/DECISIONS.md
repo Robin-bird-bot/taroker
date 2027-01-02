@@ -727,7 +727,9 @@ Easy to change. Say so if you want one of them different.
 | Ritual circle | Always shows after Begin. The old sentence in `TABLES.md` is gone |
 | Spells on the Warot table | Bigger. While you choose War items the whole screen goes dark, only your hand stays lit |
 
-**Assumed:** Under Crux Ascended "returned after the round" means back to the hand, as under Crux Rising, and not into the Tarot deck. It holds for every Tarot used in the round that is not in the hand by then, but not for Fools. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
+**Settled by Wyatt:** Under Crux Ascended "returned after the round" means back to the hand, as under Crux Rising, and not into the Tarot deck.
+
+**Assumed:** That holds for every Tarot used in the round that is not in the hand by then, but not for Fools. Under a Ritual that makes you play two hands a turn, discarding without a hand to play costs both. A discard from Death is a real one and costs no play turn.
 
 ## Open
 - Needed before star levels are added: Taroker question 7
