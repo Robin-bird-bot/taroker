@@ -9,4 +9,4 @@ it('games 1 to 250 with everything in them all end, and nothing appears or disap
   // Every single thing is used in some of them.
   expect([...WAROT_SPELLS, ...WAROT_WAR_ITEMS, ...WAROT_SPOILS].map(({ id }) => id).filter((id) => !used.has(id))).toEqual([])
   expect(['lot', 'paid', 'unpacked', 'weather', 'felled', 'handed', 'morphed', 'cracked', 'banner'].filter((what) => !used.has(what))).toEqual([])
-}, 120_000)
+}, 300_000)

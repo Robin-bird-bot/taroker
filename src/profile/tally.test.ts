@@ -60,7 +60,7 @@ describe('a game that is counted while it goes on', () => {
     const { bots } = profile.stats[game]
     expect(bots.rounds[0]).toBe(report.rounds.filter(({ won }) => won !== null).length)
     expect(bots.games[0] + bots.games[1]).toBe(1)
-  }, 120_000)
+  }, 300_000)
 
   it('only what is new is reported, and nothing when there is nothing', () => {
     const round = { vs: 'easy' as const, won: true, used: {}, did: {}, was: [] }

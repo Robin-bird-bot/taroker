@@ -7,6 +7,7 @@ import type { TableCard } from '../games/taroker/cards'
 import type { LogEntry as TarokerEntry, Player, TarokerState } from '../games/taroker/state'
 import { WATCHER } from '../engine/turns'
 import { isOpen as isFaceUp, type Held } from '../games/warot/cards'
+import { shownBy } from '../games/warot/eyes'
 import type { LogEntry as WarotEntry } from '../games/warot/log'
 import type { Auction, Lot, Perk, Player as WarotPlayer, WarotState } from '../games/warot/state'
 import { roundId, watchedBy, type TournamentState } from '../games/warot/tournament'
@@ -115,7 +116,7 @@ export function markWarot(state: WarotState, seat: number): WarotState {
     const judges = phase === 'between' && state.players[seat]?.todo[0]?.type === 'judge' && whose !== seat
     const deck = player.deck.map((each, i) => (judges && i < 5 ? each : { ...each, card: marked('deck', each.card) }))
     if (whose === seat) return { ...player, deck }
-    return { ...player, ...goods(player), ...left(player), ...(seat === WATCHER && { spare: all('perk not in use', player.spare) }), ...(isChoosing(state) && chosen(player)), deck, hand: player.hand.map(inHand), lanes: player.lanes.map((each) => (each && !isFaceUp(each) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
+    return { ...player, ...goods(player), ...left(player), ...(seat === WATCHER && { spare: all('perk not in use', player.spare) }), ...(isChoosing(state) && chosen(player)), deck, hand: player.hand.map(inHand), lanes: player.lanes.map((each, lane) => (each && !isFaceUp(each) && !shownBy(state, seat, lane as Lane) ? { ...each, card: marked('lane', each.card) } : each)), lost: player.lost.map((each) => (each.marks?.hidden ? { ...each, card: marked('lost', each.card) } : each)) }
   })
   const line = (entry: WarotEntry, at: number): WarotEntry => {
     if (entry.type === 'lot' && entry.got && entry.winner !== seat) return { ...entry, got: { item: `${MARK} log won` } }
