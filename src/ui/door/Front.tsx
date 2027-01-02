@@ -6,6 +6,7 @@ import { level, wantsStillness } from '../feel/run'
 import { musicOfSide, playMusic } from '../feel/music'
 import { sound, wasTouched } from '../feel/sound'
 import { gameToReturnTo } from '../online'
+import { mustAsk } from '../profile/Who'
 import { go, goBack, routeAt } from '../router'
 import { Sitter } from '../table/Portrait'
 import { screenStyle, useScreen, type Screen } from '../table/screen'
@@ -227,11 +228,16 @@ export function Front({ game }: { game: Game | null }) {
     const side = (event.target as Element).closest<HTMLElement>('.side')
     wake(side && !isNearLine(event, screen) ? (side.dataset.game as Game) : null)
   }
+  // Nobody has said yet who is playing.
+  const isAsking = game === null && !isAsleep && mustAsk()
+  useEffect(() => {
+    if (isAsking) go({ screen: 'who' }, { replace: true })
+  }, [isAsking])
   const start = () => {
     hasStarted = true
     sound.slam(1)
     const cover = find('.waker')
-    if (!level()) return setAsleep(false)
+    if (!level() || mustAsk()) return setAsleep(false)
     root.current!.classList.remove('asleep')
     void fly(cover, [{ opacity: 1 }, { opacity: 0 }], 420, { easing: 'steps(7)', stays: true }).then(() => setAsleep(false))
     root.current!.querySelectorAll('.cast').forEach((cast) => void fly(cast, RISE, 420))

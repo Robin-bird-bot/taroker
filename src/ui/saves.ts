@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Game } from '../data'
+import { own } from './profile/here'
 
 /*
  * The game in progress, kept on the device after every move. Some browsers block storage in private windows. The
@@ -8,7 +9,7 @@ import type { Game } from '../data'
 
 /** A tournament of Warot against computer players is kept in a place of its own. */
 type Slot = Game | 'tournament'
-const keyOf = (slot: Slot) => `taroker.game.${slot}`
+const keyOf = (slot: Slot) => own(`taroker.game.${slot}`)
 
 /** Games whose save could not be used, so that the menu can say so once. */
 let dropped: Slot[] = []

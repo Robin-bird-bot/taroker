@@ -852,6 +852,14 @@ Small, easy to change. Wyatt has not been asked about them one by one.
 - **Reports:** in a game alone the computer players wait while the window is open. "Sent" closes it after a moment. Without a connection, and over the limit of a day, it says "Saved", and the report goes out by itself later. A bot move can be sent without words
 - **Reports, playing again:** of a game that was running before A 1.0 reached it, only what happened after that can be played again. What the sender could see is worked out from the game when a report is fetched, not sent along
 - **Red "!" on Bounties:** every new day and every Sunday, until the board was opened
+- **Profiles, wrong tries:** after the 15 minutes five more wrong ones lock it for an hour, and after that five more for a day. The right passcode sets it back to the beginning
+- **Always Ask** can be switched on and off on the profile page without typing the passcode, because that page has just been opened with it. It asks once for each window: when it is closed, or after Switch, it asks again. A link to a table asks as well
+- **A profile without a username** belongs to the one browser it was made in. If its cookie is deleted there, nobody can open it again; so the menu asks once after the first finished game ("Keep Your Progress"), and the card under "Who is playing?" says "No username yet"
+- **Three profiles:** a signed-out one can be taken off the device, and only there. An empty one, with nothing played and nothing chosen, makes room by itself when somebody signs in
+- **Profiles are not shared with the page at GitHub:** there is no server there, so it goes on with one profile in the browser
+- **"Best win rates"** on the profile page: from ten rounds on. Four of each, over all kinds of cards together
+- **What belongs to a profile on a device:** name, character, settings, chosen decks, seats, games that are running alone. Settings come along to another device once, when the profile is opened there for the first time
+- **Names that are not available:** everything with "taroker", "warot", "wyatt", "admin" or "official" in it, single words such as mod or support, and the names of the shopkeepers (`src/profile/usernames.ts`)
 
 ## Open
 - Needed before star levels are added: Taroker question 7

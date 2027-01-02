@@ -2,20 +2,20 @@ import { asked, completed, newProfile, readAsk, type Answer, type Around, type A
 import type { Chance } from './packs'
 
 /*
- * A profile together with what the server has to remember to keep it safe: who may use it, and what was answered last. Every
+ * A profile together with what the server has to remember beside it: what was answered last, and whose it is. Every
  * device numbers its requests. The same number again gets the same answer and does nothing, so that a request can be sent as
  * often as it takes. The Cloudflare part only stores this, all in one piece.
  */
 
 export interface Account {
   profile: Profile
-  /** Not the secret itself. */
+  /** From before A 1.0: what comes out of the secret that opened it. Empty if it never had one. Who may use it now is in `signing.ts`. */
   lock: string
+  /** For rooms, which ask here and not in the database. */
+  username?: string
   devices: Record<string, Device>
   /** The last reports that came from rooms, so that none counts twice. */
   rooms: string[]
-  /** Codes that were typed wrong, see move.ts. */
-  tries: Tries
 }
 interface Device {
   /** The last request that was done. */
@@ -24,15 +24,12 @@ interface Device {
   answers: [n: number, answer: Answer][]
   seenAt: number
 }
-export interface Tries {
-  wrong: number
-  until: number
-}
 
 /** What a device sends. */
 export interface Letter {
   id: string
-  secret: string
+  /** Only from a device that has not got its cookie yet. */
+  secret?: string
   device: string
   asks: [n: number, ask: Ask][]
 }
@@ -54,12 +51,12 @@ const MOST_ROOMS = 40
 export function readLetter(from: unknown): (Omit<Letter, 'asks'> & { asks: [number, Ask | null][] }) | null {
   if (typeof from !== 'object' || from === null) return null
   const { id, secret, device, asks } = from as Record<string, unknown>
-  if (!isKey(id) || !isKey(secret) || typeof device !== 'string' || !/^[a-z0-9]{8}$/.test(device) || !Array.isArray(asks) || asks.length > MOST_ASKS) return null
+  if (!isKey(id) || (secret !== undefined && !isKey(secret)) || typeof device !== 'string' || !/^[a-z0-9]{8}$/.test(device) || !Array.isArray(asks) || asks.length > MOST_ASKS) return null
   const read = asks.flatMap((each): [number, Ask | null][] => (Array.isArray(each) && Number.isInteger(each[0]) && each[0] > 0 ? [[each[0], readAsk(each[1])]] : []))
-  return { id, secret, device, asks: read }
+  return { id, ...(secret !== undefined && { secret }), device, asks: read }
 }
 
-export const newAccount = (lock: string, now: number, day: number): Account => ({ profile: newProfile(now, day), lock, devices: {}, rooms: [], tries: { wrong: 0, until: 0 } })
+export const newAccount = (lock: string, now: number, day: number): Account => ({ profile: newProfile(now, day), lock, devices: {}, rooms: [] })
 
 /** Does everything in a letter that has not been done yet. The account stays the same object if there was nothing to do. */
 export function answered(account: Account, { device, asks }: { device: string; asks: readonly [number, Ask | null][] }, now: number, chance: Chance): [Account, Reply] {

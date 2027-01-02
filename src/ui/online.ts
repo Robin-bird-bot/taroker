@@ -7,6 +7,7 @@ import { chosen } from './taroker/setup/chosen'
 import { chosenBots, MOST_BOTS, wordsFor } from './table/bots'
 import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
+import { own } from './profile/here'
 import { account, getNews } from './profile/store'
 import type { Answer } from '../profile/profile'
 import type { Mode } from './mode'
@@ -126,7 +127,7 @@ function kept(storage: 'localStorage' | 'sessionStorage', key: string, value?: s
   }
 }
 const TAB = 'taroker.tab'
-const KEYS = 'taroker.rooms'
+const KEYS = own('taroker.rooms')
 /** How many rooms a device can come back to. */
 const MANY = 8
 const anyText = () => [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, '0')).join('')

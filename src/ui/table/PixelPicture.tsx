@@ -21,6 +21,8 @@ const PICTURES = {
   more: ['XX.....XX', 'XXX...XXX', '.XXX.XXX.', '..XXXXX..', '...XXX...', '....X....'],
   // The window of the red flag
   flag: ['X......', 'XXXXX..', 'XXXXXXX', 'XXXXX..', 'X......', 'X......', 'X......'],
+  shut: ['.........', '.........', 'X.......X', '.X.....X.', '..XXXXX..', '.X.X.X.X.', '.........'],
+  del: ['..XXXXXX', '.XX.XX.X', 'XXXX..XX', '.XX.XX.X', '..XXXXXX'],
   cam: ['..XXX....', 'XXXXXXXXX', 'XX.....XX', 'X..XXX..X', 'X..XXX..X', 'XX.....XX', 'XXXXXXXXX'],
   bug: ['X..X..X', '.XXXXX.', 'XX.X.XX', '.XX.XX.', 'XXX.XXX', '.XXXXX.', 'X.....X'],
   ask: ['.XXX.', 'XX.XX', '...XX', '..XX.', '..X..', '.....', '..X..'],

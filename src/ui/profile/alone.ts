@@ -4,6 +4,7 @@ import type { Played, Who } from '../../profile/played'
 import type { Answer } from '../../profile/profile'
 import { NO_TALLY, tallied, toReport, type Tally } from '../../profile/tally'
 import { today } from './day'
+import { own } from './here'
 import { setGoing, tellServer } from './store'
 
 /*
@@ -18,7 +19,7 @@ const gameOf = (slot: Slot): Game => (slot === 'taroker' ? 'taroker' : 'warot')
 /** With the day on which the rounds that were not reported yet were played. */
 type Count = Tally & { day: number }
 
-const KEY = 'taroker.tally'
+const KEY = own('taroker.tally')
 function load(): Partial<Record<Slot, Count>> {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<Slot, Count>>

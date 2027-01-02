@@ -2,13 +2,14 @@ import { DurableObject } from 'cloudflare:workers'
 import type { Game } from '../src/data'
 import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
 import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
-import type { Base } from '../src/online/base'
 import type { Moment } from '../src/online/reports'
 import { takeReport } from '../src/online/takeReport'
 import { isGame, isInGame, lettersFrom, momentOf, newRoom, step, type Debt, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 import { upToDate } from '../src/online/upToDate'
+import { lockOf } from '../src/profile/safe'
+import { profilesAt, usernameOf } from '../src/profile/signing'
 import { moving, newHome } from './moved'
-import { lockOf, profiles, type ProfileEnv } from './profiles'
+import type { ProfileEnv } from './profiles'
 
 export { Code, Profile } from './profiles'
 
@@ -23,8 +24,6 @@ interface Env extends ProfileEnv {
   ASSETS: Fetcher
   ROOM: DurableObjectNamespace<Room>
   LOBBY: DurableObjectNamespace<Lobby>
-  /** What people write with the red flag, until `npm run reports` fetches it. */
-  DB: Base
 }
 
 const anySeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
@@ -50,8 +49,8 @@ export default {
     if (origin && new URL(origin).host !== host) return says(403, 'Not from here')
     if (pathname === '/api/rooms' && request.method === 'POST') return makeRoom(request, env)
     if (pathname === '/api/reports' && request.method === 'POST')
-      return takeReport(request, env.DB, async (profile) => ({ sender: profile ? (await lockOf(profile)).slice(0, 16) : '', username: null }), ({ room, key, move }) => env.ROOM.getByName(room).moment(key, move))
-    if (/^\/api\/profile(\/|$)/.test(pathname) && request.method === 'POST') return profiles(pathname.slice('/api/profile'.length), request, env)
+      return takeReport(request, env.DB, async (profile) => ({ sender: profile ? (await lockOf(profile)).slice(0, 16) : '', username: profile && (await usernameOf(request, env.DB, profile)) }), ({ room, key, move }) => env.ROOM.getByName(room).moment(key, move))
+    if (/^\/api\/profile(\/|$)/.test(pathname) && request.method === 'POST') return profilesAt(pathname.slice('/api/profile'.length), request, { db: env.DB, secret: env.SAFE, home: (id) => env.PROFILE.getByName(id) })
     const isLine = request.headers.get('Upgrade') === 'websocket'
     const id = pathname.replace('/api/rooms/', '')
     if (isRoomId(id) && isLine) return env.ROOM.getByName(id).fetch(request)

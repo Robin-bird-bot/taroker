@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { own } from '../../profile/here'
 import { MAX_PLAYERS, MIN_PLAYERS } from '../../../games/taroker/rules'
 import { readSettings, settingsProblem, STANDARD, type GameSettings } from '../../../games/taroker/settings'
 
@@ -13,7 +14,7 @@ export interface Chosen {
   settings: GameSettings
 }
 export const NORMAL: Chosen = { seats: MAX_PLAYERS, settings: STANDARD }
-const KEY = 'taroker.setup'
+const KEY = own('taroker.setup')
 
 /** Reads what was remembered. Anything that is missing, damaged or no longer allowed is as normal. */
 export function parseChosen(saved: string | null): Chosen {

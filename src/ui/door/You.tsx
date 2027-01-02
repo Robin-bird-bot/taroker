@@ -1,7 +1,9 @@
 import type { Game } from '../../data'
 import { nameOf, LONGEST_NAME, typedName } from '../../engine/people'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
-import { goBack, type Route } from '../router'
+import { sound } from '../feel/sound'
+import { hasServer } from '../profile/store'
+import { go, goBack, type Route } from '../router'
 import { Night, PageBox } from './Night'
 import { WhoPicker } from './WhoPicker'
 
@@ -12,7 +14,11 @@ export function You({ game, parent = { screen: 'game', game } }: { game: Game; p
   return (
     <Night title="You" game={game} onBack={back}>
       {(screen) => (
-        <PageBox name="You" color={COLORS[you.color]} className="you" onBack={back}>
+        <PageBox name="You" color={COLORS[you.color]} className="you" onBack={back} right={hasServer && parent.screen === 'game' && (
+          <button className="setup-reset" onClick={() => (sound.pick(3), go({ screen: 'profile', game }))}>
+            Profile
+          </button>
+        )}>
           <div className="setup-page">
             <WhoPicker game={game} index={0} screen={screen}>
               <label className="your-name">

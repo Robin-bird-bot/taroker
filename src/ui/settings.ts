@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { own } from './profile/here'
 
 /** The choices for each setting that has a few to pick from. */
 export const CHOICES = {
@@ -42,7 +43,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   showCardText: true, music: 50, sound: 60, privateSounds: false, effects: 'full', speed: 'normal', botTalk: 'both', fanSize: 1, straight: false, logView: 'all', simpleLog: false, planets: 'turning', skyShows: 'normal', solidHands: 1, tarotStyle: 'pixel', deckTheme: 'pixel',
 }
-const KEY = 'taroker.settings'
+const KEY = own('taroker.settings')
 
 /** Reads saved settings, ignoring anything missing or damaged. */
 export function parseSettings(saved: string | null): Settings {

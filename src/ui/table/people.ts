@@ -101,6 +101,7 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 
+export const onPeople = subscribe
 /** You, and then the computer players for the next game of Taroker. */
 export const myPeople = () => shown
 export const useMyPeople = () => useSyncExternalStore(subscribe, myPeople, myPeople)

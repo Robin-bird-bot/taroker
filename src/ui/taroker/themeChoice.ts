@@ -1,8 +1,9 @@
 import { THEME_TEXTS } from '../../data'
+import { own } from '../profile/here'
 
 /* The themes you chose last, kept on the device, so that the next game starts with the same ones lit. */
 
-const KEY = 'taroker.themes'
+const KEY = own('taroker.themes')
 
 export function lastThemes(): string[] {
   try {

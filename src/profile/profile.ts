@@ -5,6 +5,7 @@ import { COPIES, isCard, startOf, type CardKey } from './cards'
 import { nameColorOf, tasksCounted, tasksOf, type TaskCounts } from './colors'
 import { readDecks, type DeckBox } from './decks'
 import { DAY_PACK, drawPack, packOf, singlesOf, type Chance, type Drawn } from './packs'
+import { isPart, type Part } from './page'
 import { readPlayed, type Played } from './played'
 import { newStats, withPlayed, type Stats } from './stats'
 
@@ -48,11 +49,13 @@ export interface Profile {
   paidUntil: number
   /** The version whose news they have looked at last. Empty for somebody from before there were any. */
   seen: string
+  /** Parts of their profile page that others do not see. */
+  hidden: Part[]
 }
 export const newProfile = (now: number, day: number): Profile => ({
   version: PROFILE_VERSION, made: now, tickets: shop.tickets.start, earned: 0, cards: {}, looks: { own: [], worn: {}, fresh: [] }, colors: [], color: null,
   decks: {}, stats: { taroker: newStats(), warot: newStats() }, tasks: {}, board: newBoard(day), weekly: newWeek(day),
-  dayPacks: 0, looked: { bounties: 0, shop: 0 }, open: null, paidUntil: now - HEAD_START, seen: VERSION,
+  dayPacks: 0, looked: { bounties: 0, shop: 0 }, open: null, paidUntil: now - HEAD_START, seen: VERSION, hidden: [],
 })
 /** A profile from an older version, in the form it has now. What it did not have yet begins anew, and nothing is lost. */
 export function completed(profile: Profile): Profile {
@@ -88,6 +91,8 @@ export type Ask =
   | { do: 'seen'; version: string }
   /** They are at the bounty board or in the shop. */
   | { do: 'looked'; at: 'bounties' | 'shop'; day: number }
+  /** Whether others see this part of their profile page. */
+  | { do: 'hide'; part: Part; isHidden: boolean }
 
 /** What came of a request. `no` says why nothing happened. */
 export type Answer = {
@@ -247,6 +252,10 @@ export function asked(profile: Profile, ask: Ask, around: Around): Result {
       return [{ ...profile, looks: { ...profile.looks, worn: { ...worn, [ask.card]: ask.look }, fresh: profile.looks.fresh.filter((look) => look !== `${ask.look}:${ask.card}`) } }, {}]
     }
     case 'seen': return [profile.seen === ask.version ? profile : { ...profile, seen: ask.version }, {}]
+    case 'hide': {
+      const hidden = profile.hidden.filter((part) => part !== ask.part)
+      return [{ ...profile, hidden: ask.isHidden ? [...hidden, ask.part] : hidden }, {}]
+    }
     case 'looked': {
       const [now, turned] = turnedTo(profile, ask.day, around.now)
       const looked = { ...now.looked, [ask.at]: ask.at === 'shop' ? gamesIn(now) : now.board.day }
@@ -277,6 +286,7 @@ export function readAsk(from: unknown): Ask | null {
     case 'unlock': return isText(ask.color) ? { do: 'unlock', color: ask.color } : null
     case 'seen': return isText(ask.version) ? { do: 'seen', version: ask.version } : null
     case 'looked': return isDay && (ask.at === 'bounties' || ask.at === 'shop') ? { do: 'looked', at: ask.at, day: ask.day as number } : null
+    case 'hide': return isPart(ask.part) ? { do: 'hide', part: ask.part, isHidden: ask.isHidden === true } : null
     case 'color': return ask.color === null || isText(ask.color) ? { do: 'color', color: ask.color } : null
     case 'wear': return isCard(ask.card) && (ask.look === null || isText(ask.look)) ? { do: 'wear', card: ask.card, look: ask.look } : null
     case 'decks': {

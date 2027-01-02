@@ -26,7 +26,7 @@ class World {
   constructor(readonly chance: () => number, readonly loses: number, count = 1, tickets = 100) {
     this.account = newAccount('lock', NOW, DAY)
     this.account = { ...this.account, profile: { ...this.account.profile, tickets } }
-    this.devices = Array.from({ length: count }, (_, i) => ({ kept: newKept('a'.repeat(32), 's'.repeat(32), 'abcdefgh'[i].repeat(8), NOW, DAY), answers: new Map(), lost: new Set(), awaited: new Set() }))
+    this.devices = Array.from({ length: count }, (_, i) => ({ kept: newKept('a'.repeat(32), 'abcdefgh'[i].repeat(8), NOW, DAY), answers: new Map(), lost: new Set(), awaited: new Set() }))
   }
   put(ask: Ask, at = 0) {
     const device = this.devices[at]
@@ -159,7 +159,7 @@ describe('buying', () => {
     }
   })
   it('without any server the device answers by itself', () => {
-    const [queued] = wished(newKept('a', 's', 'd', NOW, DAY), { key: '1', ask: BUY }, NOW, DAY)
+    const [queued] = wished(newKept('a', 'd', NOW, DAY), { key: '1', ask: BUY }, NOW, DAY)
     const [kept, done] = alone(queued, NOW, luck(6))
     expect(done[0].answer.drawn).toHaveLength(5)
     expect([kept.copy.tickets, kept.queue.length, extra(kept.copy)]).toEqual([20, 0, 5])

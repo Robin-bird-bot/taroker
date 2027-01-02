@@ -225,7 +225,7 @@ async function bounties(tab: Tab, game: Game) {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)
   const { id, times, pay } = bountiesOf(day)[0]
   const week = weekliesOf(day)[1]
-  const kept = newKept('p'.repeat(32), 's'.repeat(32), 'd'.repeat(8), Date.now(), day)
+  const kept = newKept('p'.repeat(32), 'd'.repeat(8), Date.now(), day)
   kept.copy.board.counts = { [id]: times }
   kept.copy.weekly.counts = { [week.id]: week.times }
   await tab.run(`localStorage.setItem('taroker.profile', ${JSON.stringify(JSON.stringify(kept))}), location.reload()`)
@@ -249,7 +249,7 @@ async function bounties(tab: Tab, game: Game) {
 }
 /** What is new, from the corner. The arrow is there for somebody from before, until they have looked. */
 async function news(tab: Tab, game: Game) {
-  const kept = newKept('n'.repeat(32), 's'.repeat(32), 'd'.repeat(8), Date.now(), Math.floor(Date.now() / 864e5))
+  const kept = newKept('n'.repeat(32), 'd'.repeat(8), Date.now(), Math.floor(Date.now() / 864e5))
   await tab.run(`localStorage.setItem('taroker.profile', ${JSON.stringify(JSON.stringify({ ...kept, copy: { ...kept.copy, seen: '' } }))}), location.reload()`)
   await tab.until(`document.querySelector('.version-new')`, 'the arrow points at the version')
   await tab.press('.version-tag')

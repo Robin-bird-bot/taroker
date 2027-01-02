@@ -492,7 +492,7 @@ describe('what a device sends', () => {
     expect(read.asks).toEqual([[1, null], [2, { do: 'hello', day: DAY }]])
     const [, { answers }] = answered(account(), read, NOW, luck(1))
     expect(answers).toEqual([[1, { no: 'unknown' }], [2, {}]])
-    for (const wrong of [null, 7, {}, { ...letter, id: 'short' }, { ...letter, secret: undefined }, { ...letter, asks: Array(99).fill([1, {}]) }]) expect(readLetter(wrong)).toBeNull()
+    for (const wrong of [null, 7, {}, { ...letter, id: 'short' }, { ...letter, secret: 'short' }, { ...letter, asks: Array(99).fill([1, {}]) }]) expect(readLetter(wrong)).toBeNull()
   })
   it('a game from a device is read strictly', () => {
     const read = readAsk({ do: 'played', played: { game: 'taroker', day: DAY, rounds: [{ vs: 'easy', won: true, used: { tarot: ['sun', 7] }, did: { points: 12, x: -4, y: 1e12 }, was: ['first'] }, { vs: 'nobody' }], end: { won: 'yes', vs: 'hard', bots: [{ level: 'hard', archetype: 'nobody' }] } } })

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWCOMER } from '../engine/people'
+import { profilesAt, type Home } from '../profile/signing'
+import { newDevice } from '../profile/signing.testing'
+import { newBase } from './base.testing'
 import { Device, tarokerBrain } from './hub.testing'
 import type { FromLobby, FromRoom, ToRoom } from './messages'
 
@@ -32,7 +35,7 @@ interface List {
 }
 // Named like this, the app's own type check stays out of the server's folder.
 const file = '../../server/index'
-const objects = async () => (await import(/* @vite-ignore */ file)) as Record<'Room' | 'Lobby' | 'Profile' | 'Code', new (ctx: unknown, env: unknown) => unknown>
+const objects = async () => (await import(/* @vite-ignore */ file)) as Record<'Room' | 'Lobby' | 'Profile', new (ctx: unknown, env: unknown) => unknown>
 
 /** The object with the list of open tables, and one person who looks at it. */
 class Hall {
@@ -60,13 +63,13 @@ class Hall {
   }
 }
 
-/** Profiles and codes, each an object of its own with nothing but its own storage. */
+/** Profiles, each an object of its own with nothing but its own storage. */
 class Vault {
   saved = new Map<string, Map<string, unknown>>()
   writes = 0
   isDown = false
   private made = new Map<string, unknown>()
-  async get(kind: 'Profile' | 'Code', name: string) {
+  async get(kind: 'Profile', name: string) {
     if (this.isDown) throw new Error('No connection')
     const key = `${kind} ${name}`
     if (!this.made.has(key)) {
@@ -94,10 +97,10 @@ class Vault {
   }
   /** As after a while without a visitor: only what was stored is left. */
   sleep = () => this.made.clear()
-  private space = (kind: 'Profile' | 'Code') => ({
+  private space = (kind: 'Profile') => ({
     getByName: (name: string) => new Proxy({}, { get: (_, method: string) => async (...args: unknown[]) => structuredClone(await (await this.get(kind, name))[method](...structuredClone(args))) }),
   })
-  env = { PROFILE: this.space('Profile'), CODE: this.space('Code') }
+  env = { PROFILE: this.space('Profile') }
 }
 
 class Cloud {
@@ -222,86 +225,85 @@ describe('profiles at Cloudflare', () => {
   afterEach(() => vi.useRealTimers())
   const key = (letter: string) => letter.repeat(32)
   const today = () => Math.floor(Date.now() / 864e5)
-  const moved = '../../server/profiles'
-  /** Something the app asks for, as it arrives at the Worker. */
-  async function ask(vault: Vault, path: string, body: unknown) {
-    const { profiles } = (await import(/* @vite-ignore */ moved)) as { profiles(path: string, request: Request, env: unknown): Promise<Response> }
-    const response = await profiles(path, new Request('https://example.com', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }), vault.env)
-    return { status: response.status, body: response.ok ? ((await response.json()) as Record<string, never>) : null }
+  const letter = (who: string, asks: unknown[] = [[1, { do: 'hello', day: today() }]], device = 'aaaaaaaa') => ({ id: key(who), device, asks })
+  /** Somebody with a browser, at the same desk and the same vault as the others. */
+  function desk(vault: Vault) {
+    const { db } = newBase()
+    const handle = (path: string, request: Request) => profilesAt(path, request, { db, secret: 'only here', home: (id) => vault.env.PROFILE.getByName(id) as Home, now: Date.now() })
+    return (address?: string) => newDevice({ handle } as Parameters<typeof newDevice>[0], address)
   }
-  const letter = (who: string, asks: unknown[] = [[1, { do: 'hello', day: today() }]], device = 'aaaaaaaa') => ({ id: key(who), secret: key('s'), device, asks })
 
   it('makes a profile for the first who comes, and opens it to nobody else', async () => {
     const vault = new Vault()
-    const first = await ask(vault, '', letter('a'))
-    expect(first.body).toMatchObject({ answers: [[1, {}]], profile: { tickets: 100, earned: 0 } })
-    expect((await ask(vault, '', { ...letter('a'), secret: key('x') })).status).toBe(403)
-    expect(JSON.stringify([...vault.saved.get(`Profile ${key('a')}`)!.values()])).not.toContain(key('s'))
-    for (const wrong of ['', 'x', '[]', '{}', 'null', { ...letter('a'), id: 'short' }]) expect((await ask(vault, '', wrong)).status).toBe(400)
-    expect((await ask(vault, '/nothing', letter('a'))).status).toBe(404)
+    const someone = desk(vault)
+    const [mine, other] = [someone(), someone()]
+    await mine.ask('/here', { bring: [{ id: key('a') }] })
+    expect(await mine.ask('', letter('a'))).toMatchObject({ answers: [[1, {}]], profile: { tickets: 100, earned: 0 } })
+    await other.ask('/here', { bring: [{ id: key('a') }] })
+    await other.ask('', letter('a'))
+    expect(other.status).toBe(403)
+    for (const wrong of ['', 'x', [], {}, null, { ...letter('a'), id: 'short' }]) {
+      await mine.ask('', wrong)
+      expect(mine.status).toBe(400)
+    }
+    await mine.ask('/nothing', letter('a'))
+    expect(mine.status).toBe(404)
+  })
+  it('an app from before A 1.0 that is still open goes on with its secret, and nothing is lost when the new one takes over', async () => {
+    const vault = new Vault()
+    const someone = desk(vault)
+    const [old, stranger] = [someone(), someone()]
+    const secret = key('s')
+    const before = await old.ask('', { ...letter('a', [[1, { do: 'buy', pack: 'ritual', day: today() }]]), secret })
+    expect(before).toMatchObject({ profile: { tickets: 20 } })
+    expect(JSON.stringify([...vault.saved.get(`Profile ${key('a')}`)!.values()])).not.toContain(secret)
+    await stranger.ask('', { ...letter('a'), secret: key('x') })
+    expect(stranger.status).toBe(403)
+    const device = someone()
+    await device.ask('/here', { bring: [{ id: key('a'), secret }] })
+    expect(await device.ask('/here', {})).toMatchObject({ isKnown: true, profiles: [{ id: key('a') }] })
+    expect((await device.ask('', letter('a', [], 'bbbbbbbb'))).profile).toEqual(before.profile)
+    // What the old app still had to say arrives as well.
+    expect(await old.ask('', { ...letter('a', [[2, { do: 'buy', pack: 'ritual', day: today() }]]), secret })).toMatchObject({ answers: [[2, { no: 'poor' }]] })
   })
   it('keeps a purchase with all its cards, and a visit that changes nothing is not stored', async () => {
     const vault = new Vault()
-    await ask(vault, '', letter('a'))
+    const mine = desk(vault)()
+    await mine.ask('/here', { bring: [{ id: key('a') }] })
+    await mine.ask('', letter('a'))
     const before = vault.writes
-    await ask(vault, '', letter('a', [[2, { do: 'hello', day: today() }]]))
-    await ask(vault, '', letter('a', []))
+    await mine.ask('', letter('a', [[2, { do: 'hello', day: today() }]]))
+    await mine.ask('', letter('a', []))
     expect(vault.writes).toBe(before)
-    const bought = await ask(vault, '', letter('a', [[3, { do: 'buy', pack: 'ritual', day: today() }]]))
+    const bought = await mine.ask('', letter('a', [[3, { do: 'buy', pack: 'ritual', day: today() }]]))
     expect(vault.writes).toBe(before + 1)
     vault.sleep()
     // The answer never arrived, so it asks again. It is the same one.
-    expect((await ask(vault, '', letter('a', [[3, { do: 'buy', pack: 'ritual', day: today() }]]))).body).toEqual(bought.body)
-    expect(bought.body).toMatchObject({ profile: { tickets: 20 } })
+    expect(await mine.ask('', letter('a', [[3, { do: 'buy', pack: 'ritual', day: today() }]]))).toEqual(bought)
+    expect(bought).toMatchObject({ profile: { tickets: 20 } })
     expect(vault.writes).toBe(before + 1)
   })
-
-  it('a code lets another device in, once, and says first what it would lose', async () => {
+  it('a username goes along to the table, and the page of a profile leaves out what is hidden', async () => {
     const vault = new Vault()
-    await ask(vault, '', letter('a', [[1, { do: 'buy', pack: 'ritual', day: today() }]]))
-    await ask(vault, '', letter('b'))
-    const { body } = await ask(vault, '/code', { ...letter('a'), person: { name: 'Sam' } })
-    const { code } = body as unknown as { code: string; until: number }
-    expect(code).toMatch(/^[A-Z]{8}$/)
-    const typed = `${code.slice(0, 4).toLowerCase()} ${code.slice(4)}`
-    const look = await ask(vault, '/join', { ...letter('b'), code: typed })
-    expect(look.body).toEqual({ yours: { tickets: 100, cards: 0, decks: 0, colors: 0, rounds: 0 }, theirs: { tickets: 20, cards: 5, decks: 0, colors: 0, rounds: 0 } })
-    expect(JSON.stringify(look.body)).not.toContain(key('a'))
-    expect((await ask(vault, '/join', { ...letter('a'), code })).body).toEqual({ no: 'same' })
-    expect((await ask(vault, '/join', { ...letter('b'), code, take: true })).body).toEqual({ id: key('a'), secret: key('s'), person: { name: 'Sam' } })
-    expect((await ask(vault, '/join', { ...letter('b'), code, take: true })).body).toEqual({ no: 'wrong' })
-    // Both are on the same profile now, each with numbers of its own.
-    const second = await ask(vault, '', letter('a', [[1, { do: 'buy', pack: 'ritual', day: today() }]], 'bbbbbbbb'))
-    expect(second.body).toMatchObject({ answers: [[1, { no: 'poor' }]], profile: { tickets: 20 } })
-  })
-  it('a code is good for ten minutes', async () => {
-    const vault = new Vault()
-    await ask(vault, '', letter('a'))
-    const { body } = await ask(vault, '/code', letter('a'))
-    const { code } = body as unknown as { code: string }
-    await vi.advanceTimersByTimeAsync(10 * 60_000 - 1)
-    expect((await ask(vault, '/join', { ...letter('b'), code })).body).toHaveProperty('theirs')
-    await vi.advanceTimersByTimeAsync(1)
-    expect((await ask(vault, '/join', { ...letter('b'), code, take: true })).body).toEqual({ no: 'wrong' })
-  })
-  it('after five wrong ones there is a pause of a minute', async () => {
-    const vault = new Vault()
-    await ask(vault, '', letter('a'))
-    const { body } = await ask(vault, '/code', letter('a'))
-    const { code } = body as unknown as { code: string }
-    const wrong = () => ask(vault, '/join', { ...letter('b'), code: 'ABCDEFGH' === code ? 'HGFEDCBA' : 'ABCDEFGH' })
-    for (let i = 0; i < 4; i++) expect((await wrong()).body).toEqual({ no: 'wrong' })
-    const until = Date.now() + 60_000
-    expect((await wrong()).body).toEqual({ no: 'pause', until })
-    expect((await ask(vault, '/join', { ...letter('b'), code })).body).toEqual({ no: 'pause', until })
-    await vi.advanceTimersByTimeAsync(60_000)
-    expect((await ask(vault, '/join', { ...letter('b'), code })).body).toHaveProperty('theirs')
+    const mine = desk(vault)()
+    await mine.ask('/here', { bring: [{ id: key('a') }] })
+    await mine.ask('', letter('a', [[1, { do: 'hide', part: 'bots', isHidden: true }]]))
+    await mine.ask('/username', { id: key('a'), username: 'moonfox', passcode: '204681' })
+    await mine.ask('', letter('a', []))
+    expect(await (vault.env.PROFILE.getByName(key('a')) as unknown as { brings(game: string): Promise<unknown> }).brings('warot')).toMatchObject({ username: 'moonfox' })
+    const page = await mine.ask('/page', { username: 'moonfox' })
+    expect(page.username).toBe('moonfox')
+    expect(page.pages.warot.people).toBeTruthy()
+    expect(page.pages.warot).not.toHaveProperty('bots')
+    expect(mine.raw).not.toContain(key('a'))
   })
 
   it('a game at a table reaches the profile, also if that could not be reached at first', async () => {
     const cloud = new Cloud(0, await new Hall().start())
     await cloud.start()
-    await ask(cloud.vault, '', letter('a'))
+    const mine = desk(cloud.vault)()
+    await mine.ask('/here', { bring: [{ id: key('a') }] })
+    await mine.ask('', letter('a'))
     await cloud.server.make('m4kq7wd2xv', 'taroker', { wins: 1 })
     const { device, say } = cloud.join('Sam')
     await say({ type: 'hello', person: device.person, key: null, tab: 'tab', version: '', profile: key('a'), zone: 0 })
@@ -331,8 +333,7 @@ describe('profiles at Cloudflare', () => {
     await vi.advanceTimersByTimeAsync(61_000)
     expect(cloud.saved.size).toBe(0)
     quiet.mockRestore()
-    const { body } = await ask(cloud.vault, '', letter('a', []))
-    const { tickets, earned, stats } = (body as unknown as { profile: { tickets: number; earned: number; stats: { taroker: { bots: { games: number[] } } } } }).profile
+    const { tickets, earned, stats } = (await mine.ask('', letter('a', []))).profile
     expect(tickets).toBe(100 + earned)
     expect(earned).toBeGreaterThanOrEqual(10)
     expect(stats.taroker.bots.games[0] + stats.taroker.bots.games[1]).toBe(1)

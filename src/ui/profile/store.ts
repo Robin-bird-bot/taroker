@@ -1,35 +1,35 @@
 import { useSyncExternalStore } from 'react'
 import type { Reply } from '../../profile/account'
+import type { Mine } from '../../profile/signing'
 import type { Game } from '../../data'
 import type { Brain } from '../../engine/brains'
 import { botDeck } from '../../profile/botDecks'
 import { readyDeck, type Cards } from '../../profile/brings'
 import { startDeck } from '../../profile/decks'
-import type { Worth } from '../../profile/move'
+import { hasOwn, worthOf } from '../../profile/worth'
 import type { Played } from '../../profile/played'
 import { asked, completed, newProfile, type Answer, type Ask, type Profile } from '../../profile/profile'
 import { alone, arrived, failed, newKept, packed, shown, wished, type Kept, type Wish } from '../../profile/sync'
 import { today } from './day'
+import { furnish, isShut, me, myPlace, own, passOf, places, playAs, renumber, setPlaces } from './here'
+import { hasServer, Nonsense, NotYours, post } from './server'
 
 /*
- * The profile of whoever uses this device: tickets, cards, decks, looks and stats. It lives on the server, and here is a copy
- * with everything that has not got there yet. Who it belongs to is a long random number with a secret, both made up here.
+ * The profile of whoever plays in this window: tickets, cards, decks, looks and stats. It lives on the server, and here is a
+ * copy with everything that has not got there yet. Who may open it is settled by a cookie, see `here.ts`.
  */
 
-const KEY = 'taroker.profile'
-/** How long an answer may take. */
-const SLOW = 12_000
+const KEY = own('taroker.profile')
 /** How often it tries again, as long as something waits. */
 const RETRY = 45_000
-/** The page on GitHub has no server, and neither has the app while it is being built. There the device answers by itself. */
-export const hasServer = typeof location !== 'undefined' && !import.meta.env.DEV && !location.hostname.endsWith('.github.io')
+export { hasServer }
 
 const anyText = (length: number) => [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => 'abcdefghijklmnopqrstuvwxyz012345'[byte % 32]).join('')
-const fresh = () => newKept(anyText(32), anyText(32), anyText(8), Date.now(), today())
+const fresh = () => newKept(me(), anyText(8), Date.now(), today())
 
 function isKept(value: unknown): value is Kept {
-  const { id, secret, device, n, copy, sent, queue } = (value ?? {}) as Partial<Kept>
-  return typeof id === 'string' && typeof secret === 'string' && typeof device === 'string' && Number.isInteger(n) && typeof copy === 'object' && Array.isArray(sent) && Array.isArray(queue)
+  const { id, device, n, copy, sent, queue } = (value ?? {}) as Partial<Kept>
+  return typeof id === 'string' && typeof device === 'string' && Number.isInteger(n) && typeof copy === 'object' && Array.isArray(sent) && Array.isArray(queue)
 }
 /** Whoever it belongs to is never lost, even if nothing else can be read. The server has the rest. */
 function copyOf(copy: Profile): Profile {
@@ -109,14 +109,69 @@ const answerAll = (answers: { key: string; answer: Answer }[]) => {
     awaited.delete(key)
   }
 }
-/** The server cannot make anything of it, and never will. */
-class Nonsense extends Error {}
-async function post(path: string, body: unknown): Promise<unknown> {
-  const response = await fetch(new URL(`./api/profile${path}`, document.baseURI), { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(SLOW) })
-  if (response.status === 400) throw new Nonsense()
-  if (!response.ok) throw new Error(`The server said ${response.status}.`)
-  return response.json()
+// ---------- Who this device is ----------
+
+interface AtDesk {
+  profiles: Mine[]
+  isKnown: boolean
 }
+const askDesk = (bring: { id: string; secret?: string }[]) => post<AtDesk>('/here', { bring })
+/** Whether nothing would be missed if this profile were not there. */
+export const isUntouched = () => !hasOwn(worthOf(profile()))
+/** Whether the server has said who this device is. `offline`: it could not be asked, and is tried again. */
+export type Arrival = 'asking' | 'here' | 'offline'
+let arrival: Arrival = hasServer ? 'asking' : 'here'
+const setArrival = (next: Arrival) => {
+  arrival = next
+  tell()
+}
+export const arrivalNow = () => arrival
+export const useArrival = () => useSyncExternalStore(onProfile, () => arrival, () => arrival)
+let isStranger = false
+/** Somebody is signed in here, but this window does not know yet who plays: everything else in the browser was gone. */
+export const isNobodyYet = () => isStranger
+let arriving: Promise<void> | null = null
+/**
+ * The first thing at every visit: the server says which profiles this device has, and its cookie is good for another year. A
+ * profile from before there were cookies shows its secret once more. The secret is thrown away only when the cookie has come back.
+ */
+export function arrive(): Promise<void> {
+  return (arriving ??= arriveNow()
+    .catch((error: unknown) => {
+      setArrival('offline')
+      throw error
+    })
+    .finally(() => void (arriving = null)))
+}
+async function arriveNow() {
+  kept = load() ?? kept
+  const { secret } = kept
+  const isHere = ({ profiles }: AtDesk) => profiles.some(({ id }) => id === kept.id)
+  let desk = await askDesk(secret ? [{ id: kept.id, secret }] : [])
+  if (secret && isHere(desk) && !desk.isKnown) desk = await askDesk([])
+  if (secret && isHere(desk) && desk.isKnown) change(({ secret: _, ...now }) => now)
+  if (!secret && !isHere(desk)) {
+    isStranger = desk.profiles.length > 0 && isUntouched()
+    if (!isStranger && (!kept.isKnown || isUntouched())) {
+      desk = await askDesk([{ id: kept.id }])
+      if (!isHere(desk)) {
+        // The server knows the number, and its answer got lost the last time. Nothing is in it yet.
+        const id = renumber()
+        change((now) => ({ ...now, id }))
+        desk = await askDesk([{ id }])
+      }
+    }
+  }
+  if (isHere(desk) && !kept.isKnown) change((now) => ({ ...now, isKnown: true }))
+  setPlaces(desk.profiles)
+  desk.profiles.forEach(furnish)
+  setArrival('here')
+  // A link leads straight on, with whoever played here last. The first screen asks.
+  if (isStranger && !isAsking()) playAs(places()[0].id, location.href)
+}
+/** Whether the screen that is there now asks who is playing. */
+let isAsking = () => false
+export const asksWho = (how: () => boolean) => void (isAsking = how)
 
 let sending: Promise<void> | null = null
 let isNewsWanted = false
@@ -147,7 +202,12 @@ async function sendAll() {
           answerAll(answers)
           continue
         }
-        const reply = (await post('', letter)) as Reply
+        if (arrival !== 'here') {
+          await arrive()
+          continue
+        }
+        if (isStranger || isShut(myPlace())) return giveUp()
+        const reply = await post<Reply>('', { ...letter, pass: passOf(kept.id) })
         let answers: { key: string; answer: Answer }[] = []
         change((now) => {
           const [next, done] = arrived(now, reply, (key) => awaited.has(key))
@@ -160,6 +220,8 @@ async function sendAll() {
   } catch (error) {
     giveUp()
     if (error instanceof Nonsense) change((now) => ({ ...now, sent: [] }))
+    // It has to find out again who this device is.
+    if (error instanceof NotYours) setArrival('asking')
     retry = setTimeout(() => void send(), RETRY)
   }
 }
@@ -201,6 +263,11 @@ export function tellSoon(ask: Ask): Answer {
   soon = setTimeout(sendNow, 2500)
   return answer
 }
+/** The passcode was right, or somebody is signed in again: what has waited goes on its way. */
+export function goOnSending() {
+  isNewsWanted = true
+  void send()
+}
 /** Sends what would have waited a little. Done once the server has it, or could not be reached. */
 export function sendNow(): Promise<void> {
   clearTimeout(soon)
@@ -238,42 +305,4 @@ export function beginProfile() {
   }
   document.addEventListener('visibilitychange', look)
   setInterval(look, 30_000)
-}
-
-// ---------- Another device ----------
-
-/** A code for another device, and how long it is good. Null without a connection. */
-export async function makeCode(person: unknown): Promise<{ code: string; until: number } | null> {
-  if (!hasServer) return null
-  await send()
-  try {
-    return (await post('/code', { id: kept.id, secret: kept.secret, person })) as { code: string; until: number }
-  } catch {
-    return null
-  }
-}
-export type Look = { yours: Worth; theirs: Worth } | { no: 'wrong' | 'same' | 'offline' } | { no: 'pause'; until: number }
-/** What a code would bring, and what this device would lose. */
-export async function lookAt(code: string): Promise<Look> {
-  if (!hasServer) return { no: 'offline' }
-  await send()
-  try {
-    return (await post('/join', { id: kept.id, secret: kept.secret, code })) as Look
-  } catch {
-    return { no: 'offline' }
-  }
-}
-/** Joins the profile behind a code. Gives back who they are on the other device, or null if it did not work. */
-export async function moveTo(code: string): Promise<{ person: unknown } | null> {
-  try {
-    const found = (await post('/join', { id: kept.id, secret: kept.secret, code, take: true })) as { id?: string; secret?: string; person?: unknown }
-    if (!found.id || !found.secret) return null
-    const { id, secret } = found
-    change(() => ({ ...fresh(), id, secret }))
-    isNewsWanted = true
-    await send()
-    return { person: found.person }
-  } catch {
-    return null
-  }
 }

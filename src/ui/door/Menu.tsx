@@ -8,7 +8,8 @@ import { sound } from '../feel/sound'
 import { go, type Route } from '../router'
 import { forgetDropped, useDroppedSaves } from '../saves'
 import { toCollect } from '../../profile/bounties'
-import { useProfile } from '../profile/store'
+import { AskForName } from '../profile/AskForName'
+import { hasServer, useProfile } from '../profile/store'
 import { Tickets } from '../profile/Tickets'
 import { Panel } from '../table/Panel'
 import { useMyPeople } from '../table/people'
@@ -85,6 +86,11 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
     sound.pick(3)
     go({ screen: 'you', game })
   }
+  /** Your picture leads to your page, where others see it too. */
+  const toPage = () => {
+    sound.pick(3)
+    go(hasServer ? { screen: 'profile', game } : { screen: 'you', game })
+  }
   const toModes = (who: 'alone' | 'friends') => {
     sound.pick(3)
     go({ screen: 'modes', game, who })
@@ -106,8 +112,8 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
       </button>
       <button
         className="menu-face"
-        onClick={toYou}
-        aria-label="Your picture"
+        onClick={toPage}
+        aria-label="Your profile"
         style={screen.shape === 'sideways' ? undefined : isBeside ? { left: units(7), bottom: `calc(100% - ${units(edge)})` } : { left: '50%', bottom: `calc(100% - ${units(edge - hero.height)} - ${(((TOPS[you.character] ?? 8) - 2) * pixel).toFixed(1)}px)` }}
       >
         <Portrait person={you} />
@@ -158,6 +164,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
           Your saved game was from an older version and could not be kept.
         </p>
       )}
+      <AskForName game={game} screen={screen} />
       {isAsking && (
         <Panel label="Singleplayer" screen={screen} onClose={() => setAsking(false)} className="leave-panel">
           <h2>Singleplayer</h2>

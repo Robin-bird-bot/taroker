@@ -52,7 +52,7 @@ As read on 29 December 2026, `wrangler.jsonc` looks like this:
 ```
 The free plan only has the SQLite kind of storage. Older guides use a `migrations` list in place of `exports`.
 
-Scripts: `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts both Workers online (`npm run release` does only the last part). Before that it brings the tables of the database up to date (`server/migrations/`); a file there that has been online is never changed, a new one is added. The app goes first: whoever has the game open loads it again when the rooms have changed, and has to find the new one then.
+Scripts: `npm run online` and `npm run wifi` first make a secret and a database for this computer only (`npm run here`; `.dev.vars` and `.wrangler/` are not in git). `npm run online` builds and runs everything on this computer (`wrangler dev`), `npm run deploy` runs the tests, builds and puts both Workers online (`npm run release` does only the last part). Before that it brings the tables of the database up to date (`server/migrations/`); a file there that has been online is never changed, a new one is added. The app goes first: whoever has the game open loads it again when the rooms have changed, and has to find the new one then.
 
 ## The free plan
 | What | Per day |
@@ -95,7 +95,12 @@ For when everyone is in the same Wi-Fi and Cloudflare cannot be used. `npm run w
 
 ## Profiles
 What somebody owns, earned and did: `SHOP.md`, "Where things are kept". The rules are plain code in `src/profile/`, and `server/profiles.ts` only keeps them at Cloudflare.
-- Who a profile belongs to is a long random number with a secret, both made by the device. Cloudflare only keeps a fingerprint of the secret. Nobody else is ever sent the number, not even at the same table
+- A profile is found by a long random number. Nobody else is ever sent it, not even at the same table. Who it belongs to, with username, passcode and recovery code, is in the D1 database `taroker`, in the tables `people`, `devices`, `tries` and `resets` (`src/profile/signing.ts`, `server/migrations/0002_people.sql`)
+- **Each device has one key, in a cookie that only the server can read and set** (HttpOnly, Secure, SameSite=Strict). It is good for 400 days and renewed at every visit. The server keeps only what comes out of it. Which profiles a device has is asked from the server, so an emptied localStorage loses nothing. Cookies are set again by the browser itself, so Safari's seven days do not touch them
+- The secret that a device kept in localStorage before A 1.0 is shown to the server one last time, and deleted once the cookie has come back
+- Without the secret `SAFE` no passcode can be checked. **It is made once by `npm run secrets`, which shows nothing and never replaces one.** If it were lost, everybody would need a new passcode; whoever is signed in stays signed in
+- **Somebody lost their passcode and their recovery code:** `npm run reset-passcode -- <username>` shows a code such as `RAVEN CROWN 7314`, good for one day and one use. They type their username, then "Forgot it?", then the code. Be sure that it is them: whoever has the code has the profile
+- In D1, a device writes one row a day for each of its profiles, and one more when the character, the name or a setting has changed. A sign-in or a new passcode writes a handful. So fifty people need a few hundred of the 100,000 rows
 - The device numbers everything it asks for. The same number gives the same answer, so nothing is paid or bought twice, and a report that could not be sent waits on the device (`src/profile/sync.ts`)
 - At a table the room counts the game and reports it. If a profile cannot be reached, the room tries again every minute, even after everybody has left
 - On the page at GitHub, and while the app is being built, there is no server. There the device answers by itself

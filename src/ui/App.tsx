@@ -13,7 +13,9 @@ import { You } from './door/You'
 import { enter, leaveRoom } from './online'
 import { Bounties } from './profile/Bounties'
 import { Decks } from './profile/Decks'
+import { ProfilePage } from './profile/ProfilePage'
 import { Stats } from './profile/Stats'
+import { Gate, useGate, Who } from './profile/Who'
 import { ReportFlag, ReportWindow } from './report/Report'
 import { goBack, useRoute } from './router'
 import { TarokerGame } from './taroker/TarokerGame'
@@ -32,6 +34,7 @@ function Screen() {
     if (id) enter(id)
     else leaveRoom()
   }, [id])
+  const shut = useGate()
   const Check = checks && (location.hash === '#/check' ? checks.cards : location.hash.startsWith('#/check/fan') ? checks.fan : null)
   if (Check) {
     return (
@@ -40,11 +43,17 @@ function Screen() {
       </Suspense>
     )
   }
+  // The first screen has its own way to ask.
+  if (shut?.username && route.screen !== 'menu' && route.screen !== 'who') return <Gate place={shut} />
   switch (route.screen) {
     // One and the same screen, so that the first one can turn into a menu and back.
     case 'menu':
     case 'game':
       return <Front game={route.screen === 'game' ? route.game : null} />
+    case 'who':
+      return <Who />
+    case 'profile':
+      return <ProfilePage key={route.username} game={route.game} username={route.username} />
     case 'you':
       return <You game={route.game} />
     case 'tables':
@@ -70,7 +79,7 @@ function Screen() {
     case 'stats':
       return <Stats game={route.game} />
     case 'room':
-      return <Room id={route.id} page={route.page} />
+      return <Room id={route.id} page={route.page} username={route.username} />
   }
 }
 

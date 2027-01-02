@@ -30,15 +30,16 @@ import { Night, PageBox } from './Night'
 import { qrCode } from './qr'
 import { AddSeat, GAME_COLORS, inFours, isShort, Seat, tallIn } from './Seats'
 import { Decks } from '../profile/Decks'
+import { ProfilePage } from '../profile/ProfilePage'
 import { EarnedHere } from '../profile/Earned'
-import { sendNow } from '../profile/store'
+import { hasServer, sendNow } from '../profile/store'
 import { becauseOf } from './Tables'
 import { You } from './You'
 
 const GREEN = '#3fc79a'
 
 /** Everything at the address of a table: the way in, the table itself, what can be opened at it, and its games. */
-export function Room({ id, page }: { id: string; page?: RoomPage }) {
+export function Room({ id, page, username }: { id: string; page?: RoomPage; username?: string }) {
   const online = useOnline()
   const isThis = online?.id === id
   const refusal = isThis && online.status === 'refused' ? online.why : null
@@ -72,7 +73,7 @@ export function Room({ id, page }: { id: string; page?: RoomPage }) {
   const { status, news, table } = online
   return (
     <>
-      {table ? <EarnedHere value={online.earned}><Game table={table} isWatching={online.you < 0} /></EarnedHere> : <InRoom online={online} news={news} page={page} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
+      {table ? <EarnedHere value={online.earned}><Game table={table} isWatching={online.you < 0} /></EarnedHere> : <InRoom online={online} news={news} page={page} username={username} onBack={() => (sound.drop(), goOn({ screen: 'game', game: news.game }))} />}
       {status === 'lost' && <Reconnecting />}
     </>
   )
@@ -93,7 +94,7 @@ function Game({ table, isWatching }: { table: OnTable; isWatching: boolean }) {
   )
 }
 
-function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews; page?: RoomPage; onBack: () => void }) {
+function InRoom({ online, news, page, username, onBack }: { online: Online; news: RoomNews; page?: RoomPage; username?: string; onBack: () => void }) {
   const { you } = online
   const isHost = news.host === you
   const [person] = useMyPeople()
@@ -133,6 +134,7 @@ function InRoom({ online, news, page, onBack }: { online: Online; news: RoomNews
 
   if (page === 'decks') return <Decks game={game} onBack={() => goBack({ screen: 'room', id: news.id })} />
   if (page === 'you') return <You game={game} parent={{ screen: 'room', id: news.id }} />
+  if (page === 'profile') return <ProfilePage game={game} username={username} parent={{ screen: 'room', id: news.id }} />
   const room = { id: news.id, isHost }
   if (page && game === 'taroker') return <Setup page={isPageOf('taroker', page) ? page : null} room={room} />
   if (page) return <WarotSetup page={isPageOf('warot', page) ? page : null} room={room} />
@@ -209,6 +211,7 @@ export function Lobby({ news, you, password, screen, onBack }: { news: RoomNews;
             isHost={i === host}
             isNew={seat.kind === 'person' && i !== you && !isFirst.current}
             onYou={i === you ? () => open('you') : undefined}
+            onProfile={hasServer && seat.username ? () => (sound.pick(3), go({ screen: 'room', id, page: 'profile', username: seat.username! })) : undefined}
             onRemove={isHost && seat.kind === 'computer' && seats.length > least ? () => say({ type: 'seat', change: i }) && (forgetBot(game, placeOf(i)), sound.drop()) : undefined}
             deck={seat.deck && { ...deckWords(seat.deck), onOpen: i === you ? () => open('decks') : undefined }}
             kind={seat.chosen && { game, chosen: seat.chosen, onOpen: isHost ? () => (sound.pick(3), setChosenSeat(i)) : undefined }}

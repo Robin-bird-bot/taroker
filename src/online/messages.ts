@@ -74,6 +74,8 @@ export interface RoomSeat {
   deck?: { cards: number } | 'unready' | 'asked'
   /** The looks their cards wear. */
   worn?: Brings['worn']
+  /** The name that exists only once. */
+  username?: string
   /** A computer player: what the host has chosen for it. */
   chosen?: Chosen
   /** What it really was, for everybody, once the game is over and never before. */

@@ -189,7 +189,7 @@ See `docs/phases/update-a1-0.md`.
 - [x] Version and change log
 - [x] Daily page, name colors harder, weekly bounties, shop music
 - [x] Reports with the red flag
-- [ ] Profiles with username and passcode, three on a device
+- [x] Profiles with username and passcode, three on a device
 - [ ] Friends, notifications
 
 ## Next: cosmetics

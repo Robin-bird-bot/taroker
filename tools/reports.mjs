@@ -94,7 +94,9 @@ function entry({ number, username, at, version, about, words, moment, playsAgain
   ]
 }
 /** Nothing in it can be read as a sign of this page. */
-const bare = (text) => String(text ?? '').replace(/[^\w #/.-]/g, '') || '?'
+function bare(text) {
+  return String(text ?? '').replace(/[^\w #/.-]/g, '') || '?'
+}
 function together(reports) {
   const wordsOf = ({ words }) => new Set(words.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [])
   const groups = []

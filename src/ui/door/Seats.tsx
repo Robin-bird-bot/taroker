@@ -39,6 +39,8 @@ interface Props {
   /** They have just come, and rise from below the table. */
   isNew: boolean
   onYou?: () => void
+  /** Their profile, when they have one. */
+  onProfile?: () => void
   onRemove?: () => void
   /** What is chosen for a computer player. `onOpen` is for whoever may change it. */
   kind?: { game: Game; chosen: Chosen; onOpen?: () => void }
@@ -46,8 +48,8 @@ interface Props {
   deck?: { says: string; isBad?: boolean; onOpen?: () => void }
 }
 /** Somebody at the long table of a room, with their piece of its edge and their name. */
-export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kind: plate, deck }: Props) {
-  const { person, kind, away } = seat
+export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onProfile, onRemove, kind: plate, deck }: Props) {
+  const { person, kind, away, username } = seat
   const box = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
     if (!isNew) return
@@ -63,6 +65,10 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kin
         <button className="room-you" onClick={onYou} aria-label="Change your name and character">
           {sitter}
         </button>
+      ) : onProfile ? (
+        <button className="room-you" onClick={onProfile} aria-label={`Profile of ${name}`}>
+          {sitter}
+        </button>
       ) : (
         <span className="room-you">{sitter}</span>
       )}
@@ -72,6 +78,7 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kin
         {away && <PixelPicture name="plug" label="No connection" />}
         <Fitting><Dyed of={person}>{name}</Dyed></Fitting>
       </b>
+      {username && <i className="room-username">@{username}</i>}
       {onRemove && (
         <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>
           –

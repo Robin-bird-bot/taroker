@@ -35,7 +35,7 @@ export async function serveBuilt(plugins: Plugin[] = []) {
   }
 }
 
-const KEYS = { Tab: 9, Enter: 13, Escape: 27, ArrowRight: 39 }
+const KEYS = { Backspace: 8, Tab: 9, Enter: 13, Escape: 27, ArrowRight: 39 }
 /** Otherwise Chrome 159 and later draws nothing in a tab that it believes to be covered by another one. */
 const ALWAYS_DRAW = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
 

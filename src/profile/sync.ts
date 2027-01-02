@@ -20,7 +20,10 @@ export interface Sent extends Wish {
 }
 export interface Kept {
   id: string
-  secret: string
+  /** From before A 1.0, until the cookie has come. */
+  secret?: string
+  /** The server knows it, and this device may use it. */
+  isKnown?: true
   device: string
   /** The last number that was given to a request. */
   n: number
@@ -32,7 +35,7 @@ export interface Kept {
   /** A pack that was bought just as the connection broke, so nobody has seen it opened. */
   missed?: { pack: string; drawn: Drawn[] }
 }
-export const newKept = (id: string, secret: string, device: string, now: number, day: number): Kept => ({ id, secret, device, n: 0, copy: newProfile(now, day), sent: [], queue: [] })
+export const newKept = (id: string, device: string, now: number, day: number): Kept => ({ id, device, n: 0, copy: newProfile(now, day), sent: [], queue: [] })
 
 /** The profile as the device shows it. */
 export function shown({ copy, sent, queue }: Kept, now: number, day: number): Profile {
@@ -57,7 +60,7 @@ export function packed(kept: Kept): [Kept, Letter] {
     const sent = kept.queue.slice(0, MOST_ASKS).map((wish, i) => ({ ...wish, n: kept.n + i + 1 }))
     now = { ...kept, sent, n: kept.n + sent.length, queue: kept.queue.slice(sent.length) }
   }
-  return [now, { id: now.id, secret: now.secret, device: now.device, asks: now.sent.map(({ n, ask }) => [n, ask]) }]
+  return [now, { id: now.id, ...(now.secret !== undefined && { secret: now.secret }), device: now.device, asks: now.sent.map(({ n, ask }) => [n, ask]) }]
 }
 /** The answer has come. `known`: the names of those somebody here is still waiting for. */
 export function arrived(kept: Kept, { answers, profile }: Reply, isAwaited: (key: string) => boolean): [Kept, { key: string; answer: Answer }[]] {

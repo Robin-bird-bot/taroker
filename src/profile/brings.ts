@@ -21,6 +21,8 @@ export interface Brings {
   /** The special colours they own, and the one their name has. */
   colors: string[]
   color: string | null
+  /** The name that exists only once, if they have one. */
+  username?: string
 }
 
 /** Every deck of a game. Who has never made one has the deck that everybody begins with. */

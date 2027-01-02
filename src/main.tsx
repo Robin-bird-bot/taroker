@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './ui/App'
 import { listenForSound } from './ui/feel/sound'
 import { listenForReturn } from './ui/online'
+import { beginFace } from './ui/profile/face'
 import { beginProfile } from './ui/profile/store'
 import { listenForReports } from './ui/report/keys'
 import { beginOutbox } from './ui/report/outbox'
@@ -13,6 +14,7 @@ listenForSound()
 listenForReports()
 listenForReturn()
 beginProfile()
+beginFace()
 beginOutbox()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
