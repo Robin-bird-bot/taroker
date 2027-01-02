@@ -66,7 +66,14 @@ async function settings(tab: Tab, game: Game) {
 }
 async function shop(tab: Tab, game: Game) {
   await tab.press(inMenu('Shop'))
-  await tab.press('.stall-sign')
+  for (const sign of ['unlocks', 'packs', 'daily']) {
+    await tab.press(`.shop-signs .of-${sign}`)
+    await tab.until(`document.querySelector('.shop-signs .on').classList.contains('of-${sign}')`)
+  }
+  await tab.press('.shop-sign')
+  await tab.press('.shop-keeper')
+  await tab.until(`document.querySelector('.shop-says')`, 'whoever sells says something')
+  await tab.press('.shop-bell')
   await goBack(tab, game)
 }
 async function you(tab: Tab, game: Game) {
@@ -248,7 +255,7 @@ async function modes(tab: Tab, game: Game) {
 const WALKS: [string, (tab: Tab, game: Game) => Promise<void>][] = [
   ['the gallery: every tab, a card and the next one', gallery],
   ['the settings: one changed, and reset', settings],
-  ['the shop: the sign', shop],
+  ['the shop: its three signs, a bell, and whoever sells', shop],
   ['the bounty board: one collected', bounties],
   ['the modes, alone and with friends', modes],
   ['the character picker: a character and a color', you],

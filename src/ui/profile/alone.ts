@@ -3,7 +3,8 @@ import type { Game } from '../../data'
 import type { Played, Who } from '../../profile/played'
 import type { Answer } from '../../profile/profile'
 import { NO_TALLY, tallied, toReport, type Tally } from '../../profile/tally'
-import { setGoing, tellServer, today } from './store'
+import { today } from './day'
+import { setGoing, tellServer } from './store'
 
 /*
  * Games somebody plays alone on this device. Each is counted while it goes on, and reported once: when it is over, or when

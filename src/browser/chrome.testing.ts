@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { build, preview } from 'vite'
+import { build, preview, type Plugin } from 'vite'
 
 /* A real browser for tests: the Chrome of this computer, without a window and with a profile of its own. It clicks and scrolls
    the way a person does, at a spot on the screen, so it notices when something lies on top or takes no clicks. */
@@ -17,11 +17,14 @@ export interface Size {
   isPhone: boolean
 }
 
-/** Builds the game into a folder of its own and serves it. */
-export async function serveBuilt() {
+/** Builds the game into a folder of its own and serves it. `plugins`: what else answers there, such as `profilesHere`. */
+export async function serveBuilt(plugins: Plugin[] = []) {
   const outDir = mkdtempSync(join(tmpdir(), 'taroker-built-'))
-  await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } })
-  const server = await preview({ logLevel: 'error', build: { outDir }, preview: { port: 0, host: '127.0.0.1' } })
+  // Exactly as it goes online. In a test it would otherwise be built like the one for development, which asks no server.
+  const before = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } }).finally(() => void (process.env.NODE_ENV = before))
+  const server = await preview({ logLevel: 'error', plugins, build: { outDir }, preview: { port: 0, host: '127.0.0.1' } })
   const { port } = server.httpServer.address() as { port: number }
   return {
     address: `http://127.0.0.1:${port}/`,

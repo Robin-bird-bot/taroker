@@ -9,6 +9,7 @@ import type { Worth } from '../../profile/move'
 import type { Played } from '../../profile/played'
 import { asked, type Answer, type Ask, type Profile } from '../../profile/profile'
 import { alone, arrived, failed, newKept, packed, shown, wished, type Kept, type Wish } from '../../profile/sync'
+import { today } from './day'
 
 /*
  * The profile of whoever uses this device: tickets, cards, decks, looks and stats. It lives on the server, and here is a copy
@@ -24,8 +25,6 @@ const RETRY = 45_000
 const hasServer = typeof location !== 'undefined' && !import.meta.env.DEV && !location.hostname.endsWith('.github.io')
 
 const anyText = (length: number) => [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => 'abcdefghijklmnopqrstuvwxyz012345'[byte % 32]).join('')
-/** Days since 1 January 1970, by the clock of this device. A new one begins at midnight here. */
-export const today = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 864e5)
 const fresh = () => newKept(anyText(32), anyText(32), anyText(8), Date.now(), today())
 
 function isKept(value: unknown): value is Kept {

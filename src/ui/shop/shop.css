@@ -1,0 +1,301 @@
+/* The shop: a tent that fills the whole window, signs at the top, somebody behind a counter, and shelves. As in design/feel/shop.css. */
+
+.shop-tent {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #0a0508;
+  color: #fff6e6;
+}
+.shop-back, .shop-front { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+.shop-front { z-index: 5; }
+.shop-top {
+  position: absolute;
+  z-index: 9;
+  left: max(calc(2 * var(--u)), env(safe-area-inset-left));
+  right: max(calc(2 * var(--u)), env(safe-area-inset-right));
+  top: max(calc(1.6 * var(--u)), env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.shop-top > * { pointer-events: auto; }
+.shop-top > .tickets { background: #12060a; }
+.setup .shop-keeper {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.shop-keeper > canvas { width: 100%; height: 100%; }
+.setup .shop-bell {
+  position: absolute;
+  z-index: 6;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.shop-bell > canvas { width: 100%; height: 100%; transform-origin: 50% 88%; }
+/* A finger needs more room than that */
+.shop-bell::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
+
+/* ---------- The three signs, on ropes ---------- */
+.shop-signs {
+  --grain: 3px;
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  display: flex;
+  gap: calc(1.6 * var(--u));
+  width: max-content;
+}
+.setup .shop-signs > button {
+  position: relative;
+  margin-top: calc(1.9 * var(--u));
+  padding: 0 calc(0.7 * var(--u));
+  border: solid transparent;
+  border-width: calc(3 * var(--grain)) calc(6 * var(--grain));
+  border-image: var(--sign) 6 fill / calc(6 * var(--grain));
+  background: none;
+  box-shadow: none;
+  color: #ffe9cf;
+  font: calc(2.3 * var(--f)) / 1.1 Alagard, DotGothic, serif;
+  text-transform: none;
+  transition: translate 0.1s steps(3);
+}
+.setup .shop-signs > .of-packs { border-image-source: var(--sign-packs); }
+.setup .shop-signs > .on { border-image-source: var(--sign-on); color: #fff; translate: 0 calc(0.8 * var(--u)); }
+.setup .shop-signs > .of-packs.on { border-image-source: var(--sign-packs-on); }
+.shop-signs > button::before, .shop-sign::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 100%;
+  height: calc(20 * var(--u));
+  margin-bottom: calc(2 * var(--grain));
+  background:
+    repeating-linear-gradient(0deg, #8a5a18 0 2px, #3a2208 2px 4px) 0 0 / calc(0.4 * var(--u)) 100% no-repeat,
+    repeating-linear-gradient(0deg, #8a5a18 0 2px, #3a2208 2px 4px) 100% 0 / calc(0.4 * var(--u)) 100% no-repeat;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .setup .shop-signs > button:not(.on):hover { translate: 0 calc(0.4 * var(--u)); }
+}
+
+/* ---------- What whoever sells says ---------- */
+.shop-says {
+  position: absolute;
+  z-index: 7;
+  left: calc(3 * var(--u));
+  bottom: calc(1.8 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  width: calc(50.4% - 6 * var(--u));
+  min-height: calc(4.6 * var(--f));
+  padding: calc(1.5 * var(--u)) calc(1.8 * var(--u));
+  background: #fff6e0;
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07050f;
+  color: #1d0c1c;
+}
+.shop-says::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(1.8 * var(--u));
+  height: calc(1.8 * var(--u));
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: #fff6e0;
+  box-shadow: calc(-0.4 * var(--u)) calc(-0.4 * var(--u)) 0 #07050f;
+}
+.shop-says > p:not(.sr-only) { position: relative; flex: 1; font: calc(1.75 * var(--f)) / 1.25 DotGothic, monospace; }
+.shop-says > p > b { display: block; margin-bottom: 0.15em; font: calc(2.2 * var(--f)) / 1.1 Alagard, DotGothic, serif; }
+.unsaid { opacity: 0; }
+.setup .shop-buy {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: calc(1.2 * var(--f)) calc(1.4 * var(--f));
+  background: #3a8a4e;
+  color: #fff;
+}
+.setup .shop-buy:disabled { background: #6b6470; opacity: 0.8; }
+
+/* ---------- The cabinet and its shelves ---------- */
+.shop-cabinet {
+  --grain: 3px;
+  position: absolute;
+  z-index: 4;
+  left: 47.8%;
+  right: calc(2.4 * var(--u));
+  top: calc(10.5 * var(--u));
+  height: calc(var(--counter, 60vh) - 10.5 * var(--u) + 2 * var(--square, 3px));
+  border: calc(12 * var(--grain)) solid transparent;
+  border-image: var(--cabinet) 12 fill / calc(12 * var(--grain));
+}
+.shop-shelves {
+  height: 100%;
+  padding: 0 calc(0.6 * var(--u));
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.shop-packs {
+  --step: 1px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(1.6 * var(--u)) 0;
+  padding: calc(0.9 * var(--u)) 0 calc(0.8 * var(--u));
+}
+.setup .shop-pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+  min-width: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.pack-picture {
+  position: relative;
+  flex: none;
+  display: block;
+  width: calc(112 * var(--step));
+  height: calc(190 * var(--step));
+}
+.pack-picture > i { position: absolute; inset: 0; background-repeat: no-repeat; }
+.pack-picture > i + i { opacity: 0; }
+.shop-pack > .pack-picture { filter: drop-shadow(0 var(--step) 0 #0008); transition: translate 0.12s steps(3); }
+@media (hover: hover) {
+  .shop-pack:not(.sold):hover > .pack-picture { translate: 0 calc(-3 * var(--step)); }
+}
+.shop-pack.on > .pack-picture { translate: 0 calc(-4 * var(--step)); }
+.shop-pack.on > .tickets { background: #ffcf4a; box-shadow: 0 0 0 calc(0.5 * var(--u)) #ffcf4a; color: #6a3a08; }
+.shop-pack.on > .tickets b { color: #1d0c1c; }
+.shop-pack.sold > .pack-picture { filter: grayscale(0.55) brightness(0.42); }
+.shop-pack.sold > .tickets { opacity: 0.45; }
+.shop-pack > em {
+  position: absolute;
+  left: 50%;
+  top: calc(84 * var(--step));
+  translate: -50% -50%;
+  rotate: -8deg;
+  padding: 0.35em 0.55em 0.4em;
+  outline: 2px solid #1a0c08;
+  border: 3px solid #ffdcae;
+  background: #7a2418;
+  color: #ffe9cf;
+  font: max(calc(13 * var(--step)), calc(1.3 * var(--f))) / 1 Alagard, DotGothic, serif;
+  white-space: nowrap;
+}
+.setup .shop-more {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-8 * var(--grain));
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(5 * var(--u)));
+  height: max(28px, calc(4 * var(--u)));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: #ffd36a;
+  filter: drop-shadow(calc(0.25 * var(--u)) 0 0 #0a0508) drop-shadow(calc(-0.25 * var(--u)) 0 0 #0a0508) drop-shadow(0 calc(0.25 * var(--u)) 0 #0a0508) drop-shadow(0 calc(-0.25 * var(--u)) 0 #0a0508);
+}
+.shop-more > svg { width: calc(3.2 * var(--u)); height: auto; animation: shop-nods 1.1s steps(4) infinite alternate; }
+@keyframes shop-nods { to { translate: 0 calc(0.7 * var(--u)); } }
+
+/* ---------- Nothing in stock ---------- */
+.shop-empty { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: 100%; }
+.shop-empty > i {
+  align-self: end;
+  height: calc(9 * var(--plank-grain));
+  --plank-grain: 2px;
+  margin-bottom: 12%;
+  background: var(--plank) 50% 0 / calc(48 * var(--plank-grain)) 100% repeat-x;
+  opacity: 0.85;
+}
+.setup .shop-sign {
+  --grain: 4px;
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  translate: -50% 0;
+  padding: calc(0.4 * var(--u)) calc(1.6 * var(--u));
+  border: solid transparent;
+  border-width: calc(3 * var(--grain)) calc(6 * var(--grain));
+  border-image: var(--sign) 6 fill / calc(6 * var(--grain));
+  background: none;
+  box-shadow: none;
+  color: #ffe9cf;
+  font: calc(4.6 * var(--f)) / 1.3 Alagard, DotGothic, serif;
+  text-transform: none;
+  white-space: nowrap;
+  transform-origin: 50% calc(-14 * var(--u));
+  animation: shop-sways 4.6s steps(9) infinite alternate;
+}
+@keyframes shop-sways {
+  from { transform: rotate(-0.9deg); }
+  to { transform: rotate(0.9deg); }
+}
+.still :is(.shop-sign, .shop-more > svg) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .shop-sign, .shop-more > svg { animation: none; }
+}
+
+/* ---------- A phone held sideways ---------- */
+.sideways .shop-top { top: calc(1 * var(--u)); }
+.sideways .shop-signs { --grain: 1.5px; gap: calc(1 * var(--u)); }
+.setup.sideways .shop-signs > button { margin-top: calc(1.2 * var(--u)); font-size: calc(1.9 * var(--f)); }
+.sideways .shop-cabinet {
+  --grain: 1.5px;
+  left: 47%;
+  right: max(calc(1.4 * var(--u)), env(safe-area-inset-right));
+  top: calc(7.6 * var(--u));
+  height: calc(var(--counter, 60vh) - 7.6 * var(--u) + 2 * var(--square, 1px));
+}
+.sideways .shop-says {
+  left: max(calc(1.4 * var(--u)), env(safe-area-inset-left));
+  bottom: calc(1 * var(--u));
+  width: calc(49% - 3.6 * var(--u));
+  min-height: 0;
+  padding: calc(0.9 * var(--u)) calc(1.2 * var(--u));
+}
+.sideways .shop-says > p { font-size: calc(1.5 * var(--f)); }
+.setup.sideways .shop-sign { --grain: 2px; font-size: calc(3.8 * var(--f)); }
+.sideways .shop-empty > i { --plank-grain: 1.33px; }
+
+/* ---------- A phone held upright ---------- */
+.upright .shop-top { left: calc(1.4 * var(--u)); right: calc(1.4 * var(--u)); top: max(calc(1.4 * var(--u)), env(safe-area-inset-top)); }
+.upright .shop-signs { --grain: 1.67px; top: calc(7.4 * var(--u) + env(safe-area-inset-top)); gap: calc(1 * var(--u)); }
+.setup.upright .shop-signs > button { margin-top: 0; font-size: calc(2 * var(--f)); }
+.upright .shop-says {
+  left: calc(4 * var(--u));
+  top: calc(var(--below, 45vh) + 0.8 * var(--u));
+  bottom: auto;
+  width: calc(100% - 8 * var(--u));
+  min-height: calc(4 * var(--f));
+  padding: calc(0.9 * var(--u)) calc(1.2 * var(--u));
+}
+.upright .shop-cabinet {
+  --grain: 1.34px;
+  left: calc(1.2 * var(--u));
+  right: calc(1.2 * var(--u));
+  top: calc(var(--below, 45vh) + 9.4 * var(--u));
+  bottom: max(calc(1.2 * var(--u)), env(safe-area-inset-bottom));
+  height: auto;
+}
+.setup.upright .shop-sign { --grain: 2.5px; font-size: calc(4 * var(--f)); }
+.upright .shop-empty > i { --plank-grain: 1.34px; }

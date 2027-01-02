@@ -1,0 +1,144 @@
+/* A pack that is being opened, over everything else. As in design/feel/shop.css. */
+
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.8 * var(--u));
+  overflow: hidden;
+  outline: 0;
+  background: #05030af2;
+  cursor: pointer;
+}
+.opening > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- The pack ---------- */
+.opening-pack {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 56 * var(--step));
+  top: calc(50% - 95 * var(--step));
+}
+.opening-pack > div:first-child { clip-path: inset(6.3% -9% -9% -9%); }
+.opening-pack > div + div { position: absolute; inset: 0; clip-path: inset(0 0 93.7% 0); transform-origin: 50% 3%; }
+.opening-pack > i {
+  position: absolute;
+  left: -4%;
+  top: 5.7%;
+  width: 0;
+  height: calc(2 * var(--step));
+  background: #fff;
+  box-shadow: 0 0 0 var(--step) var(--tone), 0 0 0 calc(3 * var(--step)) color-mix(in srgb, var(--tone) 40%, #0000);
+}
+.opening-pack.floats { animation: opening-floats 1.9s steps(12) infinite; }
+@keyframes opening-floats { 50% { translate: 0 calc(-3.4 * var(--step)); } }
+.opening-pack.golden { --tone: #ffc62e; filter: brightness(1.18); }
+
+/* ---------- What was in it ---------- */
+.opening-cards {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-content: center;
+  align-items: start;
+  gap: calc(1.8 * var(--u));
+}
+.setup .opening-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+  width: var(--wide);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff6e6;
+  text-align: center;
+  text-transform: none;
+  text-wrap: balance;
+  white-space: normal;
+}
+.opening-picture {
+  --card-w: 100%;
+  position: relative;
+  visibility: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--wide);
+}
+.opening-picture > .card { flex: none; width: 100%; }
+.opening-picture > :is(.ware-card, .px) { width: 96%; height: auto; }
+.opening-picture > .thumb { width: 92%; height: auto; aspect-ratio: 1; }
+.opening-picture > .deck-coin { --coin: calc(0.9 * var(--wide)); }
+.opening-card > b { font: min(calc(2.4 * var(--f)), calc(0.15 * var(--wide))) / 1.05 Alagard, DotGothic, serif; }
+.opening-card > em { color: #ffcf4a; font: min(calc(1.6 * var(--f)), calc(0.13 * var(--wide))) / 1 DotGothic, monospace; }
+.opening-card.is-golden.up > .opening-picture { box-shadow: 0 0 0 calc(0.25 * var(--u)) #ffd24a, 0 0 0 calc(0.9 * var(--u)) #ffb02a55; }
+/* Trembling: something special is under it */
+.opening-picture.hums::after {
+  content: '';
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  box-shadow: 0 0 0 calc(0.35 * var(--u)) var(--light), 0 0 0 calc(1.2 * var(--u)) color-mix(in srgb, var(--light) 45%, #0000), 0 0 0 calc(2.2 * var(--u)) color-mix(in srgb, var(--light) 20%, #0000);
+}
+
+/* ---------- From behind ---------- */
+.face-back { width: 96%; aspect-ratio: 100 / 140; }
+.face-back.drawn {
+  --grain: calc(0.022 * var(--wide));
+  display: grid;
+  place-items: center;
+  outline: var(--grain) solid var(--tone);
+  outline-offset: calc(-3.2 * var(--grain));
+  border: calc(1.4 * var(--grain)) solid #0a0410;
+  background: repeating-conic-gradient(#ffffff12 0 25%, #0000 25% 50%) 50% / calc(4 * var(--grain)) calc(4 * var(--grain)), var(--dark);
+  color: var(--tone);
+}
+.face-back:is(.of-tarot, .of-wtarot) { width: 100%; aspect-ratio: 1 / 1.6; }
+.face-back:is(.of-ritual, .of-perk) { width: 92%; aspect-ratio: 1; }
+.face-back.of-perk { clip-path: circle(48%); }
+.face-back > svg { width: 46%; height: auto; }
+
+/* ---------- Keeping some of them ---------- */
+.with-choice .opening-card { transition: translate 0.12s steps(3), filter 0.12s steps(3); }
+.with-choice .opening-card.chosen { translate: 0 calc(-1.2 * var(--u)); }
+.with-choice .opening-card.chosen > .opening-picture::before { content: ''; position: absolute; z-index: 5; inset: calc(-0.5 * var(--u)); border: calc(0.45 * var(--u)) solid #ffd24a; }
+.opening.has-chosen:not(.is-done) .opening-card:not(.chosen) { filter: brightness(0.62); }
+.opening-card.left { translate: 0 20%; opacity: 0; transition: translate 0.34s steps(8), opacity 0.34s steps(8); }
+.opening-choice {
+  position: relative;
+  z-index: 1;
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  width: min(94vw, calc(86 * var(--u)));
+  min-height: calc(7 * var(--f));
+  padding: calc(1 * var(--u)) calc(1.4 * var(--u));
+  background: #fff6e0;
+  box-shadow: 0 0 0 calc(0.4 * var(--u)) #07040a;
+  color: #1c1024;
+  cursor: default;
+}
+.opening.is-open > .opening-choice { visibility: visible; }
+.opening-choice > p { flex: 1; font: calc(1.9 * var(--f)) / 1.15 DotGothic, monospace; }
+.opening-choice > p > b { margin-right: 0.3em; font: calc(2.2 * var(--f)) / 1 Alagard, DotGothic, serif; }
+.setup .opening-choice > button {
+  flex: none;
+  padding: calc(1.2 * var(--f)) calc(1.6 * var(--f));
+  background: #3a8a4c;
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #123a1c;
+  color: #fff;
+  font: calc(1.5 * var(--f)) / 1 EditUndo, monospace;
+}
+.setup .opening-choice > button:disabled { background: #8a8290; box-shadow: 0 0 0 calc(0.3 * var(--u)) #5a5462; }
+.still .opening-pack { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .opening-pack.floats { animation: none; }
+}

@@ -18,16 +18,21 @@ interface Props {
   game: Game | null
   /** Whether the ring of the game turns behind it. */
   hasRing?: boolean
+  /** False for a screen that fills everything by itself. */
+  hasSky?: boolean
   onBack?: () => void
   className?: string
   children: (screen: Screen) => ReactNode
 }
+function Sky({ game, hasRing }: { game: Game | null; hasRing: boolean }) {
+  useBackdrop(behindWindow(game, hasRing), game)
+  return null
+}
 /** Windows in the middle of the sky of their game. Escape goes back. */
-export function Night({ title, game, hasRing = true, onBack, className = '', children }: Props) {
+export function Night({ title, game, hasRing = true, hasSky = true, onBack, className = '', children }: Props) {
   const [box, screen] = useScreen()
   const { effects } = useSettings()
   useMusic(game && `menu-${game}`)
-  useBackdrop(behindWindow(game, hasRing), game)
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === 'Escape') onBack?.()
   })
@@ -38,6 +43,7 @@ export function Night({ title, game, hasRing = true, onBack, className = '', chi
   }, [])
   return (
     <main className={`taroker-setup ${game ? `g-${game}` : ''} ${effects === 'off' ? 'still' : ''}`}>
+      {hasSky && <Sky game={game} hasRing={hasRing} />}
       <h1 className="sr-only">{title}</h1>
       <div ref={box} className="table-room">
         {screen && (

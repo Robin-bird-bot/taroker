@@ -1,0 +1,40 @@
+import type { Plugin } from 'vite'
+import { answered, newAccount, readLetter, type Account } from '../profile/account'
+import { today } from '../ui/profile/day'
+
+/** Answers for the profiles the way the server does, with the same rules, but keeps them only as long as the test runs. */
+export function profilesHere() {
+  const accounts = new Map<string, Account>()
+  const here = {
+    accounts,
+    /** Whose letters get lost, and whose answers. Both look like a broken connection. */
+    lost: new Set<string>(),
+    unheard: new Set<string>(),
+  }
+  const plugin: Plugin = {
+    name: 'profiles-here',
+    configurePreviewServer({ middlewares }) {
+      middlewares.use('/api/profile', (request, response) => {
+        let text = ''
+        request.on('data', (part: Buffer) => void (text += part))
+        request.on('end', () => {
+          const letter = readLetter(JSON.parse(text))
+          if (!letter || here.lost.has(letter.id)) {
+            response.statusCode = 503
+            return void response.end()
+          }
+          const now = Date.now()
+          const [account, reply] = answered(accounts.get(letter.id) ?? newAccount('', now, today(now)), letter, now, Math.random)
+          accounts.set(letter.id, account)
+          if (here.unheard.has(letter.id)) {
+            response.statusCode = 503
+            return void response.end()
+          }
+          response.setHeader('content-type', 'application/json')
+          response.end(JSON.stringify(reply))
+        })
+      })
+    },
+  }
+  return { ...here, plugin }
+}
