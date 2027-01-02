@@ -7,11 +7,9 @@ import { createGame, taroker, type TarokerAction } from '../../games/taroker/rul
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
-import { botDeck } from '../../profile/botDecks'
-import { forTaroker, readyDeck } from '../../profile/brings'
-import { startDeck } from '../../profile/decks'
+import { forTaroker } from '../../profile/brings'
 import { countAlone, startCount } from '../profile/alone'
-import { profile } from '../profile/store'
+import { decksAlone } from '../profile/store'
 import { clearSave, readSave, writeSave } from '../saves'
 import { nameOf } from '../../engine/people'
 import { thinkAhead, thoughtUp } from '../table/ahead'
@@ -69,7 +67,7 @@ function set(next: Table | null) {
 export function newGame(opponents: number, settings: GameSettings = STANDARD, seed = anySeed(), isDecks = false) {
   seatComputers('taroker')
   const brains = settleBots('taroker', opponents, seed)
-  const decks = isDecks ? [readyDeck(profile(), 'taroker') ?? startDeck('taroker').cards, ...brains.map((brain) => botDeck('taroker', brain))].map(forTaroker) : []
+  const decks = isDecks ? decksAlone('taroker', brains).map(forTaroker) : []
   // The table writes everyone's name itself. In the rules a seat only needs one.
   let state = createGame(Array.from({ length: opponents + 1 }, (_, i) => nameOf(personAt(i))), seed, isDecks ? withDecks(settings) : settings, [], decks)
   // The others choose their themes at once. What they chose stays theirs to know.

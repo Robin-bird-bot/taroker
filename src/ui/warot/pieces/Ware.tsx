@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Card } from '../../cards/Card'
 import { asItem, cardName } from '../../cards/catalogue'
 import { useDeckImages } from '../../cards/looks'
 import type { PackText } from '../../../data'
 import type { PlayingCard } from '../../../engine/cards'
 import { itemText, packText, spellText, spoilText } from '../../../games/warot/goods'
-import type { Ware } from '../../../games/warot/state'
+import type { Ware, WareKind } from '../../../games/warot/state'
 import { offerInfo } from '../info'
 import { wareName } from '../itemLines'
 import { coverPicture } from '../spells/pictures'
@@ -83,12 +84,22 @@ function Loose({ cards }: { cards: PlayingCard[] }) {
   )
 }
 
+/** What each kind of lot is called, and what it looks like from behind. */
+export const KINDS: Record<WareKind, { name: string; picture: ReactNode }> = {
+  perk: { name: 'Perk', picture: <img className="px" src={art('perk-back')} alt="" draggable={false} /> },
+  tarot: { name: 'Tarot', picture: <div className="ware-tarot"><Card item={{ kind: 'back', id: 'back', of: 'tarots' }} game="warot" decorative /></div> },
+  pack: { name: 'Pack', picture: <PackCard pack="recruits" count={3} /> },
+  spell: { name: 'Spell', picture: <img className="px" src={art('tomes/back')} alt="" draggable={false} /> },
+  item: { name: 'War Item', picture: <img className="px" src={art('items/back')} alt="" draggable={false} /> },
+  cards: { name: 'Cards', picture: <div className="ware-card"><Card item={{ kind: 'back', id: 'back', of: 'playing' }} game="warot" decorative /></div> },
+}
 /** `showText`: also what a Tarot does. Everything else always says so. */
 export function WareCard({ ware, showText }: { ware: Ware; showText?: boolean }) {
   if ('spell' in ware) return <TomeCard spell={ware.spell} copies={ware.copies} />
   if ('item' in ware) return <ItemCard item={ware.item} />
   if ('pack' in ware) return <PackCard {...ware} />
   if ('cards' in ware) return <Loose cards={ware.cards} />
+  if ('each' in ware) return <div className={ware.each === 'tarot' ? 'ware-tarot' : 'ware-card'} role="img" aria-label={wareName(ware)}>{KINDS[ware.each].picture}</div>
   const { perk, tarot } = offerInfo(ware)
   return perk ? <PerkCard perk={perk} /> : <div className="ware-tarot" aria-label={wareName(ware)}><TarotCard tarot={tarot} showText={showText} /></div>
 }

@@ -779,6 +779,13 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | The settings of a game in Decks | The window "Tarots" becomes "Your Deck" and opens the editor. What is about the contents of decks is not shown, since everybody brings their own |
 | Somebody at a table whose deck is not ready | Start waits for them. They can open the editor or take the first deck, which lasts until their own is ready |
 | Somebody who has never had a profile | Plays with the first deck |
+| Warot with decks: the start | The War item everybody begins with comes out of their own deck and is gone from it |
+| Warot with decks: a spell | The winner gets as many copies as usual, and one card of the deck is used up |
+| Warot with decks: minimum bids | Of spells and War items too they go by the cheapest one that anybody sees |
+| Warot with decks: a Tarot you already have | Is not shown to you again, however many copies are left. With nothing else left it is any other Tarot |
+| Warot with decks: packs | Hold anything there is, also what is in nobody's deck |
+| Warot with decks: what the settings say | Which Tarots, perks, spells and War items there are, the number of cards and the Jokers come from the decks. Everything else counts as usual, also packs and spoils that are switched off |
+| Warot with decks: tournaments | Work the same way. What you took is gone from your deck until the tournament is over. The Reaper has no deck |
 | Names of decks | Up to 24 letters, and up to 60 decks for each game |
 | Tickets on the last screen | On a phone held sideways in the corner at the bottom right, because there is no room under the words. In a tournament on the board once you are out, and on the victory screen |
 

@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { GAME_INFO } from '../../data'
 import type { Person } from '../../engine/people'
 import type { RoomSeat } from '../../online/messages'
+import { chosenDeck } from '../../profile/brings'
 import { sound } from '../feel/sound'
+import { useMode } from '../mode'
+import { hasReadyDeck, useProfile } from '../profile/store'
 import { go, goBack, goOn } from '../router'
 import { chooseBot, chooseEveryBot, forgetBot, useChosenBots } from '../table/bots'
 import { useMyPeople } from '../table/people'
@@ -34,9 +37,15 @@ export function Alone() {
   /** The last one who came. */
   const [newest, setNewest] = useState<Person | null>(null)
   const back = () => goBack({ screen: 'game', game: 'warot' })
+  const isDecks = useMode('warot') === 'decks'
+  const isReady = hasReadyDeck('warot')
+  const mine = chosenDeck(useProfile(), 'warot')
+  const toDecks = () => go({ screen: 'decks', game: 'warot' })
   const start = () => {
+    // A deck that cannot be played with is finished first.
+    if (isDecks && !isReady) return void (sound.drop(), toDecks())
     sound.pick(6)
-    beginAgainst(opponents)
+    beginAgainst(opponents, undefined, isDecks)
     goOn({ screen: 'play', game: 'warot' })
   }
   const settings = (
@@ -59,7 +68,7 @@ export function Alone() {
           onBack={() => (sound.drop(), setOpen(null))}
         />
       ) : (
-        <PageBox key="table" name={opponents.length > 1 ? 'Warot Tournament' : GAME_INFO.warot.name} color={GAME_COLORS.warot} className={`room alone ${seats.length > 4 ? 'in-fours' : ''}`} onBack={back} right={settings}>
+        <PageBox key="table" name={`${opponents.length > 1 ? 'Warot Tournament' : GAME_INFO.warot.name}${isDecks ? ', Decks' : ''}`} color={GAME_COLORS.warot} className={`room alone ${seats.length > 4 ? 'in-fours' : ''}`} onBack={back} right={settings}>
           <ul className="room-seats">
             {seats.map((seat, i) => (
               <Seat
@@ -71,6 +80,7 @@ export function Alone() {
                 tall={tallFor(screen, Math.min(seats.length + 1, MOST_OPPONENTS + 1), seats.length > 4)}
                 isNew={seat.person === newest}
                 onYou={i === 0 ? () => (sound.pick(3), go({ screen: 'you', game: 'warot' })) : undefined}
+                deck={isDecks && i === 0 ? { says: isReady ? mine.name : 'Not ready', isBad: !isReady, onOpen: () => (sound.pick(3), toDecks()) } : undefined}
                 onRemove={i > 0 && opponents.length > 1 ? () => (sound.drop(), forgetBot('warot', i - 1), removeOpponent(i - 1)) : undefined}
                 kind={i > 0 ? { game: 'warot', chosen: bots[i - 1], onOpen: () => (sound.pick(3), setOpen(i - 1)) } : undefined}
               />

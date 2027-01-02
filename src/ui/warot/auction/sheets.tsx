@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { WareKind } from '../../../games/warot/state'
 import { plainText } from '../../cards/PixelTarot'
-import { Card } from '../../cards/Card'
 import { level, move } from '../../feel/run'
 import { sound } from '../../feel/sound'
 import type { Screen } from '../../table/screen'
-import { art } from '../pieces/art'
-import { PackCard, SpoilCard, WareCard } from '../pieces/Ware'
+import { KINDS, SpoilCard, WareCard } from '../pieces/Ware'
 import type { LotInfo } from './auctionData'
 import { Gem, gemLook } from './gems'
 
@@ -120,6 +118,7 @@ export function Look({ lots, from, screen, onClose }: { lots: LotInfo[]; from: s
           {lot.name} {lot.least > 0 && <em>Min {lot.least}</em>}
         </b>
         <span>{plainText(lot.text)}</span>
+        {lot.isOwn && <i>Only you see this card. Everyone else sees one of their own here.</i>}
       </div>
       {lots.length > 1 &&
         (['left', 'right'] as const).map((side) => (
@@ -187,14 +186,6 @@ export function Gems({ gems, onDone, onClose }: { gems: number[]; onDone: (gems:
   )
 }
 
-const KINDS: Record<WareKind, { name: string; picture: ReactNode }> = {
-  perk: { name: 'Perk', picture: <img className="px" src={art('perk-back')} alt="" draggable={false} /> },
-  tarot: { name: 'Tarot', picture: <div className="ware-tarot"><Card item={{ kind: 'back', id: 'back', of: 'tarots' }} game="warot" decorative /></div> },
-  pack: { name: 'Pack', picture: <PackCard pack="recruits" count={3} /> },
-  spell: { name: 'Spell', picture: <img className="px" src={art('tomes/back')} alt="" draggable={false} /> },
-  item: { name: 'War Item', picture: <img className="px" src={art('items/back')} alt="" draggable={false} /> },
-  cards: { name: 'Cards', picture: <div className="ware-card"><Card item={{ kind: 'back', id: 'back', of: 'playing' }} game="warot" decorative /></div> },
-}
 /** What the lot that is added should be. */
 export const Kinds = ({ kinds, onDone, onClose }: { kinds: WareKind[]; onDone: (kind: WareKind) => void; onClose: () => void }) => (
   <Sheet label="What should it be?" className="auc-kinds" onClose={onClose}>

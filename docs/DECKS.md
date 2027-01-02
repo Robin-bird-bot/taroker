@@ -49,12 +49,13 @@ With friends the host chooses when making the table. The list of open tables sho
 - In the prototype this can be played
 
 ### Decks in Warot
-In the prototype it still says "Soon". **Decided with Wyatt:**
+**Decided with Wyatt:**
 - **Playing cards:** your 30 are your draw pile, nothing else is drawn from the 52
 - **The first Tarot, and every free pick,** offers Tarots and perks from your own deck. A copy you took is gone from it for this game
 - **In the auction a lot only has a kind:** "a perk", "a Tarot", "a spell", "a War item", with its minimum bid. **Everybody sees a card of their own deck in it,** and the winner gets the one they saw. What the others see in it stays secret
 - **Packs and playing cards in the auction are random and the same for everyone,** as in Basic
 - If your deck has nothing of that kind left, a random one of that kind **[assumed]**. The minimum bid of a perk goes by the cheapest one anybody sees in it **[assumed]**
+- **As built:** `src/games/warot/decks.ts`. A player has `own`, the copies that are left. A lot has `ware: { each: 'perk' }` and, in `theirs`, what everybody sees in it. A copy somebody sees in a lot is spoken for until that lot is settled, and one that ties comes back with the same cards in it. A spell still gives as many copies as it always does, and uses up one card of the deck. War items at the start come from the deck as well. The Reaper has no deck and is given anything, as in Basic
 
 ### Both
 - **As built:** a deck is a list such as "tarot:sun: 2" in `src/profile/decks.ts`. The rules of Taroker get it as `OwnDeck` (`src/games/taroker/decks.ts`) and tell several copies of a card apart by a number behind its name. What somebody brings comes out of `src/profile/brings.ts`, on the device and on the server alike

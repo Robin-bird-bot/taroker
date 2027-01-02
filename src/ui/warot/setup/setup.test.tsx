@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
+import { chooseMode } from '../../mode'
 import { PERKS, TAROTS, WAROT_ECONOMY } from '../../../data'
 import { isReady, NORMAL, readSettings, SETTING_KEYS, type WarotSettings } from '../../../games/warot/settings'
 import type { WarotPage } from '../../router'
@@ -39,6 +40,24 @@ describe('the settings of Warot', () => {
     choose({ tar: 0, perk: 0 })
     expect(draw('tarots')).not.toContain('Tarots at once')
     expect(draw('perks')).not.toContain('Sturdy')
+  })
+})
+
+describe('the settings where everyone brings a deck', () => {
+  it('say nothing about what is in the decks, and keep the rest', () => {
+    choose({ tar: 0, perk: 0, spell: 0, field: 0 })
+    chooseMode('warot', 'decks')
+    const [rules, tarots, spells, auction, fields] = (['rules', 'tarots', 'spells', 'auction', 'fields'] as const).map(draw)
+    chooseMode('warot', 'basic')
+    expect(rules).not.toContain(labelOf('deck'))
+    expect(rules).not.toContain(labelOf('joke'))
+    expect(rules).toContain(labelOf('hand'))
+    for (const [html, title, rest] of [[tarots, 'Tarots in the game', 'most'], [spells, 'Spells in the game', 'slots'], [fields, 'Banners in the game', 'wstart']] as const) {
+      expect(html).not.toContain(title)
+      expect(html).toContain(labelOf(rest))
+    }
+    expect(auction).toContain('Packs in the game')
+    expect(draw('tarots')).not.toContain(labelOf('most'))
   })
 })
 

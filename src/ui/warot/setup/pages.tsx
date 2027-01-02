@@ -11,9 +11,13 @@ import { Gem } from '../auction/gems'
 import { art } from '../pieces/art'
 import { ItemCard, PackCard, packOf, SpoilCard, TomeCard } from '../pieces/Ware'
 import { packSpan } from '../wareText'
+import { useMode } from '../../mode'
 import { choose, chosen, useChosen } from './chosen'
 
 /* What each window opens. The names, limits and steps are in src/data/warot-economy.json. */
+
+/** Where everyone brings a deck, that says which cards there are, and these parts of the game are always on. */
+const useDecks = () => useMode('warot') === 'decks'
 
 /** What is in brackets there, or after a colon, is for whoever reads the file. */
 export const labelOf = (key: SettingKey) => WAROT_ECONOMY.settings.find((setting) => setting.key === key)!.name.replace(/ ?[(:].*/, '')
@@ -59,29 +63,34 @@ function Things({ kind, title, look, chips, about }: KindProps) {
   return <Chips title={title} className={look} chips={chips} off={off[kind]} onOff={(ids) => choose({ off: { ...chosen().off, [kind]: ids } })} about={about} />
 }
 
-export const RulesPage = () => (
-  <div className="setup-page">
-    {(['deck', 'joke', 'hand', 'mana', 'pick', 'lose', 'ptime'] as const).map((key) => (
-      <Number key={key} of={key} />
-    ))}
-  </div>
-)
+const IN_A_DECK: readonly SettingKey[] = ['deck', 'joke']
+export function RulesPage() {
+  const isDecks = useDecks()
+  return (
+    <div className="setup-page">
+      {(['deck', 'joke', 'hand', 'mana', 'pick', 'lose', 'ptime'] as const).filter((key) => !isDecks || !IN_A_DECK.includes(key)).map((key) => (
+        <Number key={key} of={key} />
+      ))}
+    </div>
+  )
+}
 
 const TAROT_CHIPS = TAROTS.warot.filter(({ id }) => KNOWN_TAROTS.includes(id as TarotId)).map((tarot): Chip<string> => ({
   id: tarot.id, name: tarot.name, text: plainText(tarot.full), picture: <Card item={{ kind: 'tarot', id: tarot.id, tarot }} game="warot" showText={false} decorative />,
 }))
 export function TarotsPage() {
-  const { tar } = useChosen()
+  const isDecks = useDecks()
+  const isOn = useChosen().tar > 0 || isDecks
   return (
     <Listing>
       {(about) => (
         <>
-          <Switch of="tar" />
-          {tar > 0 && (
+          {!isDecks && <Switch of="tar" />}
+          {isOn && (
             <>
               <Switch of="first" />
               <Number of="most" />
-              <Things kind="tarots" title="Tarots in the game" look="setup-cards" chips={TAROT_CHIPS} about={about} />
+              {!isDecks && <Things kind="tarots" title="Tarots in the game" look="setup-cards" chips={TAROT_CHIPS} about={about} />}
             </>
           )}
         </>
@@ -119,17 +128,18 @@ export function PerksPage() {
 
 const SPELL_CHIPS = WAROT_SPELLS.map(({ id, name, text }): Chip<string> => ({ id, name, text, picture: <TomeCard spell={id} /> }))
 export function SpellsPage() {
-  const { spell } = useChosen()
+  const isDecks = useDecks()
+  const isOn = useChosen().spell > 0 || isDecks
   return (
     <Listing>
       {(about) => (
         <>
-          <Switch of="spell" />
-          {spell > 0 && (
+          {!isDecks && <Switch of="spell" />}
+          {isOn && (
             <>
               <Number of="slots" />
               <Number of="sblank" />
-              <Things kind="spells" title="Spells in the game" look="setup-cards wares" chips={SPELL_CHIPS} about={about} />
+              {!isDecks && <Things kind="spells" title="Spells in the game" look="setup-cards wares" chips={SPELL_CHIPS} about={about} />}
             </>
           )}
         </>
@@ -188,17 +198,18 @@ const ITEM_CHIPS = ([['Plans', ['plan', 'orb']], ['Banners', ['banner']], ['Batt
   chips: WAROT_WAR_ITEMS.filter(({ kind }) => (kinds as readonly string[]).includes(kind)).map(({ id, name, text }): Chip<string> => ({ id, name, text, picture: <ItemCard item={id} /> })),
 }))
 export function WarItemsPage() {
-  const { field } = useChosen()
+  const isDecks = useDecks()
+  const isOn = useChosen().field > 0 || isDecks
   return (
     <Listing>
       {(about) => (
         <>
-          <Switch of="field" />
-          {field > 0 && (
+          {!isDecks && <Switch of="field" />}
+          {isOn && (
             <>
               <Number of="wstart" />
               <Number of="wper" />
-              {ITEM_CHIPS.map(({ title, chips }) => <Things key={title} kind="warItems" title={title} look="setup-cards wares" chips={chips} about={about} />)}
+              {!isDecks && ITEM_CHIPS.map(({ title, chips }) => <Things key={title} kind="warItems" title={title} look="setup-cards wares" chips={chips} about={about} />)}
             </>
           )}
         </>

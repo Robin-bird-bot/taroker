@@ -21,10 +21,10 @@ interface Mode {
   /** The number of the Tarot on it. */
   tarot: number
   /** It has its place, but cannot be played yet. True, or in which game. */
-  isSoon?: true | Game
+  isSoon?: true
 }
 const BASIC: Mode = { id: 'basic', name: 'Basic', tarot: 10, note: 'Everyone plays with the same cards.' }
-const DECKS: Mode = { id: 'decks', name: 'Decks', tarot: 1, note: 'Everyone brings their own deck.', isSoon: 'warot' }
+const DECKS: Mode = { id: 'decks', name: 'Decks', tarot: 1, note: 'Everyone brings their own deck.' }
 const MODES: Record<Who, Mode[]> = {
   alone: [BASIC, DECKS, { id: 'campaign', name: 'Campaign', tarot: 0, note: 'A journey of its own.', isSoon: true }],
   friends: [BASIC, DECKS, { id: 'ranked', name: 'Ranked', tarot: 11, note: 'Equal terms. Win to climb.', isSoon: true }],
@@ -79,8 +79,7 @@ export function Modes({ game, who }: { game: Game; who: Who }) {
             <h2>{NAMES[who]}</h2>
           </header>
           <div className="modes-all">
-            {MODES[who].map(({ id, name, note: what, tarot, isSoon: soon }, i) => {
-              const isSoon = soon === true || soon === game
+            {MODES[who].map(({ id, name, note: what, tarot, isSoon = false }, i) => {
               return (
                 <button
                   key={id}

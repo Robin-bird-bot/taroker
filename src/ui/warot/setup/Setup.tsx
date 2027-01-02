@@ -4,6 +4,7 @@ import { isReady, NORMAL, SETTING_KEYS, type Kind, type SettingKey, type WarotSe
 import { Card } from '../../cards/Card'
 import { BackButton, Night, PageBox } from '../../door/Night'
 import { sound } from '../../feel/sound'
+import { useMode } from '../../mode'
 import { go, goBack, type Route, type WarotPage } from '../../router'
 import { Windows } from '../../setup/Windows'
 import type { SetupRoom } from '../../taroker/setup/Setup'
@@ -26,7 +27,7 @@ interface Page {
   needs?: SettingKey
   /** What can be left out of the game here, one by one. */
   kinds: Kind[]
-  pictures: () => ReactNode
+  pictures: () => ReactNode[]
   contents: () => ReactNode
 }
 const turned = (by: number): CSSProperties => ({ rotate: `${by}deg` })
@@ -76,6 +77,18 @@ export const PAGES: Record<WarotPage, Page> = {
 /** The windows there are by now. */
 export const SHOWN = (Object.keys(PAGES) as WarotPage[]).filter((id) => !PAGES[id].needs || isReady(PAGES[id].needs))
 
+/** Where everyone brings a deck, its cards are chosen in the editor. It takes the place of the perks, which have nothing else to choose. */
+const YOUR_DECK = {
+  id: 'perks' as const, name: 'Your Deck', color: '#8f7bff',
+  pictures: (
+    <>
+      {PAGES.tarots.pictures().slice(1, 3)}
+      <span className="setup-thing"><img className="px" src={art('slot-wands')} alt="" draggable={false} /></span>
+      {PAGES.spells.pictures().slice(1, 2)}
+      {PAGES.fields.pictures().slice(0, 1)}
+    </>
+  ),
+}
 /** Everything on a page as it comes out of the box. */
 function standardOf(page: WarotPage): Partial<WarotSettings> {
   const keys = SETTING_KEYS.filter((key) => WAROT_ECONOMY.settings.some((setting) => setting.key === key && setting.tab === page))
@@ -86,7 +99,8 @@ function standardOf(page: WarotPage): Partial<WarotSettings> {
 export function Setup({ page, room }: { page: WarotPage | null; room?: SetupRoom }) {
   const all: Route = room ? { screen: 'room', id: room.id, page: 'all' } : { screen: 'play', game: 'warot', setup: 'settings' }
   const table: Route = room ? { screen: 'room', id: room.id } : { screen: 'play', game: 'warot', setup: 'all' }
-  const open = page && SHOWN.includes(page) ? page : null
+  const isDecks = useMode('warot') === 'decks'
+  const open = page && SHOWN.includes(page) && !(isDecks && page === 'perks') ? page : null
   const back = () => goBack(open ? all : table)
   return (
     <Night title={room ? 'Settings of this table' : 'Settings for a new game of Warot'} game="warot" onBack={back} hasRing={false} className={room && !room.isHost ? 'look' : ''}>
@@ -97,9 +111,10 @@ export function Setup({ page, room }: { page: WarotPage | null; room?: SetupRoom
           <>
             <BackButton onBack={back} />
             <Windows
-              windows={SHOWN.map((id) => ({ id, name: PAGES[id].name, color: PAGES[id].color, pictures: PAGES[id].pictures() }))}
+              windows={SHOWN.map((id) => (isDecks && id === 'perks' ? YOUR_DECK : { id, name: PAGES[id].name, color: PAGES[id].color, pictures: PAGES[id].pictures() }))}
               onOpen={(id) => {
                 sound.pick(3)
+                if (isDecks && id === 'perks') return go(room ? { screen: 'room', id: room.id, page: 'decks' } : { screen: 'decks', game: 'warot' })
                 go(room ? { screen: 'room', id: room.id, page: id } : { screen: 'play', game: 'warot', setup: id })
               }}
             />

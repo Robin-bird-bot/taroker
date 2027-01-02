@@ -1,11 +1,13 @@
 import { nameOf, type Person } from '../../../engine/people'
 import { GEM_WORTHS } from '../../../games/warot/goods'
 import type { SpoilAim } from '../../../games/warot/auction'
-import type { Ware } from '../../../games/warot/state'
+import type { OwnKind, Ware } from '../../../games/warot/state'
+import { kindOf } from '../../../games/warot/wares'
 import type { SeenAuction, SeenLot, WarotView } from '../../../games/warot/view'
 import { COLORS } from '../../table/people'
 import { wareName } from '../itemLines'
 import { wareText } from '../wareText'
+import { capital } from '../words'
 
 /* An auction as the screen needs it. The screen knows no rules: what you may do comes from the view. */
 
@@ -39,6 +41,8 @@ export const isAtAuction = ({ step, auction }: AuctionScene) => auction.stage !=
 export interface LotInfo {
   key: string
   ware: Ware
+  /** What you see in it is from your own deck, and the others see something else. */
+  isOwn: boolean
   name: string
   text: string
   /** The least you have to lay on it, and whether that is not what is printed on it. */
@@ -113,12 +117,14 @@ export function auctionInfo(scene: AuctionScene, people: Person[]): AuctionInfo 
   const seats = players.map((_, seat) => seat)
   const isOver = stage === 'over'
   const lots = auction.lots.map((lot): LotInfo => {
-    const { key, ware, least, minimum, sealed, tied, end } = lot
+    const { key, least, minimum, sealed, tied, end, isOwn = false } = lot
     const isShown = isOver && (settled?.includes(key) ?? true)
     const how = isShown && end ? end : null
     const isGone = how !== null && how.how !== 'tied'
+    // What somebody else has won is theirs, and not what you saw.
+    const ware: Ware = isOwn && how && how.winner !== null && how.winner !== you ? { each: kindOf(lot.ware) as OwnKind } : lot.ware
     return {
-      key, ware, least, name: wareName(ware), text: wareText(ware),
+      key, ware, isOwn, least, name: capital(wareName(ware)), text: wareText(ware),
       isChanged: least !== minimum,
       isShut: sealed !== null && sealed !== you,
       sealed: sealed === null ? null : color(sealed),

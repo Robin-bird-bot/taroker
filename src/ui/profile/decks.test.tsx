@@ -91,10 +91,12 @@ describe('Basic and Decks', () => {
   })
   it('can be chosen for Taroker, alone and with others', () => {
     for (const who of ['alone', 'friends'] as const) {
-      const html = renderToStaticMarkup(<Modes game="taroker" who={who} />)
-      expect(html).toMatch(/data-mode="basic"[^>]*aria-disabled="false"/)
-      expect(html).toMatch(/data-mode="decks"[^>]*aria-disabled="false"/)
-      expect(html).toMatch(new RegExp(`data-mode="${who === 'alone' ? 'campaign' : 'ranked'}"[^>]*aria-disabled="true"`))
+      for (const game of GAMES) {
+        const html = renderToStaticMarkup(<Modes game={game} who={who} />)
+        expect(html).toMatch(/data-mode="basic"[^>]*aria-disabled="false"/)
+        expect(html).toMatch(/data-mode="decks"[^>]*aria-disabled="false"/)
+        expect(html).toMatch(new RegExp(`data-mode="${who === 'alone' ? 'campaign' : 'ranked'}"[^>]*aria-disabled="true"`))
+      }
     }
   })
 })

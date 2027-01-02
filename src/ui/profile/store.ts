@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Reply } from '../../profile/account'
 import type { Game } from '../../data'
-import { readyDeck } from '../../profile/brings'
+import type { Brain } from '../../engine/brains'
+import { botDeck } from '../../profile/botDecks'
+import { readyDeck, type Cards } from '../../profile/brings'
+import { startDeck } from '../../profile/decks'
 import type { Worth } from '../../profile/move'
 import type { Played } from '../../profile/played'
 import { asked, type Answer, type Ask, type Profile } from '../../profile/profile'
@@ -81,6 +84,8 @@ const subscribe = (listener: () => void) => {
 export const useProfile = () => useSyncExternalStore(subscribe, profile, profile)
 /** Whether the deck they have chosen can be played with. */
 export const hasReadyDeck = (game: Game) => readyDeck(profile(), game) !== null
+/** What everyone brings to a game on this device: you first, and then each computer player a deck that fits the way it plays. */
+export const decksAlone = (game: Game, brains: readonly Brain[]): Cards[] => [readyDeck(profile(), game) ?? startDeck(game).cards, ...brains.map((brain) => botDeck(game, brain))]
 /** Where a table sends what is earned there. */
 export const account = () => (hasServer ? { profile: kept.id, zone: new Date().getTimezoneOffset() } : null)
 /** A pack that was bought just as the connection broke. It can still be opened. */

@@ -33,5 +33,6 @@ export function wareText(ware: Ware): string {
   if ('item' in ware) return itemText(ware.item).text
   if ('pack' in ware) return packLine(ware)
   if ('cards' in ware) return ware.cards.length === 1 ? 'It joins your deck.' : 'They join your deck.'
+  if ('each' in ware) return 'Everybody sees a card of their own deck in it.'
   return offerText(offerInfo(ware))
 }

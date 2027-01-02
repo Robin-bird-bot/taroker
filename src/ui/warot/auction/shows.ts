@@ -192,7 +192,7 @@ async function bell() {
 // ---------- Spoils ----------
 
 /** It is held up for everybody to see, and then it does its work. What that is, is read from what has changed. */
-async function playSpoil(from: AuctionScene, to: AuctionScene, { seat, spoil, ware }: Extract<LogEntry, { type: 'spoil' }>, set: Set): Promise<AuctionScene> {
+async function playSpoil(from: AuctionScene, to: AuctionScene, { seat, spoil, ware, lot }: Extract<LogEntry, { type: 'spoil' }>, set: Set): Promise<AuctionScene> {
   const isYours = seat === to.you && !to.watching
   const color = colorAt(seat)
   const home = spotOf(isYours ? part('.auc-spoils') : seatAt(seat))
@@ -218,10 +218,10 @@ async function playSpoil(from: AuctionScene, to: AuctionScene, { seat, spoil, wa
   // Nothing else may be seen of what came after it.
   const after: AuctionScene = { ...to, auction: { ...to.auction, stage: from.auction.stage } }
   set(after)
-  await worked(from, after, { seat, ware }, at)
+  await worked(from, after, { seat, ware, key: lot }, at)
   return after
 }
-async function worked(from: AuctionScene, to: AuctionScene, { seat, ware }: { seat: number; ware?: Ware }, center: Spot) {
+async function worked(from: AuctionScene, to: AuctionScene, { seat, ware, key }: { seat: number; ware?: Ware; key?: string }, center: Spot) {
   const isYours = seat === to.you && !to.watching
   const color = colorAt(seat)
   const [before, after] = [from.auction, to.auction]
@@ -270,7 +270,7 @@ async function worked(from: AuctionScene, to: AuctionScene, { seat, ware }: { se
     return nap(480)
   }
   // Somebody looked into the pouches on a lot.
-  const seen = ware && after.lots.find((lot) => JSON.stringify(lot.ware) === JSON.stringify(ware))
+  const seen = ware && after.lots.find((lot) => (key ? lot.key === key : JSON.stringify(lot.ware) === JSON.stringify(ware)))
   if (seen) {
     const spot = spotOf(faceOf(seen.key))
     sound.star(5, 5)

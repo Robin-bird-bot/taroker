@@ -24,7 +24,7 @@ export function wareName(ware: Ware): string {
   if ('item' in ware) return itemText(ware.item).name
   if ('pack' in ware) return `${packText(ware.pack).name} Pack`
   if ('cards' in ware) return listed(ware.cards.map(theCard))
-  return offerTitle(offerInfo(ware))
+  return 'each' in ware ? KINDS[ware.each] : offerTitle(offerInfo(ware))
 }
 /** What the weather did to a card, by its Battlefield. Any other just changed it. */
 const STRUCK: Record<string, string> = { storm: 'Lightning struck', icy: 'Ice froze', void: 'The Void changed', windy: 'The wind swapped' }

@@ -2,11 +2,14 @@ import { useSyncExternalStore } from 'react'
 import { MASTER } from '../../../engine/brains'
 import { nameOf, type Person } from '../../../engine/people'
 import type { Seat } from '../../../engine/turns'
+import { withDecks } from '../../../games/warot/decks'
 import { createTournament, tournament, watchedBy, type TournamentAction, type TournamentState, type TournamentView } from '../../../games/warot/tournament'
 import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
 import { ONLINE, play, type OnlineGame } from '../../../online/games'
 import { lasting } from '../../feel/run'
+import { forWarot } from '../../../profile/brings'
 import { countAlone, startCount } from '../../profile/alone'
+import { decksAlone } from '../../profile/store'
 import { clearSave, readSave, writeSave } from '../../saves'
 import { thinkAhead, thoughtUp } from '../../table/ahead'
 import { settleBots, wordsFor } from '../../table/bots'
@@ -149,15 +152,16 @@ function thoughtOf(now: AloneTournament, seat: Seat): { about: string; time(): n
 // ---------- What the table does ----------
 
 /** Starts a new game of Warot against these: a game for two, or a tournament. The one before it is over. */
-export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random() * 2 ** 32)) {
+export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random() * 2 ** 32), isDecks = false) {
   if (opponents.length < 2) {
     set(null)
-    return newGame(seed, opponents)
+    return newGame(seed, opponents, isDecks)
   }
   leaveGame()
   seatComputers('warot', opponents)
-  const state = createTournament(guestsHere().map(nameOf), seed, chosen())
   const brains = settleBots('warot', opponents.length, seed)
+  const decks = isDecks ? decksAlone('warot', brains).map(forWarot) : undefined
+  const state = createTournament(guestsHere().map(nameOf), seed, decks ? withDecks(chosen()) : chosen(), decks)
   const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat, brains[seat - 1] ?? MASTER))
   reveal(memories)
   startCount('tournament')

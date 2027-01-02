@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { hardness, newMemory, watch, type Memory } from '../../games/warot/bots'
+import { withDecks } from '../../games/warot/decks'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
 import { ONLINE, type Moves } from '../../online/games'
 import { STAND_IN } from '../../engine/brains'
 import { nameOf, type Person } from '../../engine/people'
+import { forWarot } from '../../profile/brings'
 import { countAlone, startCount } from '../profile/alone'
+import { decksAlone } from '../profile/store'
 import { clearSave, readSave, writeSave } from '../saves'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
@@ -57,13 +60,15 @@ function set(next: Table | null) {
   listeners.forEach((listener) => listener())
 }
 
-/** Against the one who sits at the table, or against somebody new. */
-export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[]) {
+/** Against the one who sits at the table, or against somebody new. With `isDecks` both bring a deck of their own. */
+export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[], isDecks = false) {
   seatComputers('warot', opponents)
   startCount('warot')
-  const memory = newMemory(seed ^ 0x5eed, settleBots('warot', 1, seed)[0])
+  const brains = settleBots('warot', 1, seed)
+  const memory = newMemory(seed ^ 0x5eed, brains[0])
+  const decks = isDecks ? decksAlone('warot', brains).map(forWarot) : undefined
   reveal(memory)
-  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, chosen()), memory, order: [], haveMet: false, id: ++games })
+  set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, decks ? withDecks(chosen()) : chosen(), decks), memory, order: [], haveMet: false, id: ++games })
 }
 /** On from the head to head: to the first Tarots, or to what comes after a round. */
 export function goOn() {

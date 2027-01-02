@@ -74,7 +74,7 @@ function OnThisDevice({ state, order, haveMet }: { state: WarotState; order: str
     view, order, act,
     arrange: arrangeHand,
     waits: true,
-    next: () => newGame(),
+    next: () => newGame(undefined, undefined, state.settings?.decks),
     ready: !haveMet || state.phase === 'roundEnd' ? [false, true] : null,
     goOn,
     newGame: toTable,
