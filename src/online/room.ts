@@ -9,6 +9,7 @@ import { lucky, ONLINE, play as playOne, type SentAction } from './games'
 import { isKey } from '../profile/account'
 import { botDeck } from '../profile/botDecks'
 import type { Brings, Cards } from '../profile/brings'
+import { dressed } from '../profile/colors'
 import { startDeck } from '../profile/decks'
 import type { Played, Who } from '../profile/played'
 import type { Answer } from '../profile/profile'
@@ -47,13 +48,15 @@ interface Sitting {
   /** What their profile says they bring. It is looked up there, never taken from a device. Null: their deck is not ready. */
   deck?: Cards | null
   worn?: Brings['worn']
+  /** The special colours they own, and the one of their name. */
+  dyes?: Pick<Brings, 'colors' | 'color'>
   /** They take the deck that everybody begins with, as long as their own one is not ready. */
   takesStart?: true
   /** A computer player: what the host has chosen for it. Rooms from before there was a choice have none. */
   chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
-interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account' | 'deck' | 'worn' | 'takesStart'> {
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account' | 'deck' | 'worn' | 'dyes' | 'takesStart'> {
   link: string
   /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
   sent: number
@@ -223,6 +226,9 @@ function deckOf({ deck, account }: Sitting): RoomSeat['deck'] {
 }
 const countOf = (deck: Cards) => Object.values(deck).reduce<number>((sum, count = 0) => sum + count, 0)
 
+/** Somebody as the others see them. */
+const shownAs = ({ person, dyes = { colors: [], color: null } }: Pick<Sitting, 'person' | 'dyes'>): Person => dressed(person, dyes)
+
 function newsOf(room: Room, now: number): RoomNews {
   const { id, game, mode, settings, play, password, watchers } = room
   const isPlaying = play !== null && !ONLINE[game].isOver(play.state)
@@ -237,10 +243,10 @@ function newsOf(room: Room, now: number): RoomNews {
     // A computer player always is.
     ready: play?.meeting ? room.seats.map((seat, i) => isPlayed(seat, now) || play.meeting!.ready[i]) : null,
     host: hostOf(room, now) ?? 0,
-    watchers: play ? [] : watchers.map(({ person }) => person),
+    watchers: play ? [] : watchers.map(shownAs),
     eyes: watchers.length,
     seats: room.seats.map((seat, i): RoomSeat => ({
-      person: seat.person,
+      person: shownAs(seat),
       kind: seat.kind,
       away: seat.hasLeft || isGone(seat, now) ? 'played' : seat.lostAt !== null ? 'lost' : null,
       ...(room.mode === 'decks' && seat.kind === 'person' && { deck: deckOf(seat) }),
@@ -296,7 +302,10 @@ function listingOf(room: Room, now: number): Listing | null {
   const isAnyoneHere = watchers.length > 0 || people.some(({ link }) => link)
   if (at === null || !isAnyoneHere || (play ? ONLINE[game].isOver(play.state) || watchers.length >= MOST_WATCHERS : people.length >= size)) return null
   const host = at < 0 ? watchers[eyeAt(at)] : seats[at]
-  const faceOf = ({ person: { character, color, wears } }: Pick<Sitting, 'person'>) => ({ character, color, ...(wears !== undefined && { wears }) })
+  const faceOf = (sitting: Pick<Sitting, 'person' | 'dyes'>) => {
+    const { character, color, wears, special } = shownAs(sitting)
+    return { character, color, ...(wears !== undefined && { wears }), ...(special !== undefined && { special }) }
+  }
   // The host first, if they play, and then as they came.
   const inOrder = people.sort((a, b) => Number(b === host) - Number(a === host) || a.joined - b.joined)
   return { game, ...(mode && { mode }), host: { ...faceOf(host), name: nameOf(host.person) }, people: inOrder.map(faceOf), size, password, ...(play && { isPlayed: true as const }) }
@@ -771,8 +780,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       }
       case 'stand': {
         if (!isWaiting || seat < 0 || watchers.length >= MOST_WATCHERS) return refuse(link, 'move')
-        const { person, wanted, key, tab, joined, account, deck, worn, takesStart } = seats[seat]
-        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0, ...(account && { account }), deck, worn, takesStart })
+        const { person, wanted, key, tab, joined, account, deck, worn, dyes, takesStart } = seats[seat]
+        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0, ...(account && { account }), deck, worn, dyes, takesStart })
         seats[seat] = spare()
         settle()
         isChanged = true
@@ -781,8 +790,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       case 'sit': {
         const place = isWaiting && seat < 0 ? placeFor() : -1
         if (place < 0) return refuse(link, 'move')
-        const [{ person, key, tab, joined, account, deck, worn, takesStart }] = watchers.splice(eye, 1)
-        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined, ...(account && { account }), deck, worn, takesStart }
+        const [{ person, key, tab, joined, account, deck, worn, dyes, takesStart }] = watchers.splice(eye, 1)
+        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined, ...(account && { account }), deck, worn, dyes, takesStart }
         settle()
         isChanged = true
         return
@@ -819,7 +828,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
           Object.assign(who, { deck: startDeck(room!.game).cards, takesStart: true })
           isChanged = true
         } else if (who.account) {
-          who.takesStart = undefined
+          if (message.dye !== true) who.takesStart = undefined
           lookups.push({ key: who.key, profile: who.account.profile })
         }
         return
@@ -914,9 +923,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   } else if (input.type === 'brings') {
     const who = [...room.seats.filter(({ kind }) => kind === 'person'), ...room.watchers].find(({ key }) => key === input.key)
     if (who) {
-      const { deck = null, worn } = input.brings ?? {}
+      const { deck = null, worn, colors, color = null } = input.brings ?? {}
       if (room.mode === 'decks') who.deck = deck ?? (who.takesStart ? startDeck(room.game).cards : null)
       if (worn) who.worn = worn
+      if (colors) who.dyes = { colors, color }
       isChanged = true
     }
   } else {

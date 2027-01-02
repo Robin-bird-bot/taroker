@@ -35,7 +35,12 @@ describe('what a device sends about a person', () => {
     expect(readPerson({ ...NEWCOMER, wears }, { ...NEWCOMER, wears: 4 })).toEqual(NEWCOMER)
     expect('wears' in readPerson({ ...NEWCOMER, wears })).toBe(false)
   })
-  it('leaves nothing else in it', () => expect(Object.keys(readPerson({ name: 'x', admin: true, isBot: true })).sort()).toEqual(['character', 'color', 'inCardColors', 'name']))
+  it('may have moving colours on the character, but the special one of a name is never believed', () => {
+    const wears = ['#ff9024~fiery', 4, '#000000', 5, '#ffffff~champion']
+    expect(readPerson({ ...NEWCOMER, wears, special: 'gold' })).toEqual({ ...NEWCOMER, wears })
+    for (const wrong of ['#ff9024~', '#ff9024~Fiery', '#ff9024~a;b', '#ff9024~fiery~gold', '~fiery']) expect(readPerson({ ...NEWCOMER, wears: [wrong, 1, 2, 3, 4] })).toEqual(NEWCOMER)
+  })
+  it('leaves nothing else in it', () => expect(Object.keys(readPerson({ name: 'x', admin: true, isBot: true, special: 'gold' })).sort()).toEqual(['character', 'color', 'inCardColors', 'name']))
 })
 
 describe('colours', () => {

@@ -40,8 +40,8 @@ export type ToRoom =
   | { type: 'stand' }
   | { type: 'sit' }
   | { type: 'settings'; settings: unknown }
-  /** They have another deck, or other looks on their cards: the room looks it up in their profile. With `start` they take the deck that everybody begins with. */
-  | { type: 'deck'; start?: true }
+  /** They have another deck, or other looks on their cards: the room looks it up in their profile. With `start` they take the deck that everybody begins with. With `dye` only the special colour of their name has changed. */
+  | { type: 'deck'; start?: true; dye?: true }
   /** The host sets one for the list of open tables, or takes it away. */
   | { type: 'password'; password: string }
   | { type: 'start' }
@@ -154,7 +154,7 @@ export const CLOSED_FOR_NOW = 4002
 
 // ---------- The list of open tables ----------
 
-type Face = Pick<Person, 'character' | 'color' | 'wears'>
+type Face = Pick<Person, 'character' | 'color' | 'wears' | 'special'>
 /** What anybody may see of a table that waits for people, or that can be watched. */
 export interface OpenTable {
   /** Whoever wants in knocks here. It says nothing about the address of the table. */

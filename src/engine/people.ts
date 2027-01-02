@@ -16,8 +16,10 @@ export interface Person {
   wears?: Wears
   /** One of the game's computer players, and not somebody the computer plays on for. Some of them wear a second colour. */
   isBot?: true
+  /** The special colour of their name, such as `fiery`. It is never taken from what a device says, only from a profile that owns it. */
+  special?: string
 }
-/** A place in the palette, or any colour there is, such as `#1d74ba`. */
+/** A place in the palette, or any colour there is, such as `#1d74ba`. One with the name of a special colour behind it moves: `#ff9024~fiery`. */
 export type Worn = number | string
 export type Wears = number | readonly Worn[]
 
@@ -69,7 +71,7 @@ const isBelow = (value: unknown, limit: number): value is number => Number.isInt
 /** "Sam's", and "Lovers'" without another s. */
 export const ownerOf = (name: string): string => (name === 'Lovers' ? "Lovers'" : `${name}'s`)
 
-const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value)
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}(~[a-z]{2,12})?$/.test(value)
 const isWorn = (value: unknown): value is Wears =>
   isBelow(value, SCHEMES) || (Array.isArray(value) && value.length === SLOTS && value.every((each) => isBelow(each, PLACES) || isColor(each)))
 

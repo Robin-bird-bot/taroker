@@ -1,5 +1,6 @@
 import type { Game } from '../data'
 import data from '../data/name-colors.json'
+import type { Person } from '../engine/people'
 import type { Played } from './played'
 
 /* The special colours for a name: what has to be done for each of them, and how far somebody is. See docs/NAME-COLORS.md. */
@@ -52,4 +53,15 @@ export function tasksOf(color: NameColor, { tasks, earned, colors }: { tasks: Ta
     const done = color.id === 'gold' ? earned : color.id === 'prism' ? OTHERS.filter((id) => colors.includes(id)).length : (tasks[`${color.id}.${i}`] ?? 0)
     return { ...task, done: Math.min(task.times, done) }
   })
+}
+
+/** Somebody as everyone may see them: with the special colour of their name, and only with moving colours they own. The others stand still. */
+export function dressed<Someone extends Person>({ special: _, ...person }: Someone, { colors, color }: { colors: readonly string[]; color: string | null }): Someone {
+  const { wears } = person
+  const isOwned = (worn: number | string) => typeof worn === 'number' || !worn.includes('~') || colors.includes(worn.split('~')[1])
+  return {
+    ...person,
+    ...(typeof wears === 'object' && !wears.every(isOwned) && { wears: wears.map((worn) => (isOwned(worn) ? worn : (worn as string).split('~')[0])) }),
+    ...(color !== null && colors.includes(color) && { special: color }),
+  } as Someone
 }

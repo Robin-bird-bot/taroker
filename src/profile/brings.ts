@@ -18,6 +18,9 @@ export interface Brings {
   deck: Cards | null
   /** Which look each of their cards wears. Everybody sees it, in every mode. */
   worn: Profile['looks']['worn']
+  /** The special colours they own, and the one their name has. */
+  colors: string[]
+  color: string | null
 }
 
 /** Every deck of a game. Who has never made one has the deck that everybody begins with. */
@@ -32,7 +35,7 @@ export function readyDeck(profile: Pick<Profile, 'decks' | 'cards'>, game: Game)
   const deck = chosenDeck(profile, game)
   return isReady(game, deck, (key) => copiesOf(profile, key)) ? deck.cards : null
 }
-export const bringsOf = (profile: Profile, game: Game): Brings => ({ deck: readyDeck(profile, game), worn: profile.looks.worn })
+export const bringsOf = (profile: Profile, game: Game): Brings => ({ deck: readyDeck(profile, game), worn: profile.looks.worn, colors: profile.colors, color: profile.color })
 
 const countsIn = (cards: Cards, kind: string) => (Object.entries(cards) as [CardKey, number][]).flatMap(([key, count]) => (kindIn(key) === kind ? [[idIn(key), count] as const] : []))
 /** The same deck as the rules of Taroker want it. */
