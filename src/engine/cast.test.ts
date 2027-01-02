@@ -40,6 +40,13 @@ describe('the characters of computer players', () => {
     expect(people[1].character).toBe(2)
     expect(people[2].character).not.toBe(13)
   })
+  it('make way for one whose character was picked, wherever they sit', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const people = cast([person(3), bot('normal', 12), { ...bot('normal', 12), isChosen: true }, bot('normal', 5)], seed)
+      expect([people[2].character, people[3].character]).toEqual([12, 5])
+      expect(new Set(people.map(({ character }) => character)).size).toBe(4)
+    }
+  })
   it('say their colour only when there are two, people included, and a person never does', () => {
     expect(names(cast([person(1), bot('random', 0, 1), bot('hard', 13, 2)]))).toEqual(['Magician', 'Fool', 'Death'])
     expect(names(cast([person(1), bot('random', 0, 1), bot('random', 0, 0)]))).toEqual(['Magician', 'Red Fool', 'Blue Fool'])

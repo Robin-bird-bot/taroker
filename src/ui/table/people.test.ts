@@ -82,7 +82,7 @@ describe('the people of this device', () => {
       expect([now[0], now[2], new Set(now).size]).toEqual([1, 12, 4])
       seen.add(now[1])
     }
-    // All that are left for a Normal one.
+    // Everybody who is left for a Normal one.
     expect([...seen].sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 11])
     expect(myPeople()[1].name).toBe('Bones')
     resetComputers()

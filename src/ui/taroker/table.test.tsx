@@ -68,7 +68,7 @@ const yours = (hand: PlayingCard[], change: Partial<TarokerState['players'][0]> 
 describe.each(EVERY_SHAPE)('the table on a %s screen', (shape) => {
   it('shows four players with you last, and seven cards and three Tarots', () => {
     const html = draw(dataOf(dealt(NAMES, 3)), shape)
-    expect([...html.matchAll(/<h2><span>(\w+)<\/span><\/h2>/g)].map((match) => match[1])).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
+    expect([...html.matchAll(/<h2><span[^>]*>(\w+)<\/span><\/h2>/g)].map((match) => match[1])).toEqual(['Ash', 'Vesper', 'Rook', 'You'])
     expect(html.match(/class="fan-card/g)).toHaveLength(10)
     expect(html).toMatch(/aria-label="Playing cards".*aria-label="Tarots"/)
   })

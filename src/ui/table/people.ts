@@ -48,7 +48,7 @@ const parse = (saved: string | null): unknown => {
 function cast(people: Local[], isNew = false): Local[] {
   const levels = chosenBots('taroker', people.length - 1)
   const those = castBots(
-    people.map((person, i) => (i === 0 ? { person } : { person: isNew && !person.isChosen ? { ...person, character: NOBODY } : person, level: levels[i - 1].level })),
+    people.map((person, i) => (i === 0 ? { person } : { person: isNew && !person.isChosen ? { ...person, character: NOBODY } : person, level: levels[i - 1].level, isChosen: person.isChosen })),
     BOT_CHARACTERS,
     Math.random,
   )

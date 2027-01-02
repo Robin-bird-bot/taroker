@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { COLOR_NAMES } from '../../engine/people'
+import { COLOR_NAMES, nameOf } from '../../engine/people'
 
 let kept: Record<string, string>
 /** Loads everything afresh, as reloading the page does. */
@@ -38,7 +38,8 @@ describe('the computer players at the table for a game of Warot alone', () => {
     for (let i = 0; i < 60; i++) {
       newOpponents()
       const all = [myPeople()[0], ...opponents()]
-      expect([new Set(all.map(({ character }) => character)).size, new Set(all.map(({ color }) => color)).size]).toEqual([8, 8])
+      // You are the Magician, which leaves six Normal characters for seven of them. Whoever is there twice says its colour.
+      expect([new Set(all.map(nameOf)).size, new Set(all.map(({ color }) => color)).size]).toEqual([8, 8])
       seen.add(opponents().map(({ character }) => character).join())
     }
     expect(seen.size).toBeGreaterThan(55)
