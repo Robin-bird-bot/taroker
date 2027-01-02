@@ -6,6 +6,7 @@ import { createTournament, tournament, watchedBy, type TournamentAction, type To
 import { newMemory, type Memory } from '../../../games/warot/tournamentBots'
 import { ONLINE, play, type OnlineGame } from '../../../online/games'
 import { lasting } from '../../feel/run'
+import { countAlone, startCount } from '../../profile/alone'
 import { clearSave, readSave, writeSave } from '../../saves'
 import { thinkAhead, thoughtUp } from '../../table/ahead'
 import { settleBots, wordsFor } from '../../table/bots'
@@ -72,6 +73,8 @@ function set(next: (Saved & { id: number; watched: number | null }) | null) {
   table = next && { ...next, view: tournament.viewFor(next.state, YOU, next.watched) }
   if (!table || table.state.phase === 'over') clearSave('tournament')
   else writeSave('tournament', SAVE_VERSION, { state: table.state, memories: table.memories, hand: table.hand } satisfies Saved)
+  if (table) countAlone('tournament', table.state, YOU, (seat) => table?.memories[seat]?.duel.brain ?? MASTER)
+  else startCount('tournament')
   tell()
   think()
 }
@@ -157,6 +160,7 @@ export function beginAgainst(opponents: Person[], seed = Math.floor(Math.random(
   const brains = settleBots('warot', opponents.length, seed)
   const memories = Array.from({ length: state.entrants.length + 1 }, (_, seat) => newMemory((seed ^ 0x5eed) + seat, brains[seat - 1] ?? MASTER))
   reveal(memories)
+  startCount('tournament')
   set(settle({ state, memories, hand: { round: 0, order: [] }, id: ++games, watched: null, view: tournament.viewFor(state, YOU) }))
 }
 /** It is on the screen now. */

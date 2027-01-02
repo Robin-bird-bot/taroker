@@ -2,6 +2,7 @@ import type { Game } from '../data'
 import type { Brain, Chosen } from '../engine/brains'
 import type { Person } from '../engine/people'
 import type { Reaction } from '../engine/reactions'
+import type { Answer } from '../profile/profile'
 import type { KeptMove } from './badMoves'
 
 /*
@@ -25,8 +26,9 @@ export type ToRoom =
    * The first thing every connection says. `key` is the secret of the seat it had before. `tab` tells one window from
    * another: the same window that comes back takes its seat over from its own old connection. `watch`: it only looked on
    * when the connection went, and does not want a seat now. `tests`: this device looks for bad moves of computer players.
+   * `profile`: where what they earn goes, and `zone`: how many minutes their clock is behind that of the world.
    */
-  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true; tests?: true }
+  | { type: 'hello'; person: Person; key: string | null; tab: string; version: string; watch?: true; tests?: true; profile?: string; zone?: number }
   /** They changed their name, character or colour. */
   | { type: 'person'; person: Person }
   /** The host adds a computer player, or takes the one in this seat away. `chosen`: what the new one is like. */
@@ -121,6 +123,8 @@ export type FromRoom =
   | { type: 'moves'; moves: KeptMove[] }
   /** What a computer player thinks of what has just happened, at its place in the round. Everybody who sees it gets the same. */
   | ({ type: 'react' } & Reaction)
+  /** What you have earned with this game. It is in your profile already. */
+  | { type: 'earned'; game: number; answer: Answer }
   | { type: 'refused'; why: Refusal; text?: string; game?: Game }
   | { type: 'ping' }
 

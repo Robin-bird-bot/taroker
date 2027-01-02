@@ -3,18 +3,21 @@ import type { Game } from '../src/data'
 import { readBadMove, type BadMove } from '../src/online/badMoves'
 import { EMPTY, knock, put, tablesOf, type Lobby as LobbyState } from '../src/online/lobby'
 import { CLOSED_FOR_NOW, ID_LENGTH, ID_LETTERS, isRoomId, LARGEST, MOST_A_SECOND, QUIET, type FromLobby, type FromRoom } from '../src/online/messages'
-import { isGame, isInGame, lettersFrom, newRoom, step, type Input, type Listing, type Room as RoomState } from '../src/online/room'
+import { isGame, isInGame, lettersFrom, newRoom, step, type Debt, type Input, type Listing, type Room as RoomState } from '../src/online/room'
 import { upToDate } from '../src/online/upToDate'
 import { moving, newHome } from './moved'
+import { profiles, type ProfileEnv } from './profiles'
+
+export { Code, Profile } from './profiles'
 
 /*
  * The thin part that belongs to Cloudflare. The Worker makes rooms and passes connections on. Each room is a Durable Object: it
  * holds the connections, the clock and the storage, and leaves everything else to `src/online/room.ts`. One more object, the
- * lobby, holds the list of open tables: `src/online/lobby.ts`.
+ * lobby, holds the list of open tables: `src/online/lobby.ts`. What people own is in `profiles.ts`.
  * How to put it online: docs/ONLINE.md.
  */
 
-interface Env {
+interface Env extends ProfileEnv {
   ASSETS: Fetcher
   ROOM: DurableObjectNamespace<Room>
   LOBBY: DurableObjectNamespace<Lobby>
@@ -28,6 +31,8 @@ const says = (status: number, text: string) => new Response(text, { status })
 const MOST_CONNECTIONS = 24
 /** An alarm set for the very moment that is being answered would never ring. */
 const SOON = 20
+/** How long a game waits that could not be passed on, in a room that is gone. */
+const TRY_AGAIN = 60_000
 /** Nothing that lies further ahead is taken for an alarm that rang early. */
 const A_LITTLE_EARLY = 1000
 
@@ -43,6 +48,7 @@ export default {
     if (origin && new URL(origin).host !== host) return says(403, 'Not from here')
     if (pathname === '/api/rooms' && request.method === 'POST') return makeRoom(request, env)
     if (pathname === '/api/badmoves' && request.method === 'POST') return takeBadMove(request, env)
+    if (/^\/api\/profile(\/|$)/.test(pathname) && request.method === 'POST') return profiles(pathname.slice('/api/profile'.length), request, env)
     const isLine = request.headers.get('Upgrade') === 'websocket'
     const id = pathname.replace('/api/rooms/', '')
     if (isRoomId(id) && isLine) return env.ROOM.getByName(id).fetch(request)
@@ -111,6 +117,9 @@ export class Room extends DurableObject<Env> {
   private version: string | null = null
   /** How many messages came from each connection in this second. */
   private readonly pace = new Pace()
+  /** Games that profiles have not heard of yet. They are kept until each of them has, also when the room itself is gone. */
+  private debts: Debt[] = []
+  private isPaying = false
   /** What the lobby was last told. Undefined after a sleep, so that it hears it once more. */
   private listed: string | undefined
 
@@ -121,6 +130,7 @@ export class Room extends DurableObject<Env> {
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.get<RoomState>('room')
       this.room = stored ? upToDate(stored) : null
+      this.debts = (await ctx.storage.get<Debt[]>('debts')) ?? []
       if (this.room) await this.happens({ type: 'awake', links: ctx.getWebSockets().map((socket) => tagOf(socket).link) })
     })
   }
@@ -179,6 +189,7 @@ export class Room extends DurableObject<Env> {
     const due = Number(info?.scheduledTime ?? this.wakeAt ?? 0)
     const now = due > clock && due < clock + A_LITTLE_EARLY ? due : clock
     this.wakeAt = null
+    if (!this.room) return this.pay()
     const heardAt = (socket: ServerSocket) => Math.max(tagOf(socket).heardAt, this.ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? 0)
     const quiet = this.ctx.getWebSockets().map((socket) => ({ link: tagOf(socket).link, heardAt: heardAt(socket) })).filter((each) => now - each.heardAt > QUIET)
     await this.happens({ type: 'time', quiet }, now)
@@ -196,13 +207,15 @@ export class Room extends DurableObject<Env> {
       if (input.type !== 'message') await storage.setAlarm(Date.now() + 5000)
       return
     }
-    const { room, isChanged, send, close, wakeAt, listing, reports = [] } = next
+    const { room, isChanged, send, close, wakeAt, listing, reports = [], debts = [] } = next
     for (const one of reports) this.ctx.waitUntil(this.versionNow().then((version) => keepBadMove({ ...one, version }, this.env)).catch((error: unknown) => console.error(this.room?.id, 'bad move', error)))
     const id = this.room?.id
     this.room = room
+    // In the same moment as the room, so that either both are stored or neither.
+    if (debts.length > 0) void storage.put('debts', (this.debts = [...this.debts, ...debts]))
     if (!room) {
-      if (isChanged) await storage.deleteAll()
-      await storage.deleteAlarm()
+      if (isChanged) await (this.debts.length > 0 ? storage.delete('room') : storage.deleteAll())
+      if (this.debts.length === 0) await storage.deleteAlarm()
       this.wakeAt = null
     } else {
       // Nothing is sent before this is safe.
@@ -216,6 +229,28 @@ export class Room extends DurableObject<Env> {
     for (const { link, message } of send) tell(sockets.get(link), message)
     for (const { link, code } of close) shut(sockets.get(link), code)
     if (id) this.list(id, listing)
+    if (this.debts.length > 0) this.ctx.waitUntil(this.pay())
+  }
+  /** Tells each profile what somebody has done here. What does not arrive is tried again with the next thing that happens. */
+  private async pay() {
+    if (this.isPaying) return
+    this.isPaying = true
+    try {
+      for (let debt = this.debts[0]; debt; debt = this.debts[0]) {
+        const { report, profile, played, key } = debt
+        const done = await this.env.PROFILE.getByName(profile).report(report, { do: 'played', played })
+        this.debts = this.debts.filter((each) => each !== debt)
+        void this.ctx.storage.put('debts', this.debts)
+        if (done && this.room) await this.happens({ type: 'paid', report, key, answer: done.answer })
+      }
+      if (!this.room) await this.ctx.storage.deleteAll()
+    } catch (error) {
+      console.error(this.room?.id, 'profile', error)
+      // Without a room nothing else would ever happen here.
+      if (!this.room) await this.ctx.storage.setAlarm(Date.now() + TRY_AGAIN)
+    } finally {
+      this.isPaying = false
+    }
   }
   /** Tells the lobby how this table stands on the list, if that has changed. */
   private list(id: string, listing: Listing | null) {

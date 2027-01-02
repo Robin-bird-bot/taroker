@@ -6,6 +6,8 @@ import { chosen } from './taroker/setup/chosen'
 import { chosenBots, MOST_BOTS, wordsFor } from './table/bots'
 import { chosen as chosenForWarot } from './warot/setup/chosen'
 import { sound } from './feel/sound'
+import { account, getNews } from './profile/store'
+import type { Answer } from '../profile/profile'
 import { myPeople, sitDown } from './table/people'
 import { hear } from './table/reacting'
 import { hearMoves, isTesting } from './table/testing'
@@ -37,10 +39,13 @@ export interface Online {
   password: string
   you: number
   table: OnTable | null
+  /** What you have earned with the game on the table, as soon as it is over and your profile knows. */
+  earned: Answer | null
 }
 
 let connection: Connection | null = null
 let table: OnTable | null = null
+let earned: { game: number; answer: Answer } | null = null
 /** The room has gone on while this device still shows how a round or a game ended. */
 let held: OnTable | null = null
 let heldFor: ReturnType<typeof setTimeout> | undefined
@@ -61,7 +66,7 @@ function tell() {
   if (!connection) current = null
   else {
     const { id, status, why, news, game, password, you } = connection
-    current = { id, status, why, news, game, password, you, table }
+    current = { id, status, why, news, game, password, you, table, earned: table && earned?.game === table.sight.game ? earned.answer : null }
   }
   // Everyone at the table, as they were in this game.
   const { you = 0, seats = null } = (table?.sight.view ?? {}) as unknown as { you?: number; seats?: [number, number] | null }
@@ -156,6 +161,7 @@ export function enter(id: string) {
       tab: thisTab(),
       version: version(),
       tests: isTesting,
+      account,
       // The window's own seat first. A new window has none, and tries the last one of this device.
       keyFor: (of) => (['sessionStorage', 'localStorage'] as const).flatMap(keysOf).find(([each]) => each === of)?.[1] ?? null,
       keepKey: (of, key) => {
@@ -183,6 +189,11 @@ export function enter(id: string) {
       onSight,
       onMoves: hearMoves,
       onReaction: hear,
+      onEarned: (game, answer) => {
+        earned = { game, answer }
+        getNews()
+        tell()
+      },
       onRaised: (seat, places) => raising.forEach((tellOf) => tellOf(seat, places)),
       onRefused: () => {
         isWaiting = false
@@ -209,6 +220,7 @@ export function leaveRoom() {
   const old = connection
   forget(old.id)
   connection = null
+  earned = null
   lay(null)
   isWaiting = isUnsure = false
   old.leave()

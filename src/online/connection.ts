@@ -1,6 +1,7 @@
 import type { Game } from '../data'
 import type { Person } from '../engine/people'
 import type { Reaction } from '../engine/reactions'
+import type { Answer } from '../profile/profile'
 import type { KeptMove } from './badMoves'
 import { CLOSED_FOR_GOOD, type FromRoom, type Refusal, type RoomNews, type ToRoom } from './messages'
 
@@ -25,6 +26,8 @@ export interface Device {
   version: string
   /** Whether it looks for bad moves of computer players. */
   tests?(): boolean
+  /** Where what is earned here goes. */
+  account?(): { profile: string; zone: number } | null
   /** The secret of the seat it has or had in a room. */
   keyFor(id: string): string | null
   keepKey(id: string, key: string): void
@@ -54,6 +57,8 @@ export interface Listener {
   onMoves?(moves: KeptMove[]): void
   /** A computer player says something. */
   onReaction?(reaction: Reaction): void
+  /** The profile has heard of this game. */
+  onEarned?(game: number, answer: Answer): void
   /** A move or a change was not allowed. */
   onRefused(text?: string): void
 }
@@ -134,7 +139,7 @@ export class Connection {
     this.timer = setTimeout(() => this.lose(), SLOW)
     const isThis = () => this.line === line
     line.onopen = () => {
-      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version, ...(this.isWatching && { watch: true }), ...(device.tests?.() && { tests: true }) } satisfies ToRoom))
+      if (isThis()) line.send(JSON.stringify({ type: 'hello', person: device.person(), key: device.keyFor(id), tab: device.tab, version: device.version, ...(this.isWatching && { watch: true }), ...(device.tests?.() && { tests: true }), ...device.account?.() } satisfies ToRoom))
     }
     line.onmessage = ({ data }) => {
       if (isThis()) this.hear(String(data))
@@ -201,6 +206,8 @@ export class Connection {
         return this.listener.onMoves?.(message.moves)
       case 'react':
         return this.listener.onReaction?.(message)
+      case 'earned':
+        return this.listener.onEarned?.(message.game, message.answer)
       case 'refused':
         if (message.why === 'move') return this.listener.onRefused(message.text)
         this.why = message.why

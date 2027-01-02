@@ -13,8 +13,21 @@
     "run_worker_first": ["/*", "!/assets/*", "!/art/*", "!/audio/*", "!/fonts/*"]
   },
   // Every room is one of these, and remembers itself while it sleeps. The lobby is a single one: the list of open tables.
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  // Everything somebody owns is in a profile of their own, and a code is there for ten minutes to use it on another device.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "PROFILE", "class_name": "Profile" },
+      { "name": "CODE", "class_name": "Code" }
+    ]
+  },
   // Bad moves of computer players that somebody has pointed at while testing. `npm run badmoves` fetches them. Made by itself the first time it is put online.
   "kv_namespaces": [{ "binding": "BAD_MOVES" }],
-  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" }, "Lobby": { "type": "durable-object", "storage": "sqlite" } }
+  "exports": {
+    "Room": { "type": "durable-object", "storage": "sqlite" },
+    "Lobby": { "type": "durable-object", "storage": "sqlite" },
+    "Profile": { "type": "durable-object", "storage": "sqlite" },
+    "Code": { "type": "durable-object", "storage": "sqlite" }
+  }
 }

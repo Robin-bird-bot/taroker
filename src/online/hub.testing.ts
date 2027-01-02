@@ -12,7 +12,8 @@ import type { WarotView } from '../games/warot/view'
 import type { BadMove, KeptMove } from './badMoves'
 import { ONLINE } from './games'
 import { eyeAt, QUIET, type FromRoom, type RoomNews, type ToRoom } from './messages'
-import { newRoom, step, type Listing, type Room } from './room'
+import type { Answer } from '../profile/profile'
+import { newRoom, step, type Debt, type Listing, type Room } from './room'
 
 /** What the table is called in its address. */
 export const ID = 'm4kq7wd2xv'
@@ -83,6 +84,8 @@ export interface Weather {
 export const FINE: Weather = { cut: 0, silent: 0, double: 0, late: 0, leaves: 0 }
 export const BAD: Weather = { cut: 0.03, silent: 0.02, double: 0.15, late: 0.08, leaves: 0.004 }
 
+/** Every profile begins with this here, so that it is found wherever it does not belong. */
+const SECRET = 'hiddenprofile'
 export class Device {
   link: string | null = null
   key: string | null = null
@@ -99,16 +102,23 @@ export class Device {
   acted = 0
   /** How many refusals it has taken note of. */
   excused = 0
+  /** Where what they earn goes. */
+  profile: string
+  /** What they were told that they have earned. */
+  earned: Answer | null = null
   constructor(
     readonly tab: string,
     readonly person: Person,
     readonly brain: Brain,
-  ) {}
+  ) {
+    this.profile = `${SECRET}${tab.toLowerCase().replace(/[^a-z0-9]/g, '')}`.padEnd(32, '0').slice(0, 32)
+  }
 
   hear(message: FromRoom) {
     if (message.type === 'room') Object.assign(this, { room: message.room, you: message.you, key: message.key })
     else if (message.type === 'refused') this.refusals.push(message.why)
     else if (message.type === 'moves') this.moves = message.moves
+    else if (message.type === 'earned') this.earned = message.answer
     else if (message.type === 'view') {
       const { view, from, number } = message as News
       if (from > 0 && (this.view?.log.length ?? 0) < from) throw new Error('The device has not got what this builds on')
@@ -127,6 +137,8 @@ export class Hub {
   steps = 0
   /** The bad moves that were sent in. */
   reports: BadMove[] = []
+  /** What profiles have to hear of. */
+  debts: Debt[] = []
   devices: Device[] = []
   /** Every message that was sent to anyone. */
   onSent: (device: Device, message: FromRoom) => void = () => {}
@@ -159,15 +171,18 @@ export class Hub {
     this.steps++
     // Now and then the room falls asleep, and only what can be written down is left of it.
     if (this.luck() < 0.05) this.room = JSON.parse(JSON.stringify(this.room)) as Room | null
-    const { room, send, close, wakeAt, listing, reports } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
+    const { room, send, close, wakeAt, listing, reports, debts } = step(this.room, input, this.now, { seed: Math.floor(this.luck() * 2 ** 32), key: `key-${this.links}-${Math.floor(this.luck() * 1e9)}` })
     this.room = room
     this.wakeAt = wakeAt
     this.listing = listing
     this.reports.push(...(reports ?? []))
+    this.debts.push(...(debts ?? []))
     for (const { link, message } of send) {
       const device = this.deviceOn(link)
       // Everything travels as text.
-      const copy = JSON.parse(JSON.stringify(message)) as FromRoom
+      const text = JSON.stringify(message)
+      if (text.includes(SECRET)) throw new Error(`Somebody was sent a profile: ${text.slice(0, 200)}`)
+      const copy = JSON.parse(text) as FromRoom
       if (device) {
         this.onSent(device, copy)
         device.hear(copy)
@@ -195,7 +210,7 @@ export class Hub {
   }
   connect(device: Device, isWatching = false) {
     device.link = `link-${++this.links}`
-    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '', ...(isWatching && { watch: true }), ...(device.tests && { tests: true }) })
+    this.say(device, { type: 'hello', person: device.person, key: device.key, tab: device.tab, version: '', ...(isWatching && { watch: true }), ...(device.tests && { tests: true }), profile: device.profile, zone: 0 })
   }
   cut(device: Device, isSilent = false) {
     const { link } = device

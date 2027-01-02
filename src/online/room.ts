@@ -6,6 +6,10 @@ import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
 import { badMove, keep, type BadMove, type Kept } from './badMoves'
 import { lucky, ONLINE, play as playOne, type SentAction } from './games'
+import { isKey } from '../profile/account'
+import type { Played, Who } from '../profile/played'
+import type { Answer } from '../profile/profile'
+import { NO_TALLY, tallied, toReport, type Tally } from '../profile/tally'
 import { CLOSED_FOR_GOOD, CLOSED_FOR_NOW, eyeAt, MOST_WATCHERS, PING_EVERY, typedPassword, type FromRoom, type OpenTable, type Refusal, type RoomNews, type RoomSeat } from './messages'
 
 /*
@@ -35,11 +39,13 @@ interface Sitting {
   watches?: number | null
   /** They look for bad moves of computer players. */
   tests?: true
+  /** Where what they earn goes, and how many minutes their clock is behind that of the world. Nobody else is ever told. */
+  account?: { profile: string; zone: number }
   /** A computer player: what the host has chosen for it. Rooms from before there was a choice have none. */
   chosen?: Chosen
 }
 /** Somebody who looks on without a seat. Nothing waits for them, and when their connection goes they are simply gone. */
-interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests'> {
+interface Watching extends Pick<Sitting, 'person' | 'key' | 'tab' | 'joined' | 'watches' | 'tests' | 'account'> {
   link: string
   /** As in a game for those who play: the last view that was sent, and the last one they have finished showing. */
   sent: number
@@ -76,6 +82,18 @@ interface Play {
   kept?: Kept[]
   /** When a computer player last said something. */
   saidAt?: number
+  /** What everybody with a profile has done in this game so far, and what they have earned with it. By seat. */
+  tallies?: (Tally | null)[]
+  earned?: (Answer | null)[]
+}
+/** A game that a profile has to hear of. Whoever stores the room keeps these as well, until each of them has arrived. */
+export interface Debt {
+  /** The same for everything that belongs together, so that nothing counts twice. */
+  report: string
+  profile: string
+  played: Played
+  /** The seat it is for, by its key. */
+  key: string
 }
 export interface Room {
   id: string
@@ -103,6 +121,8 @@ export type Input =
   | { type: 'time'; quiet: { link: string; heardAt: number }[] }
   /** The room was asleep or has been started anew. These are the connections that are still there. */
   | { type: 'awake'; links: string[] }
+  /** One of the debts has arrived, and this is what came of it. */
+  | { type: 'paid'; report: string; key: string; answer: Answer }
 /** What cannot be guessed. It comes from outside, new every time. */
 export interface Chance {
   seed: Seed
@@ -125,6 +145,8 @@ export interface Step {
   listing: Listing | null
   /** Bad moves that somebody has pointed at, to be kept somewhere. The version is still missing. */
   reports?: BadMove[]
+  /** To be stored together with the room, and to be passed on. */
+  debts?: Debt[]
 }
 
 /** So long can a connection be gone before the computer plays on. */
@@ -140,6 +162,8 @@ const UNSEEN = 250
 export const LOOKS = 8_000
 /** A device reports by itself that the time ran out, with what was picked. So the room waits a little longer than that. */
 const GRACE = 1_500
+/** Nobody's clock is farther than this from that of the world, in minutes. */
+const FARTHEST_ZONE = 14 * 60
 /** More moves than this in one go, with nobody else to wait for, would mean that something is stuck. */
 const MANY = 300
 
@@ -286,6 +310,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   const send: Step['send'] = []
   const close: Step['close'] = []
   const reports: BadMove[] = []
+  const debts: Debt[] = []
   if (!before) {
     if (input.type === 'message') {
       send.push({ link: input.link, message: { type: 'refused', why: 'no-room' } })
@@ -347,6 +372,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     if (!isQuiet) play.movedAt = play.movedAt.map((time, seat) => (isNew[seat] || !near || near.includes(seat) ? now : time))
     if (isNew.some(Boolean)) meet(play)
     isChanged = true
+    countAll(play)
   }
   /** Now and then a computer player says something about what has just happened. Everybody who can see it gets the same. */
   function react(play: Play, before: unknown, after: unknown) {
@@ -574,6 +600,34 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     notice(play)
   }
 
+  // ---------- What they earn ----------
+
+  /** A computer player, or somebody who was there when the game began, even if the computer plays on for them. */
+  const who = (play: Play): Who => (seat) => (!room!.seats[seat] ? MASTER : play.brains ? (play.brains[seat] ?? 'person') : room!.seats[seat].kind === 'person' ? 'person' : STAND_IN)
+  /** Takes down what everybody who is here has done. Whoever lost the connection is counted again as soon as they are back. */
+  function countAll(play: Play) {
+    room!.seats.forEach((seat, i) => {
+      if (!seat.account || isPlayed(seat, now)) return
+      const before = play.tallies?.[i] ?? NO_TALLY
+      const tally = tallied(before, play.state, i, who(play))
+      if (tally === before) return
+      play.tallies = put(play.tallies ?? room!.seats.map(() => null), i, tally)
+      isChanged = true
+      if (tally.end) settleUp(i)
+    })
+  }
+  /** Passes on what somebody has done here. `isLeft`: they do not stay until the end. */
+  function settleUp(seat: number, isLeft = false) {
+    const { play, id, game, games, seats } = room!
+    const { account, key } = seats[seat]
+    const tally = play?.tallies?.[seat]
+    const played = account && tally && toReport(tally, game, Math.floor((now - account.zone * 60_000) / 864e5), isLeft)
+    if (!played) return
+    debts.push({ report: `${id}.${games}`, profile: account.profile, played, key })
+    play!.tallies = put(play!.tallies!, seat, { ...NO_TALLY, keys: tally.keys, end: tally.end ?? { won: false, vs: 'easy', bots: [], was: [] } })
+    isChanged = true
+  }
+
   // ---------- The room ----------
 
   /** A person sits down where a computer player was, on a new seat, or where somebody has been gone for a while. */
@@ -621,7 +675,10 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     }
     welcome(link)
     const who = [...seats, ...room!.watchers].find((each) => each.link === link)
-    if (who) who.tests = message.tests === true ? true : undefined
+    if (!who) return
+    who.tests = message.tests === true ? true : undefined
+    const { profile, zone } = message
+    if (isKey(profile) && Number.isInteger(zone) && Math.abs(zone as number) <= FARTHEST_ZONE) who.account = { profile, zone: zone as number }
   }
   /** They are told everything. */
   function welcome(link: string) {
@@ -633,6 +690,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   /** Back to the room, for another game. The seats of those who walked out are for computer players again. */
   function endGame() {
     if (!room!.play || isPlaying()) return
+    room!.seats.forEach((_, i) => settleUp(i, true))
     room!.play = null
     room!.seats.forEach((seat, i) => {
       if (seat.hasLeft) room!.seats[i] = spare()
@@ -642,7 +700,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   }
   function leave(seat: number) {
     const { seats } = room!
-    if (isPlaying()) Object.assign(seats[seat], { kind: 'computer', key: '', tab: '', link: null, lostAt: null, hasLeft: true })
+    settleUp(seat, true)
+    if (isPlaying()) Object.assign(seats[seat], { kind: 'computer', key: '', tab: '', link: null, lostAt: null, hasLeft: true, account: undefined })
     else {
       seats[seat] = room!.play ? { ...computer(seats[seat].person), hasLeft: true } : spare()
       if (!room!.play) settle()
@@ -678,8 +737,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       }
       case 'stand': {
         if (!isWaiting || seat < 0 || watchers.length >= MOST_WATCHERS) return refuse(link, 'move')
-        const { person, wanted, key, tab, joined } = seats[seat]
-        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0 })
+        const { person, wanted, key, tab, joined, account } = seats[seat]
+        watchers.push({ person: { ...person, color: wanted }, key, tab, link, joined, sent: 0, shown: 0, ...(account && { account }) })
         seats[seat] = spare()
         settle()
         isChanged = true
@@ -688,8 +747,8 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
       case 'sit': {
         const place = isWaiting && seat < 0 ? placeFor() : -1
         if (place < 0) return refuse(link, 'move')
-        const [{ person, key, tab, joined }] = watchers.splice(eye, 1)
-        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined }
+        const [{ person, key, tab, joined, account }] = watchers.splice(eye, 1)
+        seats[place] = { kind: 'person', person, wanted: person.color, key, tab, link, lostAt: null, joined, ...(account && { account }) }
         settle()
         isChanged = true
         return
@@ -798,6 +857,14 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
   } else if (input.type === 'awake') {
     for (const seat of room.seats) if (seat.link && !input.links.includes(seat.link)) lose(seat)
     blink((link) => !input.links.includes(link))
+  } else if (input.type === 'paid') {
+    const seat = room.seats.findIndex(({ kind, key }) => kind === 'person' && key === input.key)
+    if (room.play && seat >= 0 && input.report === `${room.id}.${room.games}`) {
+      room.play.earned = put(room.play.earned ?? room.seats.map(() => null), seat, input.answer)
+      isChanged = true
+      const { link } = room.seats[seat]
+      if (link && !fresh.has(link)) send.push({ link, message: { type: 'earned', game: room.games, answer: input.answer } })
+    }
   } else {
     for (const { link, heardAt } of input.quiet) {
       close.push({ link, code: CLOSED_FOR_NOW })
@@ -808,10 +875,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     blink((link) => input.quiet.some((each) => each.link === link))
     if (now >= room.usedAt + FORGOTTEN) {
       for (const link of links()) refuse(link, 'no-room')
+      room.seats.forEach((_, i) => settleUp(i, true))
       room = null
     }
   }
-  if (!room) return { room, isChanged: true, send, close, wakeAt: null, listing: null }
+  const owed = () => debts.length > 0 && { debts }
+  if (!room) return { room, isChanged: true, send, close, wakeAt: null, listing: null, ...owed() }
 
   const wakes: number[] = [room.usedAt + FORGOTTEN]
   // Whoever has been gone for too long is played by the computer from now on.
@@ -822,6 +891,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     goOn(room.play)
     const next = carryOn(room.play)
     if (next !== null) wakes.push(next)
+    countAll(room.play)
   }
   const isAnyoneHere = links().length > 0
   if (isAnyoneHere) for (const seat of room.seats) if (seat.lostAt !== null && !isGone(seat, now)) wakes.push(seat.lostAt + PATIENCE)
@@ -872,8 +942,12 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
     for (const each of room.watchers) {
       if (tellView(each.link, WATCHER, each.watches, before.watchers.find(({ link }) => link === each.link)?.watches)) each.sent = play.number
     }
+    play.earned?.forEach((answer, seat) => {
+      const link = room!.seats[seat]?.link
+      if (answer && link && fresh.has(link)) send.push({ link, message: { type: 'earned', game: room!.games, answer } })
+    })
   }
-  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now), ...(reports.length > 0 && { reports }) }
+  return { room, isChanged, send, close, wakeAt: Math.max(now, Math.min(...wakes)), listing: listingOf(room, now), ...(reports.length > 0 && { reports }), ...owed() }
 }
 
 /** Whether somebody with this key has a seat in a game that is going on. */

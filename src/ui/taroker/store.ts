@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import type { Brain } from '../../engine/brains'
+import { STAND_IN, type Brain } from '../../engine/brains'
 import { chooseThemes, tidyUp } from '../../games/taroker/bots'
 import { hardness, newMemory, watch, type Memory } from '../../games/taroker/bots/mind'
 import { createGame, taroker, type TarokerAction } from '../../games/taroker/rules'
 import { settingsProblem, STANDARD, type GameSettings } from '../../games/taroker/settings'
 import type { RitualId, TarokerState } from '../../games/taroker/state'
 import { whenTimeIsUp } from '../../games/taroker/timeUp'
+import { countAlone, startCount } from '../profile/alone'
 import { clearSave, readSave, writeSave } from '../saves'
 import { nameOf } from '../../engine/people'
 import { thinkAhead, thoughtUp } from '../table/ahead'
@@ -55,6 +56,7 @@ function set(next: Table | null) {
   table = next
   if (!table || table.state.phase === 'gameOver') clearSave('taroker')
   else writeSave('taroker', SAVE_VERSION, { state: table.state, order: table.order, closed: table.closed, minds: table.minds } satisfies Saved)
+  if (table) countAlone('taroker', table.state, YOU, (seat) => table?.minds[seat]?.brain ?? STAND_IN)
   listeners.forEach((listener) => listener())
 }
 
@@ -68,6 +70,7 @@ export function newGame(opponents: number, settings: GameSettings = STANDARD, se
     if (result.ok) state = result.state
   }
   unseen = ++games
+  startCount('taroker')
   set({ state, order: [], closed: state.players[YOU].rituals, id: games, minds: notice(state, mindsFor(settleBots('taroker', opponents, seed))) })
 }
 /** The game that has begun but has not been on the table yet. Its first round still has to be dealt there. */

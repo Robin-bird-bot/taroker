@@ -3,7 +3,9 @@ import { hardness, newMemory, watch, type Memory } from '../../games/warot/bots'
 import { createGame, warot, type WarotAction } from '../../games/warot/rules'
 import type { WarotState } from '../../games/warot/state'
 import { ONLINE, type Moves } from '../../online/games'
+import { STAND_IN } from '../../engine/brains'
 import { nameOf, type Person } from '../../engine/people'
+import { countAlone, startCount } from '../profile/alone'
 import { clearSave, readSave, writeSave } from '../saves'
 import { settleBots, wordsFor } from '../table/bots'
 import { personAt, seatComputers, setBrains } from '../table/people'
@@ -50,12 +52,15 @@ function set(next: Table | null) {
   table = next
   if (!table || table.state.phase === 'gameOver') clearSave('warot')
   else writeSave('warot', SAVE_VERSION, { state: table.state, memory: table.memory, order: table.order, haveMet: table.haveMet } satisfies Saved)
+  if (table) countAlone('warot', table.state, YOU, () => table?.memory.brain ?? STAND_IN)
+  else startCount('warot')
   listeners.forEach((listener) => listener())
 }
 
 /** Against the one who sits at the table, or against somebody new. */
 export function newGame(seed = Math.floor(Math.random() * 2 ** 32), opponents?: Person[]) {
   seatComputers('warot', opponents)
+  startCount('warot')
   const memory = newMemory(seed ^ 0x5eed, settleBots('warot', 1, seed)[0])
   reveal(memory)
   set({ state: createGame([nameOf(personAt(YOU)), nameOf(personAt(RIVAL))], seed, chosen()), memory, order: [], haveMet: false, id: ++games })
