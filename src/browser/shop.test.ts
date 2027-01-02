@@ -61,6 +61,15 @@ const walk = (name: string, game: Game, size: Size, act: (tab: Tab) => Promise<v
   })
 
 describe.concurrent('the shop', () => {
+  // The greeting of the Oracle once came over what had been chosen, and took the button with it.
+  walk('whoever chooses before the shopkeeper has arrived is not talked over', 'warot', COMPUTER, async (tab) => {
+    await rich(tab, 250)
+    await toPacks(tab, 'warot')
+    await tab.run(`document.querySelector('[data-pack=item]').click()`)
+    await tab.until(`document.querySelector('.shop-buy')`, 'it can be bought')
+    await new Promise((done) => setTimeout(done, 1_800))
+    expect(await tab.run(`document.querySelector('.shop-buy') !== null`)).toBe(true)
+  })
   for (const [game, size, pack] of [['taroker', COMPUTER, 'cards'], ['warot', SIDEWAYS, 'wsuit'], ['warot', UPRIGHT, 'perk'], ['taroker', UPRIGHT, 'bday']] as const) {
     walk(`a ${pack} pack: paid once, and everything in it is there`, game, size, async (tab) => {
       const { price, keep, draw = keep } = packOf(pack)!

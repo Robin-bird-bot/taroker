@@ -190,7 +190,8 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
       // Somebody may have gone on to another sign, or left, in the meantime.
       if (isGone.current || lastSign !== to) return
       if (next === 'oracle') shopSound.musicBox()
-      say(next, 'enter')
+      // Whoever was quick has chosen something already. That is not talked over.
+      setWords((now) => (now.text ? now : { text: lineFor(next, 'enter', nameOf(you)) }))
     })
   }
 
