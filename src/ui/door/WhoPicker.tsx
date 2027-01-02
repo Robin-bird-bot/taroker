@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { TAROTS } from '../../data'
+import { BOT_CHARACTERS, TAROTS } from '../../data'
 import { CHARACTERS, COLOR_NAMES, type Person } from '../../engine/people'
 import { dyeFor, dyeOf, idOf, isChampion, nameOfDye, shadeFrom } from '../feel/dyes/dyes'
 import { Banner, Dyed, Swatch, useMotion } from '../feel/dyes/Dyed'
 import { dyeClass } from '../feel/dyes/wardrobe'
 import { sound } from '../feel/sound'
 import { tellServer, useProfile } from '../profile/store'
+import { useChosenBots } from '../table/bots'
 import { colorName, colorsOf, mainColorOf, nearestColor, SCHEME_NAMES, slotsOf, wornBy } from '../table/looks'
 import { paintedParts } from '../table/painted'
 import { changePerson, COLORS, useMyPeople } from '../table/people'
@@ -20,6 +21,7 @@ const TALL = { computer: 22.43, sideways: 13.3, upright: 17.25 }
 
 const PAGES = [['characters', 'Character'], ['schemes', 'Schemes'], ['colors', 'Colors']] as const
 type Page = (typeof PAGES)[number][0]
+const EVERYBODY = Array.from({ length: CHARACTERS }, (_, character) => character)
 /** The eight that go with a name, without the Reaper's. */
 const PLAYERS = COLORS.slice(0, COLOR_NAMES.length)
 const PARTS = ['First', 'Second', 'Third', 'Fourth', 'Fifth']
@@ -35,6 +37,9 @@ interface Props {
 export function WhoPicker({ index, screen, children }: Props) {
   const chosen = useMyPeople()[index]
   const { character, wears } = chosen
+  const bot = useChosenBots('taroker', index).at(-1)
+  /** You can be anybody. A computer player is one of those of its difficulty. */
+  const all = index === 0 ? EVERYBODY : BOT_CHARACTERS[bot!.level]
   /** A colour that is being tried on the wheel. */
   const [tried, setTried] = useState<string | null>(null)
   const [page, setPage] = useState<Page>('characters')
@@ -116,7 +121,7 @@ export function WhoPicker({ index, screen, children }: Props) {
           </div>
           {page === 'characters' && (
             <div className="who-all who-scroll" role="group" aria-label="Character">
-              {Array.from({ length: CHARACTERS }, (_, each) => (
+              {all.map((each) => (
                 <button key={each} aria-label={TAROTS.taroker[each].name} aria-pressed={each === character} onClick={() => (sound.pick(3), change({ character: each }))}>
                   <Portrait person={{ character: each, color: person.color, wears }} />
                 </button>

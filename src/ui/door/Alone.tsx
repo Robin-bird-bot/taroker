@@ -7,7 +7,7 @@ import { sound } from '../feel/sound'
 import { useMode } from '../mode'
 import { hasReadyDeck, useProfile } from '../profile/store'
 import { go, goBack, goOn } from '../router'
-import { chooseBot, chooseEveryBot, forgetBot, useChosenBots } from '../table/bots'
+import { chooseBot, chooseEveryBot, useChosenBots } from '../table/bots'
 import { useMyPeople } from '../table/people'
 import type { Screen } from '../table/screen'
 import { addOpponent, keepOpponents, MOST_OPPONENTS, removeOpponent, useOpponents } from '../warot/opponents'
@@ -72,8 +72,8 @@ export function Alone() {
           <ul className="room-seats">
             {seats.map((seat, i) => (
               <Seat
-                // Nobody has the same character twice.
-                key={i === 0 ? 'you' : seat.person.character}
+                // Nobody has the same colour twice.
+                key={i === 0 ? 'you' : `${seat.person.character} ${seat.person.color}`}
                 seat={seat}
                 place={i}
                 u={screen.u}
@@ -81,7 +81,7 @@ export function Alone() {
                 isNew={seat.person === newest}
                 onYou={i === 0 ? () => (sound.pick(3), go({ screen: 'you', game: 'warot' })) : undefined}
                 deck={isDecks && i === 0 ? { says: isReady ? mine.name : 'Not ready', isBad: !isReady, onOpen: () => (sound.pick(3), toDecks()) } : undefined}
-                onRemove={i > 0 && opponents.length > 1 ? () => (sound.drop(), forgetBot('warot', i - 1), removeOpponent(i - 1)) : undefined}
+                onRemove={i > 0 && opponents.length > 1 ? () => (sound.drop(), removeOpponent(i - 1)) : undefined}
                 kind={i > 0 ? { game: 'warot', chosen: bots[i - 1], onOpen: () => (sound.pick(3), setOpen(i - 1)) } : undefined}
               />
             ))}

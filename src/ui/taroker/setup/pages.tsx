@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { RITUALS as RITUAL_TEXTS, TAROTS } from '../../../data'
 import { RITUALS } from '../../../games/taroker/rituals'
+import { markDoubles } from '../../../engine/cast'
 import { LONGEST_NAME, nameOf, typedName } from '../../../engine/people'
 import {
   LIMITS, MOST_OF_ONE, pointsSpent, SETS, TAROT_POINTS, TIMES, type BurdenLevel, type GameSettings,
@@ -40,7 +41,7 @@ export function PlayersPage({ screen }: { screen: Screen }) {
         <>
           <Step label="Players" shown={seats} onStep={(by) => chooseSeats(seats + by)} />
           <ul className="setup-bots">
-            {people.slice(0, seats).map((person, i) => (
+            {markDoubles(people.slice(0, seats)).map((person, i) => (
               <li key={i} style={{ '--c': COLORS[person.color] } as CSSProperties}>
                 <button className="setup-face" aria-label={i === 0 ? 'Choose your character' : `Choose a character for ${nameOf(person)}`} onClick={() => (sound.pick(3), setWho(i))}>
                   <Portrait person={person} />

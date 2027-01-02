@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { anyCharacter, CHARACTERS, COLOR_NAMES, isReaper, nameOf, NEWCOMER, readPerson, REAPER, signOf } from '../../engine/people'
+import { BOT_CHARACTERS } from '../../data'
+import { COLOR_NAMES, isReaper, nameOf, NEWCOMER, readPerson, REAPER, signOf } from '../../engine/people'
 import { deckImages, DECK_THEMES } from '../cards/looks'
 import { exhibits } from '../door/exhibits'
 import { COLORS } from './people'
@@ -9,7 +10,7 @@ import { Portrait, Sitter } from './Portrait'
 
 it('the Reaper cannot be chosen, sent, or given to a computer player', () => {
   expect(readPerson(REAPER)).toMatchObject({ character: NEWCOMER.character, color: NEWCOMER.color })
-  for (let i = 0; i < 200; i++) expect(isReaper({ character: anyCharacter(i / 200, [i % CHARACTERS]) })).toBe(false)
+  for (const character of Object.values(BOT_CHARACTERS).flat()) expect(isReaper({ character })).toBe(false)
   expect(COLORS).toHaveLength(COLOR_NAMES.length + 1)
   expect(JSON.stringify(exhibits('warot', 'playing'))).not.toContain('Black Card Back')
 })

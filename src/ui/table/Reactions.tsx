@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Mood, Reaction } from '../../engine/reactions'
-import { lasting, level } from '../feel/run'
+import { level } from '../feel/run'
 import { sound } from '../feel/sound'
 import { useSettings } from '../settings'
 import { PixelPicture, type PictureName } from './PixelPicture'
 import { heard, useSaid } from './reacting'
 import type { Screen } from './screen'
+import { staysFor } from './staysFor'
 import './reactions.css'
 
 const PICTURES: Record<Mood, [PictureName, color: string]> = {
@@ -17,35 +18,39 @@ const EDGE = 6
 
 interface Props {
   screen: Screen
-  /** Something else is being shown, or lies over the table. */
+  /** Something else is being shown, or lies over the table. Then nothing new is said, but what was said stays. */
   isBusy: boolean
   /** The picture of whoever sits at this place. */
   spot: (at: number) => Element | null
   /** To the left of the face, where there is room. Otherwise below it. */
   isBeside?: boolean
 }
-/** The small bubble in which a computer player says something. It never catches a click. */
+/**
+ * The small bubble in which a computer player says something. It never catches a click. Once it is there it stays for its
+ * whole time, whatever happens on the table meanwhile, and only then somebody can say something else.
+ */
 export function Reactions({ screen, isBusy, spot, isBeside = false }: Props) {
   const { botTalk } = useSettings()
   const said = useSaid()
   const [now, setNow] = useState<Reaction | null>(null)
   useLayoutEffect(() => {
-    if (!said || isBusy) return
+    if (!said || isBusy || now) return
     const next = heard()
     if (next && botTalk !== 'off') setNow(next)
-  }, [said, isBusy, botTalk])
+  }, [said, isBusy, botTalk, now])
   const words = botTalk === 'both' ? (now?.text ?? '') : ''
   useLayoutEffect(() => {
     if (!now) return
-    const timer = window.setTimeout(() => setNow(null), lasting(words ? 1500 + words.length * 55 : 1300))
+    const timer = window.setTimeout(() => setNow(null), staysFor(words))
     return () => window.clearTimeout(timer)
   }, [now, words])
-  return now && !isBusy && <Bubble key={`${now.at} ${now.mood} ${now.text}`} screen={screen} reaction={now} words={words} face={spot(now.at)} isBeside={isBeside} />
+  return now && <Bubble key={`${now.at} ${now.mood} ${now.text}`} screen={screen} reaction={now} words={words} face={spot(now.at)} isBeside={isBeside} />
 }
 
 function Bubble({ screen, reaction, words, face, isBeside }: { screen: Screen; reaction: Reaction; words: string; face: Element | null; isBeside: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<{ left: number; top: number; side: 'left' | 'below' } | null>(null)
+  useLayoutEffect(() => sound.pop(2), [])
   useLayoutEffect(() => {
     if (!face || !box.current) return
     const { left, top, width, height } = face.getBoundingClientRect()
@@ -53,8 +58,7 @@ function Bubble({ screen, reaction, words, face, isBeside }: { screen: Screen; r
     const x = left + width * 0.22 - offsetWidth
     if (isBeside && x > EDGE) setPlace({ left: x, top: Math.max(EDGE, top + height * 0.34), side: 'left' })
     else setPlace({ left: Math.max(EDGE, Math.min(innerWidth - offsetWidth - EDGE, left + width * 0.5 - offsetWidth * 0.3)), top: Math.min(innerHeight - offsetHeight - EDGE, top + height * 0.8), side: 'below' })
-    sound.pop(2)
-  }, [face, isBeside])
+  }, [face, isBeside, screen])
   const [picture, color] = PICTURES[reaction.mood]
   return (
     <div ref={box} className={`reaction ${place?.side ?? ''} ${level() ? 'moves' : ''}`} style={{ '--u': `${screen.u}px`, '--f': `${screen.f}px`, '--c': color, left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? undefined : 'hidden' } as CSSProperties} aria-live="polite">

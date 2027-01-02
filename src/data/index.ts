@@ -2,6 +2,7 @@ import type { Kinds } from '../engine/brains'
 import type { Rank, Suit } from '../engine/cards'
 import type { Lines } from '../engine/reactions'
 import botKinds from './bot-archetypes.json'
+import botCharacters from './bot-characters.json'
 import characterLines from './character-lines.json'
 import lettering from './lettering.json'
 import majors from './majors.json'
@@ -22,6 +23,8 @@ export type Game = (typeof GAMES)[number]
 
 /** The computer players there are: how well they think, and how they like to play. The numbers behind the names are for the bots of each game. */
 export const BOT_KINDS: Record<Game, Kinds> = botKinds
+/** Which characters a computer player of each difficulty can have. The Fool is for one whose difficulty nobody knows. */
+export const BOT_CHARACTERS: Record<string, readonly number[]> = Object.fromEntries(Object.entries(botCharacters.characters).map(([level, those]) => [level, those.map(({ tarot }) => tarot)]))
 /** What each of the 22 characters says about what happens, in both games, and behind them the Reaper. Wyatt's words. */
 export const CHARACTER_LINES = Object.entries(characterLines).flatMap(([id, lines]) => (typeof lines === 'string' ? [] : [[Number(id), lines] as const])).sort(([one], [other]) => one - other).map(([, { name, ...lines }]): Lines => lines)
 

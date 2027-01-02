@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { GAMES, type Game } from '../data'
-import { read, write } from './table/people'
+import { read, write } from './table/kept'
 
 /*
  * Basic, where everyone has the same cards, or Decks, where everyone brings their own. What was chosen last is remembered for

@@ -10,6 +10,8 @@ import { worksOf, wrapsOf } from '../../games/taroker/rituals'
 import { canPlayMore } from '../../games/taroker/rules'
 import { changeInHand, stepPoints, type HandScore } from '../../games/taroker/scoring'
 import { ALTAR_PLACES, hasAltar, placesIn } from '../../games/taroker/settings'
+import { RITUALS } from '../../games/taroker/rituals'
+import type { PowerUse } from '../../games/taroker/rituals/effect'
 import { isFool, tarotOf, type HeldTarot, type RitualId, type TableHand as PlayedHand } from '../../games/taroker/state'
 import { TAROTS } from '../../games/taroker/tarots'
 import { timeFor } from '../../games/taroker/timeUp'
@@ -31,7 +33,7 @@ import { viewOf, yourself } from './sight'
 import { openPlaces } from './layouts/altarPlaces'
 import { logLines, message, roundName, spoken, thisRound, waitingFor } from './said'
 import { handKey, ritualKey, seatKey } from './spots'
-import { jokerName, listed, ritualCard, ritualName, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
+import { jokerName, listed, plural, ritualCard, ritualName, signed, skyCard, sourceName, tarotCard, tarotName, type SkyInfo } from './words'
 
 /*
  * Everything a table layout needs, worked out in advance. A layout only draws `data` and calls `actions`.
@@ -220,7 +222,8 @@ export interface TableData {
    */
   aiming: { by: 'tarot' | 'ritual'; from: string; targets: string[]; worker?: Worker } | null
   /** What the picked cards can do because of your Rituals, or of Tarots on the table. */
-  powers: { id: PowerId; name: string; ritual?: RitualText; theme?: string; isOn: boolean }[]
+  /** `gives`: what pressing it brings, for one whose name does not say it. */
+  powers: { id: PowerId; name: string; gives?: string; ritual?: RitualText; theme?: string; isOn: boolean }[]
   /** Whether the hand is to be played face down. Null when that is not possible. */
   faceDown: boolean | null
   /** Tarots in your fan that can be dragged out over the table right now. */
@@ -380,7 +383,7 @@ export function tableData(view: TarokerScene, selection: Selection, order: strin
     choices: !playing || isTarotOnly ? [] : all.map((hand) => ({ id: hand.hand, name: hand.name, isChosen: hand === playingHand })),
     prompt: prompt(view, plan, cards.length, isUnseen, busy, isLive),
     aiming: aiming(view, plan, targets, selection.on ?? null, ready, busy),
-    powers: ready ? powersFor(seen, selection).map(({ by }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by) } : isSky(by) ? { name: skyCard(by).name } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
+    powers: ready ? powersFor(seen, selection).map(({ by, uses }) => ({ id: by, isOn: by === selection.power, ...(typeof by === 'number' ? { name: ritualName(by), ritual: ritualCard(by), ...givenBy(seen, by, uses[0]) } : isSky(by) ? { name: skyCard(by).name } : { name: SWAP_BACK, theme: tarotCard(by).themed!.theme }) })) : [],
     faceDown: ready && canHide(seen) && (playingHand || isUnseen) && plan.along.length === 0 ? selection.faceDown === true : null,
     rituals: view.rituals.map(ritualCard),
     aimable: ready && !noTarots ? view.tarots.filter((id) => TAROTS[tarotOf(id)].play !== 'alone') : [],
@@ -457,6 +460,13 @@ function circle(view: TarokerScene): CircleData | null {
       rituals: players[seat].active.map((each) => inPlay(seat, each)),
     })),
   }
+}
+
+/** What a Ritual gives for these cards, in the words of its button. */
+function givenBy(view: TarokerView, ritual: RitualId, use: PowerUse) {
+  const { hands = 0, discards = 0 } = RITUALS[ritual].gives?.(view, use) ?? {}
+  const gives = [hands > 0 && `+${plural(hands, 'hand')}`, discards > 0 && `+${plural(discards, 'discard')}`].filter(Boolean).join(', ')
+  return gives && { gives }
 }
 
 /** How many hands your round has. With two in a turn there are more, and one turn fewer. */

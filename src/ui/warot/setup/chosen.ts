@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isReady, NORMAL, readSettings, SETTING_KEYS, type WarotSettings } from '../../../games/warot/settings'
-import { read, write } from '../../table/people'
+import { read, write } from '../../table/kept'
 
 /*
  * What was chosen for the next game of Warot. It is remembered on this device, and a game that is going on keeps what it

@@ -65,7 +65,7 @@ function set(next: Table | null) {
 
 /** With `isDecks` everyone brings a deck of their own, and the computer players one that fits the way they play. */
 export function newGame(opponents: number, settings: GameSettings = STANDARD, seed = anySeed(), isDecks = false) {
-  seatComputers('taroker')
+  seatComputers('taroker', opponents)
   const brains = settleBots('taroker', opponents, seed)
   const decks = isDecks ? decksAlone('taroker', brains).map(forTaroker) : []
   // The table writes everyone's name itself. In the rules a seat only needs one.

@@ -1,6 +1,7 @@
-import { BOT_KINDS, CHARACTER_LINES, GAMES, type Game } from '../data'
+import { BOT_CHARACTERS, BOT_KINDS, CHARACTER_LINES, GAMES, type Game } from '../data'
 import { MASTER, readChosen, settleBrain, STAND_IN, USUAL, type Brain, type Chosen } from '../engine/brains'
-import { anyCharacter, COLOR_NAMES, computerPlayer, freeColor, nameOf, readPerson, REAPER, type Person } from '../engine/people'
+import { castBots, markDoubles, newBot, type Sitter } from '../engine/cast'
+import { COLOR_NAMES, freeColor, nameOf, readPerson, REAPER, type Person } from '../engine/people'
 import { random, randomBelow, type Seed } from '../engine/random'
 import { REACTIONS_APART, reactionTo } from '../engine/reactions'
 import { WATCHER } from '../engine/turns'
@@ -275,20 +276,19 @@ function chances(seed: Seed): () => number {
     return luck
   }
 }
+const sitterOf = ({ person, kind, hasLeft, chosen }: Sitting): Sitter => ({ person, ...(kind === 'computer' && !hasLeft && { level: (chosen ?? USUAL).level }) })
 /** A computer player that is not here yet, as somebody who is not here yet either. */
 function spareComputer(game: Game, seats: Sitting[], luck: () => number): Sitting {
   const free = COLOR_NAMES.map((_, color) => color).filter((color) => !seats.some(({ kind, hasLeft, wanted }) => kind === 'computer' && !hasLeft && wanted === color))
   const color = ONLINE[game].computerColor(free, luck())
   // It is like the last one before it.
   const like = seats.findLast(({ kind, hasLeft }) => kind === 'computer' && !hasLeft)?.chosen
-  return { ...computer(computerPlayer(anyCharacter(luck(), seats.map(({ person }) => person.character)), color)), ...(like && { chosen: like }) }
+  return { ...computer(newBot(seats.map(sitterOf), (like ?? USUAL).level, color, BOT_CHARACTERS, luck)), ...(like && { chosen: like }) }
 }
-/** No computer player has the character of somebody else at the table. */
+/** Every computer player has a character of its difficulty, and if it can be helped nobody else's. Somebody it only plays on for stays who they are. */
 function settleCharacters({ seats }: Room, luck: () => number) {
-  seats.forEach((seat, i) => {
-    const others = seats.filter((_, j) => j !== i).map(({ person }) => person.character)
-    if (seat.kind === 'computer' && others.includes(seat.person.character)) seat.person = { ...seat.person, character: anyCharacter(luck(), others) }
-  })
+  const people = markDoubles(castBots(seats.map(sitterOf), BOT_CHARACTERS, luck))
+  seats.forEach((seat, i) => (seat.person = people[i]))
 }
 /**
  * A table is open while it waits for people, somebody is there, and there is room for one more. A computer player gives up its
@@ -813,6 +813,7 @@ export function step(before: Room | null, input: Input, now: number, chance: Cha
         const those = seats.filter(({ kind }, i) => kind === 'computer' && (message.seat === 'all' || message.seat === i))
         if (those.length === 0) return refuse(link, 'move')
         for (const each of those) each.chosen = chosen
+        settle()
         isChanged = true
         return
       }

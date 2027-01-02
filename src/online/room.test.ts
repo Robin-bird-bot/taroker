@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NEWCOMER } from '../engine/people'
+import { COLOR_NAMES, nameOf, NEWCOMER } from '../engine/people'
 import { keyOf } from '../games/taroker/cards'
 import { STANDARD } from '../games/taroker/settings'
 import type { TarokerState } from '../games/taroker/state'
@@ -9,7 +9,7 @@ import { everyCard } from '../games/warot/testing'
 import { Hub, ID, tarokerBrain, warotBrain, type Device } from './hub.testing'
 import { ID_LENGTH, ID_LETTERS, isRoomId, isSamePassword, typedPassword, type FromRoom } from './messages'
 import { USUAL } from '../engine/brains'
-import { BOT_KINDS } from '../data'
+import { BOT_CHARACTERS, BOT_KINDS } from '../data'
 import { upToDate } from './upToDate'
 import { FORGOTTEN, isInGame, lettersFrom, LOOKS, PATIENCE } from './room'
 
@@ -139,6 +139,30 @@ describe('sitting down', () => {
       expect(new Set(colors).size).toBe(4)
     }
     expect(seen.size).toBeGreaterThan(30)
+  })
+  it('gives each of them one that goes with its difficulty, and another one as soon as that is changed', () => {
+    const hub = new Hub('warot', 3)
+    const host = hub.join('Wyatt', { character: 0 })
+    const chosen = (level: string) => ({ level, archetype: 'random' })
+    hub.say(host, { type: 'seat', change: 'add', chosen: chosen('hard') })
+    const last = () => host.room!.seats.at(-1)!.person
+    expect(BOT_CHARACTERS.hard).toContain(last().character)
+    hub.say(host, { type: 'bot', seat: host.room!.seats.length - 1, chosen: chosen('easy') })
+    expect(BOT_CHARACTERS.easy).toContain(last().character)
+    hub.say(host, { type: 'bot', seat: 'all', chosen: chosen('random') })
+    for (const { person, kind } of host.room!.seats) expect([person.character, nameOf(person)]).toEqual(kind === 'person' ? [0, 'Wyatt'] : [0, `${COLOR_NAMES[person.color]} Fool`])
+  })
+  it('lets somebody who leaves in the middle of a game keep theirs, whoever plays on for them', () => {
+    const { hub, devices } = (() => {
+      const hub = new Hub('taroker', 11, { rituals: false })
+      const devices = [hub.join('Wyatt', { character: 3 }), hub.join('Sam', { character: 13 })]
+      hub.say(devices[0], { type: 'start' })
+      return { hub, devices }
+    })()
+    const before = characters(devices[0])
+    hub.say(devices[1], { type: 'leave' })
+    expect(characters(devices[0])).toEqual(before)
+    expect(nameOf(devices[0].room!.seats.find(({ person }) => person.character === 13)!.person)).toBe('Sam')
   })
   it('lets two people have the same character', () => {
     const hub = new Hub('taroker', 1)

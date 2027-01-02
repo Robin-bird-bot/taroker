@@ -461,6 +461,20 @@ describe('the end of the round', () => {
     state = playNow(state, '10p Jp Qp Kp Ap')
     expect([state.phase, state.winners]).toEqual(['roundEnd', [0]])
   })
+  it('Sagittarius Ascended: what a King gives with Tome of Martyrs comes on top of the last turn, also for whoever has 100', () => {
+    const left = (who: number) => {
+      let state = begin('sagittarius-ascended', 'Kp Kc Ks Kw')
+      state = withPlayer(state, who, () => ({ active: [{ id: 84 }] }))
+      const king = () => (state = act(hold(state, state.turn, 'Kp Kw 2c'), { type: 'power', seat: state.turn, ritual: 84, cards: ['wands-K'] }))
+      if (who === ME) king()
+      state = playNow(state, 'Qp Qc Qs Qw')
+      if (who === 1) king()
+      state = playNow(playNow(state, '3p'), '10p Jp Qp Kp Ap')
+      expect(state.raceOver).toBe(true)
+      return state.players.map(({ handsLeft }) => handsLeft)
+    }
+    expect([left(2), left(ME), left(1)]).toEqual([[0, 1], [1, 1], [0, 2]])
+  })
   it('Sagittarius Ascended ends when the cards have run out', () => {
     let state = begin('sagittarius-ascended')
     let steps = 0

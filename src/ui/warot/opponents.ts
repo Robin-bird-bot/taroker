@@ -1,7 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { anyCharacter, type Person } from '../../engine/people'
+import { BOT_CHARACTERS } from '../../data'
+import { castBots, markDoubles } from '../../engine/cast'
+import type { Person } from '../../engine/people'
 import { MOST } from '../../games/warot/tournament'
-import { anyOpponent, myPeople, read, write } from '../table/people'
+import { chosenBots, forgetBot, onBots } from '../table/bots'
+import { read, write } from '../table/kept'
+import { anyOpponent, myPeople } from '../table/people'
 
 /*
  * The computer players at the table for a new game of Warot on this device. They are somebody new each time the table is
@@ -14,8 +18,11 @@ const howMany = () => Math.min(MOST_OPPONENTS, Math.max(1, Math.floor(Number(rea
 
 let here: Person[] = []
 const listeners = new Set<() => void>()
+/** Each has a character of its difficulty, which can have been changed meanwhile. */
 function set(next: Person[]) {
-  here = next
+  const levels = chosenBots('warot', next.length)
+  const you = myPeople()[0]
+  here = markDoubles([you, ...castBots([{ person: you }, ...next.map((person, i) => ({ person, level: levels[i].level }))], BOT_CHARACTERS, Math.random).slice(1)]).slice(1)
   listeners.forEach((listener) => listener())
 }
 const subscribe = (listener: () => void) => {
@@ -25,7 +32,7 @@ const subscribe = (listener: () => void) => {
 export const opponents = () => here
 export const useOpponents = () => useSyncExternalStore(subscribe, opponents, opponents)
 
-const withOneMore = (those: Person[]) => [...those, anyOpponent([myPeople()[0], ...those])]
+const withOneMore = (those: Person[]) => [...those, anyOpponent([myPeople()[0], ...those], chosenBots('warot', those.length + 1).at(-1)!.level)]
 
 /** As many as last time, and all of them new. */
 export function newOpponents() {
@@ -40,21 +47,17 @@ export function addOpponent(): Person | null {
   write(KEY, here.length)
   return here.at(-1)!
 }
-/** The last one stays. */
+/** What was chosen for them goes too. The last one stays. */
 export function removeOpponent(at: number) {
   if (here.length < 2) return
-  set(here.toSpliced(at, 1))
+  here = here.toSpliced(at, 1)
+  forgetBot('warot', at)
   write(KEY, here.length)
 }
 /** You may have become somebody else in the meantime. Whoever has your character or your colour now gets another one, and the others stay. */
 export function keepOpponents() {
   if (here.length === 0) return newOpponents()
   const [you] = myPeople()
-  set(
-    here.map((person, i) => {
-      const others = [you, ...here.toSpliced(i, 1)]
-      const character = person.character === you.character ? anyCharacter(Math.random(), others.map((each) => each.character)) : person.character
-      return { ...person, character, color: person.color === you.color ? anyOpponent(others).color : person.color }
-    }),
-  )
+  set(here.map((person, i) => (person.color === you.color ? { ...person, color: anyOpponent([you, ...here.toSpliced(i, 1)], 'random').color } : person)))
 }
+onBots(() => here.length > 0 && set(here))

@@ -163,6 +163,8 @@ export interface UnderSky {
   returned?: Partial<Record<HeldTarot, number>>
   /** Supernova: their cards have come. */
   burst: boolean
+  /** Hands a King has given them in a race, where they are of no use before it is over. Not there without one. */
+  kept?: number
 }
 export const CLEAR_SKY: UnderSky = { grown: 0, kind: null, plays: 0, tossed: 0, extra: 0, wishes: 0, held: [], used: [], burst: false }
 /** Points for a player and not for a hand, and what gave them: a Ritual or the Constellation. */

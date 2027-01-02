@@ -141,14 +141,14 @@ export function skyEnds(before: TarokerState, seat: Seat): TarokerState {
   state = finish(state, seat)
   return turnEnds?.(state, seat) ?? state
 }
-/** Once somebody has enough points, everyone else has one more turn. */
+/** Once somebody has enough points, everyone else has one more turn. What a King has given comes on top of that, for everybody. */
 function finish(state: TarokerState, seat: Seat): TarokerState {
   const { race } = skyOf(state)
   if (race === undefined || state.raceOver) return state
   const hasWon = (other: Seat) => fullScore(state.players[other], tableHands(state.players[other], state)) >= race
   const first = hasWon(seat) ? seat : turnOrder(state).find(hasWon)
   if (first === undefined) return state
-  const players = state.players.map((player, other) => ({ ...player, handsLeft: other === first ? 0 : Math.min(player.handsLeft, 1) }))
+  const players = state.players.map((player, other) => ({ ...player, handsLeft: (other === first ? 0 : Math.min(player.handsLeft - (player.sky.kept ?? 0), 1)) + (player.sky.kept ?? 0) }))
   return noteSky({ ...state, players, raceOver: true }, first, 'won', { points: race })
 }
 /** What comes on top of drawing back up. It is only of use to someone who has another turn. */

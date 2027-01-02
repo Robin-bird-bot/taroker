@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react'
-import type { Game } from '../../data'
+import { BOT_CHARACTERS, type Game } from '../../data'
+import { castBots, markDoubles, newBot, NOBODY } from '../../engine/cast'
 import { dressed } from '../../profile/colors'
 import type { Worn } from '../../profile/profile'
 import { dyeOf } from '../feel/dyes/dyes'
 import { onProfile, profile } from '../profile/store'
+import { chosenBots, onBots } from './bots'
 import { COLORS } from './colors'
-import { anyCharacter, COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, REAPER, withColor, type Person } from '../../engine/people'
+import { read, write } from './kept'
+import { COLOR_NAMES, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, readPerson, REAPER, withColor, type Person } from '../../engine/people'
 
 /*
  * The people at the table, by seat. On this device alone that is you and the computer players. In a room it is whoever
@@ -32,20 +35,6 @@ export interface Local extends Person {
 
 const KEY = 'taroker.people'
 const KEY_SEATED = 'taroker.seated'
-export function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-export function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // Not saved. It still counts until the page is closed.
-  }
-}
 const parse = (saved: string | null): unknown => {
   try {
     return JSON.parse(saved ?? 'null')
@@ -55,15 +44,16 @@ const parse = (saved: string | null): unknown => {
   }
 }
 
-/** Computer players nobody has chosen a character for get a new one, never yours and never the same twice. With `onlyClashes`, only where it has to be. */
-function roll(people: Local[], onlyClashes = false): Local[] {
-  return people.reduce<Local[]>((done, person, i) => {
-    const later = people.slice(i + 1)
-    const taken = [...done, ...later.filter(({ isChosen }) => isChosen)]
-    const stays = person.isChosen || (onlyClashes && !taken.some(({ character }) => character === person.character))
-    const others = [...taken, ...(onlyClashes ? later : [])].map(({ character }) => character)
-    return [...done, stays ? person : { ...person, character: anyCharacter(Math.random(), others) }]
-  }, [])
+/** The computer players of Taroker's settings each have a character of their difficulty. With `isNew`, all those nobody has chosen one for are somebody else. */
+function cast(people: Local[], isNew = false): Local[] {
+  const levels = chosenBots('taroker', people.length - 1)
+  const those = castBots(
+    people.map((person, i) => (i === 0 ? { person } : { person: isNew && !person.isChosen ? { ...person, character: NOBODY } : person, level: levels[i - 1].level })),
+    BOT_CHARACTERS,
+    Math.random,
+  )
+  // Whoever had to become somebody else is not the one that was chosen any more.
+  return those.map((person, i) => ({ ...person, isChosen: people[i].isChosen && person.character === people[i].character }))
 }
 const standard = (): Local[] => [NEWCOMER, ...COMPUTER_COLORS.map((color) => computerPlayer(0, color))].map((person, i) => ({ ...person, isChosen: i === 0 }))
 /** Computer players make room for your colour. */
@@ -87,7 +77,7 @@ export function parsePeople(saved: string | null): Local[] {
     const known = (each as Partial<Local> | null)?.isChosen
     return typeof known === 'boolean' ? { ...was, isBot: true, isChosen: known } : person
   })
-  return settle(roll(people))
+  return settle(cast(people, true))
 }
 
 let mine = parsePeople(read(KEY))
@@ -122,12 +112,13 @@ function setMine(next: Local[]) {
 export function changePerson(index: number, { color, ...change }: Partial<Person>) {
   let next = mine.map((person, i) => (i === index ? { ...person, ...change, isChosen: person.isChosen || change.character !== undefined } : person))
   if (color !== undefined) next = withColor(next, index, color)
-  setMine(roll(next, true))
+  setMine(cast(next))
 }
 /** Somebody new sits on every seat you have not chosen a character for. */
-export const rollComputers = () => setMine(roll(mine))
+export const rollComputers = () => setMine(cast(mine, true))
 /** All computer players are random again, and called after their Tarot. You stay who you are. */
-export const resetComputers = () => setMine(settle(roll([mine[0], ...standard().slice(1)])))
+export const resetComputers = () => setMine(settle(cast([mine[0], ...standard().slice(1)], true)))
+onBots(() => setMine(cast(mine)))
 
 // ---------- A game on this device ----------
 
@@ -145,16 +136,16 @@ function seat(which: Game, people: Person[]) {
   seated[which] = people
   write(KEY_SEATED, seated)
 }
-/** Somebody new to play against, with a character and a colour that none of these have. */
-export function anyOpponent(taken: readonly Person[]): Person {
+/** Somebody new to play against, with a character of this difficulty and a colour that none of these have. */
+export function anyOpponent(taken: readonly Person[], level: string): Person {
   const colors = COLOR_NAMES.map((_, color) => color).filter((color) => !taken.some((each) => each.color === color))
-  return computerPlayer(anyCharacter(Math.random(), taken.map(({ character }) => character)), colors[Math.floor(Math.random() * colors.length)])
+  return newBot(taken.map((person) => ({ person })), level, colors[Math.floor(Math.random() * colors.length)], BOT_CHARACTERS, Math.random)
 }
-/** Who plays against you in a new game: in Taroker the computer players of the setup, in Warot those at the table, or one who is new. */
-export function seatComputers(which: Game, those?: Person[]) {
+/** Who plays against you in a new game: in Taroker so many of the computer players of the setup, in Warot those at the table, or one who is new. */
+export function seatComputers(which: Game, those?: Person[] | number) {
   game = which
-  if (which === 'taroker') seat(which, mine.slice(1).map(({ isChosen, ...person }) => person))
-  else seat(which, those ?? [anyOpponent([mine[0], ...(seated.warot ?? []).slice(0, 1)])])
+  if (which === 'taroker') seat(which, mine.slice(1, typeof those === 'number' ? 1 + those : undefined).map(({ isChosen, ...person }) => person))
+  else seat(which, typeof those === 'object' ? those : [anyOpponent([mine[0], ...(seated.warot ?? []).slice(0, 1)], chosenBots('warot', 1)[0].level)])
   tell()
 }
 /** This game is on the table now. */
@@ -169,7 +160,7 @@ export function setBrains(which: Game, brains: BrainWords[]) {
   brainsHere[which] = brains
   tell()
 }
-const atHome = (): (Person & { brain?: BrainWords })[] => settle([shown[0], ...(seated[game] ?? mine.slice(1)).map((person, i) => ({ ...person, brain: brainsHere[game]?.[i] }))])
+const atHome = (): (Person & { brain?: BrainWords })[] => markDoubles(settle([shown[0], ...(seated[game] ?? mine.slice(1)).map((person, i) => ({ ...person, brain: brainsHere[game]?.[i] }))]))
 let alone = atHome()
 onProfile(() => {
   if (JSON.stringify(wearing()[0]) !== JSON.stringify(shown[0])) tell()

@@ -1,0 +1,111 @@
+{
+ "note": "Wyatt, 1 January 2027. Which characters a bot of each difficulty can have. Numbers are those of the Tarots",
+ "characters": {
+  "easy": [
+   {
+    "tarot": 6,
+    "name": "The Lovers"
+   },
+   {
+    "tarot": 10,
+    "name": "Wheel of Fortune"
+   },
+   {
+    "tarot": 14,
+    "name": "Temperance"
+   },
+   {
+    "tarot": 16,
+    "name": "The Tower"
+   },
+   {
+    "tarot": 17,
+    "name": "The Star"
+   },
+   {
+    "tarot": 18,
+    "name": "The Moon"
+   },
+   {
+    "tarot": 19,
+    "name": "The Sun"
+   }
+  ],
+  "normal": [
+   {
+    "tarot": 1,
+    "name": "The Magician"
+   },
+   {
+    "tarot": 2,
+    "name": "The High Priestess"
+   },
+   {
+    "tarot": 5,
+    "name": "The Hierophant"
+   },
+   {
+    "tarot": 7,
+    "name": "The Chariot"
+   },
+   {
+    "tarot": 8,
+    "name": "Strength"
+   },
+   {
+    "tarot": 11,
+    "name": "Justice"
+   },
+   {
+    "tarot": 12,
+    "name": "The Hanged Man"
+   }
+  ],
+  "hard": [
+   {
+    "tarot": 3,
+    "name": "The Empress"
+   },
+   {
+    "tarot": 4,
+    "name": "The Emperor"
+   },
+   {
+    "tarot": 9,
+    "name": "The Hermit"
+   },
+   {
+    "tarot": 13,
+    "name": "Death"
+   },
+   {
+    "tarot": 15,
+    "name": "The Devil"
+   },
+   {
+    "tarot": 20,
+    "name": "Judgement"
+   },
+   {
+    "tarot": 21,
+    "name": "The World"
+   }
+  ],
+  "random": [
+   {
+    "tarot": 0,
+    "name": "The Fool"
+   }
+  ]
+ },
+ "colorNames": {
+  "Blue": "#5b9bff",
+  "Red": "#ff5648",
+  "Yellow": "#f2b632",
+  "Green": "#63c83e",
+  "Purple": "#a583ff",
+  "Gray": "#cfcfd8",
+  "Teal": "#2fd0bb",
+  "Pink": "#ff86cf"
+ }
+}

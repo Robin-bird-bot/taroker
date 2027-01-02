@@ -378,11 +378,12 @@ export function TarokerTable({ data, actions, covered, screen }: TableProps) {
 
       {data.powers.length > 0 && (
         <div className="powers" style={lift ? { translate: `0 ${u(-lift)}` } : undefined}>
-          {data.powers.map(({ id, name, ritual, theme, isOn }) => (
+          {data.powers.map(({ id, name, gives, ritual, theme, isOn }) => (
             <button key={id} className="power" aria-pressed={isOn} onClick={() => (setFan(LOW), actions.power(id))}>
               {ritual && <RitualItem ritual={ritual} />}
               {theme && <img className="burden-icon" src={burdenArt(`icon-${theme}`)} alt="" />}
               {name}
+              {gives && <b>{gives}</b>}
             </button>
           ))}
         </div>

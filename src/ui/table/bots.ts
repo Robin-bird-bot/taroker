@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { BOT_KINDS, GAMES, type Game } from '../../data'
 import { RANDOM, readChosen, settleBrain, USUAL, type Brain, type Chosen } from '../../engine/brains'
-import { read, write } from './people'
+import { read, write } from './kept'
 
 /*
  * How well each computer player thinks and how it likes to play, as chosen on this device, by its place among the
@@ -45,12 +45,13 @@ export const chooseEveryBot = (game: Game, chosen: Chosen) => set(game, Array.fr
 export const forgetBot = (game: Game, place: number) => set(game, current[game].filter((_, i) => i !== place))
 export const resetBots = (game: Game) => set(game, [])
 
-const subscribe = (listener: () => void) => {
+/** Says so whenever something else is chosen. */
+export const onBots = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
 export function useChosenBots(game: Game, count: number): Chosen[] {
-  useSyncExternalStore(subscribe, () => current, () => current)
+  useSyncExternalStore(onBots, () => current, () => current)
   return chosenBots(game, count)
 }
 

@@ -4,11 +4,12 @@ import type { Seat } from '../../../engine/turns'
 import { isFace, isNumber, keyOf, turnInto, type TableCard } from '../cards'
 import { activeOf, arrange, banish, changeActive, handsPerTurn, settle, takeIn, throwOut } from '../drawing'
 import { later, soon } from '../tasks'
-import { noteRitual, tarotOf, withPlayer, type RitualId, type TarokerState, type TarotId } from '../state'
+import { noteRitual, tarotOf, withPlayer, type Player, type RitualId, type TarokerState, type TarotId } from '../state'
 import { isTwice, takeBackToHand } from '../altar'
+import { isRacing } from '../playing'
 import { potionsOfOthers, RITUALS } from '.'
 import { ask, asksRanks, drawMore, oneOf, randomRank, setRanks } from './asking'
-import type { Copy, RitualEffect } from './effect'
+import type { Copy, Gives, RitualEffect } from './effect'
 import { pull, pulls, swap, swaps } from './onTheTable'
 
 const isRank = (...ranks: Rank[]) => (card: TableCard) => !isJoker(card) && ranks.includes(card.rank)
@@ -24,8 +25,9 @@ const copyPotion = (state: TarokerState, seat: Seat, ritual: RitualId, potion: R
 const askTarot = (state: TarokerState, seat: Seat, ritual: RitualId, from: Seat) =>
   ask(state, seat, ritual, 'tarots', [...new Set(state.players[from].tarots.map(tarotOf))], [1, 1], from)
 
-/** Tome of Martyrs: the Kings that give another play. The others give another discard. */
-const givesPlay = (card: TableCard) => !isJoker(card) && (card.suit === 'pentagrams' || card.suit === 'wands')
+/** Tome of Martyrs: some Kings give another hand, or two with Relic of Swiftness, and the others another discard. */
+const kingGives = (player: Pick<Player, 'active'>, king: TableCard): Gives =>
+  !isJoker(king) && (king.suit === 'pentagrams' || king.suit === 'wands') ? { hands: handsPerTurn(player) } : { discards: 1 }
 /** How much likelier Tome of Expense makes a face card. It comes to about 3 in 10 draws instead of a little over 2. */
 const FACE_WEIGHT = 1.6
 
@@ -104,11 +106,15 @@ export const tomes = (of: Copy): Record<number, RitualEffect> => ({
   /* Martyrs */ [of(84)]: {
     once: true,
     options: ({ hand }) => hand.filter(isRank('K')).map((card) => ({ cards: [keyOf(card)] })),
+    gives: ({ players, you, hand }, { cards }) => kingGives(players[you], hand.find((card) => cards.includes(keyOf(card)))!),
     use(state, seat, { cards }) {
       const king = state.players[seat].hand.find((card) => cards.includes(keyOf(card)))!
-      const next = withPlayer(state, seat, (player) =>
-        givesPlay(king) ? { handsLeft: player.handsLeft + handsPerTurn(player) } : { discardsLeft: player.discardsLeft + 1 },
-      )
+      const next = withPlayer(state, seat, (player) => {
+        const { hands = 0, discards = 0 } = kingGives(player, king)
+        // In a race every hand is free, so what a King gives is for afterwards.
+        const kept = hands > 0 && isRacing(state) && { sky: { ...player.sky, kept: (player.sky.kept ?? 0) + hands } }
+        return { handsLeft: player.handsLeft + hands, discardsLeft: player.discardsLeft + discards, ...kept }
+      })
       return throwOut(noteRitual(next, seat, of(84), 'power', { cards: 1, own: { cards: [king] } }), seat, cards, false)
     },
   },

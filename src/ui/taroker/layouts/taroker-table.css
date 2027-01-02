@@ -479,6 +479,8 @@
   pointer-events: auto;
   animation: power 0.16s steps(4);
 }
+.power b { padding-left: calc(0.2 * var(--u)); color: #ffb42e; font-weight: normal; white-space: nowrap; }
+.power[aria-pressed='true'] b { color: #fff; }
 .power .ritual-item { --item: calc(3.4 * var(--u)); }
 .power .burden-icon { width: calc(3.4 * var(--u)); }
 .sideways .power .burden-icon { width: calc(2.6 * var(--u)); }

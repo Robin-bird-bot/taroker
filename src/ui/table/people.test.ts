@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { CHARACTERS, nameOf, NEWCOMER, type Person } from '../../engine/people'
+import { BOT_CHARACTERS } from '../../data'
+import { nameOf, NEWCOMER, type Person } from '../../engine/people'
+import { chooseBot, resetBots } from './bots'
 import { awayAt, changePerson, colorOf, COLORS, myPeople, mySeat, parsePeople, personAt, resetComputers, rollComputers, seatComputers, sitAlone, sitDown, withNames, type Guest, type Local } from './people'
 
 afterEach(() => {
@@ -71,19 +73,56 @@ describe('the people of this device', () => {
     changePerson(0, { character: 1 })
   })
   it('stay as you chose them, name and all, while the others change for every game', () => {
-    changePerson(2, { character: 13 })
+    changePerson(2, { character: 12 })
     changePerson(1, { name: 'Bones' })
     const seen = new Set<number>()
     for (let i = 0; i < 60; i++) {
       rollComputers()
       const now = charactersOf(myPeople())
-      expect([now[0], now[2], new Set(now).size]).toEqual([1, 13, 4])
+      expect([now[0], now[2], new Set(now).size]).toEqual([1, 12, 4])
       seen.add(now[1])
     }
-    expect(seen.size).toBeGreaterThan(10)
+    // All that are left for a Normal one.
+    expect([...seen].sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 11])
     expect(myPeople()[1].name).toBe('Bones')
     resetComputers()
     areNormal(myPeople())
+  })
+})
+
+describe('the difficulty of a computer player', () => {
+  afterEach(() => resetBots('taroker'))
+  const levels = (...those: string[]) => those.forEach((level, i) => chooseBot('taroker', i, { level, archetype: 'random' }))
+  const fits = (i: number, level: string) => expect(BOT_CHARACTERS[level]).toContain(myPeople()[i].character)
+  it('decides who it is, and another one makes somebody else of it at once', () => {
+    levels('hard', 'easy', 'normal')
+    for (const [i, level] of (['hard', 'easy', 'normal'] as const).entries()) fits(i + 1, level)
+    const before = charactersOf(myPeople())
+    levels('easy')
+    fits(1, 'easy')
+    expect(charactersOf(myPeople()).slice(2)).toEqual(before.slice(2))
+  })
+  it('makes a character that was chosen for it give way, and that is not chosen any more', () => {
+    changePerson(1, { character: 12 })
+    expect(myPeople()[1]).toMatchObject({ character: 12, isChosen: true })
+    levels('hard')
+    fits(1, 'hard')
+    expect(myPeople()[1].isChosen).toBe(false)
+  })
+  it('is the Fool if it is random, and with several of them each says its colour, but only those who really play', () => {
+    levels('random', 'random', 'random')
+    expect(charactersOf(myPeople())).toEqual([1, 0, 0, 0])
+    seatComputers('taroker', 2)
+    expect([1, 2].map((seat) => nameOf(personAt(seat)))).toEqual(['Yellow Fool', 'Green Fool'])
+    seatComputers('taroker', 1)
+    expect(nameOf(personAt(1))).toBe('Fool')
+  })
+  it('survives a reload', () => {
+    levels('hard', 'random', 'easy')
+    const before = myPeople()
+    changePerson(1, { name: 'Bones' })
+    expect(charactersOf(parsePeople(JSON.stringify(before))).slice(0, 1)).toEqual([1])
+    for (const [i, level] of (['hard', 'random', 'easy'] as const).entries()) expect(BOT_CHARACTERS[level]).toContain(parsePeople(JSON.stringify(before))[i + 1].character)
   })
 })
 
@@ -113,8 +152,7 @@ describe('the people at the table', () => {
       seen.add(rival.character)
       last = rival
     }
-    expect(seen.size).toBeGreaterThan(15)
-    expect(seen.size).toBeLessThan(CHARACTERS)
+    expect([...seen].sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 11, 12])
     // Each game remembers its own.
     seatComputers('taroker')
     expect(personAt(1)).not.toBe(last)

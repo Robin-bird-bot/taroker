@@ -16,6 +16,8 @@ export interface Person {
   wears?: Wears
   /** One of the game's computer players, and not somebody the computer plays on for. Some of them wear a second colour. */
   isBot?: true
+  /** A computer player whose character somebody else at the table has too. Its colour is part of its name then. */
+  isDouble?: true
   /** The special colour of their name, such as `fiery`. It is never taken from what a device says, only from a profile that owns it. */
   special?: string
 }
@@ -53,18 +55,12 @@ const CHARACTER_NAMES = [
   'Fool', 'Magician', 'Priestess', 'Empress', 'Emperor', 'Hierophant', 'Lovers', 'Chariot', 'Strength', 'Hermit', 'Wheel',
   'Justice', 'Hanged Man', 'Death', 'Temperance', 'Devil', 'Tower', 'Star', 'Moon', 'Sun', 'Judgement', 'World',
 ]
-/** Any character that is not taken. `luck` is a number from 0 to 1. */
-export function anyCharacter(luck: number, taken: readonly number[]): number {
-  const free = CHARACTER_NAMES.map((_, character) => character).filter((character) => !taken.includes(character))
-  return free[Math.min(free.length - 1, Math.floor(luck * free.length))]
-}
-
 /** Letters, numbers, spaces, ' and -. Twelve at most. Someone may still be typing, so a space at the end stays. */
 export const typedName = (text: string) => [...text.normalize('NFC').replace(/[^\p{L}\p{N} '-]/gu, '').trimStart()].slice(0, LONGEST_NAME).join('')
 
 /** What everyone else reads. */
-export const nameOf = ({ name, character }: Pick<Person, 'name' | 'character'>): string =>
-  typedName(name).trim() || CHARACTER_NAMES[character]
+export const nameOf = ({ name, character, color, isDouble }: Pick<Person, 'name' | 'character'> & Partial<Pick<Person, 'color' | 'isDouble'>>): string =>
+  typedName(name).trim() || `${isDouble && color !== undefined ? `${COLOR_NAMES[color]} ` : ''}${CHARACTER_NAMES[character]}`
 
 const isBelow = (value: unknown, limit: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < limit
 

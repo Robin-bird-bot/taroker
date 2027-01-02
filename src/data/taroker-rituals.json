@@ -260,7 +260,7 @@
   "id": 84,
   "type": "tome",
   "name": "Tome of Martyrs",
-  "text": "Kings of Pentagrams and Wands may be discarded for another play turn. Kings of Swords and Cups may be discarded for another discard.",
+  "text": "Discard a King of Pentagrams or Wands to play 1 more hand this round, or a King of Swords or Cups to discard 1 more time.",
   "color": "#ff2a3a",
   "art": "rituals/84.png",
   "foot": 5.6

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anyCharacter, CHARACTERS, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, ownerOf, PLACES, readPerson, SCHEMES, typedName, withColor, type Person } from './people'
+import { CHARACTERS, COMPUTER_COLORS, computerPlayer, freeColor, nameOf, NEWCOMER, ownerOf, PLACES, readPerson, SCHEMES, typedName, withColor, type Person } from './people'
 
 const someone = (change: Partial<Person> = {}): Person => ({ ...NEWCOMER, ...change })
 
@@ -54,15 +54,5 @@ describe('colours', () => {
     expect(withColor(people, 0, 2).map(({ color }) => color)).toEqual([2, 1, 3, 0])
     expect(withColor(people, 0, 5).map(({ color }) => color)).toEqual([5, 2, 3, 0])
     expect(withColor(people, 0, 1)).toEqual(people)
-  })
-})
-
-describe('a random character', () => {
-  it('is never one that is taken', () => {
-    const taken = [1, 4, 21]
-    const all = Array.from({ length: 500 }, (_, i) => anyCharacter(i / 500, taken))
-    expect(new Set(all).size).toBe(CHARACTERS - 3)
-    expect(all.some((each) => taken.includes(each))).toBe(false)
-    expect(anyCharacter(1, taken)).toBe(20)
   })
 })

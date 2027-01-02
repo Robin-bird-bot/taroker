@@ -28,6 +28,11 @@ export interface PowerUse {
 export type Copy = (id: RitualId) => RitualId
 export type PickPending = Extract<Pending, { type: 'pick'; ritual: RitualId }>
 
+/** More hands or discards for this round. */
+export interface Gives {
+  hands?: number
+  discards?: number
+}
 /**
  * What a Ritual does, as pieces that join in at certain moments. Each uses only the pieces it needs.
  * The engine, the altar and the bots all read these, so a new Ritual is one new entry and nothing else.
@@ -128,5 +133,7 @@ export interface RitualEffect {
   // ---- card powers
   /** Every way its player could use it right now. */
   options?: (view: TarokerView, work: Work) => PowerUse[]
+  /** What its player gets for using it like this, if it says so. */
+  gives?: (view: TarokerView, use: PowerUse) => Gives
   use?: (state: TarokerState, seat: Seat, use: PowerUse) => TarokerState
 }

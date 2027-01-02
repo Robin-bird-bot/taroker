@@ -31,10 +31,11 @@ export function nextHand({ players, turn, constellation: sky, soFar: { hands, do
 export const goesOn = ({ constellation: sky, soFar: { chain, trance } }: Pick<Turn, 'constellation' | 'soFar'>, hand: HandId) => !chain && !trance && constellation(sky).goesOn?.(hand) === true
 /** Whether the player whose turn it is can play another hand in the same turn, or say that they are done. */
 export const canPlayMore = (state: Turn) => nextHand(state) !== null
+/** Everyone plays one hand at a time, free of charge, until somebody has enough points. */
+export const isRacing = ({ constellation: sky, raceOver }: Pick<Turn, 'constellation' | 'raceOver'>) => constellation(sky).race !== undefined && !raceOver
 /** How many of the player's hands the next one uses up, if it is of this kind. */
 export function costOf(state: Turn, hand?: HandId): number {
-  const isRacing = constellation(state.constellation).race !== undefined && !state.raceOver
-  return isRacing || nextHand(state) === 'free' || (hand !== undefined && goesOn(state, hand)) ? 0 : 1
+  return isRacing(state) || nextHand(state) === 'free' || (hand !== undefined && goesOn(state, hand)) ? 0 : 1
 }
 
 /** Ends a turn in which another hand could have been played. Two hands a turn is a rule and not an offer, so that one is lost. */
