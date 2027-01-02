@@ -232,7 +232,8 @@ async function bounties(tab: Tab, game: Game) {
   await tab.until(`document.querySelector('.menu-purse em')?.textContent === '2' && document.querySelector('.menu-purse .new-mark')`, 'two are ready in the menu, and there are new ones')
   const balance = `+document.querySelector('.tickets.mine b').textContent`
   const before = await tab.run<number>(balance)
-  await tab.press('.menu-purse button')
+  // The first one is Friends.
+  await tab.press('.menu-purse button:nth-of-type(2)')
   await at(tab, `#/bounties/${game}`)
   await tab.press('.of-week .bounty-foot button')
   await tab.until(`document.querySelector('.of-week .bounty-stamp')`, 'the one of the week is paid')
@@ -243,7 +244,7 @@ async function bounties(tab: Tab, game: Game) {
   await scrolls(tab, '.bounty-boards')
   await goBack(tab, game)
   await tab.until(`!document.querySelector('.menu-purse em')`, 'nothing is left to collect, and nothing is new')
-  await tab.press('.menu-purse button:nth-child(2)')
+  await tab.press('.menu-purse button:nth-of-type(3)')
   await at(tab, `#/leaders/${game}`)
   await goBack(tab, game)
 }

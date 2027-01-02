@@ -53,7 +53,9 @@ async function person(username: string, name: string) {
 }
 /** They sign in in this browser. */
 async function signIn(tab: Tab, username: string, where: string) {
-  await go(tab, '')
+  // From a page without the game, which would still be finding out who is here.
+  await tab.send('Page.navigate', { url: `${site.address}manifest.webmanifest` })
+  await tab.until(`location.pathname === '/manifest.webmanifest' && document.readyState === 'complete'`, 'a page without the game')
   await tab.run(`fetch('/api/profile/sign-in', { method: 'POST', body: JSON.stringify({ username: '${username}', passcode: '204681' }) }).then((answer) => answer.json()).then(({ profile }) => {
     localStorage.clear(), sessionStorage.clear()
     localStorage.setItem('taroker.who', JSON.stringify({ at: profile.id, home: profile.id, list: [profile] }))
@@ -116,16 +118,25 @@ describe.concurrent('friends', () => {
       await tab.until(`document.querySelectorAll('.card').length > 5`, 'many cards')
       await bank.office.street.ring()
       await wait(600)
+      // The page itself notes what was there and when. This computer may be busy.
+      await tab.run(`void (() => {
+        window.ribbons = []
+        new MutationObserver(() => {
+          const now = [...document.querySelectorAll('.friend-ribbon')].map((each) => each.textContent).join(' + ')
+          if (now !== (window.ribbons.at(-1)?.says ?? '')) window.ribbons.push({ says: now, at: performance.now() })
+        }).observe(document.body, { childList: true, subtree: true, characterData: true })
+      })()`)
       await Promise.all([ben.connect({ at: 'menu' }), cleo.connect({ at: 'menu' })])
       await tab.until(`${ribbon} === 'Benis online' || ${ribbon} === 'Cleois online'`, 'one of them')
       const first = await tab.run<string>(ribbon)
       const covered = `(() => { const it = document.querySelector('.friend-ribbon').getBoundingClientRect(); return [...document.querySelectorAll('.card')].filter((card) => { const at = card.getBoundingClientRect(); return at.left < it.right && at.right > it.left && at.top < it.bottom && at.bottom > it.top }).length })()`
       expect(await tab.run(covered)).toBe(0)
       expect(await tab.run(`document.querySelectorAll('.friend-ribbon').length`)).toBe(1)
-      // The other one only follows when the first is gone.
-      await wait(2500)
-      expect(await tab.run(ribbon)).toBe(first)
       await tab.until(`${ribbon} !== '' && ${ribbon} !== '${first}'`, 'the second one')
+      // It only follows when the first is gone, which stays for four seconds.
+      const seen = await tab.run<{ says: string; at: number }[]>('window.ribbons')
+      expect(seen.map(({ says }) => says).filter(Boolean)).toEqual([first, first === 'Benis online' ? 'Cleois online' : 'Benis online'])
+      expect(seen[1].at - seen[0].at).toBeGreaterThan(3900)
       await tab.press('.friend-ribbon')
       await tab.until(`${ribbon} === ''`, 'a tap closes it')
       expect(await tab.run('location.hash')).toBe('#/cards/taroker/tarots')
