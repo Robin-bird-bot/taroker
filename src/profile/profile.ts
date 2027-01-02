@@ -1,4 +1,4 @@
-import { type Game } from '../data'
+import { VERSION, type Game } from '../data'
 import shop from '../data/shop.json'
 import { bountiesOf, counted, isDone, newBoard, toCollect, type Board } from './bounties'
 import { COPIES, isCard, startOf, type CardKey } from './cards'
@@ -40,10 +40,12 @@ export interface Profile {
   open: { pack: string; drawn: Drawn[]; keep: number } | null
   /** Games played alone are paid up to this moment, see `isTooSoon`. */
   paidUntil: number
+  /** The version whose news they have looked at last. Empty for somebody from before there were any. */
+  seen: string
 }
 export const newProfile = (now: number, day: number): Profile => ({
   version: PROFILE_VERSION, made: now, tickets: shop.tickets.start, earned: 0, cards: {}, looks: { own: [], worn: {} }, colors: [], color: null,
-  decks: {}, stats: { taroker: newStats(), warot: newStats() }, tasks: {}, board: newBoard(day), open: null, paidUntil: now - HEAD_START,
+  decks: {}, stats: { taroker: newStats(), warot: newStats() }, tasks: {}, board: newBoard(day), open: null, paidUntil: now - HEAD_START, seen: VERSION,
 })
 /** How many copies of a card somebody has. */
 export const copiesOf = ({ cards }: Pick<Profile, 'cards'>, key: CardKey) => Math.min(COPIES, startOf(key) + (cards[key] ?? 0))
@@ -61,6 +63,8 @@ export type Ask =
   | { do: 'color'; color: string | null }
   | { do: 'wear'; card: CardKey; look: string | null }
   | { do: 'decks'; game: Game; box: DeckBox }
+  /** They have looked at what is new. */
+  | { do: 'seen'; version: string }
 
 /** What came of a request. `no` says why nothing happened. */
 export type Answer = {
@@ -201,6 +205,7 @@ export function asked(profile: Profile, ask: Ask, around: Around): Result {
       if (!profile.looks.own.includes(`${ask.look}:${ask.card}`)) return no('unknown')
       return [{ ...profile, looks: { ...profile.looks, worn: { ...worn, [ask.card]: ask.look } } }, {}]
     }
+    case 'seen': return [profile.seen === ask.version ? profile : { ...profile, seen: ask.version }, {}]
     case 'decks': return [{ ...profile, decks: { ...profile.decks, [ask.game]: ask.box } }, {}]
   }
 }
@@ -223,6 +228,7 @@ export function readAsk(from: unknown): Ask | null {
     case 'buy': return isDay && isText(ask.pack) ? { do: 'buy', pack: ask.pack, day: ask.day as number } : null
     case 'choose': return Array.isArray(ask.keep) && ask.keep.length <= 10 && ask.keep.every(Number.isInteger) ? { do: 'choose', keep: ask.keep as number[] } : null
     case 'unlock': return isText(ask.color) ? { do: 'unlock', color: ask.color } : null
+    case 'seen': return isText(ask.version) ? { do: 'seen', version: ask.version } : null
     case 'color': return ask.color === null || isText(ask.color) ? { do: 'color', color: ask.color } : null
     case 'wear': return isCard(ask.card) && (ask.look === null || isText(ask.look)) ? { do: 'wear', card: ask.card, look: ask.look } : null
     case 'decks': {

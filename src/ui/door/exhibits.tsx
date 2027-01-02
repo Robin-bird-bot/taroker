@@ -40,7 +40,7 @@ export interface ExhibitGroup {
   name?: string
   cards: Exhibit[]
 }
-export const SET_NAMES: Record<CardSet, string> = { tarots: 'Tarots', burdens: 'Burdens', rituals: 'Rituals', constellations: 'Constellations', perks: 'Perks', spells: 'Spells', items: 'War Items', spoils: 'Spoils', packs: 'Packs', playing: 'Playing Cards' }
+export const SET_NAMES: Record<CardSet, string> = { tarots: 'Tarots', burdens: 'Alternates', rituals: 'Rituals', constellations: 'Constellations', perks: 'Perks', spells: 'Spells', items: 'War Items', spoils: 'Spoils', packs: 'Packs', playing: 'Playing Cards' }
 
 const [PLAYING, TAROT] = [1.4, 1.65]
 /** With its slots below it. */

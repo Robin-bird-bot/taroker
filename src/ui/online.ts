@@ -114,7 +114,7 @@ function onSight(sight: Sight) {
 }
 
 /** The version of the app: the name of its main file, which is another one each time. While it is being built there is none. */
-const version = () => document.querySelector<HTMLScriptElement>('script[src*="/index-"]')?.src.match(/(index-[\w-]+)\.js/)?.[1] ?? ''
+export const version = () => document.querySelector<HTMLScriptElement>('script[src*="/index-"]')?.src.match(/(index-[\w-]+)\.js/)?.[1] ?? ''
 
 function kept(storage: 'localStorage' | 'sessionStorage', key: string, value?: string): string | null {
   try {

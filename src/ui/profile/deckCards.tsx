@@ -97,7 +97,7 @@ export function refusalText(game: Game, key: CardKey, refusal: Refusal, owned: n
     case 'four': return `${COPIES === 4 ? 'Four' : COPIES} is the most.`
     case 'owned': return `You have ${owned === 1 ? 'only one' : owned}. There are more in the shop.`
     case 'full': return `The deck is full at ${limitsOf(game, kindIn(key)).max}.`
-    case 'regular': return 'Every Burden Tarot needs two regular ones.'
+    case 'regular': return 'Every Alternate needs two regular ones.'
     case 'strength': return 'That makes the deck too strong.'
   }
 }

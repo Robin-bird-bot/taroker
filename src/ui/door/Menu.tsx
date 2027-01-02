@@ -21,6 +21,7 @@ import * as tournament from '../warot/tournament/store'
 import { SPOTS } from './Backdrop'
 import { Logo, wholePixels } from './Front'
 import { BackButton } from './Night'
+import { VersionTag } from './WhatIsNew'
 
 /** Moon and Sun, Death and Chariot. */
 const CARDS: Record<Game, [alone: number, together: number]> = { taroker: [18, 19], warot: [13, 7] }
@@ -51,7 +52,10 @@ function placesIn({ shape, u, full: width, height }: Screen) {
   const gap = isUpright ? 1.8 : isSideways ? Math.min(hero.width / 2 + 5, room - card) : hero.width / 2 + 5.5
   return {
     edge, hero, card, pixel,
-    title: { top: height * (isUpright ? 0.055 : isSideways ? 0.035 : 0.05), pixel: wholePixels((isUpright ? Math.min(width / 270, (height * 0.104) / 56) : height / (isSideways ? 250 : 300)) * u) },
+    // On an upright phone it is below two rows of buttons.
+    title: { top: isUpright ? Math.max(height * 0.118, 12.4) : height * (isSideways ? 0.035 : 0.05), pixel: wholePixels((isUpright ? Math.min(width / 270, (height * 0.104) / 56) : height / (isSideways ? 250 : 300)) * u) },
+    /** A short phone has no room for the square picture over their head. It stands on the table beside them. */
+    isBeside: isUpright && height < 98,
     plate: edge + (isUpright ? 1.6 : isSideways ? 1.3 : 2),
     cardTop: height * (isUpright ? 0.605 : 0.27),
     cardLeft: [width / 2 - gap - card, width / 2 + gap],
@@ -69,7 +73,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
   const dropped = droppedSaves.includes(game) || (game === 'warot' && droppedSaves.includes('tournament'))
   const areGoing = { taroker: taroker.useCanContinue(), warot: [warot.useCanContinue(), tournament.useCanContinue()].some(Boolean) }
   const canContinue = areGoing[game]
-  const { edge, hero, card, title, plate, cardTop, cardLeft, pixel, tab } = placesIn(screen)
+  const { edge, hero, card, title, isBeside, plate, cardTop, cardLeft, pixel, tab } = placesIn(screen)
   const { tickets, board } = useProfile()
   const ready = toCollect(board).length
   useEffect(() => {
@@ -91,6 +95,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
   ]
   return (
     <div className="menu" style={{ '--c': lineOf(you) } as CSSProperties}>
+      <VersionTag game={game} />
       <BackButton onBack={onBack} />
       <span className="logo-place" style={{ left: '50%', top: units(title.top) }}>
         <Logo game={game} pixel={title.pixel} />
@@ -102,7 +107,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
         className="menu-face"
         onClick={toYou}
         aria-label="Your picture"
-        style={screen.shape === 'sideways' ? undefined : { left: '50%', bottom: `calc(100% - ${units(edge - hero.height)} - ${(((TOPS[you.character] ?? 8) - 2) * pixel).toFixed(1)}px)` }}
+        style={screen.shape === 'sideways' ? undefined : isBeside ? { left: units(7), bottom: `calc(100% - ${units(edge)})` } : { left: '50%', bottom: `calc(100% - ${units(edge - hero.height)} - ${(((TOPS[you.character] ?? 8) - 2) * pixel).toFixed(1)}px)` }}
       >
         <Portrait person={you} />
       </button>

@@ -85,13 +85,13 @@
   {
    "id": "burden",
    "games": ["taroker"],
-   "name": "Burden Pack",
+   "name": "Alternate Pack",
    "keep": 1,
    "price": 50,
    "color": "#e8e0f4",
    "wrapper": "burden",
-   "text": "One Burden Tarot, at random.",
-   "from": "all Burden Tarots"
+   "text": "One Alternate, at random.",
+   "from": "all Alternates"
   },
   {
    "id": "bday",
@@ -102,7 +102,7 @@
    "price": 100,
    "color": null,
    "wrapper": "the day’s Burden",
-   "text": "Draw three {Burden} Tarots and keep one. Tomorrow: {next Burden}.",
+   "text": "Draw three {Burden} Alternates and keep one. Tomorrow: {next Burden}.",
    "from": "Tarots of the day’s Burden"
   },
   {

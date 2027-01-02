@@ -113,7 +113,7 @@ export function TarotsPage() {
   return (
     <>
       <div className="setup-page tight">
-        <Pick label="Burdens" choices={BURDENS} chosen={settings.burdens} onPick={(burdens) => choose({ burdens })} />
+        <Pick label="Alternates" choices={BURDENS} chosen={settings.burdens} onPick={(burdens) => choose({ burdens })} />
         <p className="setup-points">
           <Name of="Points" />
           {Array.from({ length: TAROT_POINTS }, (_, i) => (
@@ -190,7 +190,7 @@ export function RitualsPage() {
                 className="setup-rituals"
                 chips={rituals.map((ritual) => {
                   const { id, text } = ritual
-                  return { id, name: ritual.name, text: isPointless(id) ? `${text} Only with Burdens.` : text, picture: <RitualItem ritual={ritual} />, isPointless: isPointless(id) }
+                  return { id, name: ritual.name, text: isPointless(id) ? `${text} Only with Alternates.` : text, picture: <RitualItem ritual={ritual} />, isPointless: isPointless(id) }
                 })}
                 off={ritualsOff}
                 onOff={(off) => choose({ ritualsOff: off })}

@@ -100,7 +100,7 @@ export function upToDate(account: Account): Account {
   return {
     ...account,
     profile: {
-      ...fresh, ...profile, version: PROFILE_VERSION,
+      ...fresh, ...profile, version: PROFILE_VERSION, seen: profile.seen ?? '',
       stats: { taroker: { ...newStats(), ...profile.stats.taroker }, warot: { ...newStats(), ...profile.stats.warot } },
     },
   }

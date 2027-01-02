@@ -25,6 +25,8 @@ export type Route =
   | { screen: 'tables'; game: Game; door?: string }
   /** How the game looks and sounds, and the shop. Like in "You", the game gives the window its colours. */
   | { screen: 'settings' | 'shop' | 'stats' | 'bounties' | 'leaders' | 'decks'; game: Game }
+  /** What is new in every version. From a main menu it has the colours of its game. */
+  | { screen: 'news'; game?: Game }
   /** What to play, before a game alone or with friends. */
   | { screen: 'modes'; game: Game; who: 'alone' | 'friends' }
   /** With `setup`, what comes before a new game: Taroker's settings, all windows or the page of one of them, or the table for Warot, whose settings open from there. */
@@ -44,6 +46,7 @@ const PLAIN = ['game', 'you', 'settings', 'shop', 'stats', 'bounties', 'leaders'
 export function parseRoute(hash: string): Screen {
   const [screen, game, set, card] = hash.replace(/^#?\/?/, '').split('/')
   if (isGame(game)) for (const each of PLAIN) if (screen === each) return { screen: each, game }
+  if (screen === 'news') return { screen, ...(isGame(game) && { game }) }
   if (screen === 'modes' && isGame(game)) return { screen, game, who: set === 'friends' ? set : 'alone' }
   if (screen === 'tables' && isGame(game)) return { screen, game, ...(set ? { door: set } : {}) }
   if (screen === 'play' && game === 'taroker') return { screen, game, ...(set === 'setup' && { setup: isPageOf(game, card) ? card : 'all' }) }
@@ -74,6 +77,7 @@ export const addressOf = (route: Route) =>
 
 export function routePath(route: Screen): string {
   if (route.screen === 'menu') return '#/'
+  if (route.screen === 'news') return ['#/news', route.game].filter(Boolean).join('/')
   if (route.screen === 'modes') return `#/modes/${route.game}/${route.who}`
   if (route.screen === 'tables') return ['#/tables', route.game, route.door].filter(Boolean).join('/')
   if (route.screen === 'play') return ['#/play', route.game, route.setup && 'setup', route.setup !== 'all' && route.setup].filter(Boolean).join('/')

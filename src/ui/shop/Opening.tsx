@@ -89,7 +89,7 @@ export function Opening({ pack, drawn, keep, from, game, day, screen, onClose }:
     show.current = { isFast: false, isGone: false, go: () => {} }
     box.current!.focus({ preventScroll: true })
     const own = (sky.current = openSky(canvas.current!, kind, look.color, 86 * step, 50 * step))
-    // A Burden Pack does not tell which Burden is in it.
+    // An Alternate Pack does not tell which Burden is in it.
     const turning = pack.id === 'burden' && level() ? setInterval(() => void (own.isOpen || (own.color = BURDEN_COLORS[Math.floor(performance.now() / 312) % BURDEN_COLORS.length])), 100) : undefined
     if (!level()) Object.assign(own, { strength: 0.5, color: isGolden ? GOLD : own.color })
     else {

@@ -241,6 +241,17 @@ async function bounties(tab: Tab, game: Game) {
   await at(tab, `#/leaders/${game}`)
   await goBack(tab, game)
 }
+/** What is new, from the corner. The arrow is there for somebody from before, until they have looked. */
+async function news(tab: Tab, game: Game) {
+  const kept = newKept('n'.repeat(32), 's'.repeat(32), 'd'.repeat(8), Date.now(), Math.floor(Date.now() / 864e5))
+  await tab.run(`localStorage.setItem('taroker.profile', ${JSON.stringify(JSON.stringify({ ...kept, copy: { ...kept.copy, seen: '' } }))}), location.reload()`)
+  await tab.until(`document.querySelector('.version-new')`, 'the arrow points at the version')
+  await tab.press('.version-tag')
+  await at(tab, `#/news/${game}`)
+  await tab.until(`document.querySelectorAll('.news li').length > 0`, 'there is something to read')
+  await goBack(tab, game)
+  await tab.until(`document.querySelector('.version-tag') && !document.querySelector('.version-new')`, 'the arrow is gone')
+}
 /** Both choices of modes. What comes later does nothing. */
 async function modes(tab: Tab, game: Game) {
   for (const [card, who] of [['.menu-card', 'alone'], ['.menu-card + .menu-card', 'friends']] as const) {
@@ -257,6 +268,7 @@ const WALKS: [string, (tab: Tab, game: Game) => Promise<void>][] = [
   ['the settings: one changed, and reset', settings],
   ['the shop: its three signs, a bell, and whoever sells', shop],
   ['the bounty board: one collected', bounties],
+  ['what is new, and the arrow that points at it', news],
   ['the modes, alone and with friends', modes],
   ['the character picker: a character and a color', you],
   ['the open tables: a new one', tables],

@@ -15,6 +15,7 @@ import { LOW } from '../../table/fanLayout'
 import { Fan, type Pointer } from '../../table/Fan'
 import { FanSize } from '../../table/FanSize'
 import { Pile } from '../../table/Pile'
+import { Fitting } from '../../table/Fitting'
 import { PixelPicture } from '../../table/PixelPicture'
 import { screenStyle, type Screen } from '../../table/screen'
 import { TableTop } from '../../table/TableTop'
@@ -480,9 +481,9 @@ function Seat({ player, place, screen, target, isHot, onLook }: { player: TableP
       </Picture>
       <div className="who">
         <h2>
-          <span>
+          <Fitting>
             <Dyed of={person}>{name}</Dyed>
-          </span>
+          </Fitting>
           {away && <PixelPicture name={away === 'lost' ? 'plug' : 'chip'} label={away === 'lost' ? 'No connection' : 'The computer plays for them'} />}
         </h2>
         <b className="seat-score">{score}</b>

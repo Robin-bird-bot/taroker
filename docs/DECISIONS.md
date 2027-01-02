@@ -825,6 +825,14 @@ Details: `PROFILES.md`, `REPORTS.md`, `SHOP.md`, `NAME-COLORS.md`, `MENUS.md`, `
 | Cards tab | How cards look is chosen under You, not under Decks |
 | Balance | Intel, Holy, two banners, Blind, Corrupted Hanged Man; Hunter, Doomsayer, Spellsword, Parry |
 
+### A 1.0: assumptions while building
+Small, easy to change. Wyatt has not been asked about them one by one.
+- **What a bot says** stays its whole time, also when something else moves on the table. Whatever happens meanwhile only delays the next one. A bubble with only a picture stays 2.6 seconds
+- **Characters:** in Taroker's settings only characters of its difficulty can be picked for a bot, and another difficulty takes a picked one away. A bot that has to be somebody's double says its color, a person never does. The one who was there first keeps the character
+- **Long names** such as "Yellow Hanged Man" get smaller, and break into two lines before they are too small to read
+- **Tome of Martyrs** is a power of its own, as settled in phase 6a: pick one King and press its button, which now says "+1 hand" or "+1 discard". A King that goes with the normal Discard button gives nothing extra. Under Sagittarius Ascended every hand is free until somebody has 100; what a King gave comes on top of the last turn then, also for whoever has the 100
+- **What Is New:** "New version" takes the place of the version in the corner. The app looks for one when a menu opens, every ten minutes at most
+
 ## Open
 - Needed before star levels are added: Taroker question 7
 - Balance: W1 to W20 and T1 to T11 in `docs/balance/2027-01-01-report.md`. Nothing is changed before Wyatt says yes

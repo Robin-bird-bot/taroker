@@ -3,6 +3,7 @@ import { Backdrop } from './door/Backdrop'
 import { Front } from './door/Front'
 import { Gallery } from './door/Gallery'
 import { Modes } from './door/Modes'
+import { WhatIsNew } from './door/WhatIsNew'
 import { Room } from './door/Room'
 import { Settings } from './door/Settings'
 import { Shop } from './shop/Shop'
@@ -55,6 +56,8 @@ function Screen() {
       return <Settings game={route.game} />
     case 'shop':
       return <Shop game={route.game} />
+    case 'news':
+      return <WhatIsNew game={route.game} />
     case 'modes':
       return <Modes game={route.game} who={route.who} />
     case 'bounties':

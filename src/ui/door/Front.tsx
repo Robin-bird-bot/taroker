@@ -11,6 +11,7 @@ import { Sitter } from '../table/Portrait'
 import { screenStyle, useScreen, type Screen } from '../table/screen'
 import { SPOTS, theWorld, useBackdrop } from './Backdrop'
 import { Menu } from './Menu'
+import { VersionTag } from './WhatIsNew'
 import { lineFor, MIDDLE } from './worlds'
 
 /*
@@ -133,7 +134,7 @@ export function Front({ game }: { game: Game | null }) {
       setTimeout(() => sound.land(0.6), 760 + i * 110)
     })
     void fly(find('.plate'), [{ transform: 'scale(1, 0)' }, { transform: 'none' }], 140, { delay: 640, easing: 'steps(4)' })
-    for (const each of ['.menu > .setup-back', '.menu-more', '.menu-purse', '.menu-face']) void fly(find(each), [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 700, easing: 'steps(3)' })
+    for (const each of ['.version', '.menu > .setup-back', '.menu-more', '.menu-purse', '.menu-face']) void fly(find(each), [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 700, easing: 'steps(3)' })
     await pause(960)
   }
 
@@ -252,6 +253,7 @@ export function Front({ game }: { game: Game | null }) {
             {stage.sides.map((side) => (
               <Side key={side} game={side} screen={screen} isOver={over === side} isOther={over !== null && over !== side} isLeaving={stage.menu !== null} onChoose={() => !isMoving.current && go({ screen: 'game', game: side })} />
             ))}
+            {!stage.menu && <VersionTag />}
             {stage.menu && <Menu game={stage.menu} screen={screen} onBack={() => goBack({ screen: 'menu' })} />}
             {isAsleep && <Waker onStart={start} />}
           </div>

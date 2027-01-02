@@ -22,7 +22,7 @@ export const HELP: Record<string, Help> = {
   // ---------- Taroker ----------
   'Last round': { what: 'The game ends after this round, and whoever has the most victories wins.', choices: [['Off', 'The game goes on until someone has enough victories.']] },
   'Turn timer': { what: 'How long a turn may take. When it runs out, the cards you picked are played, or your best single card.' },
-  Burdens: { what: 'Bad effects that can come with your Tarots.', choices: [['Off', 'No burdens.'], ['Rare, Normal, Common', 'How many burdened Tarots are in the deck.']] },
+  Alternates: { what: 'Tarots of another kind. Each does something else, and gives you a Burden.', choices: [['Off', 'None of them, and no Burdens.'], ['Rare, Normal, Common', 'How many Alternates are in the deck.']] },
   Points: { what: 'Each point adds or removes one copy of a Tarot in everyone’s deck.' },
   'Rituals to pick from': { what: 'How many Rituals you hold after winning a round.' },
   'After a lost round': { what: 'How many Rituals you hold after losing a round.' },

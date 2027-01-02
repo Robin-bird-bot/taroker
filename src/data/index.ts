@@ -3,6 +3,7 @@ import type { Rank, Suit } from '../engine/cards'
 import type { Lines } from '../engine/reactions'
 import botKinds from './bot-archetypes.json'
 import botCharacters from './bot-characters.json'
+import changelog from './changelog.json'
 import characterLines from './character-lines.json'
 import lettering from './lettering.json'
 import majors from './majors.json'
@@ -27,6 +28,23 @@ export const BOT_KINDS: Record<Game, Kinds> = botKinds
 export const BOT_CHARACTERS: Record<string, readonly number[]> = Object.fromEntries(Object.entries(botCharacters.characters).map(([level, those]) => [level, those.map(({ tarot }) => tarot)]))
 /** What each of the 22 characters says about what happens, in both games, and behind them the Reaper. Wyatt's words. */
 export const CHARACTER_LINES = Object.entries(characterLines).flatMap(([id, lines]) => (typeof lines === 'string' ? [] : [[Number(id), lines] as const])).sort(([one], [other]) => one - other).map(([, { name, ...lines }]): Lines => lines)
+
+/** What is new, for players to read, under headings. */
+export interface News {
+  title: string
+  lines: string[]
+}
+/** A large update with a name, and the small ones that came after it. The newest is always first. */
+export interface Update {
+  version: string
+  name: string
+  date: string
+  sections: News[]
+  minor: { version: string; date: string; sections: News[] }[]
+}
+export const UPDATES: Update[] = changelog.versions
+/** The version of the app. It is only written down in `changelog.json`. */
+export const VERSION = UPDATES[0].minor[0]?.version ?? UPDATES[0].version
 
 /** What a perk slot takes: perks of one suit, or any perk. */
 export type Slot = Suit | 'any'

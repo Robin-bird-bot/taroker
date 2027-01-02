@@ -8,6 +8,7 @@ import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { wordsFor } from '../table/bots'
 import { COLORS } from '../table/people'
+import { Fitting } from '../table/Fitting'
 import { PixelPicture } from '../table/PixelPicture'
 import { Sitter } from '../table/Portrait'
 import type { Screen, Shape } from '../table/screen'
@@ -69,7 +70,7 @@ export function Seat({ seat, place, u, tall, isHost, isNew, onYou, onRemove, kin
         {isHost && <PixelPicture name="crown" label="Host" />}
         {kind === 'computer' && <PixelPicture name="chip" label="Computer player" />}
         {away && <PixelPicture name="plug" label="No connection" />}
-        <span><Dyed of={person}>{name}</Dyed></span>
+        <Fitting><Dyed of={person}>{name}</Dyed></Fitting>
       </b>
       {onRemove && (
         <button className="room-remove" onClick={onRemove} aria-label={`Remove ${name}`}>

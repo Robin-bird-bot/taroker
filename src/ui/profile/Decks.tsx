@@ -344,7 +344,7 @@ function Part({ kind, table, onChange }: { kind: Kind; table: Table; onChange: (
             </span>
             {kind === 'tarot' && (
               <span>
-                <b>{themed}</b> Burden, up to {Math.floor((sizeOf(deck, kind) - themed) / REGULAR_EACH)}
+                <b>{themed}</b> Alternate{themed === 1 ? '' : 's'}, up to {Math.floor((sizeOf(deck, kind) - themed) / REGULAR_EACH)}
               </span>
             )}
             {kind === 'card' && game === 'warot' && (

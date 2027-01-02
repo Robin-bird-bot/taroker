@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { GAMES } from '../data'
+import { GAMES, VERSION } from '../data'
 import texts from '../data/bounties.json'
 import { random } from '../engine/random'
-import { answered, newAccount, readLetter, reported, type Account } from './account'
+import { answered, newAccount, readLetter, reported, upToDate, type Account } from './account'
 import { bountiesOf, counted, isDone, newBoard, ruleFor, type DayBounty } from './bounties'
 import { NAME_COLORS, nameColorOf, tasksCounted, tasksOf } from './colors'
 import { endAgainst, type Played, type PlayedRound, type Rival } from './played'
@@ -333,5 +333,19 @@ describe('what a device sends', () => {
   it('everything survives being stored', () => {
     const [after] = send(account(), [[1, { do: 'buy', pack: 'tarot2', day: DAY }], [2, game({ rounds: [round({ won: true, lanes: [[0, 1, 2]] })] })]])
     expect(JSON.parse(JSON.stringify(after))).toEqual(after)
+  })
+})
+
+describe('what is new', () => {
+  it('is not pointed out to somebody who has just begun, but to everybody from before, until they have looked', () => {
+    expect(newProfile(NOW, DAY).seen).toBe(VERSION)
+    const { seen: _, ...before } = newProfile(NOW, DAY)
+    const account = upToDate({ ...newAccount('lock', NOW, DAY), profile: { ...before, tickets: 321 } as Profile })
+    expect([account.profile.seen, account.profile.tickets]).toEqual(['', 321])
+    const ask = readAsk({ do: 'seen', version: VERSION })!
+    expect(asked(account.profile, ask, around())[0]).toEqual({ ...account.profile, seen: VERSION })
+    expect(readAsk({ do: 'seen', version: 7 })).toBeNull()
+    // A device whose copy is from before is told as well.
+    expect((before as Profile).seen).not.toBe(VERSION)
   })
 })

@@ -1,0 +1,34 @@
+{
+ "note": "Newest on top. docs/MENUS.md, \"Version and change log\". Only list what is online",
+ "versions": [
+  {
+   "version": "A 1.0",
+   "name": "New Faces",
+   "date": "January 2027",
+   "sections": [
+    {
+     "title": "Bots",
+     "lines": [
+      "Every difficulty has characters of its own",
+      "Two of the same get a color in front of their name",
+      "What they say stays long enough to read"
+     ]
+    },
+    {
+     "title": "Clearer Cards",
+     "lines": [
+      "Tome of Martyrs says what you get: one more hand, or one more discard",
+      "Burden Tarots are now called Alternates"
+     ]
+    },
+    {
+     "title": "Fixes",
+     "lines": [
+      "The extra hand of a King was lost under Sagittarius Ascended"
+     ]
+    }
+   ],
+   "minor": []
+  }
+ ]
+}

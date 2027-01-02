@@ -74,7 +74,7 @@ describe('settings', () => {
 
 describe('addresses', () => {
   it('lead back to the same screen', () => {
-    for (const path of ['#/', '#/settings/taroker', '#/settings/warot', '#/shop/warot', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/play/warot/setup', '#/play/warot/setup/settings', '#/play/warot/setup/rules', '#/play/warot/setup/tarots', '#/play/warot/setup/perks', '#/cards/warot/playing', '#/cards/warot/perks/lamb', '#/cards/taroker/tarots/moon', '#/cards/taroker/constellations/orion-rising']) {
+    for (const path of ['#/', '#/news', '#/news/warot', '#/settings/taroker', '#/settings/warot', '#/shop/warot', '#/game/taroker', '#/you/warot', '#/tables/taroker', '#/tables/warot/some-door', '#/play/warot', '#/play/taroker', '#/play/taroker/setup', '#/play/taroker/setup/tarots', '#/play/warot/setup', '#/play/warot/setup/settings', '#/play/warot/setup/rules', '#/play/warot/setup/tarots', '#/play/warot/setup/perks', '#/cards/warot/playing', '#/cards/warot/perks/lamb', '#/cards/taroker/tarots/moon', '#/cards/taroker/constellations/orion-rising']) {
       expect(routePath(parseRoute(path))).toBe(path)
     }
   })
