@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Game } from '../../data'
-import { bountiesOf } from '../../profile/bounties'
+import { onBoard } from '../../profile/bounties'
 import type { Answer } from '../../profile/profile'
 import { burst } from '../feel/particles'
 import { begin, drop, frames, hold, level, mix, move, nap, soft } from '../feel/run'
@@ -26,11 +26,11 @@ const MOST = 8
 /** On the last screen of a game: the tickets fly into the balance, and the bounties it has finished are named. */
 export function Earned() {
   const answer = useContext(EarnedHere)
-  const { tickets, board } = useProfile()
+  const { tickets, board, weekly } = useProfile()
   if (!answer) return null
   const { finish = 0, win = 0, rival = 0, bounties = 0 } = answer.tickets ?? {}
   const amount = finish + win + rival + bounties
-  const done = bountiesOf(board.day).filter(({ id }) => answer.done?.includes(id))
+  const done = [weekly, board].flatMap(onBoard).filter(({ id }) => answer.done?.includes(id))
   if (!amount && done.length === 0) return null
   return <Shown amount={amount} tickets={tickets} done={done.map(({ text }) => text)} />
 }

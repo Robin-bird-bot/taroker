@@ -80,7 +80,7 @@ export interface TournamentState {
   /** How often two of them have sat at the same auction, and who did the last time. */
   together?: Record<string, number>
   satWith?: Seat[][]
-  /** What everybody got at the auction before this round, to count it. By seat, and only there after one. */
+  /** What everybody got and did before this round, to count it. By seat. */
   bought?: (Bought | null)[]
 }
 
@@ -219,10 +219,13 @@ function nextRound(before: TournamentState): TournamentState {
     // He is always ready.
     return { seats, game, ready: seats.map((seat) => seat === reaper), end: null }
   })
-  const bought = before.phase === 'auction' ? entrants.map((_, seat): Bought | null => {
-    const mine = hallOf(before, seat)
-    return mine && boughtBy(mine.hall.game.log, mine.me)
-  }) : undefined
+  // What they did since their last round is in logs that end here.
+  const bought = entrants.map((_, seat): Bought | null => {
+    const [fought, hall] = [duelOf(before, seat), before.phase === 'auction' ? hallOf(before, seat) : null]
+    const logs = [...(fought ? [{ log: fought.duel.game.log, me: fought.me }] : []), ...(hall ? [{ log: hall.hall.game.log, me: hall.me }] : [])]
+    const each = logs.map(({ log, me }) => boughtBy(log.slice(log.findLastIndex(({ type }) => type === 'roundEnd') + 1), me))
+    return { packs: each.flatMap(({ packs }) => packs), bids: each.flatMap(({ bids }) => bids), put: each.flatMap(({ put = [] }) => put) }
+  })
   return {
     ...state, seed, phase: 'rounds', round, duels: next, halls: [], bought,
     entrants: entrants.map((entrant, seat) => (seat === odd ? { ...entrant, faced: entrant.faced + 1 } : entrant)),
@@ -303,7 +306,8 @@ function applyAction(state: TournamentState, action: TournamentAction): Outcome<
 export function duelFacts(state: TournamentState, seat: Seat): RoundFacts | null {
   const mine = duelOf(state, seat)
   const facts = mine?.duel.end && roundFacts(mine.duel.end.game, mine.me, state.bought?.[seat] ?? { packs: [], bids: [] })
-  return facts ? { ...facts, key: String(state.round), against: [mine!.duel.seats[1 - mine!.me]] } : null
+  const was = facts && state.entrants.length >= 4 ? [...facts.was, 'tournament4'] : facts?.was
+  return facts ? { ...facts, was: was!, key: String(state.round), against: [mine!.duel.seats[1 - mine!.me]] } : null
 }
 
 // ---------- What somebody sees ----------

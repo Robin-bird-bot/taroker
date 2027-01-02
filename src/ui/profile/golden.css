@@ -1,0 +1,33 @@
+/* Golden Tarots, under You. As in design/update-a1-0/cards-tab-golden-*.jpg. */
+
+.golden-cards { display: grid; align-content: start; gap: calc(1.6 * var(--u)); min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+.golden-cards > p { padding: calc(6 * var(--u)) 0; color: #b9aecb; font: calc(1.8 * var(--f)) / 1.2 DotGothic, monospace; text-align: center; }
+.golden-cards > section { padding: calc(1 * var(--u)); background: #1c1530; }
+.golden-cards h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 calc(0.9 * var(--u));
+  color: #fff6e6;
+  font: calc(2.5 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.golden-cards h3 small { color: #b9aecb; font: calc(1.5 * var(--f)) / 1 DotGothic, monospace; }
+.golden-cards section > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(0.9 * var(--u)); }
+.setup .golden-cards button {
+  position: relative;
+  display: grid;
+  gap: calc(0.7 * var(--u));
+  min-width: 0;
+  padding: calc(1 * var(--u)) calc(1 * var(--u)) calc(0.9 * var(--u));
+  background: #0c0916;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) #2e2647;
+  text-transform: none;
+}
+.golden-cards button > img { display: block; width: 100%; aspect-ratio: 100 / 140; object-fit: cover; }
+.golden-cards button > b { overflow: hidden; color: #cbbfdd; font: calc(1.8 * var(--f)) / 1.1 Alagard, DotGothic, serif; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.setup .golden-cards button[aria-pressed='true'] { background: #2a1e08; box-shadow: inset 0 0 0 calc(0.4 * var(--u)) #ffcf4a; }
+.golden-cards button[aria-pressed='true'] > b { color: #ffcf4a; }
+.setup .golden-cards button:is(:hover, :focus-visible):not([aria-pressed='true']) { box-shadow: inset 0 0 0 calc(0.4 * var(--u)) var(--paper); }
+.golden-cards .new-mark { position: absolute; right: 0; top: 0; margin: 0; font-size: calc(1.6 * var(--f)); }
+.sideways .golden-cards section > div { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:is(.sideways, .upright) .golden-cards button > b { font-size: calc(1.5 * var(--f)); }

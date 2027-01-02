@@ -1,0 +1,80 @@
+/* The Daily page: four cards on a plank, and in Taroker the pack of the day below them. As in design/update-a1-0/shop-daily-*.jpg. */
+
+.shop-daily { display: grid; align-content: start; gap: calc(0.6 * var(--u)); min-height: 100%; padding: calc(0.3 * var(--u)) calc(0.6 * var(--u)); }
+.shop-daily h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: #fff3e0;
+  font: calc(2.5 * var(--f)) / 1 Alagard, DotGothic, serif;
+}
+.shop-daily h3 small { color: #b9aecb; font: calc(1.5 * var(--f)) / 1 DotGothic, monospace; }
+.day-cards {
+  --plank-grain: 2px;
+  --tall: calc(11 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--plank) 50% var(--tall) / calc(48 * var(--plank-grain)) calc(9 * var(--plank-grain)) repeat-x;
+}
+.setup .day-card {
+  display: grid;
+  grid-template-rows: var(--tall) auto auto;
+  justify-items: center;
+  align-content: start;
+  gap: 0;
+  min-width: 0;
+  padding: 0 calc(0.3 * var(--u));
+  background: none;
+  box-shadow: none;
+  text-transform: none;
+  white-space: normal;
+}
+/* As wide as it takes to be as high as the plank allows */
+.day-picture {
+  --card-w: 100%;
+  align-self: end;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(var(--tall) / 1.66);
+  transition: translate 0.12s steps(3);
+}
+.day-card.of-card .day-picture { width: calc(var(--tall) / 1.42); }
+.day-card:is(.of-spell, .of-item) .day-picture { width: calc(var(--tall) / 1.45); }
+.day-card:is(.of-ritual, .of-perk) .day-picture { width: calc(var(--tall) * 0.76); }
+.day-picture > .card { flex: none; width: 100%; }
+.day-picture > :is(.ware-card, .px) { width: 100%; height: auto; }
+.day-picture > .thumb { width: 100%; height: auto; aspect-ratio: 1; }
+.day-picture > .deck-coin { --coin: calc(var(--tall) * 0.74); }
+@media (hover: hover) {
+  .day-card:hover > .day-picture { translate: 0 calc(-0.5 * var(--u)); }
+}
+.day-card.on > .day-picture { translate: 0 calc(-0.7 * var(--u)); }
+.day-card.full > .day-picture { opacity: 0.45; }
+.day-card > b {
+  display: grid;
+  place-items: center;
+  height: 2.1em;
+  margin-top: calc(9 * var(--plank-grain) + 0.3 * var(--u));
+  color: #fff6e6;
+  font: calc(1.9 * var(--f)) / 1.05 Alagard, DotGothic, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+.day-card > :is(.tickets, .day-full) { margin-top: calc(0.4 * var(--u)); }
+.day-card.on > .tickets { background: #ffcf4a; box-shadow: 0 0 0 calc(0.5 * var(--u)) #ffcf4a; color: #6a3a08; }
+.day-card.on > .tickets b { color: #1d0c1c; }
+.day-full { display: flex; align-items: center; gap: 0.5em; color: #ffcf4a; font: calc(1.7 * var(--f)) / 1.2 EditUndo, DotGothic, monospace; }
+.day-full .pixel-picture { height: 0.9em; }
+/* Its price stands beside it, where there is room for both */
+.setup .day-pack { --step: 1px; display: flex; }
+.setup .day-pack .shop-pack { flex-direction: row; gap: calc(1.8 * var(--u)); }
+.day-pack .shop-pack > em { left: calc(56 * var(--step)); }
+
+.sideways .day-cards { --plank-grain: 1.33px; --tall: calc(10.2 * var(--u)); }
+.sideways .day-card > b { font-size: calc(1.6 * var(--f)); }
+.upright .day-cards { --plank-grain: 1.34px; --tall: calc(10.6 * var(--u)); }
+.upright .day-card > b { font-size: calc(1.65 * var(--f)); }
+.setup.upright .day-pack .shop-pack { flex-direction: column; gap: calc(0.7 * var(--u)); width: 25%; }
+.upright .day-pack .shop-pack > em { left: 50%; }

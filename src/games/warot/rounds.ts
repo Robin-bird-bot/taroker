@@ -1,3 +1,5 @@
+import { isJoker } from '../../engine/cards'
+import { once } from '../../engine/facts'
 import { drawTo } from '../../engine/piles'
 import { randomBelow } from '../../engine/random'
 import type { Seat } from '../../engine/turns'
@@ -158,7 +160,7 @@ export function endRound(before: WarotState, winner: Seat | null, draw?: 'asked'
   const isOver = !state.inTournament && (out[0] || out[1])
   return note(
     { ...state, players: settled, winner, pending: null, tasks: [], phase: isOver ? 'gameOver' : 'roundEnd', champion: isOver && !(out[0] && out[1]) ? (out[0] ? 1 : 0) : null, wins: state.wins.map((wins, seat) => wins + (seat === winner ? 1 : 0)) },
-    { type: 'roundEnd', round: state.round, winner, ...(draw && { draw }) },
+    { type: 'roundEnd', round: state.round, winner, ...(draw && { draw }), stood: state.players.map((player) => once(inPlay(player).flatMap(({ card }) => (isJoker(card) ? [] : [card.suit])))) },
   )
 }
 

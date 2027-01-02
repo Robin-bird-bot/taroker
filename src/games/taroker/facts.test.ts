@@ -79,6 +79,9 @@ describe('what a round was like', () => {
     const state = over(burden(myTurn(), 0, { id: 'fiery', stacks: 1 }), 0)
     expect(roundFacts(state, 0)!.was).toContain('burden')
     expect(roundFacts(state, 1)!.was).not.toContain('burden')
+    // Also which one it is, however often they have it.
+    const more = over(burden(burden(myTurn(), 0, { id: 'fiery', stacks: 3 }), 1, { id: 'hexed', stacks: 1 }), 0)
+    expect([0, 1].map((seat) => Object.entries(roundFacts(more, seat)!.did).filter(([name]) => name.startsWith('burden:')))).toEqual([[['burden:fiery', 1]], [['burden:hexed', 1]]])
   })
   it('says so where there are no Rituals to use', () => {
     const state = over(myTurn(), 0)

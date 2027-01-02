@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { PERKS } from '../data'
 import { copiesIn } from '../games/warot/decks'
 import { STANDARD } from '../games/warot/settings'
 import type { WarotState } from '../games/warot/state'
@@ -29,7 +30,8 @@ it('everybody at a table for Warot plays with the deck the room looked up', () =
   const [a, b] = state.players
   expect(a.own!.perks).toEqual(forWarot(mine).perks)
   expect(a.own!.spells).toEqual(forWarot(mine).spells)
-  expect(copiesIn(b.own!, 'perk')).toHaveLength(63)
+  // Nobody has ever heard of the other one: they have the deck that everybody begins with, one of every perk.
+  expect(copiesIn(b.own!, 'perk')).toHaveLength(PERKS.length)
   expect((ann.view as unknown as { own: object }).own).toEqual(a.own)
   expect(JSON.stringify(ann.view)).not.toContain(JSON.stringify(b.own!.spells))
 })

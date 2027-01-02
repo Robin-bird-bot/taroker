@@ -1,0 +1,18 @@
+/* The red "!" at whatever is new. Where nothing may move it just stays red. */
+em.new-mark {
+  display: inline-block;
+  margin: calc(-0.3 * var(--f)) 0;
+  padding: 0.25em 0.55em;
+  background: #ff4a3e;
+  color: #fff;
+  font: inherit;
+  line-height: 1;
+  animation: new-mark 0.6s steps(1) infinite alternate;
+}
+@keyframes new-mark {
+  50% { background: #ffcf4a; color: #3a0c08; }
+}
+.still .new-mark { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .new-mark { animation: none; }
+}

@@ -15,7 +15,7 @@
  "copies": 4,
  "goldenChance": 0.05,
  "shelf": {
-  "taroker": ["tarot", "tarot2", "burden", "bday", "ritual", "ritual2", "cards", "cards2", "suit", "royal", "quad", "look"],
+  "taroker": ["tarot", "tarot2", "burden", "ritual", "ritual2", "cards", "cards2", "suit", "royal", "quad"],
   "warot": [
    "wtarot",
    "wtarot2",
@@ -31,8 +31,7 @@
    "wroyal",
    "wquad",
    "wnum",
-   "chest",
-   "look"
+   "chest"
   ]
  },
  "packs": [
@@ -103,7 +102,8 @@
    "color": null,
    "wrapper": "the day’s Burden",
    "text": "Draw three {Burden} Alternates and keep one. Tomorrow: {next Burden}.",
-   "from": "Tarots of the day’s Burden"
+   "from": "Tarots of the day’s Burden",
+   "soldOn": "daily"
   },
   {
    "id": "cards",
@@ -240,18 +240,6 @@
    "from": "one Tarot, one perk, one spell, one War item"
   },
   {
-   "id": "look",
-   "games": ["taroker", "warot"],
-   "name": "Mystery Pack",
-   "keep": 1,
-   "price": 300,
-   "color": "#ffb02a",
-   "wrapper": "look",
-   "text": "One look you do not have yet.",
-   "from": "looks you do not have",
-   "soldOut": true
-  },
-  {
    "id": "wtarot",
    "games": ["warot"],
    "name": "Tarot Pack",
@@ -345,7 +333,7 @@
   }
  ],
  "single": {
-  "note": "Prices of the Daily page, for later",
+  "note": "Prices of the Daily page",
   "tarot": 60,
   "burdenTarot": 80,
   "ritual": 40,
@@ -409,11 +397,6 @@
    "height": 190
   },
   "hexed": {
-   "frames": 1,
-   "width": 112,
-   "height": 190
-  },
-  "look": {
    "frames": 1,
    "width": 112,
    "height": 190
@@ -521,7 +504,11 @@
  },
  "secondsPerPicture": 3.1,
  "open": {
-  "daily": false,
-  "looks": false
+  "daily": true,
+  "cosmetics": false
+ },
+ "dayPack": {
+  "pack": "bday",
+  "perDay": 3
  }
 }

@@ -4,7 +4,7 @@ import shop from '../data/shop.json'
 import { random } from '../engine/random'
 import { CARDS, COPIES, idIn, isThemed, KINDS, kindIn, PARTS, startOf, type CardKey, type Kind } from './cards'
 import { cardsIn, emptied, filled, isReady, limitsOf, problemIn, readDecks, startDeck, strengthOf, themedIn, whyNot, withCard, worthOf, type Deck, type Has } from './decks'
-import { burdenOf, drawPack, isEmpty, PACKS, packOf, shelfOf, type Drawn } from './packs'
+import { DAY_PACK, burdenOf, drawPack, isEmpty, PACKS, packOf, shelfOf, type Drawn } from './packs'
 
 function luck(seed: number) {
   let now = seed
@@ -36,19 +36,19 @@ const FITS: Record<string, [each: (key: CardKey) => boolean, all?: (keys: CardKe
   item: [(key) => kindIn(key) === 'item'],
 }
 const fitFor = (id: string) => FITS[id] ?? FITS[id.replace(/2$/, '')] ?? FITS[id.replace(/^w/, '').replace(/2$/, '')]
-const OPENED = PACKS.filter(({ soldOut }) => !soldOut)
 
 describe('packs', () => {
-  it('are all on a shelf, and only on that of their own game', () => {
-    expect(PACKS).toHaveLength(27)
+  it('are all sold somewhere, and only in the shop of their own game', () => {
+    expect(PACKS).toHaveLength(26)
     for (const game of GAMES) for (const pack of shelfOf(game)) expect(pack.games).toContain(game)
-    expect(new Set(GAMES.flatMap((game) => shelfOf(game).map(({ id }) => id))).size).toBe(27)
-    expect(PACKS.filter(({ soldOut }) => soldOut).map(({ id }) => id)).toEqual(['look'])
-    for (const { id } of OPENED) expect(fitFor(id), id).toBeDefined()
+    const shelved = new Set(GAMES.flatMap((game) => shelfOf(game).map(({ id }) => id)))
+    // The pack of the day is sold on the Daily page instead.
+    expect(PACKS.filter(({ id }) => !shelved.has(id)).map(({ id, soldOn }) => [id, soldOn])).toEqual([[DAY_PACK.pack, 'daily']])
+    for (const { id } of PACKS) expect(fitFor(id), id).toBeDefined()
   })
 
   // 100,000 of each: one after the other into the same collection, which begins anew when it is full.
-  it.each(OPENED.map((pack) => [pack.id, pack] as const))('100,000 of %s: the right number and kind of cards, and never a fifth copy', (id, pack) => {
+  it.each(PACKS.map((pack) => [pack.id, pack] as const))('100,000 of %s: the right number and kind of cards, and never a fifth copy', (id, pack) => {
     const chance = luck(id.length * 7919 + id.charCodeAt(0))
     const [each, all] = fitFor(id)
     const size = pack.draw ?? pack.keep
@@ -92,7 +92,7 @@ describe('packs', () => {
     expect([0, 1, 2, 3, 4, 5].map((more) => burdenOf(DAY - (DAY % 5) + more))).toEqual([...shop.burdenOrder, shop.burdenOrder[0]])
   })
   it('a full collection leaves nothing to buy', () => {
-    for (const pack of OPENED) {
+    for (const pack of PACKS) {
       expect(isEmpty(pack, () => COPIES, DAY)).toBe(true)
       expect(isEmpty(pack, startOf, DAY)).toBe(false)
     }
@@ -100,7 +100,7 @@ describe('packs', () => {
   it('luck reaches every card', () => {
     const chance = luck(5)
     const seen = new Set<CardKey>()
-    for (const { id } of OPENED) for (let i = 0; i < 1500; i++) for (const { card } of drawPack(packOf(id)!, startOf, DAY + i, chance)) seen.add(card)
+    for (const { id } of PACKS) for (let i = 0; i < 1500; i++) for (const { card } of drawPack(packOf(id)!, startOf, DAY + i, chance)) seen.add(card)
     expect(KINDS.flatMap((kind) => CARDS[kind]).filter((key) => !seen.has(key))).toEqual(['card:joker'])
   })
 })

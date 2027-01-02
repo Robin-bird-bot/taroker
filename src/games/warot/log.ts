@@ -1,4 +1,4 @@
-import type { PlayingCard } from '../../engine/cards'
+import type { PlayingCard, Suit } from '../../engine/cards'
 import { WATCHER, type Seat } from '../../engine/turns'
 import { isOpen, type Held, type Why, type Winner } from './cards'
 import { alone, type Numbers } from './numbers'
@@ -156,8 +156,8 @@ export type LogEntry =
   | { type: 'slept'; seat: Seat; tarot: TarotId }
   | { type: 'attached'; seat: Seat; perk: Perk; tarot: TarotId }
   | { type: 'deleted'; seat: Seat; perk?: Perk; tarot?: TarotId }
-  /** `draw`: both asked for one, or nothing happened for too long. */
-  | { type: 'roundEnd'; round: number; winner: Seat | null; draw?: 'asked' | 'quiet' }
+  /** `draw`: both asked for one, or nothing happened for too long. `stood`: the suits each of them still had in play, to count them. No player is ever told. */
+  | { type: 'roundEnd'; round: number; winner: Seat | null; draw?: 'asked' | 'quiet'; stood?: Suit[][] }
 /** A lane of somebody. */
 interface Place {
   seat: Seat
@@ -262,6 +262,10 @@ function readBy(entry: LogEntry, you: Seat): LogEntry | null {
   if (entry.type === 'lot' && entry.got) {
     const { got, ...rest } = entry
     return entry.winner === you ? { ...rest, ware: got } : rest
+  }
+  if (entry.type === 'roundEnd') {
+    const { stood: _, ...rest } = entry
+    return rest
   }
   if (!('seat' in entry)) return entry
   const isMine = entry.seat === you

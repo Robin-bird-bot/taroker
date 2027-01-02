@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { GAMES, type Game } from '../data'
-import { bountiesOf } from '../profile/bounties'
+import { bountiesOf, weekliesOf } from '../profile/bounties'
 import { newKept } from '../profile/sync'
 import { tabsOf } from '../ui/door/exhibits'
 import { SETUP_PAGES } from '../ui/router'
@@ -66,7 +66,7 @@ async function settings(tab: Tab, game: Game) {
 }
 async function shop(tab: Tab, game: Game) {
   await tab.press(inMenu('Shop'))
-  for (const sign of ['unlocks', 'packs', 'daily']) {
+  for (const sign of ['unlocks', 'packs', 'daily', 'cosmetics']) {
     await tab.press(`.shop-signs .of-${sign}`)
     await tab.until(`document.querySelector('.shop-signs .on').classList.contains('of-${sign}')`)
   }
@@ -224,19 +224,25 @@ async function afterGame(tab: Tab, game: Game) {
 async function bounties(tab: Tab, game: Game) {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)
   const { id, times, pay } = bountiesOf(day)[0]
+  const week = weekliesOf(day)[1]
   const kept = newKept('p'.repeat(32), 's'.repeat(32), 'd'.repeat(8), Date.now(), day)
   kept.copy.board.counts = { [id]: times }
+  kept.copy.weekly.counts = { [week.id]: week.times }
   await tab.run(`localStorage.setItem('taroker.profile', ${JSON.stringify(JSON.stringify(kept))}), location.reload()`)
-  await tab.until(`document.querySelector('.menu-purse em')?.textContent === '1'`, 'one is ready in the menu')
+  await tab.until(`document.querySelector('.menu-purse em')?.textContent === '2' && document.querySelector('.menu-purse .new-mark')`, 'two are ready in the menu, and there are new ones')
   const balance = `+document.querySelector('.tickets.mine b').textContent`
   const before = await tab.run<number>(balance)
   await tab.press('.menu-purse button')
   await at(tab, `#/bounties/${game}`)
-  await tab.press('.bounty-foot button')
-  await tab.until(`document.querySelector('.bounty-stamp')`, 'it is paid')
-  expect(await tab.run(balance)).toBe(before + pay)
+  await tab.press('.of-week .bounty-foot button')
+  await tab.until(`document.querySelector('.of-week .bounty-stamp')`, 'the one of the week is paid')
+  expect(await tab.run(balance)).toBe(before + week.pay)
+  await tab.press('.bounty-board:not(.of-week) .bounty-foot button')
+  await tab.until(`document.querySelectorAll('.bounty-stamp').length === 2`, 'and the one of the day')
+  expect(await tab.run(balance)).toBe(before + week.pay + pay)
+  await scrolls(tab, '.bounty-boards')
   await goBack(tab, game)
-  await tab.until(`!document.querySelector('.menu-purse em')`, 'nothing is left to collect')
+  await tab.until(`!document.querySelector('.menu-purse em')`, 'nothing is left to collect, and nothing is new')
   await tab.press('.menu-purse button:nth-child(2)')
   await at(tab, `#/leaders/${game}`)
   await goBack(tab, game)

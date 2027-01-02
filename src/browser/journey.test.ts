@@ -67,7 +67,7 @@ describe.concurrent('from the first game to another device', () => {
     await go('bounties/taroker')
     await tab.press('.bounty:not(.paid) .bounty-foot button')
     await until(() => profile().tickets === earned + bounty.pay, 'the bounty is paid')
-    change({ tickets: 160 + 3000, tasks: { 'fiery.0': 20, 'fiery.1': 10 } })
+    change({ tickets: 160 + 3000, tasks: { 'fiery.0': 50, 'fiery.1': 20, 'fiery.2': 30 } })
 
     // Bought, opened and chosen.
     await go('shop/taroker')

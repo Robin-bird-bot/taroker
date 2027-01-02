@@ -1,5 +1,5 @@
 {
- "note": "See docs/NAME-COLORS.md. The Champion’s shades are worked out from the player color (champUp)",
+ "note": "See docs/NAME-COLORS.md. Only Hard bots count. The Champion’s shades are worked out from the player color (champUp)",
  "colors": [
   {
    "id": "prism",
@@ -8,8 +8,8 @@
    "price": 10000,
    "tasks": [
     {
-     "text": "Own the eleven others",
-     "times": 11
+     "text": "Own all five of one game’s colors",
+     "times": 5
     }
    ],
    "plain": "#ff86cf",
@@ -248,12 +248,16 @@
    "price": 3000,
    "tasks": [
     {
-     "text": "Play 20 Fiery Tarots in rounds you win",
+     "text": "Play 50 Alternate Fiery Tarots in rounds you win",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds with an Alternate Fiery Tarot in play",
      "times": 20
     },
     {
-     "text": "Win 10 rounds with a Fiery Tarot in play",
-     "times": 10
+     "text": "Win 30 rounds with Burned on you",
+     "times": 30
     }
    ],
    "plain": "#ff7a1a",
@@ -303,12 +307,16 @@
    "price": 3000,
    "tasks": [
     {
-     "text": "Play 20 Corrupted Tarots in rounds you win",
+     "text": "Play 50 Alternate Corrupted Tarots in rounds you win",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds with an Alternate Corrupted Tarot in play",
      "times": 20
     },
     {
-     "text": "Win 10 rounds with a Corrupted Tarot in play",
-     "times": 10
+     "text": "Win 30 rounds with Sanguine on you",
+     "times": 30
     }
    ],
    "plain": "#ff3a3a",
@@ -358,12 +366,16 @@
    "price": 3000,
    "tasks": [
     {
-     "text": "Play 20 Plagued Tarots in rounds you win",
+     "text": "Play 50 Alternate Plagued Tarots in rounds you win",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds with an Alternate Plagued Tarot in play",
      "times": 20
     },
     {
-     "text": "Win 10 rounds with a Plagued Tarot in play",
-     "times": 10
+     "text": "Win 30 rounds with Infected on you",
+     "times": 30
     }
    ],
    "plain": "#86d42a",
@@ -413,12 +425,16 @@
    "price": 3000,
    "tasks": [
     {
-     "text": "Play 20 Hexed Tarots in rounds you win",
+     "text": "Play 50 Alternate Hexed Tarots in rounds you win",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds with an Alternate Hexed Tarot in play",
      "times": 20
     },
     {
-     "text": "Win 10 rounds with a Hexed Tarot in play",
-     "times": 10
+     "text": "Win 30 rounds with Cursed on you",
+     "times": 30
     }
    ],
    "plain": "#9a5cf0",
@@ -468,12 +484,16 @@
    "price": 3000,
    "tasks": [
     {
-     "text": "Play 20 Celestial Tarots in rounds you win",
+     "text": "Play 50 Alternate Celestial Tarots in rounds you win",
+     "times": 50
+    },
+    {
+     "text": "Win 20 rounds with an Alternate Celestial Tarot in play",
      "times": 20
     },
     {
-     "text": "Win 10 rounds with a Celestial Tarot in play",
-     "times": 10
+     "text": "Win 30 rounds with Blind on you",
+     "times": 30
     }
    ],
    "plain": "#ffe08a",
@@ -525,6 +545,14 @@
     {
      "text": "Kill 250 cards with Pentagrams",
      "times": 250
+    },
+    {
+     "text": "Put a Pentagrams perk on a card 50 times",
+     "times": 50
+    },
+    {
+     "text": "Win 30 rounds with a card of Pentagrams still in play",
+     "times": 30
     }
    ],
    "plain": "#ff5a3c",
@@ -576,6 +604,14 @@
     {
      "text": "Kill 250 cards with Cups",
      "times": 250
+    },
+    {
+     "text": "Put a Cups perk on a card 50 times",
+     "times": 50
+    },
+    {
+     "text": "Win 30 rounds with a card of Cups still in play",
+     "times": 30
     }
    ],
    "plain": "#3fa8ff",
@@ -627,6 +663,14 @@
     {
      "text": "Kill 250 cards with Swords",
      "times": 250
+    },
+    {
+     "text": "Put a Swords perk on a card 50 times",
+     "times": 50
+    },
+    {
+     "text": "Win 30 rounds with a card of Swords still in play",
+     "times": 30
     }
    ],
    "plain": "#d4def0",
@@ -678,6 +722,14 @@
     {
      "text": "Kill 250 cards with Wands",
      "times": 250
+    },
+    {
+     "text": "Put a Wands perk on a card 50 times",
+     "times": 50
+    },
+    {
+     "text": "Win 30 rounds with a card of Wands still in play",
+     "times": 30
     }
    ],
    "plain": "#c46bff",
@@ -727,12 +779,16 @@
    "price": 5000,
    "tasks": [
     {
-     "text": "Win 50 rounds against Hard bots",
-     "times": 50
+     "text": "Win 100 rounds against Hard Tactical bots",
+     "times": 100
     },
     {
-     "text": "Win 20 rounds of 1v1 against Hard bots",
-     "times": 20
+     "text": "Win 25 rounds of 1v1 against Hard bots",
+     "times": 25
+    },
+    {
+     "text": "Win 25 rounds in tournaments of 4 or more against Hard bots",
+     "times": 25
     }
    ],
    "plain": "the player color",

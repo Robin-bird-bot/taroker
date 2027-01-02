@@ -85,7 +85,7 @@ describe('what it looks like', () => {
         expect(picturesOf(wrapper)).toBeGreaterThan(0)
         expect(`${name}${text}`).not.toMatch(/[{}]/)
         expect(color).toMatch(/^#[0-9a-f]{6}$/)
-        if (!pack.soldOut) expect(openingKind(wrapper)).toBeTruthy()
+        expect(openingKind(wrapper)).toBeTruthy()
       }
     }
     const pack = PACKS.find(({ id }) => id === 'bday')!

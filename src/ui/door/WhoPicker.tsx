@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { BOT_CHARACTERS, TAROTS } from '../../data'
+import { BOT_CHARACTERS, TAROTS, type Game } from '../../data'
 import { CHARACTERS, COLOR_NAMES, type Person } from '../../engine/people'
 import { dyeFor, dyeOf, idOf, isChampion, nameOfDye, shadeFrom } from '../feel/dyes/dyes'
 import { Banner, Dyed, Swatch, useMotion } from '../feel/dyes/Dyed'
 import { dyeClass } from '../feel/dyes/wardrobe'
 import { sound } from '../feel/sound'
+import { GoldenCards } from '../profile/GoldenCards'
 import { tellServer, useProfile } from '../profile/store'
 import { useChosenBots } from '../table/bots'
 import { colorName, colorsOf, mainColorOf, nearestColor, SCHEME_NAMES, slotsOf, wornBy } from '../table/looks'
@@ -15,11 +16,12 @@ import type { Screen } from '../table/screen'
 import { settings } from '../settings'
 import { Choices } from '../setup/controls'
 import { ColorPicker } from './ColorPicker'
+import { NewMark } from './NewMark'
 
 /** How high the one you are choosing is, in u. */
 const TALL = { computer: 22.43, sideways: 13.3, upright: 17.25 }
 
-const PAGES = [['characters', 'Character'], ['schemes', 'Schemes'], ['colors', 'Colors']] as const
+const PAGES = [['characters', 'Character'], ['schemes', 'Schemes'], ['colors', 'Colors'], ['cards', 'Cards']] as const
 type Page = (typeof PAGES)[number][0]
 const EVERYBODY = Array.from({ length: CHARACTERS }, (_, character) => character)
 /** The eight that go with a name, without the Reaper's. */
@@ -27,6 +29,8 @@ const PLAYERS = COLORS.slice(0, COLOR_NAMES.length)
 const PARTS = ['First', 'Second', 'Third', 'Fourth', 'Fifth']
 
 interface Props {
+  /** Whose Tarots come first under Cards. */
+  game: Game
   /** 0 is you, and then the computer players. */
   index: number
   screen: Screen
@@ -34,7 +38,7 @@ interface Props {
   children?: ReactNode
 }
 /** Which character someone is, the colour of their name, and what they wear. */
-export function WhoPicker({ index, screen, children }: Props) {
+export function WhoPicker({ game, index, screen, children }: Props) {
   const chosen = useMyPeople()[index]
   const { character, wears } = chosen
   const bot = useChosenBots('taroker', index).at(-1)
@@ -42,7 +46,8 @@ export function WhoPicker({ index, screen, children }: Props) {
   const all = index === 0 ? EVERYBODY : BOT_CHARACTERS[bot!.level]
   /** A colour that is being tried on the wheel. */
   const [tried, setTried] = useState<string | null>(null)
-  const [page, setPage] = useState<Page>('characters')
+  const [chosenPage, setPage] = useState<Page>('characters')
+  const page = chosenPage === 'cards' && index !== 0 ? 'characters' : chosenPage
   const [chosenSlot, setSlot] = useState(0)
   const slot = Math.min(chosenSlot, slotsOf(character) - 1)
   const box = useRef<HTMLDivElement>(null)
@@ -113,12 +118,14 @@ export function WhoPicker({ index, screen, children }: Props) {
         </div>
         <div className="who-page">
           <div className="setup-choices who-tabs" role="group" aria-label="What to change">
-            {PAGES.map(([id, name]) => (
+            {PAGES.filter(([id]) => id !== 'cards' || index === 0).map(([id, name]) => (
               <button key={id} aria-pressed={id === page} onClick={() => (sound.pick(3), setPage(id))}>
                 {name}
+                {id === 'cards' && profile.looks.fresh.length > 0 && <NewMark />}
               </button>
             ))}
           </div>
+          {page === 'cards' && <GoldenCards game={game} />}
           {page === 'characters' && (
             <div className="who-all who-scroll" role="group" aria-label="Character">
               {all.map((each) => (

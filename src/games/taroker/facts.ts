@@ -11,6 +11,7 @@ import { fullScore, tableHands } from './view'
  * - `points`: their score of the round. `hand`: that of their best hand
  * - `hand:flush` and so on: hands of this kind they played, as they were called then
  * - `tarots` and `rituals`: how many of them they played. `theme:fiery` and so on: Tarots of this Burden
+ * - `burden:fiery` and so on: 1 if they still had this Burden at the end of the round
  * - `discards`: discard turns they took. `inTurn`: the most hands they played in one turn
  * And what was true: `first` or `last` in the order of turns, `burden` when they had one.
  */
@@ -51,6 +52,7 @@ export function roundFacts(state: TarokerState, seat: Seat): RoundFacts | null {
     const theme = themeOf(tarot as Parameters<typeof themeOf>[0])
     if (theme) count(did, `theme:${theme}`)
   }
+  for (const { id } of player.burdens) count(did, `burden:${id}`)
   count(did, 'inTurn', Math.max(0, ...turns.values()))
 
   const hands = tableHands(player, state)

@@ -92,7 +92,7 @@ if (!isMainThread) {
   const mixed = Array.from({ length: both.length }, (_, i) => both[(i * 41) % both.length])
   say('## With bounties')
   say()
-  say('Both games in turn, against Normal. There are six bounties a day, and the fewer hours somebody plays, the more they are worth for each of them.')
+  say('Both games in turn, against Normal. There are six bounties a day and two a week, and the fewer hours somebody plays, the more they are worth for each of them.')
   say()
   table(['Hours a day', 'Always losing: tickets an hour', 'Bounties a day', 'Winning half: tickets an hour', 'Bounties a day'], [0.5, 1, 2, 4].map((hours) => {
     const [lost, half] = [0, 0.5].map((won) => rate(mixed, won, hours))
@@ -111,7 +111,7 @@ if (!isMainThread) {
   say()
   const shop = data('shop')
   const things = [
-    ...shop.packs.filter(({ soldOut }) => !soldOut).map(({ name, price, games: of }) => [`${name.replace('{Burden} Pack', 'Pack of the day’s Burden')} (${of.map((game) => (game === 'taroker' ? 'Taroker' : 'Warot')).join(', ')})`, price]),
+    ...shop.packs.map(({ name, price, games: of }) => [`${name.replace('{Burden} Pack', 'Pack of the day’s Burden')} (${of.map((game) => (game === 'taroker' ? 'Taroker' : 'Warot')).join(', ')})`, price]),
     ...data('name-colors').colors.filter(({ price }) => price).map(({ name, price }) => [`Name color: ${name}`, price]),
   ]
   const prices = [...new Set(things.map(([, price]) => price))].sort((a, b) => a - b)

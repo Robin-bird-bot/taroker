@@ -1,7 +1,7 @@
-import type { Game } from '../data'
+import { GAMES, type Game } from '../data'
 import data from '../data/name-colors.json'
 import type { Person } from '../engine/people'
-import type { Played } from './played'
+import type { Played, PlayedRound } from './played'
 
 /* The special colours for a name: what has to be done for each of them, and how far somebody is. See docs/NAME-COLORS.md. */
 
@@ -24,33 +24,49 @@ const SUITS = ['pentagrams', 'cups', 'swords', 'wands']
 
 /** What the tasks count, by the colour and the place of the task: `fiery.0`. */
 export type TaskCounts = Record<string, number>
-/** The counts after a game, or a part of one. Easy computer players do not count for the Burdens, and only hard ones for the Champion. */
+/**
+ * Whether a round counts for the tasks: only if everybody else in it was a hard computer player. People do not count, so that
+ * nobody can lose on purpose for a friend. Once there is Ranked, games there above a certain Elo will count, and that goes here.
+ * A round from before all computer players were named only says who was the strongest. In Warot that was the only one.
+ */
+export const doesCount = (game: Game, { vs, bots }: Pick<PlayedRound, 'vs' | 'bots'>) => vs === 'hard' && (bots ? bots.every(({ level }) => level === 'hard') : game === 'warot')
+
+/** The counts after a game, or a part of one. */
 export function tasksCounted(before: TaskCounts, { game, rounds }: Pick<Played, 'game' | 'rounds'>): TaskCounts {
   const counts = { ...before }
   const add = (name: string, more: number) => void (more > 0 && (counts[name] = (counts[name] ?? 0) + more))
-  for (const { won, vs, did, was } of rounds) {
-    if (game === 'taroker' && won === true && vs !== 'easy') {
+  for (const round of rounds) {
+    const { won, did, was, bots = [] } = round
+    // An extra hand that only settles a tie is no round.
+    if (won === null || !doesCount(game, round)) continue
+    const once = (name: string, isSo: boolean) => add(name, won && isSo ? 1 : 0)
+    if (game === 'taroker') {
       for (const burden of BURDENS) {
         const played = did[`theme:${burden}`] ?? 0
-        add(`${burden}.0`, played)
-        add(`${burden}.1`, Math.min(1, played))
+        add(`${burden}.0`, won ? played : 0)
+        once(`${burden}.1`, played > 0)
+        once(`${burden}.2`, `burden:${burden}` in did)
       }
+      continue
     }
-    if (game === 'warot' && won !== null) for (const suit of SUITS) add(`${suit}.0`, did[`killed:${suit}`] ?? 0)
-    if (game === 'warot' && won === true && vs === 'hard') {
-      add('champion.0', 1)
-      if (was.includes('duel')) add('champion.1', 1)
+    for (const suit of SUITS) {
+      add(`${suit}.0`, did[`killed:${suit}`] ?? 0)
+      add(`${suit}.1`, did[`put:${suit}`] ?? 0)
+      once(`${suit}.2`, `alive:${suit}` in did)
     }
+    once('champion.0', bots.length > 0 && bots.every(({ archetype }) => archetype === 'tactical'))
+    once('champion.1', was.includes('duel'))
+    once('champion.2', was.includes('tournament4'))
   }
   return counts
 }
 
-/** What every other colour that can be bought is needed for. */
-const OTHERS = NAME_COLORS.filter(({ id, price }) => price !== null && id !== 'prism').map(({ id }) => id)
-/** How far somebody is with each task of a colour. Never more than it takes. */
-export function tasksOf(color: NameColor, { tasks, earned, colors }: { tasks: TaskCounts; earned: number; colors: readonly string[] }): { text: string; times: number; done: number }[] {
+/** How many of the five that are earned in a game are theirs. All of them together are what Prismatic is for. */
+const ownedIn = (game: Game, colors: readonly string[]) => NAME_COLORS.filter(({ id, earnedIn }) => earnedIn === game && colors.includes(id)).length
+/** How far somebody is with each task of a colour. Never more than it takes. `game`: where it is for sale. Without one, wherever they are further. */
+export function tasksOf(color: NameColor, { tasks, earned, colors }: { tasks: TaskCounts; earned: number; colors: readonly string[] }, game?: Game): { text: string; times: number; done: number }[] {
   return color.tasks.map((task, i) => {
-    const done = color.id === 'gold' ? earned : color.id === 'prism' ? OTHERS.filter((id) => colors.includes(id)).length : (tasks[`${color.id}.${i}`] ?? 0)
+    const done = color.id === 'gold' ? earned : color.id === 'prism' ? Math.max(...(game ? [game] : GAMES).map((each) => ownedIn(each, colors))) : (tasks[`${color.id}.${i}`] ?? 0)
     return { ...task, done: Math.min(task.times, done) }
   })
 }

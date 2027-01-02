@@ -14,7 +14,7 @@ export function You({ game, parent = { screen: 'game', game } }: { game: Game; p
       {(screen) => (
         <PageBox name="You" color={COLORS[you.color]} className="you" onBack={back}>
           <div className="setup-page">
-            <WhoPicker index={0} screen={screen}>
+            <WhoPicker game={game} index={0} screen={screen}>
               <label className="your-name">
                 <span>Name</span>
                 {/* What is typed is kept as it is, so that a space in the middle can be typed at all. */}

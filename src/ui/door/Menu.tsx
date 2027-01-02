@@ -20,6 +20,7 @@ import * as warot from '../warot/store'
 import * as tournament from '../warot/tournament/store'
 import { SPOTS } from './Backdrop'
 import { Logo, wholePixels } from './Front'
+import { NewMark } from './NewMark'
 import { BackButton } from './Night'
 import { VersionTag } from './WhatIsNew'
 
@@ -74,8 +75,8 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
   const areGoing = { taroker: taroker.useCanContinue(), warot: [warot.useCanContinue(), tournament.useCanContinue()].some(Boolean) }
   const canContinue = areGoing[game]
   const { edge, hero, card, title, isBeside, plate, cardTop, cardLeft, pixel, tab } = placesIn(screen)
-  const { tickets, board } = useProfile()
-  const ready = toCollect(board).length
+  const { tickets, board, weekly, looked } = useProfile()
+  const ready = [board, weekly].flatMap(toCollect).length
   useEffect(() => {
     // The message has been read once this screen is left.
     return forgetDropped
@@ -132,6 +133,7 @@ export function Menu({ game, screen, onBack }: { game: Game; screen: Screen; onB
         <button onClick={() => (sound.pick(3), go({ screen: 'bounties', game }))}>
           Bounties
           {ready > 0 && <em aria-label={`${ready} to collect`}>{ready}</em>}
+          {looked.bounties < board.day && <NewMark />}
         </button>
         <button onClick={() => (sound.pick(3), go({ screen: 'leaders', game }))}>{screen.shape === 'computer' ? 'Leaderboard' : 'Leaders'}</button>
         <Tickets count={tickets} isMine />

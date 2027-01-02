@@ -1,6 +1,5 @@
-import { asked, newProfile, PROFILE_VERSION, readAsk, type Answer, type Around, type Ask, type Profile } from './profile'
+import { asked, completed, newProfile, readAsk, type Answer, type Around, type Ask, type Profile } from './profile'
 import type { Chance } from './packs'
-import { newStats } from './stats'
 
 /*
  * A profile together with what the server has to remember to keep it safe: who may use it, and what was answered last. Every
@@ -94,14 +93,4 @@ export function reported(account: Account, report: string, ask: Ask, now: number
 }
 
 /** An account as it was stored, in the form it has now. A later version adds here whatever an older one did not have. */
-export function upToDate(account: Account): Account {
-  const { profile } = account
-  const fresh = newProfile(profile.made, profile.board.day)
-  return {
-    ...account,
-    profile: {
-      ...fresh, ...profile, version: PROFILE_VERSION, seen: profile.seen ?? '',
-      stats: { taroker: { ...newStats(), ...profile.stats.taroker }, warot: { ...newStats(), ...profile.stats.warot } },
-    },
-  }
-}
+export const upToDate = (account: Account): Account => ({ ...account, profile: completed(account.profile) })

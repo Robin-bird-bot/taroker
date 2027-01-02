@@ -6,7 +6,7 @@ import type { Game } from '../data'
 import type { Brain } from '../engine/brains'
 import type { Seat } from '../engine/turns'
 import { ONLINE } from '../online/games'
-import { bountiesOf } from './bounties'
+import { bountiesOf, sundayOf, weekliesOf } from './bounties'
 import type { Level, Played } from './played'
 import { asked, newProfile, type Profile } from './profile'
 import { NO_TALLY, tallied, toReport } from './tally'
@@ -102,7 +102,7 @@ export function playDays(pool: readonly Timed[], { days, hours, won, pace, from 
   const at = [0, 0]
   let [count, wins, seconds, bounties, done, offered] = [0, 0, 0, 0, 0, 0]
   for (let day = from; day < from + days; day++) {
-    offered += bountiesOf(day).length
+    offered += bountiesOf(day).length + (day === sundayOf(day) ? weekliesOf(day).length : 0)
     for (const end = (day - from + 1) * hours * 3600; seconds < end; ) {
       // Exactly the share that was asked for, and evenly spread.
       const which = wins < won * (count + 1) - 0.5 || won === 1 ? 0 : 1
@@ -113,8 +113,8 @@ export function playDays(pool: readonly Timed[], { days, hours, won, pace, from 
       profile = asked(profile, { do: 'played', played: { ...game.played, day } }, { now: day * DAY, chance: () => 0, from: 'room' })[0]
     }
     const before = profile.tickets
-    for (const bounty of bountiesOf(day)) {
-      const [next, { no }] = asked(profile, { do: 'collect', bounty: bounty.id, day }, { now: day * DAY, chance: () => 0, from: 'room' })
+    for (const [since, all] of [[day, bountiesOf(day)], [sundayOf(day), weekliesOf(day)]] as const) for (const bounty of all) {
+      const [next, { no }] = asked(profile, { do: 'collect', bounty: bounty.id, day: since }, { now: day * DAY, chance: () => 0, from: 'room' })
       if (!no) done++
       profile = next
     }

@@ -7,7 +7,7 @@ import { readyDeck, type Cards } from '../../profile/brings'
 import { startDeck } from '../../profile/decks'
 import type { Worth } from '../../profile/move'
 import type { Played } from '../../profile/played'
-import { asked, type Answer, type Ask, type Profile } from '../../profile/profile'
+import { asked, completed, newProfile, type Answer, type Ask, type Profile } from '../../profile/profile'
 import { alone, arrived, failed, newKept, packed, shown, wished, type Kept, type Wish } from '../../profile/sync'
 import { today } from './day'
 
@@ -31,10 +31,19 @@ function isKept(value: unknown): value is Kept {
   const { id, secret, device, n, copy, sent, queue } = (value ?? {}) as Partial<Kept>
   return typeof id === 'string' && typeof secret === 'string' && typeof device === 'string' && Number.isInteger(n) && typeof copy === 'object' && Array.isArray(sent) && Array.isArray(queue)
 }
+/** Whoever it belongs to is never lost, even if nothing else can be read. The server has the rest. */
+function copyOf(copy: Profile): Profile {
+  try {
+    return completed(copy)
+  } catch {
+    return newProfile(Date.now(), today())
+  }
+}
 function load(): Kept | null {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return isKept(saved) ? saved : null
+    // What was stored by an older version may not have everything yet.
+    return isKept(saved) ? { ...saved, copy: copyOf(saved.copy) } : null
   } catch {
     return null
   }

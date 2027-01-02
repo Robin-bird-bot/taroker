@@ -116,12 +116,12 @@ const doneIn = (log: LogEntry[]) =>
     if (entry.type !== 'fight') return []
     return [entry.how, entry.shield && 'shield hit', entry.mine && 'mine exploded', entry.scout && 'scout lived', entry.kamikaze && 'kamikaze', entry.why === 'missed' && 'missed', entry.why === 'cautious' && 'cautious', entry.lost.some(({ back }) => back) && 'came back', entry.lost.some(({ instead }) => instead !== undefined) && 'lamb died'].filter((what) => typeof what === 'string')
   })
-/** Everything that happens again and again. A copy that lives long enough to turn back, a Time Bomb that lives long enough to go off and a Lamb that dies for another card are rare, and have tests of their own. */
+/** Everything that happens again and again. A copy that lives long enough to turn back, a Time Bomb that lives long enough to go off, a Lamb that dies for another card, and a Shapeshifter or Subterfuge that is used are rare, and have tests of their own. */
 const EVERYTHING = [
   ...TAROTS, ...PERKS, 'swap', 'armed', 'reaped', 'sacrifice', 'shuffled', 'tookBack', 'judged',
   'attack', 'justice', 'lash-out', 'ranged', 'counter', 'shield hit', 'mine exploded', 'scout lived', 'came back',
   'kamikaze', 'missed', 'cautious', 'hunter shows', 'doomsayer shows', 'asked intel',
-  ...['lamb', 'shapeshifter', 'backup', 'bodyguard', 'subterfuge', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
+  ...['lamb', 'backup', 'bodyguard', 'devouring', 'demoralizing', 'knight', 'mighty', 'organize', 'time-bomb', 'taunt', 'shield-pack'].map((id) => `used ${id}`),
 ]
 
 /** Plays these games. They all finish, nothing is ever wrong on the way, and everything in the game is used. */

@@ -1,11 +1,12 @@
 import { BOT_KINDS, GAMES, type Game } from '../data'
 import texts from '../data/bounties.json'
-import { random, randomBelow } from '../engine/random'
+import { HANDS, placeOf } from '../games/taroker/hands'
+import { dayOfWeek, ofDay } from './days'
 import type { Level, Played, PlayedRound } from './played'
 
 /*
- * The bounty board: six a day, the same for everybody, because they come from the date. Every text in src/data/bounties.json
- * has a rule here that counts it exactly as it is written. Board and pay: docs/SHOP.md.
+ * The bounty board: six a day and two a week, the same for everybody, because they come from the date. Every text in
+ * src/data/bounties.json has a rule here that counts it exactly as it is written. Board and pay: docs/SHOP.md.
  */
 
 export interface Bounty {
@@ -30,9 +31,12 @@ type Rule = {
 }
 const did = (name: string) => ({ did: counts }: PlayedRound) => counts[name] ?? 0
 const won = (also: (round: PlayedRound) => boolean = () => true) => (round: PlayedRound) => Number(round.won === true && also(round))
+/** Hands that are at least as strong as this one. */
+const orBetter = (least: Parameters<typeof placeOf>[0]) => (round: PlayedRound) => HANDS.slice(0, placeOf(least) + 1).reduce((sum, { id }) => sum + did(`hand:${id}`)(round), 0)
 const atLeast = (name: string, points: number) => (round: PlayedRound) => Number(did(name)(round) >= points)
 const beaten = (level: Level) => ({ won: isWon, bots }: NonNullable<Played['end']>, archetype?: string) =>
   Number(isWon && bots.some((bot) => bot.level === level && (!archetype || bot.archetype === archetype)))
+const cup = ({ won: isWon, isTournament }: NonNullable<Played['end']>) => Number(isWon && isTournament === true)
 
 const BOTH: Record<string, Rule> = {
   'Win a round': { round: won() },
@@ -59,6 +63,12 @@ const RULES: Record<Game, Record<string, Rule>> = {
     'Play 2 hands in one turn': { round: atLeast('inTurn', 2) },
     'Win a round with a Burden': { round: won(({ was }) => was.includes('burden')) },
     'Win a game without a Ritual': { game: ({ won: isWon, was }) => Number(isWon && was.includes('noRitual')) },
+    'Score 2,000 in all': { round: did('points') },
+    'Win 15 rounds': { round: won() },
+    'Play 12 hands of Full House or better': { round: orBetter('full-house') },
+    'Play 50 Tarots': { round: did('tarots') },
+    'Play 30 Rituals': { round: did('rituals') },
+    'Win 4 games against Hard bots': { game: beaten('hard') },
   },
   warot: {
     ...BOTH,
@@ -73,9 +83,15 @@ const RULES: Record<Game, Record<string, Rule>> = {
     'Win a round without drawing': { round: won((round) => did('draws')(round) === 0) },
     'Beat 3 cards with the same card': { round: did('streak'), how: 'most' },
     'Win a round without losing a card': { round: won((round) => did('lost')(round) === 0) },
-    'Win a tournament': { game: ({ won: isWon, isTournament }) => Number(isWon && isTournament === true) },
+    'Win a tournament': { game: cup },
     'Win with 5 cards or fewer left': { game: ({ won: isWon, left }) => Number(isWon && left !== undefined && left <= 5) },
     'Beat 2 Kings in one round': { round: did('kings'), how: 'most' },
+    'Kill 200 cards': { round: did('kills') },
+    'Win 20 rounds': { round: won() },
+    'Win 12 bids in the auction': { round: did('bids') },
+    'Cast 50 spells': { round: did('spells') },
+    'Win 3 tournaments': { game: cup },
+    'Kill 25 Kings and Queens': { round: did('royals') },
   },
 }
 /** The rule for a text, as it is written in the data. */
@@ -83,13 +99,8 @@ export const ruleFor = (game: Game, text: string): Rule | undefined => RULES[gam
 
 const LEVELS = ['easy', 'medium', 'hard'] as const
 type Hardness = (typeof LEVELS)[number]
-/** Which one of a list it is on a day. */
-function ofDay<T>(list: readonly T[], day: number, slot: number): T {
-  const [, seed] = random(Math.imul(day, 2654435761) ^ Math.imul(slot + 1, 40503))
-  return list[randomBelow(list.length, seed)[0]]
-}
 export interface DayBounty extends Omit<Bounty, 'level'> {
-  level: Hardness
+  level: Hardness | 'weekly'
   /** The text as it is in the data, with the gap for a name. */
   written: string
 }
@@ -108,23 +119,42 @@ export function bountiesOf(day: number): DayBounty[] {
   )
 }
 
-/** How far somebody is with the bounties of a day. What was counted in a row is kept under `row`. */
+/** The day a week has begun on: new ones come every Sunday. */
+export const sundayOf = (day: number) => day - dayOfWeek(day)
+/** The two of the week a day is in, one for each game. They take turns, so that none comes again before all others were there. */
+export function weekliesOf(day: number): DayBounty[] {
+  const week = Math.floor(sundayOf(day) / 7)
+  return GAMES.map((game, g): DayBounty => {
+    const list = texts.weekly[game]
+    // One game goes through its list from the front, and the other from the back.
+    const at = g === 0 ? week : -week
+    const { text, times } = list[((at % list.length) + list.length) % list.length]
+    return { id: `${game}-weekly`, game, level: 'weekly', written: text, text, times, pay: texts.weekly.pay }
+  })
+}
+
+/** How far somebody is with the bounties of a day, or of a week. What was counted in a row is kept under `row`. */
 export interface Board {
+  /** For a week the Sunday it has begun on. */
   day: number
+  isWeek?: true
   counts: Record<string, number>
   row: Record<string, number>
   paid: string[]
 }
 export const newBoard = (day: number): Board => ({ day, counts: {}, row: {}, paid: [] })
+export const newWeek = (day: number): Board => ({ ...newBoard(sundayOf(day)), isWeek: true })
+/** Everything that hangs on a board. */
+export const onBoard = ({ day, isWeek }: Pick<Board, 'day' | 'isWeek'>) => (isWeek ? weekliesOf(day) : bountiesOf(day))
 export const isDone = (board: Board, { id, times }: Pick<Bounty, 'id' | 'times'>) => (board.counts[id] ?? 0) >= times
 /** Finished, but not collected yet. */
-export const toCollect = (board: Board) => bountiesOf(board.day).filter((bounty) => isDone(board, bounty) && !board.paid.includes(bounty.id))
+export const toCollect = (board: Board) => onBoard(board).filter((bounty) => isDone(board, bounty) && !board.paid.includes(bounty.id))
 
 /** The board after a game, or a part of one. */
 export function counted(board: Board, { game, rounds, end }: Pick<Played, 'game' | 'rounds' | 'end'>): Board {
   const counts = { ...board.counts }
   const row = { ...board.row }
-  for (const bounty of bountiesOf(board.day)) {
+  for (const bounty of onBoard(board)) {
     const { id, times } = bounty
     const rule = ruleFor(bounty.game, bounty.written)
     if (bounty.game !== game || !rule || (counts[id] ?? 0) >= times) continue

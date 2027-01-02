@@ -2,6 +2,7 @@ import { type Game } from '../data'
 import shop from '../data/shop.json'
 import { RANKS, SUITS } from '../engine/cards'
 import { CARDS, COPIES, idIn, isThemed, kindIn, type CardKey, type Kind } from './cards'
+import { ofDay } from './days'
 import type { Has } from './decks'
 
 /* Packs, and what is in one. Every price and every number is in src/data/shop.json. What they are about: docs/SHOP.md. */
@@ -17,7 +18,8 @@ export interface Pack {
   color: string | null
   wrapper: string
   text: string
-  soldOut?: boolean
+  /** Not on the shelf with the others, but on the Daily page. */
+  soldOn?: 'daily'
 }
 export const PACKS = shop.packs as Pack[]
 export const packOf = (id: string): Pack | undefined => PACKS.find((pack) => pack.id === id)
@@ -25,6 +27,27 @@ export const shelfOf = (game: Game): Pack[] => shop.shelf[game].map((id) => pack
 
 /** Whose turn it is among the Burdens. They go round by date. */
 export const burdenOf = (day: number): string => shop.burdenOrder[((day % shop.burdenOrder.length) + shop.burdenOrder.length) % shop.burdenOrder.length]
+
+/** The pack of the day, and how many of it somebody can buy on one day. */
+export const DAY_PACK: { pack: string; perDay: number } = shop.dayPack
+
+const { tarot, burdenTarot, ritual, perk, spell, warItem, playingCard } = shop.single
+const PRICES: Record<Kind, number> = { tarot, ritual, card: playingCard, wtarot: tarot, perk, spell, item: warItem }
+/** A single card on the Daily page. */
+export interface Single {
+  card: CardKey
+  price: number
+}
+/** The four cards of the day in a game. Everybody finds the same ones, because they come from the date. */
+export function singlesOf(game: Game, day: number): Single[] {
+  const regular = CARDS.tarot.filter((key) => !isThemed(key))
+  const themed = CARDS.tarot.filter(isThemed)
+  const lists = game === 'taroker' ? [regular, CARDS.ritual, themed, CARDS.card.filter((key) => key !== 'card:joker')] : [CARDS.wtarot, CARDS.perk, CARDS.spell, CARDS.item]
+  return lists.map((list, i) => {
+    const card = ofDay(list, day, (game === 'taroker' ? 20 : 30) + i)
+    return { card, price: isThemed(card) ? burdenTarot : PRICES[kindIn(card)] }
+  })
+}
 
 /** A card out of a pack. A golden one is a normal copy, and its picture in gold comes with it. */
 export interface Drawn {

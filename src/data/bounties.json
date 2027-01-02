@@ -5,6 +5,62 @@
   "hard": 90
  },
  "perDay": "for each game one easy, one medium, one hard",
+ "weekly": {
+  "pay": 400,
+  "per": "for each game one, new every Sunday",
+  "taroker": [
+   {
+    "text": "Score 2,000 in all",
+    "times": 2000
+   },
+   {
+    "text": "Win 15 rounds",
+    "times": 15
+   },
+   {
+    "text": "Play 12 hands of Full House or better",
+    "times": 12
+   },
+   {
+    "text": "Play 50 Tarots",
+    "times": 50
+   },
+   {
+    "text": "Play 30 Rituals",
+    "times": 30
+   },
+   {
+    "text": "Win 4 games against Hard bots",
+    "times": 4
+   }
+  ],
+  "warot": [
+   {
+    "text": "Kill 200 cards",
+    "times": 200
+   },
+   {
+    "text": "Win 20 rounds",
+    "times": 20
+   },
+   {
+    "text": "Win 12 bids in the auction",
+    "times": 12
+   },
+   {
+    "text": "Cast 50 spells",
+    "times": 50
+   },
+   {
+    "text": "Win 3 tournaments",
+    "times": 3
+   },
+   {
+    "text": "Kill 25 Kings and Queens",
+    "times": 25
+   }
+  ]
+ },
  "taroker": {
   "easy": [
    {

@@ -14,6 +14,8 @@ export type Level = (typeof LEVELS)[number]
 export type Rival = 'people' | Level
 export interface PlayedRound extends Facts {
   vs: Rival
+  /** Every computer player in it. Not there in a report from before this was counted. */
+  bots?: Brain[]
 }
 export interface Played {
   game: Game
@@ -47,7 +49,8 @@ const rivalOn = (who: Brain | 'person'): Rival => (who === 'person' ? 'people' :
 
 /** A round, with who it was against. */
 export function roundAgainst({ key: _, against, ...facts }: RoundFacts, who: Who): PlayedRound {
-  return { ...facts, vs: strongest(against.map((seat) => rivalOn(who(seat)))) }
+  const all = against.map(who)
+  return { ...facts, vs: strongest(all.map(rivalOn)), bots: all.filter((each) => each !== 'person') }
 }
 /** How the game ended for somebody. `others`: everybody else at the table. Somebody who has left counts as long as there was a round against them. */
 export function endAgainst(won: boolean, others: readonly Seat[], who: Who, rounds: readonly PlayedRound[], isTournament = false): NonNullable<Played['end']> {
@@ -76,17 +79,18 @@ const isRival = (value: unknown): value is Rival => STRENGTH.includes(value as R
 /** More rounds than any game has. */
 const MOST_ROUNDS = 200
 
-function readRound(from: unknown): PlayedRound[] {
+function readRound(from: unknown, botsIn: (value: unknown) => Brain[]): PlayedRound[] {
   if (!isObject(from) || !isRival(from.vs)) return []
-  const { won, used, did, was, lanes, best } = from
+  const { won, used, did, was, lanes, best, bots } = from
   const isLane = (each: unknown): each is [number, number, number] => Array.isArray(each) && each.length === 3 && isCount(each[0], 13) && isCount(each[1], 3) && isCount(each[2], 2)
   return [
     {
       vs: from.vs,
       won: typeof won === 'boolean' ? won : null,
       used: Object.fromEntries(entriesOf(used, 8).map(([kind, ids]) => [kind, wordsIn(ids, 90)])),
-      did: Object.fromEntries(entriesOf(did, 60).filter((each): each is [string, number] => isCount(each[1], 100_000))),
+      did: Object.fromEntries(entriesOf(did, 80).filter((each): each is [string, number] => isCount(each[1], 100_000))),
       was: wordsIn(was, 8),
+      ...(Array.isArray(bots) && { bots: botsIn(bots) }),
       ...(Array.isArray(lanes) && { lanes: lanes.filter(isLane).slice(0, 120) }),
       ...(isObject(best) && isWord(best.hand) && { best: { hand: best.hand, ...(isWord(best.tarot) && { tarot: best.tarot }) } }),
     },
@@ -98,15 +102,16 @@ export function readPlayed(from: unknown): Played | null {
   const game = from.game as Game
   const { end } = from
   const isBrain = (each: unknown): each is Brain => isObject(each) && BOT_KINDS[game].levels.some(({ id }) => id === each.level) && BOT_KINDS[game].archetypes.some(({ id }) => id === each.archetype)
+  const botsIn = (value: unknown): Brain[] => (Array.isArray(value) ? value : []).filter(isBrain).slice(0, 8).map(({ level, archetype }) => ({ level, archetype }))
   return {
     game,
     day: from.day as number,
-    rounds: from.rounds.slice(0, MOST_ROUNDS).flatMap(readRound),
+    rounds: from.rounds.slice(0, MOST_ROUNDS).flatMap((each) => readRound(each, botsIn)),
     ...(isObject(end) && isRival(end.vs) && {
       end: {
         won: end.won === true,
         vs: end.vs,
-        bots: (Array.isArray(end.bots) ? end.bots : []).filter(isBrain).slice(0, 8).map(({ level, archetype }) => ({ level, archetype })),
+        bots: botsIn(end.bots),
         ...(end.isTournament === true && { isTournament: true as const }),
         was: wordsIn(end.was, 4),
         ...(isCount(end.points, 1_000_000) && { points: end.points }),

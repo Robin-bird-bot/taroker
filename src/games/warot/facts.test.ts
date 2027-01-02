@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { RoundFacts } from '../../engine/facts'
-import { playBotGame } from './bots'
+import { PERKS } from '../../data'
+import { playBotGame, WILD } from './bots'
 import { cardsLeft } from './rounds'
 import { boughtBy, LANE_RANKS, roundFacts } from './facts'
 import { createGame, warot } from './rules'
 import { STANDARD } from './settings'
-import type { LogEntry } from './log'
+import type { LogEntry, Shown } from './log'
 import type { WarotState } from './state'
-import { act, attack, pass, seen, table } from './testing'
+import { act, attack, card, pass, seen, table } from './testing'
+import { duelFacts } from './tournament'
+import { playBotTournament } from './tournamentBots'
 
 const isOver = (state: WarotState | null) => state?.phase === 'roundEnd' || state?.phase === 'gameOver'
 /** A whole game, with everything counted a second time from how things stood before and after each action. */
@@ -94,4 +97,70 @@ describe('what a round was like', () => {
     expect(JSON.stringify(state.log)).toMatch(/"key"/)
     for (const seat of [0, 1]) for (const line of warot.viewFor(state, seat).log) if (line.type === 'fight') for (const side of line.sides) expect(side).not.toHaveProperty('key')
   })
+
+  const shown = (seat: number, name: string): Shown => ({ seat, lane: 0, card: card(name) }) as Shown
+  const after = (lines: LogEntry[], seat: number) => roundFacts(end({ ...table({}, {}), log: lines }, 0), seat)!.did
+  it('kills are everything that somebody killed: in a fight, with a spell, a bomb or Death, and not what the weather did', () => {
+    const fight = act(table({ lanes: ['AC', '2W', null] }, { lanes: ['KS', '5P', null], hand: ['3S'] }), attack(0, 0)).log
+    const lines = [
+      ...fight,
+      { type: 'cast', seat: 0, spell: 'explosion' }, { type: 'felled', spell: 'explosion', lost: [shown(1, 'QC'), shown(1, '4C'), shown(0, 'KC')] },
+      { type: 'cast', seat: 1, spell: 'explosion' }, { type: 'felled', spell: 'explosion', lost: [shown(0, 'KW')] },
+      { type: 'blast', seat: 0, lost: [shown(1, '9W')] }, { type: 'reaped', seat: 1, lost: [shown(0, '8W')] },
+      { type: 'felled', lost: [shown(1, 'QS'), shown(0, 'QW')] },
+    ] as unknown as LogEntry[]
+    expect(after(lines, 0)).toMatchObject({ kills: 4, royals: 2, beaten: 1 })
+    expect(after(lines, 1)).toMatchObject({ kills: 2, royals: 1 })
+    expect(after(lines, 1).beaten).toBeUndefined()
+  })
+  it('perks are counted by their suit when they are put on, and not when they are bought', () => {
+    const perk = (suit: string) => ({ id: PERKS.find((each) => each.suit === suit)!.id })
+    const before = [{ type: 'attached', seat: 0, perk: perk('cups') }, { type: 'attached', seat: 0, perk: perk('cups') }, { type: 'attached', seat: 1, perk: perk('wands') }, { type: 'took', seat: 0, offer: { perk: perk('swords') } }] as unknown as LogEntry[]
+    expect(after(before, 0)).toMatchObject({ 'put:cups': 2 })
+    expect(after(before, 0)).not.toHaveProperty('put:swords')
+    expect(after(before, 1)).toMatchObject({ 'put:wands': 1 })
+  })
+  it('a suit is alive if a card of it is in play when the round ends, and nobody is told', () => {
+    const over = seen(act(table({ lanes: ['AC', '2W', null], hand: ['9P'] }, { lanes: ['KS', null, null], deck: [] }), attack(0, 0)))
+    expect([over.winner, isOver(over)]).toEqual([0, true])
+    expect(roundFacts(over, 0)!.did).toMatchObject({ 'alive:cups': 1, 'alive:wands': 1 })
+    for (const name of ['alive:pentagrams', 'alive:swords']) expect(roundFacts(over, 0)!.did).not.toHaveProperty(name)
+    for (const seat of [0, 1, -1]) for (const line of warot.viewFor(over, seat).log) expect(line).not.toHaveProperty('stood')
+  })
+})
+
+describe('what a round of a tournament was like', () => {
+  it.each([[3, 31], [4, 32], [5, 33]])('for %i: every perk that was put on and every bid is counted once, and whether there were four or more', (size, seed) => {
+    const sums: Record<string, number> = {}
+    const told: Record<string, number> = {}
+    const add = (to: Record<string, number>, name: string, more = 1) => void (to[name] = (to[name] ?? 0) + more)
+    const counted = new Set<string>()
+    const heard = new WeakSet<object>()
+    let rounds = 0
+    playBotTournament(size, seed * 7919, (state) => {
+      for (const { game } of [...state.duels, ...(state.halls ?? [])]) for (const line of game.log) {
+        if (heard.has(line)) continue
+        heard.add(line)
+        if (line.type === 'attached') add(told, 'put')
+        if (line.type === 'lot' && line.winner !== null && line.winner !== undefined) add(told, 'bids')
+      }
+      state.entrants.forEach((_, seat) => {
+        const facts = duelFacts(state, seat)
+        if (!facts || counted.has(`${seat} ${facts.key}`)) return
+        counted.add(`${seat} ${facts.key}`)
+        rounds++
+        expect(facts.was.includes('tournament4')).toBe(size >= 4)
+        expect(facts.was).not.toContain('duel')
+        for (const [name, times] of Object.entries(facts.did)) if (name.startsWith('put:')) add(sums, 'put', times)
+        add(sums, 'bids', facts.did.bids ?? 0)
+      })
+    }, STANDARD, WILD)
+    expect(rounds).toBeGreaterThan(size)
+    expect(sums.put).toBeGreaterThan(0)
+    // What somebody put on after their last round is in no round any more.
+    expect(sums.put).toBeLessThanOrEqual(told.put)
+    expect(sums.put).toBeGreaterThan(told.put * 0.6)
+    expect(sums.bids).toBeLessThanOrEqual(told.bids)
+    expect(sums.bids).toBeGreaterThan(told.bids * 0.6)
+  }, 120_000)
 })

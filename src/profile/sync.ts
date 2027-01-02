@@ -1,6 +1,6 @@
 import type { Letter, Reply } from './account'
 import { MOST_ASKS } from './account'
-import { asked, isForeseeable, newProfile, type Answer, type Ask, type Profile } from './profile'
+import { asked, completed, isForeseeable, newProfile, type Answer, type Ask, type Profile } from './profile'
 import type { Chance, Drawn } from './packs'
 
 /*
@@ -67,7 +67,8 @@ export function arrived(kept: Kept, { answers, profile }: Reply, isAwaited: (key
     const answer = done.find((each) => each.key === key)?.answer
     return pack && answer?.drawn && !answer.keep && !isAwaited(key) ? [{ pack, drawn: answer.drawn }] : []
   })
-  return [{ ...kept, copy: profile, sent: [], ...(lost.length > 0 && { missed: lost.at(-1) }) }, done]
+  // A server that is still older than this page does not know everything yet.
+  return [{ ...kept, copy: completed(profile), sent: [], ...(lost.length > 0 && { missed: lost.at(-1) }) }, done]
 }
 
 /**
@@ -81,7 +82,7 @@ export function failed(kept: Kept): [Kept, given: string[]] {
   const sent = kept.sent.map((wish): Sent => {
     if (!isWaiting(wish)) return wish
     const { ask } = wish
-    return { ...wish, ask: { do: 'hello', day: ask.do === 'buy' ? ask.day : kept.copy.board.day }, ...(ask.do === 'buy' && { pack: ask.pack }) }
+    return { ...wish, ask: { do: 'hello', day: 'day' in ask ? ask.day : kept.copy.board.day }, ...(ask.do === 'buy' && { pack: ask.pack }) }
   })
   return [{ ...kept, sent, queue: kept.queue.filter((wish) => !isWaiting(wish)) }, given]
 }

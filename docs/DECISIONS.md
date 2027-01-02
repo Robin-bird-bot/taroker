@@ -742,7 +742,7 @@ Details: `SHOP.md`, `DECKS.md`, `NAME-COLORS.md`, `STATS.md`.
 | Cards | Everybody begins with one of each normal card. Four copies at most |
 | Packs | Plain ones, and dearer ones where you draw more and keep some. Nothing you cannot use |
 | Burdens | In packs only: one from all of them, or three of the day's to keep one |
-| Golden Tarots | Only by luck from packs, only a picture. Switched on for each card under Decks, seen in every mode. Diamond ones later, by rank |
+| Golden Tarots | Only by luck from packs, only a picture. Switched on for each card (since A 1.0 under You, in the Cards tab), seen in every mode. Diamond ones later, by rank |
 | Deck rules | Taroker 21 to 42 Tarots, two regular for each Burden one, 30 Rituals, 40 to 60 playing cards. Warot 11 Tarots, 30 perks, 12 spells, 12 items, 30 playing cards with a strength up to 230 |
 | Warot's auction with own decks | A lot has a kind; everybody sees a card of their own deck in it. Packs and playing cards are the same for everyone |
 | Modes | Basic, Decks; Ranked and the campaigns later |
@@ -842,6 +842,13 @@ Small, easy to change. Wyatt has not been asked about them one by one.
 - **Parry** does not count when Mind Control makes two cards of one player fight
 - **Holy** does nothing before the first turn, like every other weather. A Joker only opens, as it has no defense. A card gets its +2 once, also if smoke closes it again
 - **Blind:** the limit counts all the cards somebody holds that are blind at that moment. If more are struck, it is chance which ones
+- **Name colors:** what somebody had already done stays and counts on toward the larger numbers. "Only Hard bots" means everybody else in the round was one; in a tournament that is the rival of this round, and the Reaper counts as Hard Tactical. "With Burned on you" means it is still there when the round ends. "Still in play" means in a lane when the round ends
+- **Kills** (weekly bounty) are cards of the other player that died in a fight, or from your spell, your bomb or Death. What the weather kills counts for nobody
+- **Weekly bounties:** they go through the list in order, so none comes back before all six of its game were there. Finished and not collected, they pay by themselves on Sunday, like the daily ones. "Win 4 games against Hard bots" counts as soon as one Hard bot was at the table
+- **Daily page:** a single card is never golden. The three packs are counted by day for both games together. A page left open past midnight sells nothing from yesterday and says so
+- **Golden Tarots:** one that was won and never worn has the red "!" until it is put on once. The switch is gone from the deck editor; what was golden stays golden
+- **Righty's greeting after many games** comes after five finished games since the last visit, of both games together
+- **Red "!" on Bounties:** every new day and every Sunday, until the board was opened
 
 ## Open
 - Needed before star levels are added: Taroker question 7

@@ -19,6 +19,7 @@ import { useMode } from '../../mode'
 import { BotKind } from '../../setup/BotKind'
 import { Chips, Name, Pick, refuse, Step, useAbout } from '../../setup/controls'
 import { RitualItem } from '../layouts/Rituals'
+import { RITUAL_KINDS } from '../ritualKinds'
 import { choose, chooseSeats, chosen, useChosen } from './chosen'
 
 /* What each window of the setup opens. Every change counts at once and is remembered. */
@@ -66,7 +67,7 @@ export function PlayersPage({ screen }: { screen: Screen }) {
         </>
       ) : (
         <>
-          <WhoPicker index={who} screen={screen} />
+          <WhoPicker game="taroker" index={who} screen={screen} />
           <button className="setup-done" onClick={() => (sound.drop(), setWho(null))}>
             Done
           </button>
@@ -154,13 +155,6 @@ export function TarotsPage() {
 
 // ---------- Rituals ----------
 
-export const RITUAL_KINDS: { name: string; types: string[] }[] = [
-  { name: 'Sigils', types: ['sigil'] },
-  { name: 'Relics', types: ['relic', 'specialty'] },
-  { name: 'Tomes', types: ['tome'] },
-  { name: 'Potions', types: ['potion'] },
-  { name: 'Bounties', types: ['bounty'] },
-]
 const KINDS = RITUAL_KINDS.map(({ name, types }) => ({ name, rituals: RITUAL_TEXTS.filter(({ type }) => types.includes(type)) }))
 const PLACES: [GameSettings['places'], string][] = [['one-by-one', 'One by one'], ['open', 'All open']]
 

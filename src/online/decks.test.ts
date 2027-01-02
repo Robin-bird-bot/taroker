@@ -121,7 +121,7 @@ describe('a table where everyone has the same cards', () => {
     for (const mode of [undefined, null, 'basic', 'ranked', 7, {}]) expect(newRoom('m4kq7wd2xv', 'taroker', undefined, 0, 1, undefined, mode)).not.toHaveProperty('mode')
   })
   it('still shows everybody the looks of the others', () => {
-    const golden = { ...newProfile(0, 0), looks: { own: ['golden:tarot:sun'], worn: { 'tarot:sun': 'golden' } } }
+    const golden = { ...newProfile(0, 0), looks: { own: ['golden:tarot:sun'], worn: { 'tarot:sun': 'golden' }, fresh: [] } }
     const { ann, ben } = table(undefined, { Ben: golden })
     expect(ann.room!.seats[1].worn).toEqual({ 'tarot:sun': 'golden' })
     expect(ben.room!.seats[0]).not.toHaveProperty('worn')

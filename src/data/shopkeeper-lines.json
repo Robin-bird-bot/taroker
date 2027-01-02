@@ -57,7 +57,8 @@
    "Hey kid, merchandise is over there."
   ],
   "tooExpensive": ["You can’t afford that. Shocking."],
-  "hasItAlready": ["You have that already. Keep up."]
+  "hasItAlready": ["You have that already. Keep up."],
+  "afterManyGames": ["How’s minmaxing going?", "Are ya winning?", "How’s the grind?"]
  },
  "lefty": {
   "enter": [

@@ -44,7 +44,7 @@ const walk = (name: string, size: Size, act: (tab: Tab) => Promise<void>) =>
 describe.concurrent('special name colors', () => {
   for (const size of [COMPUTER, SIDEWAYS, UPRIGHT]) {
     walk('one is bought, put on, and seen in the menu', size, async (tab) => {
-      const profile = await somebody(tab, { tickets: 3100, tasks: { 'pentagrams.0': 250, 'cups.0': 30 } })
+      const profile = await somebody(tab, { tickets: 3100, tasks: { 'pentagrams.0': 250, 'pentagrams.1': 50, 'pentagrams.2': 30, 'cups.0': 30, 'cups.2': 4 } })
       await go(tab, 'shop/warot')
       await tab.press('.shop-signs .of-unlocks')
       await tab.until(`document.querySelectorAll('.unlock').length === 10`, 'five of Warot, two of both and three for Ranked')
@@ -55,7 +55,7 @@ describe.concurrent('special name colors', () => {
       }
       const said = (words: string) => tab.until(`document.querySelector('.shop-says [role=status]')?.textContent.includes('${words}')`, words)
       await choose('cups')
-      await said('You are at 30 of 250. Then it is yours for 3,000.')
+      await said('You are at 30 of 250, 0 of 50 and 4 of 30. Only Hard bots count. Then it is yours for 3,000.')
       expect(await tab.run(`document.querySelector('.shop-buy') === null`)).toBe(true)
       await choose('pinkd')
       await said('A prize for Ranked. It is not for sale.')
@@ -70,6 +70,24 @@ describe.concurrent('special name colors', () => {
       await go(tab, 'game/warot')
       await tab.until(`document.querySelector('.menu .dyed') && document.querySelector('.menu .aura')`, 'the name and what is around the character')
       expect(profile().color).toBe('pentagrams')
+    })
+  }
+  for (const size of [COMPUTER, SIDEWAYS, UPRIGHT]) {
+    walk('a golden Tarot is put on and taken off under You, and has a red mark until then', size, async (tab) => {
+      const profile = await somebody(tab, { looks: { own: ['golden:tarot:emperor', 'golden:wtarot:sun'], worn: {}, fresh: ['golden:tarot:emperor'] } })
+      await go(tab, 'you/taroker')
+      await tab.until(`document.querySelector('.who-tabs .new-mark')`, 'there is something new')
+      await tab.press('.who-tabs button:nth-child(4)')
+      await tab.until(`document.querySelectorAll('.golden-cards button').length === 2`, 'both are there')
+      const emperor = '.golden-cards [data-card=emperor]'
+      const plain = await tab.run(`document.querySelector('${emperor} img').src`)
+      await tab.press(emperor)
+      await tab.until(`document.querySelector('${emperor}').getAttribute('aria-pressed') === 'true' && !document.querySelector('.new-mark')`, 'it is golden, and nothing is new')
+      await tab.until(`document.querySelector('${emperor} img').src !== ${JSON.stringify(plain)}`, 'its picture is golden')
+      for (let i = 0; i < 100 && !profile().looks.worn['tarot:emperor']; i++) await new Promise((done) => setTimeout(done, 50))
+      expect(profile().looks).toMatchObject({ worn: { 'tarot:emperor': 'golden' }, fresh: [] })
+      await tab.press(emperor)
+      await tab.until(`document.querySelector('${emperor}').getAttribute('aria-pressed') === 'false'`, 'it is as before')
     })
   }
   walk('every one of them draws its name, its eyes and what is around a character', COMPUTER, async (tab) => {

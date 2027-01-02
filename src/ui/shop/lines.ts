@@ -4,7 +4,7 @@ import said from '../../data/shopkeeper-lines.json'
 /* What those who sell say. The lines are Wyatt's, and they are all in src/data/shopkeeper-lines.json. */
 
 export type Keeper = 'righty' | 'lefty' | 'oracle'
-export type Occasion = 'enter' | 'bought' | 'boughtSpecial' | 'clicked' | 'tooExpensive' | 'hasItAlready'
+export type Occasion = 'enter' | 'afterManyGames' | 'bought' | 'boughtSpecial' | 'clicked' | 'tooExpensive' | 'hasItAlready'
 /** Who sells there: the Oracle has the packs of both games. */
 export const keeperOf = (game: Game, sign: string): Keeper => (sign === 'packs' ? 'oracle' : game === 'warot' ? 'righty' : 'lefty')
 

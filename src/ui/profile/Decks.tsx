@@ -9,8 +9,7 @@ import { level, move } from '../feel/run'
 import { sound } from '../feel/sound'
 import { cardName, CardPicture, cardText, FILTERS, limitText, PART_NAMES, perkIsFor, problemText, refusalText, SORTED, STRENGTH_TEXT, suitOf } from './deckCards'
 import { GOLDEN } from './gold'
-import { sendNow, tellServer, tellSoon, useProfile } from './store'
-import { Star } from '../table/Star'
+import { sendNow, tellSoon, useProfile } from './store'
 import './decks.css'
 
 /*
@@ -26,8 +25,8 @@ interface Table {
   game: Game
   deck: Deck
   has: Has
-  /** Whether a golden picture of it has been won, and whether it is switched on. */
-  golden: (key: CardKey) => 'on' | 'off' | null
+  /** Whether they have put its golden picture on, which is done under You. */
+  isGolden: (key: CardKey) => boolean
 }
 
 export function Decks({ game, onBack }: { game: Game; onBack: () => void }) {
@@ -35,8 +34,8 @@ export function Decks({ game, onBack }: { game: Game; onBack: () => void }) {
   const box = decksOf(profile, game)
   const deck = box.decks[box.at] ?? box.decks[0]
   const has: Has = (key) => copiesOf(profile, key)
-  const golden = (key: CardKey) => (profile.looks.worn[key] === GOLDEN ? 'on' : profile.looks.own.includes(`${GOLDEN}:${key}`) ? 'off' : null)
-  const table: Table = { game, deck, has, golden }
+  const isGolden = (key: CardKey) => profile.looks.worn[key] === GOLDEN
+  const table: Table = { game, deck, has, isGolden }
   const [tab, setTab] = useState(tabs[game])
   const [isNaming, setNaming] = useState(false)
   // What was changed last waits a moment before it is sent. Nobody has to wait for that.
@@ -183,11 +182,11 @@ const Name = ({ of: key }: { of: CardKey }) => (
     {key.startsWith('perk:') && <i className={`deck-for ${suitOf(key)}`}>{perkIsFor(key)}</i>}
   </b>
 )
-function Reading({ table: { game, golden }, of: key, note, children }: { table: Table; of: CardKey; note?: string | null; children?: ReactNode }) {
+function Reading({ table: { game, isGolden }, of: key, note, children }: { table: Table; of: CardKey; note?: string | null; children?: ReactNode }) {
   return (
     <>
       <div className={`deck-seen of-${key.slice(0, key.indexOf(':'))}`}>
-        <CardPicture game={game} of={key} isGolden={golden(key) === 'on'} />
+        <CardPicture game={game} of={key} isGolden={isGolden(key)} />
       </div>
       <div className="deck-words">
         <Name of={key} />
@@ -201,7 +200,7 @@ function Reading({ table: { game, golden }, of: key, note, children }: { table: 
 // ---------- The overview ----------
 
 function Overview({ table, onOpen }: { table: Table; onOpen: (kind: Kind) => void }) {
-  const { game, deck, has, golden } = table
+  const { game, deck, has, isGolden } = table
   const [read, setRead] = useState<CardKey | null>(null)
   const canPoint = matchMedia('(hover: hover)').matches
   const onPoint = ({ target }: PointerEvent | React.MouseEvent) => {
@@ -226,7 +225,7 @@ function Overview({ table, onOpen }: { table: Table; onOpen: (kind: Kind) => voi
               <div className={`deck-few of-${kind}`}>
                 {SORTED[kind].filter((key) => copies.has(key)).map((key) => (
                   <span key={key} className="deck-small" data-card={key} role="img" aria-label={`${cardName(key)}${copies.get(key)! > 1 ? `, ${copies.get(key)}` : ''}`}>
-                    <CardPicture game={game} of={key} isGolden={golden(key) === 'on'} />
+                    <CardPicture game={game} of={key} isGolden={isGolden(key)} />
                     {kind === 'perk' && <span className="deck-called">{cardName(key)}</span>}
                     {copies.get(key)! > 1 && <em>x{copies.get(key)}</em>}
                   </span>
@@ -247,7 +246,7 @@ function Overview({ table, onOpen }: { table: Table; onOpen: (kind: Kind) => voi
 // ---------- One part ----------
 
 function Part({ kind, table, onChange }: { kind: Kind; table: Table; onChange: (deck: Deck) => void }) {
-  const { game, deck, has, golden } = table
+  const { game, deck, has, isGolden } = table
   const [chosen, setChosen] = useState<CardKey | null>(null)
   /** What the mouse points at is read as long as nothing is chosen. */
   const [pointed, setPointed] = useState<CardKey | null>(null)
@@ -284,12 +283,6 @@ function Part({ kind, table, onChange }: { kind: Kind; table: Table; onChange: (
     sound.flick(0.8)
     onChange(withCard(deck, key, -1))
   }
-  const gild = (key: CardKey) => {
-    const isOn = golden(key) === 'on'
-    sound.pick(4)
-    if (!isOn) (sound.coin(), sound.star(3, 5))
-    tellServer({ do: 'wear', card: key, look: isOn ? null : GOLDEN })
-  }
   const fill = () => {
     sound.riffle(0)
     setNote(null)
@@ -311,13 +304,11 @@ function Part({ kind, table, onChange }: { kind: Kind; table: Table; onChange: (
   const card = (key: CardKey, isAbove: boolean) => {
     const isOn = chosen === key
     const owned = has(key)
-    const look = golden(key)
     return (
       <div key={key} className={`deck-card of-${kind} ${isOn ? 'on' : ''} ${isAbove || copies(key) > 0 ? '' : 'out'} ${owned > 0 ? '' : 'none'}`} data-card={key}>
         <button className="deck-pick" aria-pressed={isOn} aria-label={`${cardName(key)}, ${copies(key)} in the deck`} onClick={() => choose(key)}>
-          <CardPicture game={game} of={key} isGolden={look === 'on'} />
+          <CardPicture game={game} of={key} isGolden={isGolden(key)} />
           {kind === 'perk' && <span className="deck-called">{cardName(key)}</span>}
-          {look && <i className="deck-star"><Star on /></i>}
         </button>
         {(!isAbove || copies(key) > 1) && <span className="deck-count">{isAbove ? `x${copies(key)}` : `${copies(key)}/${owned}`}</span>}
         {isOn && (
@@ -375,12 +366,6 @@ function Part({ kind, table, onChange }: { kind: Kind; table: Table; onChange: (
                 +
               </button>
             </div>
-            {golden(read) && (
-              <button className="deck-golden" aria-label="Golden" aria-pressed={golden(read) === 'on'} onClick={() => gild(read)}>
-                <Star on={golden(read) === 'on'} />
-                <span>Golden</span>
-              </button>
-            )}
           </Reading>
         ) : (
           <p className="deck-hint">Pick a card to add it or take it out.</p>

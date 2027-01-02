@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Game } from '../data'
 import type { Account } from '../profile/account'
-import { packOf } from '../profile/packs'
+import { startOf } from '../profile/cards'
+import { packOf, singlesOf } from '../profile/packs'
 import { openChrome, serveBuilt, type Chrome, type Size, type Tab } from './chrome.testing'
 import { profilesHere } from './profiles.testing'
 
@@ -29,10 +30,14 @@ async function rich(tab: Tab, tickets: number) {
   bank.accounts.set(id, { ...account, profile: { ...account.profile, tickets } })
   return id
 }
-async function toPacks(tab: Tab, game: Game) {
+/** Loads the page again and goes to the shop. A pack that waits there opens by itself, in front of everything else. */
+async function toShop(tab: Tab, game: Game) {
   await tab.open(`${site.address}#/game/${game}`)
   await tab.open(`${site.address}?again#/shop/${game}`)
-  await tab.press('.shop-signs .of-packs')
+}
+async function toPacks(tab: Tab, game: Game, sign = 'packs') {
+  await toShop(tab, game)
+  await tab.press(`.shop-signs .of-${sign}`)
   await tab.until(`document.querySelector('.shop-pack')`, 'there are packs')
 }
 async function pick(tab: Tab, pack: string) {
@@ -74,7 +79,7 @@ describe.concurrent('the shop', () => {
     walk(`a ${pack} pack: paid once, and everything in it is there`, game, size, async (tab) => {
       const { price, keep, draw = keep } = packOf(pack)!
       const id = await rich(tab, 250)
-      await toPacks(tab, game)
+      await toPacks(tab, game, pack === 'bday' ? 'daily' : 'packs')
       await tab.until(`document.querySelector('.shop-top .tickets').textContent.includes('250')`, 'the tickets are there')
       await pick(tab, pack)
       await tab.press('.shop-buy')
@@ -92,6 +97,53 @@ describe.concurrent('the shop', () => {
       expect([account.profile.tickets, cardsOf(account), account.profile.open]).toEqual([250 - price, keep, null])
     })
   }
+  for (const [game, size] of [['taroker', COMPUTER], ['warot', SIDEWAYS], ['warot', UPRIGHT]] as const) {
+    walk('a card of the day: read, bought, and bought again until there are four', game, size, async (tab) => {
+      const id = await rich(tab, 1000)
+      await tab.open(`${site.address}?again#/shop/${game}`)
+      await tab.until(`document.querySelector('.shop-top .tickets').textContent.includes('1,000')`, 'the tickets are there')
+      const has = () => bank.accounts.get(id)!.profile
+      const day = has().board.day
+      const at = game === 'taroker' ? 3 : 1
+      const { card, price } = singlesOf(game, day)[at]
+      const first = `.day-card:nth-child(${at + 1})`
+      const before = 4 - startOf(card)
+      for (let i = 1; i <= before; i++) {
+        await tab.press(first)
+        await tab.until(`document.querySelector('.shop-says').textContent.includes('You have ${startOf(card) + i - 1} of 4')`, 'how many there are')
+        await tab.press('.shop-buy')
+        await tab.until(`!document.querySelector('.shop-buy')`, 'it is bought')
+        expect([has().cards[card], has().tickets]).toEqual([i, 1000 - price * i])
+      }
+      await tab.until(`document.querySelector('${first} .day-full')?.textContent.includes('4 of 4')`, 'there are no more to buy')
+      await tab.press(first)
+      await new Promise((done) => setTimeout(done, 300))
+      expect(await tab.run(`document.querySelector('.shop-buy') === null`)).toBe(true)
+    })
+  }
+  walk('three packs of the day, and then it is sold out', 'taroker', COMPUTER, async (tab) => {
+    const id = await rich(tab, 1000)
+    await toPacks(tab, 'taroker', 'daily')
+    for (let i = 3; i > 0; i--) {
+      await tab.until(`document.querySelector('.shop-daily').textContent.includes('${i} left today')`, `${i} are left`)
+      await pick(tab, 'bday')
+      await tab.press('.shop-buy')
+      await open(tab)
+      // Somebody who leaves before choosing finds it again on the page it is from.
+      if (i === 2) {
+        await toShop(tab, 'taroker')
+        await open(tab)
+      }
+      await tab.press('.opening-card:nth-child(1)')
+      await tab.press('.opening-choice button')
+      await tab.until(`document.querySelector('.opening.is-done')`, 'it is kept')
+      await tab.press('.opening')
+      await tab.until(`!document.querySelector('.opening')`, 'back in the shop')
+    }
+    await tab.until(`document.querySelector('.day-pack .sold')`, 'sold out')
+    const { profile } = bank.accounts.get(id)!
+    expect([profile.dayPacks, profile.tickets, cardsOf(bank.accounts.get(id)!)]).toEqual([3, 1000 - 3 * packOf('bday')!.price, 3])
+  })
   walk('a pack with a choice waits after every reload, and cannot be drawn again', 'taroker', COMPUTER, async (tab) => {
     const id = await rich(tab, 400)
     await toPacks(tab, 'taroker')
@@ -101,13 +153,13 @@ describe.concurrent('the shop', () => {
     const { drawn } = bank.accounts.get(id)!.profile.open!
     // Left behind before it was torn, while it tears, and while the cards are turned over.
     for (const leaveAfter of [0, 400, 2600]) {
-      await toPacks(tab, 'taroker')
+      await toShop(tab, 'taroker')
       await tab.until(`document.querySelector('.opening')`, 'it is there again')
       if (leaveAfter) await tab.press('.opening')
       await new Promise((done) => setTimeout(done, leaveAfter))
       expect(bank.accounts.get(id)!.profile.open!.drawn).toEqual(drawn)
     }
-    await toPacks(tab, 'taroker')
+    await toShop(tab, 'taroker')
     await open(tab)
     for (const i of [1, 3, 4]) await tab.press(`.opening-card:nth-child(${i})`)
     // A fourth one is one too many.
@@ -140,7 +192,7 @@ describe.concurrent('the shop', () => {
     await tab.press('.shop-buy')
     await tab.until(`document.querySelector('.shop-says').textContent.includes('no connection')`, 'it says why')
     bank.unheard.delete(id)
-    await toPacks(tab, 'warot')
+    await toShop(tab, 'warot')
     await open(tab)
     const account = bank.accounts.get(id)!
     expect([account.profile.tickets, cardsOf(account), await tab.run(`document.querySelectorAll('.opening-card.up').length`)]).toEqual([120, 5, 5])

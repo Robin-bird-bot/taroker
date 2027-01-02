@@ -2,26 +2,31 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import type { Game } from '../../data'
 import { nameOf } from '../../engine/people'
 import { nameColorOf } from '../../profile/colors'
-import { isEmpty, packOf, shelfOf, type Drawn, type Pack } from '../../profile/packs'
-import { copiesOf } from '../../profile/profile'
+import { COPIES, isCard, type CardKey } from '../../profile/cards'
+import { isEmpty, packOf, singlesOf, type Drawn, type Pack } from '../../profile/packs'
+import { copiesOf, gamesIn } from '../../profile/profile'
+import shop from '../../data/shop.json'
 import { asset } from '../assets'
 import { BackButton, Night } from '../door/Night'
 import { burst } from '../feel/particles'
 import { level, move } from '../feel/run'
 import { shopSound } from '../feel/shopSounds'
+import { musicOfShop } from '../feel/music'
 import { sound } from '../feel/sound'
 import { today } from '../profile/day'
-import { askServer, forgetMissed, missedPack, useProfile } from '../profile/store'
+import { cardName, cardText } from '../profile/deckCards'
+import { askServer, forgetMissed, missedPack, tellServer, useProfile } from '../profile/store'
 import { Tickets } from '../profile/Tickets'
 import { goBack } from '../router'
 import { useMyPeople } from '../table/people'
 import { PixelPicture } from '../table/PixelPicture'
 import type { Screen } from '../table/screen'
+import { Daily } from './Daily'
 import { nextPose, standKeeper, type Stand } from './keepers'
 import { keeperOf, lineFor, type Keeper, type Occasion } from './lines'
 import { Opening } from './Opening'
 import { packLook } from './packLooks'
-import { PackPicture } from './PackPicture'
+import { Packs, type Shelf } from './Packs'
 import { KEEPER, placesIn, type ShopPlaces } from './places'
 import { Says, type Words } from './Says'
 import { pitchTent, type Bell } from './tent'
@@ -30,7 +35,7 @@ import './shop.css'
 
 /* The shop: a tent at night, somebody behind a counter, and shelves. How it works: docs/SHOP.md. */
 
-const SIGNS = { daily: 'Daily', unlocks: 'Unlocks', packs: 'Packs' }
+const SIGNS = { daily: 'Daily', unlocks: 'Unlocks', cosmetics: 'Cosmetics', packs: 'Packs' }
 type Sign = keyof typeof SIGNS
 /** Where somebody was the last time. */
 let lastSign: Sign = 'daily'
@@ -44,6 +49,9 @@ interface Opened {
   from: DOMRect | null
 }
 const NO_CONNECTION = 'There is no connection right now. Nothing was paid.'
+const NOT_TODAY = 'That was yesterday. There are new ones now.'
+/** After so many games since the last visit there is another greeting. */
+const MANY_GAMES = 5
 
 /** One of the bells on the counter. */
 function CounterBell({ bell, onRing }: { bell: Bell; onRing: () => void }) {
@@ -88,40 +96,6 @@ const Empty = () => (
   </div>
 )
 
-/** All packs of a game, in rows of four. */
-function Packs({ game, day, tickets, picked, onPick, onPoint }: { game: Game; day: number; tickets: number; picked: string | null; onPick: (id: string) => void; onPoint: (id: string | null) => void }) {
-  return (
-    <div className="shop-packs" onPointerLeave={(event) => event.pointerType === 'mouse' && onPoint(null)}>
-      {shelfOf(game).map((pack) => {
-        const { name, wrapper } = packLook(pack, day)
-        if (pack.soldOut) {
-          return (
-            <span key={pack.id} className="shop-pack sold" aria-label={`${name}. Sold out.`} onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint(null)}>
-              <PackPicture wrapper={wrapper} />
-              <em>Sold Out</em>
-              <Tickets count={pack.price} />
-            </span>
-          )
-        }
-        return (
-          <button
-            key={pack.id}
-            className={`shop-pack ${picked === pack.id ? 'on' : ''}`}
-            data-pack={pack.id}
-            aria-label={name}
-            aria-pressed={picked === pack.id}
-            onClick={() => onPick(pack.id)}
-            onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint(pack.id)}
-          >
-            <PackPicture wrapper={wrapper} />
-            <Tickets count={pack.price} isDear={pack.price > tickets} />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: () => void }) {
   const profile = useProfile()
   const [you] = useMyPeople()
@@ -140,6 +114,13 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
   const pose = useRef('')
   const isGone = useRef(false)
   const say = (who: Keeper, occasion: Occasion) => setWords({ text: lineFor(who, occasion, nameOf(you)) })
+  /** Whether they have played a lot since they were here last. Only Righty says something about it, and only once. */
+  const isGrinding = useRef(false)
+  const greeting = (who: Keeper) => {
+    const occasion = who === 'righty' && isGrinding.current ? 'afterManyGames' : 'enter'
+    if (who === 'righty') isGrinding.current = false
+    return lineFor(who, occasion, nameOf(you))
+  }
   const has = (key: Parameters<typeof copiesOf>[1]) => copiesOf(profile, key)
 
   // ---------- The tent, and who stands in it ----------
@@ -154,7 +135,12 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
   const arrive = useEffectEvent(() => {
     pose.current = nextPose(keeper, pose.current)
     void stand.current!.show(keeper, pose.current)
-    say(keeper, 'enter')
+    if (game === 'warot') {
+      const games = gamesIn(profile)
+      isGrinding.current = games - profile.looked.shop >= MANY_GAMES
+      if (games !== profile.looked.shop) tellServer({ do: 'looked', at: 'shop', day })
+    }
+    setWords({ text: greeting(keeper) })
   })
   useLayoutEffect(() => {
     isGone.current = false
@@ -193,19 +179,21 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
       if (isGone.current || lastSign !== to) return
       if (next === 'oracle') shopSound.musicBox()
       // Whoever was quick has chosen something already. That is not talked over.
-      setWords((now) => (now.text ? now : { text: lineFor(next, 'enter', nameOf(you)) }))
+      const text = greeting(next)
+      setWords((now) => (now.text ? now : { text }))
     })
   }
 
   // ---------- Buying ----------
   const about = (id: string): Words => {
+    if (isCard(id)) return { name: cardName(id), text: `${cardText(game, id)} You have ${has(id)} of ${COPIES}.`.trim() }
     const pack = packOf(id)
-    if (!pack) return aboutColor(id, profile)
+    if (!pack) return aboutColor(id, profile, game)
     const { name, text } = packLook(pack, day)
     return { name, text }
   }
   /** Nothing left of it that they do not own. */
-  const hasAll = (id: string) => (packOf(id) ? isEmpty(packOf(id)!, has, day) : profile.colors.includes(id))
+  const hasAll = (id: string) => (isCard(id) ? has(id) >= COPIES : packOf(id) ? isEmpty(packOf(id)!, has, day) : profile.colors.includes(id))
   const pick = (id: string) => {
     const next = picked === id ? null : id
     sound.pick(3)
@@ -221,7 +209,7 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
     else if (!id && picked) setWords(about(picked))
   }
   const wanted = sign === 'unlocks' && picked ? nameColorOf(picked)! : null
-  const color = wanted && isForSale(wanted, profile) ? wanted : null
+  const color = wanted && isForSale(wanted, profile, game) ? wanted : null
   const unlock = async (id: string) => {
     if (isBuying) return
     setBuying(true)
@@ -234,13 +222,35 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
       sound.drop()
       return say(keeper, answer.no === 'poor' ? 'tooExpensive' : 'hasItAlready')
     }
+    cheer()
+    say(keeper, 'boughtSpecial')
+  }
+  const isLookingAt = (id: string) => pointed === null || pointed === id
+  const offered = (sign === 'packs' || sign === 'daily') && picked && isLookingAt(picked) ? packOf(picked) : undefined
+  const single = sign === 'daily' && picked && isLookingAt(picked) && !hasAll(picked) ? singlesOf(game, day).find(({ card }) => card === picked) : undefined
+  /** Something was bought that is not opened first. */
+  const cheer = () => {
     sound.coin()
     strike()
-    say(keeper, 'boughtSpecial')
     const box = body.current!.getBoundingClientRect()
     burst([box.left + box.width / 2, box.top + box.height / 2], { n: 22, colors: ['#ffd36a', '#fff6d8', '#ffb02a'], speed: 2.8, up: 1.4, life: 30 })
   }
-  const offered = sign === 'packs' && picked && (pointed === null || pointed === picked) ? packOf(picked)! : null
+  const buySingle = async (card: CardKey) => {
+    if (isBuying) return
+    setBuying(true)
+    const answer = await askServer({ do: 'card', card, day })
+    if (isGone.current) return
+    setBuying(false)
+    if (!answer) return setWords({ text: NO_CONNECTION })
+    setPicked(null)
+    if (answer.drawn) {
+      cheer()
+      return say(keeper, 'bought')
+    }
+    sound.drop()
+    if (answer.no === 'unknown') setWords({ text: NOT_TODAY })
+    else say(keeper, answer.no === 'poor' ? 'tooExpensive' : 'hasItAlready')
+  }
   const shelfOfPack = (id: string) => shelves.current?.querySelector(`[data-pack="${id}"] .pack-picture`)?.getBoundingClientRect() ?? null
   const buy = async (pack: Pack) => {
     if (isBuying) return
@@ -263,7 +273,8 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
   // A pack that still has to be chosen from waits here, also after a reload. So does one that was paid when the connection broke.
   const waiting = profile.open
   const openWaiting = useEffectEvent(() => {
-    if (opened || isBuying || sign !== 'packs') return
+    // A pack of the day belongs to the page it is sold on, and can be opened on that of all others as well.
+    if (opened || isBuying || (sign !== 'packs' && sign !== 'daily')) return
     const missed = missedPack()
     if (waiting) setOpened({ pack: packOf(waiting.pack)!, drawn: waiting.drawn, keep: waiting.keep, from: shelfOfPack(waiting.pack) })
     else if (missed && packOf(missed.pack)) {
@@ -273,7 +284,10 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
   })
   useEffect(() => openWaiting(), [waiting, sign, isBuying])
 
+  useEffect(() => musicOfShop(game), [game])
+
   // ---------- The shelves ----------
+  const shelf: Shelf = { picked, onPick: pick, onPoint: point }
   const [isMore, setMore] = useState(false)
   const look = () => {
     const box = shelves.current
@@ -281,7 +295,8 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
   }
   useLayoutEffect(() => {
     const box = shelves.current!
-    const packs = box.querySelector<HTMLElement>('.shop-packs')
+    const daily = box.querySelector<HTMLElement>('.shop-daily')
+    const packs = box.querySelector<HTMLElement>('.shop-packs, .day-pack')
     if (packs && places) {
       // As large as they can be while one row and a good part of the next can be seen, and always in whole pixels.
       const [density, style] = [window.devicePixelRatio || 1, getComputedStyle(box)]
@@ -290,7 +305,10 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
       packs.style.setProperty('--step', '0px')
       const label = packs.children[0].getBoundingClientRect().height + 0.9 * screen.u
       const isComputer = screen.shape === 'computer'
-      const most = Math.min((high / (screen.shape === 'sideways' ? 1 : 1.5) - label) / 190, (wide / 4 - (isComputer ? 1 : 0.5) * screen.u) / 112)
+      const usual = Math.min((high / (screen.shape === 'sideways' ? 1 : 1.5) - label) / 190, (wide / 4 - (isComputer ? 1 : 0.5) * screen.u) / 112)
+      // On the Daily page it takes what the cards leave, unless that is too little to see anything. Then there is an arrow to it.
+      const free = daily ? (high - [...daily.children].reduce((sum, { clientHeight, className }) => sum + (className === 'day-pack' ? 0 : clientHeight) + 0.6 * screen.u, 0) - (screen.shape === 'upright' ? label : 0)) / 190 : usual
+      const most = free < usual * 0.6 ? usual : Math.min(usual, free)
       const whole = Math.floor(most * density + 0.02) / density
       packs.style.setProperty('--step', `${Math.max(0.5, whole < most * 0.8 ? Math.floor(most * density * 2) / density / 2 : whole)}px`)
     }
@@ -353,6 +371,11 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
               Buy <Tickets count={offered.price} />
             </button>
           )}
+          {single && words.name && (
+            <button className="shop-buy" disabled={single.price > profile.tickets || isBuying} onClick={() => void buySingle(single.card)}>
+              Buy <Tickets count={single.price} />
+            </button>
+          )}
           {color && words.name && (
             <button className="shop-buy" disabled={color.price! > profile.tickets || isBuying} onClick={() => void unlock(color.id)}>
               Buy <Tickets count={color.price!} />
@@ -361,7 +384,15 @@ function Stall({ game, screen, onBack }: { game: Game; screen: Screen; onBack: (
         </Says>
         <div className="shop-cabinet">
           <div ref={shelves} className="shop-shelves" role="tabpanel" aria-label={SIGNS[sign]} onScroll={look}>
-            {sign === 'packs' ? <Packs game={game} day={day} tickets={profile.tickets} picked={picked} onPick={pick} onPoint={point} /> : sign === 'unlocks' ? <Unlocks game={game} profile={profile} playing={you.color} picked={picked} onPick={pick} /> : <Empty />}
+            {sign === 'packs' ? (
+              <Packs game={game} day={day} tickets={profile.tickets} shelf={shelf} />
+            ) : sign === 'unlocks' ? (
+              <Unlocks game={game} profile={profile} playing={you.color} picked={picked} onPick={pick} />
+            ) : sign === 'daily' && shop.open.daily ? (
+              <Daily game={game} day={day} profile={profile} shelf={shelf} />
+            ) : (
+              <Empty />
+            )}
           </div>
           {isMore && (
             <button className="shop-more" aria-label="More" tabIndex={-1} onClick={() => shelves.current!.scrollBy({ top: shelves.current!.clientHeight * 0.8, behavior: level() ? 'smooth' : 'auto' })}>

@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AUCTION, ONCE, OVERLAP, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
+import { AUCTION, ONCE, OVERLAP, PIECES, SHOPS, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
 
 const FILES = 'public/audio/music'
@@ -54,14 +54,14 @@ afterEach(() => vi.useRealTimers())
 
 describe('the files', () => {
   it('are all there, all used, and as long as each other within a piece', () => {
-    // The shop has no music yet: its two files are there already.
-    const files = readdirSync(FILES).map((file) => file.replace('.mp3', '')).filter((file) => !file.startsWith('shop-')).sort()
-    const mixes = [...Object.values(PIECES).map(({ mix }) => mix), ...Object.values(SIDES), ...Object.values(TIERS), ...Object.values(AUCTION)]
+    const files = readdirSync(FILES).map((file) => file.replace('.mp3', '')).sort()
+    const mixes = [...Object.values(PIECES).map(({ mix }) => mix), ...Object.values(SIDES), ...Object.values(TIERS), ...Object.values(AUCTION), ...Object.values(SHOPS)]
     expect([...new Set([...mixes.flatMap(partsIn), ...ONCE])].sort()).toEqual(files)
     const sizes = (mix: Mix[]) => new Set(mix.flatMap(partsIn).map((part) => statSync(`${FILES}/${part}.mp3`).size))
     expect(sizes([PIECES.first.mix]).size).toBe(1)
     expect(sizes(Object.values(TIERS)).size).toBe(1)
     expect(sizes(Object.values(AUCTION)).size).toBe(1)
+    for (const mix of Object.values(SHOPS)) expect(sizes([mix]).size).toBe(1)
   })
 })
 
@@ -117,6 +117,23 @@ describe('the music', () => {
     player.stop()
     await wait(4)
     expect(playing()).toEqual([])
+  })
+  it('the shop comes in over the menu, which never starts again', async () => {
+    for (const game of ['taroker', 'warot'] as const) {
+      const { player, sources, playing } = start()
+      const piece = `menu-${game}` as const
+      player.play(piece, PIECES[piece].mix, 1)
+      await wait(20)
+      player.play(piece, SHOPS[game], 1)
+      await wait(2)
+      expect(playing()).toEqual([`menu-${game}`, `shop-${game}`])
+      // The new one joins in at the place where the other is.
+      const [menu, shop] = sources
+      expect((shop.from - OVERLAP + PIECES[piece].length - (shop.at - menu.at)) % PIECES[piece].length).toBeCloseTo(0, 5)
+      player.play(piece, PIECES[piece].mix, 1)
+      await wait(5)
+      expect([playing(), sources.length]).toEqual([[`menu-${game}`], 2])
+    }
   })
   it('goes on without a file that cannot be loaded, and tries again later', async () => {
     const { player, playing } = start()

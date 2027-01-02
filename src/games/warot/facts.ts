@@ -1,4 +1,5 @@
-import { isJoker, type PlayingCard } from '../../engine/cards'
+import { PERKS } from '../../data'
+import { isJoker, type PlayingCard, type Suit } from '../../engine/cards'
 import { count, once, type Facts, type RoundFacts } from '../../engine/facts'
 import type { Seat } from '../../engine/turns'
 import { goodsOf } from './goods'
@@ -10,27 +11,35 @@ import { other, type WarotState } from './state'
  * What a player did in a round of Warot. The names of what is counted:
  * - `beaten`: rival cards that died in a fight which one of their cards won. `killed:cups` and so on: rival cards that died in
  *   a fight with a card of this suit, also when both died. `kings`: Kings that were beaten. `ace`: Kings beaten by an Ace
+ * - `kills`: every rival card that they killed: in a fight, or with a spell, a bomb or the Death Tarot. `royals`: the Kings and
+ *   Queens among them
  * - `streak`: the most that were beaten by one and the same card
  * - `lost`: cards of their own that went to the discard pile. `left`: how many they had at the end
  * - `turns`: turns of the round, of both. `draws`: turns they used to draw. `jokers`: Jokers they used
  * - `spells` and `items`: how many they used. `hit:0` and so on: the lane they attacked first
  * - `bids`: lots they won in the auction before the round. `bid`: the most they paid for one
- * And what was true: `first` or `second` to begin, `duel` in a game for two.
+ * - `put:cups` and so on: perks of this suit they put on a Tarot before the round. `alive:cups` and so on: 1 if they still had a
+ *   card of this suit in play at its end
+ * And what was true: `first` or `second` to begin, `duel` in a game for two, `tournament4` in a tournament of four or more.
  */
 
 /** How the lanes page lists the cards. */
 export const LANE_RANKS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2', 'Joker'] as const
 const rankOf = (card: PlayingCard) => LANE_RANKS.indexOf(isJoker(card) ? 'Joker' : card.rank)
 
-/** What somebody got at an auction: the packs they opened, and what they paid for each lot they won. */
+const SUIT_OF = new Map(PERKS.map(({ id, suit }) => [id, suit]))
+/** What somebody did before a round: the packs they opened, what they paid for each lot they won, and the suits of the perks they put on Tarots. */
 export interface Bought {
   packs: string[]
   bids: number[]
+  /** Not there in a game from before these were counted. */
+  put?: Suit[]
 }
 export function boughtBy(log: readonly LogEntry[], seat: Seat): Bought {
   return {
     packs: log.flatMap((line) => (line.type === 'unpacked' && line.seat === seat ? [line.pack] : [])),
     bids: log.flatMap((line) => (line.type === 'lot' && line.winner === seat ? [line.total] : [])),
+    put: log.flatMap((line) => (line.type === 'attached' && line.seat === seat ? [SUIT_OF.get(line.perk.id)!] : [])),
   }
 }
 
@@ -44,7 +53,20 @@ function lostIn(line: LogEntry, seat: Seat): number {
   return isSpent ? 1 : 0
 }
 
-/** The round that has just ended, for one of the two. Null when none has. `bought`: from an auction that has a log of its own, as in a tournament. */
+/** The cards of the other one that somebody has killed with this. Not what the weather or their own spells did to them. */
+function killedIn(line: LogEntry, seat: Seat, lines: readonly LogEntry[]): Shown[] {
+  const isTheirs = () => {
+    if (line.type === 'fight') return true
+    if (line.type === 'reaped' || line.type === 'blast') return line.seat === seat
+    if (line.type !== 'felled' || !line.spell) return false
+    const cast = lines.slice(0, lines.indexOf(line)).findLast((each) => each.type === 'cast' && each.spell === line.spell)
+    return cast?.type === 'cast' && cast.seat === seat
+  }
+  return 'lost' in line && Array.isArray(line.lost) && line.type !== 'paid' && isTheirs() ? (line.lost as Shown[]).filter((one) => one.seat !== seat) : []
+}
+const isRoyal = ({ card }: Shown) => card !== null && !isJoker(card) && (card.rank === 'K' || card.rank === 'Q')
+
+/** The round that has just ended, for one of the two. Null when none has. `bought`: from before it, if that has a log of its own, as in a tournament. */
 export function roundFacts(state: WarotState, seat: Seat, bought?: Bought): RoundFacts | null {
   const { log, players, winner, round } = state
   const end = log.findLastIndex(({ type }) => type === 'roundEnd')
@@ -63,6 +85,9 @@ export function roundFacts(state: WarotState, seat: Seat, bought?: Bought): Roun
   let nth = 0
   for (const line of lines) {
     count(did, 'lost', lostIn(line, seat))
+    const killed = killedIn(line, seat, lines)
+    count(did, 'kills', killed.length)
+    count(did, 'royals', killed.filter(isRoyal).length)
     if (line.type === 'round') was.push(line.first === seat ? 'first' : 'second')
     if (line.type === 'turn') count(did, 'turns')
     if (line.type === 'fight' && line.how !== 'controlled') {
@@ -92,12 +117,15 @@ export function roundFacts(state: WarotState, seat: Seat, bought?: Bought): Roun
       nth++
     }
   }
-  const { packs, bids } = bought ?? boughtBy(all, seat)
+  const { packs, bids, put = [] } = bought ?? boughtBy(all, seat)
   count(did, 'streak', Math.max(0, ...wins.values()))
   count(did, 'spells', spells.length)
   count(did, 'items', items.length)
   count(did, 'bids', bids.length)
   count(did, 'bid', Math.max(0, ...bids))
+  for (const suit of put) count(did, `put:${suit}`)
+  const ending = log[end]
+  for (const suit of (ending.type === 'roundEnd' && ending.stood?.[seat]) || []) count(did, `alive:${suit}`)
   count(did, 'left', cardsLeft(players[seat]))
   const { tarots, slept } = players[seat]
   return {

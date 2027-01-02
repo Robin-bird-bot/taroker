@@ -3,7 +3,7 @@ import type { Game } from '../../data'
 import type { SkyTier } from '../../data/skies'
 import { asset } from '../assets'
 import { onSettings, settings } from '../settings'
-import { AUCTION, ONCE, PIECES, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
+import { AUCTION, ONCE, PIECES, SHOPS, SIDES, TIERS, type Mix, type Part, type Piece } from './pieces'
 import { playerFor } from './player'
 import { audio, onAudio, quietly } from './sound'
 
@@ -65,6 +65,19 @@ export function useMusic(piece: Piece | null) {
     // A game that goes on keeps its Constellation's mix.
     if (piece && wanted?.piece !== piece) playMusic(piece)
   }, [piece])
+}
+
+/** The shop opens: its own tune comes in over the piece of the menu. What it gives back is for when it closes: the piece goes on, and never starts again. */
+export function musicOfShop(game: Game) {
+  const piece = `menu-${game}` as const
+  const change = (mix: Mix) => {
+    wanted = { piece, mix }
+    update(1)
+  }
+  change(SHOPS[game])
+  return () => {
+    if (wanted?.mix === SHOPS[game]) change(PIECES[piece].mix)
+  }
 }
 
 /** Warot's table on the day of an auction: it gets a little louder, and with the cloth another part takes over. */

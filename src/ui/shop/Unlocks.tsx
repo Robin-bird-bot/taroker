@@ -12,19 +12,20 @@ import type { Words } from './Says'
 /** What a game sells: its own first, then those of both, and the prizes for Ranked at the end. */
 export const colorsIn = (game: Game): NameColor[] =>
   [game, 'both', 'ranked'].flatMap((where) => NAME_COLORS.filter(({ earnedIn }) => earnedIn === where).sort((one, other) => (one.price ?? 0) - (other.price ?? 0)))
-const isDone = (color: NameColor, profile: Profile) => color.price !== null && tasksOf(color, profile).every(({ done, times }) => done >= times)
+const isDone = (color: NameColor, profile: Profile, game: Game) => color.price !== null && tasksOf(color, profile, game).every(({ done, times }) => done >= times)
 /** Whether somebody could have it for its price right now. */
-export const isForSale = (color: NameColor, profile: Profile) => !profile.colors.includes(color.id) && isDone(color, profile)
+export const isForSale = (color: NameColor, profile: Profile, game: Game) => !profile.colors.includes(color.id) && isDone(color, profile, game)
 
 const number = (count: number) => count.toLocaleString('en-US')
 /** What is said about a colour that is not theirs yet. */
-export function aboutColor(id: string, profile: Profile): Words {
+export function aboutColor(id: string, profile: Profile, game: Game): Words {
   const color = nameColorOf(id)!
   const { name, price, earnedIn } = color
   if (price === null) return { name, text: 'A prize for Ranked. It is not for sale.' }
-  if (isDone(color, profile)) return { name, text: 'Your name, frame and victory banner, and nine shades for your character.' }
-  const far = tasksOf(color, profile).map(({ done, times }) => `${number(done)} of ${number(times)}`)
-  return { name, text: `You are at ${far.join(' and ')}. ${earnedIn === 'taroker' ? 'Easy bots do not count. ' : ''}Then it is yours for ${number(price)}.` }
+  if (isDone(color, profile, game)) return { name, text: 'Your name, frame and victory banner, and nine shades for your character.' }
+  const far = tasksOf(color, profile, game).map(({ done, times }) => `${number(done)} of ${number(times)}`)
+  const all = far.length > 1 ? `${far.slice(0, -1).join(', ')} and ${far.at(-1)}` : far[0]
+  return { name, text: `You are at ${all}. ${earnedIn === 'both' ? '' : 'Only Hard bots count. '}Then it is yours for ${number(price)}.` }
 }
 
 interface Props {
@@ -43,7 +44,7 @@ export function Unlocks({ game, profile, playing, picked, onPick }: Props) {
       {colorsIn(game).map((color) => {
         const { id, name, price } = color
         const isOwned = profile.colors.includes(id)
-        const isReady = !isOwned && isDone(color, profile)
+        const isReady = !isOwned && isDone(color, profile, game)
         return (
           <button key={id} className={`unlock ${picked === id ? 'on' : ''} ${isReady ? 'ready' : ''}`} data-color={id} aria-pressed={picked === id} onClick={() => onPick(id)}>
             <Banner person={{ special: id, color: playing }} />
@@ -52,7 +53,7 @@ export function Unlocks({ game, profile, playing, picked, onPick }: Props) {
                 <Dyed by={dyeFor(id, playing)}>{name}</Dyed>
               </b>
               {price === null && <small>Earned in Ranked</small>}
-              {tasksOf(color, profile).map(({ text, times, done }) => {
+              {tasksOf(color, profile, game).map(({ text, times, done }) => {
                 const full = isOwned ? times : done
                 return (
                   <span key={text}>

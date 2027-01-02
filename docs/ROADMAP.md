@@ -184,10 +184,10 @@ See `docs/phases/phase-9.md`.
 
 ## A 1.0: New Faces
 See `docs/phases/update-a1-0.md`.
-- [ ] Bots: what they say stays, characters by difficulty, color names
-- [ ] Balance changes, four new perks
-- [ ] Version and change log
-- [ ] Daily page, name colors harder, weekly bounties, shop music
+- [x] Bots: what they say stays, characters by difficulty, color names
+- [x] Balance changes, four new perks
+- [x] Version and change log
+- [x] Daily page, name colors harder, weekly bounties, shop music
 - [ ] Reports with the red flag
 - [ ] Profiles with username and passcode, three on a device
 - [ ] Friends, notifications

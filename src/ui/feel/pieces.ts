@@ -11,7 +11,7 @@ import type { SkyTier } from '../../data/skies'
 export type Mix = Partial<Record<Part, number>>
 export type Part =
   | 'first-base' | 'first-taroker' | 'first-warot'
-  | 'menu-taroker' | 'menu-warot'
+  | 'menu-taroker' | 'menu-warot' | 'shop-taroker' | 'shop-warot'
   | 'table-taroker' | 'table-rising' | 'table-ascended' | 'table-cosmic'
   | 'table-warot' | 'table-auction'
   | 'victory'
@@ -28,6 +28,11 @@ export const PIECES: Record<Piece, { length: number; mix: Mix }> = {
   'table-warot': { length: 320 / 7, mix: { 'table-warot': 0.85 } },
 }
 
+/** In the shop the piece of the menu goes on far away, and a tune of its own plays over it. Both files have the same length and tempo. */
+export const SHOPS: Record<Game, Mix> = {
+  taroker: { 'menu-taroker': 0.3, 'shop-taroker': 0.68 },
+  warot: { 'menu-warot': 0.3, 'shop-warot': 0.72 },
+}
 /** On the first screen, the side somebody points at comes forward. */
 export const SIDES: Record<Game, Mix> = {
   taroker: { 'first-base': 0.62, 'first-taroker': 0.9, 'first-warot': 0.05 },
